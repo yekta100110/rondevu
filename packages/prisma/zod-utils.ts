@@ -146,7 +146,7 @@ export const RequiresConfirmationThresholdUnits: z.ZodType<UnitTypeLongPlural> =
 export const displayPriceSchema = z.object({
   /** Whole Turkish lira. 0 means free. */
   amount: z.number().int().min(0).max(10_000_000),
-  currency: z.literal("TRY").default("TRY"),
+  currency: z.literal("TRY"),
   discount: z
     .object({
       kind: z.enum(["percent", "fixed"]),
