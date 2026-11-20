@@ -63,11 +63,17 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
           "fixed left-0 hidden h-full w-14 flex-col overflow-y-auto overflow-x-hidden bg-sidebar text-sidebar-foreground md:sticky md:flex lg:w-60",
           "max-h-screen"
         )}>
-        <div className="flex h-14 shrink-0 items-center px-2 todesktop:[-webkit-app-region:drag] lg:px-4">
-          <Link href="/event-types" aria-label="rOndevu" className="mx-auto lg:mx-0">
-            <Wordmark className="text-xs lg:text-[22px]" />
+        <div className="relative flex h-16 shrink-0 items-center justify-center border-sidebar-border/60 px-2 todesktop:[-webkit-app-region:drag] lg:border-b lg:px-4">
+          <Link
+            href="/event-types"
+            aria-label="rOndevu"
+            className="flex h-10 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Wordmark className="hidden text-[26px] leading-none lg:inline" />
+            <span aria-hidden="true" className="font-semibold text-foreground text-xl leading-none tracking-[-0.04em] lg:hidden">
+              r
+            </span>
           </Link>
-          <div className="ml-auto hidden todesktop:flex">
+          <div className="absolute right-2 hidden todesktop:flex">
             <button
               type="button"
               onClick={() => window.history.back()}

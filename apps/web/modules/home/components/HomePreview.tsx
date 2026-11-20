@@ -273,7 +273,7 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
 
   return (
     <figure aria-label={content.caption} className="relative">
-      <div className="overflow-hidden rounded-xl border border-border bg-background shadow-[0_40px_120px_-40px_rgba(0,0,0,0.35)] dark:shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)]">
+      <div className="overflow-hidden rounded-xl border border-border bg-background shadow-[0_24px_64px_-32px_rgba(0,0,0,0.22)] dark:shadow-none">
         <div className="flex items-center border-border border-b px-4 py-2.5">
           <span className="flex gap-1.5" aria-hidden="true">
             <i className="size-2.5 rounded-full bg-border" />

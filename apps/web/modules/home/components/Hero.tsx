@@ -95,7 +95,7 @@ export function Hero({
           </Reveal>
         </div>
 
-        <div id="urun" className="relative mt-24 scroll-mt-24 pb-24 [perspective:1600px] sm:mt-32 lg:pb-32">
+        <div id="urun" className="relative mt-24 scroll-mt-24 pb-16 [perspective:1600px] sm:mt-32 lg:pb-24">
           <motion.div
             ref={frame}
             style={{ scale, rotateX, transformOrigin: "50% 0%" }}
@@ -105,7 +105,6 @@ export function Hero({
             className="relative">
             <HomePreview content={content.preview} locale={locale} />
           </motion.div>
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background to-transparent" />
         </div>
       </div>
     </section>
