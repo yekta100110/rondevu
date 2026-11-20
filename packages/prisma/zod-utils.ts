@@ -143,6 +143,25 @@ export type BookerLayoutSettings = z.infer<typeof bookerLayouts>;
 
 export const RequiresConfirmationThresholdUnits: z.ZodType<UnitTypeLongPlural> = z.enum(["hours", "minutes"]);
 
+export const displayPriceSchema = z.object({
+  /** Whole Turkish lira. 0 means free. */
+  amount: z.number().int().min(0).max(10_000_000),
+  currency: z.literal("TRY").default("TRY"),
+  discount: z
+    .object({
+      kind: z.enum(["percent", "fixed"]),
+      value: z.number().int().positive(),
+      /** Last day the discount applies, YYYY-MM-DD (inclusive, Europe/Istanbul). */
+      until: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+    })
+    .optional(),
+});
+
+export type DisplayPrice = z.infer<typeof displayPriceSchema>;
+
 const _eventTypeMetaDataSchemaWithoutApps = z.object({
   smartContractAddress: z.string().optional(),
   blockchainId: z.number().optional(),
@@ -184,6 +203,8 @@ const _eventTypeMetaDataSchemaWithoutApps = z.object({
     })
     .optional(),
   bookerLayouts: bookerLayouts.optional(),
+  /** Price shown on the public booking page. Display only: payment happens at the business. */
+  displayPrice: displayPriceSchema.optional(),
 });
 
 export const eventTypeMetaDataSchemaWithUntypedApps = _eventTypeMetaDataSchemaWithoutApps.merge(
