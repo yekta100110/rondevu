@@ -52,7 +52,7 @@ Tek gerçek kaynak `packages/config/theme/tokens.css` (eski `--rondevu-*` adlar�
 - **Başlıklar:** `font-semibold`, harf aralığı `-0.04em` ile `-0.055em` arası, `text-balance`. Hero: `text-5xl → sm:text-7xl → lg:text-[88px]`, `leading-[0.98]`. Bölüm başlığı: `text-4xl → sm:text-5xl`.
 - **Metin:** 15px temel, açıklama `text-muted-foreground`, gövde en fazla ~46–52ch.
 - **Rakamlar:** `font-variant-numeric: tabular-nums` (`.tnum`), saatler `font-mono`.
-- **Logo (wordmark):** `rOndevu`, `font-semibold`, `tracking-[-0.04em]`. Üst barda ve panel kenar menüsünde 22px.
+- **Logo (wordmark):** `rOndevu`, `font-semibold`, `tracking-[-0.04em]`. Üst barda 22px. Panel kenar menüsünde 26px, menü başlığında yatay ortalı (h-16, alt çizgi). Menü daraltılınca kutusuz düz `r` harfi (kare içinde değil).
 
 ## 5. Hareket
 
@@ -91,8 +91,13 @@ Günün 1440 dakikası, eğik bir halkada parçacık olarak çizilir (`DayRing`,
 ## 8. Sayfa düzenleri
 
 - **Açılış (`/`):** Sabit üst bar (kaydırınca bulanık zemin + alt çizgi). Hero ortalı: başlık, alt metin, iki buton, gün halkasının durumunu yazan küçük mono satır. Halka başlığın arkasında. Altında geniş tarayıcı penceresinde gerçek panel, kaydırdıkça `rotateX 14° → 0`, `scale .94 → 1`. Panelin köşesine sırayla bildirim kartları düşer. Sonra: randevu deneyimi bölümü (solda yapışkan metin, sağda gerçek 3 adımlı akış), özellik ızgarası, "nasıl çalışır" 4 adımı (sırayla dolan çizgi), fiyatlar (aylık/yıllık geçişinde rakam yuvarlanır), kapanış (dev soluk `rOndevu` wordmark).
-- **Randevu sayfası:** Tek sütun, en fazla 3xl. Üstte avatar, ad, unvan. Adımlar: Hizmet → Zaman → Bilgiler. Adım göstergesi `layoutId` hapı ve dolan çizgi. Zaman adımında solda takvim, sağda saat ızgarası (3 sütun). Geçişler yatay kayma + bulanıklık.
+- **Randevu sayfası (2026-11-20 onaylı):** En fazla 5xl. Zemin saf `bg-background` (gri katman yok; koyu temada saf siyah). Üstte kart: işletme marka renginde kapak bandı (ince nokta deseni), üstüne binen avatar, ad, alt başlık, "İlk uygun" rozeti, bio. Adımlar: bireysel Hizmet → Zaman → Bilgiler; ekipte işletmenin seçtiği sıraya göre Personel ↔ Hizmet → Zaman → Bilgiler, personel listesinin başında "Fark etmez" (otomatik atama). Masaüstünde sağda **soldaki bölümle eşit boy** Özet kartı (`items-stretch`; ücret alt kısımda `mt-auto`), mobilde alt yapışkan özet. Bilgiler adımı telefon (+90) + 6 haneli SMS kodu; e-posta zorunlu değil. Hizmet kartında fiyat, üstü çizili liste fiyatı ve indirim etiketi (süresi geçen indirim görünmez).
+- **İşletme marka rengi istisnası:** rOndevu arayüzü monokromdur. Yalnız herkese açık randevu sayfasında işletmenin `brandColor`'ı `--brand` olarak; seçili adım, seçili hizmet/saat/gün hapı, birincil buton, indirim etiketi ve kapakta kullanılır. Okunur metin için `--brand-ink` (koyu temada beyazla karıştırılır), dolgu üstü metin `--brand-fg`.
 - **Panel:** shadcn `Sidebar` (`variant="inset"`, `collapsible="icon"`), üst bar: menü düğmesi, arama (`⌘K`), tema. İçerik en fazla 6xl. Bugün sayfası: 4 istatistik kartı, zaman çizelgesi + seçili randevu detayı, haftalık grafik + yaklaşan randevular tablosu.
+- **Panel menüsü:** "Çalışma alanı": Bugün (`/bugun`, girişten sonraki ilk sayfa), Randevular, İstatistik, Müşteriler. "Kurulum": Etkinlik türleri, Müsaitlik, Ekip. "Sayfanız": randevu sayfası linki, Ayarlar.
+- **İstatistik:** dönem seçimi (7/30/90 gün, 12 ay), 4 gösterge + önceki döneme fark, randevu eğilimi (alan grafiği), sonuç çubuğu (tamamlandı/gelmedi/iptal), gün×saat yoğunluk haritası (mürekkep opaklığı), hizmet dağılımı çubukları, ekip kırılımı. Ciro hizmet fiyatlarından tahmindir, tahsilat değildir ve bu sayfada yazılır.
+- **Etkinlik türü Fiyat sekmesi:** fiyatı göster anahtarı, liste fiyatı (₺), indirim (% / ₺, miktar, isteğe bağlı bitiş günü), canlı "Yeni fiyat" ve sağda randevu sayfası önizlemesi. Veri `metadata.displayPrice`, yardımcılar `@rondevu/lib/displayPrice`.
+- **Ekip:** personel kartları (Sahip / Hesaplı / Hesapsız rozeti), "Personel ekle" yan paneli (Ben yöneteyim / Davet gönder), personel × hizmet matrisi, randevu sırası seçimi (Önce personel / Önce hizmet) + önizleme.
 
 ## 9. Fiyat ve iletişim gerçekleri
 
