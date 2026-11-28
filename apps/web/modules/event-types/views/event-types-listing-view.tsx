@@ -1,5 +1,6 @@
 "use client";
 
+import { getHumanReadableLocationValue } from "@rondevu/app-store/locations";
 import { Dialog } from "@rondevu/features/components/controlled-dialog";
 import { APP_NAME } from "@rondevu/lib/constants";
 import { extractHostTimezone, filterActiveLinks } from "@rondevu/lib/hashedLinksUtils";
@@ -10,6 +11,7 @@ import { useGetTheme } from "@rondevu/lib/hooks/useTheme";
 import { useTypedQuery } from "@rondevu/lib/hooks/useTypedQuery";
 import { HttpError } from "@rondevu/lib/http-error";
 import { parseEventTypeColor } from "@rondevu/lib/isEventTypeColor";
+import { parseRecurringEvent } from "@rondevu/lib/isRecurringEvent";
 import { localStorage } from "@rondevu/lib/webstorage";
 import { MembershipRole, SchedulingType } from "@rondevu/prisma/enums";
 import type { RouterOutputs } from "@rondevu/trpc/react";
@@ -19,7 +21,6 @@ import { ArrowButton } from "@rondevu/ui/components/arrow-button";
 import { UserAvatarGroup } from "@rondevu/ui/components/avatar";
 import { Badge } from "@rondevu/ui/components/badge";
 import { Button } from "@rondevu/ui/components/button";
-import { ButtonGroup } from "@rondevu/ui/components/buttonGroup";
 import { ConfirmationDialogContent } from "@rondevu/ui/components/dialog";
 import {
   Dropdown,
@@ -40,14 +41,21 @@ import {
   EventTypeEmbedButton,
   EventTypeEmbedDialog,
 } from "@rondevu/web/modules/embed/components/EventTypeEmbed";
-import { EventTypeDescription } from "@rondevu/web/modules/event-types/components";
+import { DiscountChip, PriceTag } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
 import {
   CreateEventTypeDialog,
   type ProfileOption,
 } from "@rondevu/web/modules/event-types/components/CreateEventTypeDialog";
 import { DuplicateDialog } from "@rondevu/web/modules/event-types/components/DuplicateDialog";
 import { InfiniteSkeletonLoader } from "@rondevu/web/modules/event-types/components/SkeletonLoader";
-import { SearchIcon } from "@coss/ui/icons";
+import {
+  ClockIcon,
+  MapPinIcon,
+  RepeatIcon,
+  SearchIcon,
+  UserCheckIcon,
+  UsersIcon,
+} from "@coss/ui/icons";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { TRPCClientError } from "@trpc/client";
 import Link from "next/link";
@@ -55,6 +63,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type React from "react";
 import type { FC } from "react";
 import { createContext, memo, useContext, useEffect, useState } from "react";
+import type { TFunction } from "i18next";
 import { z } from "zod";
 
 type GetUserEventGroupsResponse = RouterOutputs["viewer"]["eventTypes"]["getUserEventGroups"];
@@ -167,6 +176,17 @@ const InfiniteTeamsTab: FC<InfiniteTeamsTabProps> = (props: InfiniteTeamsTabProp
   );
 };
 
+function firstLocationLabel(locations: unknown, t: TFunction): string | null {
+  if (!Array.isArray(locations) || locations.length === 0) return null;
+  const first: unknown = locations[0];
+  if (typeof first !== "object" || first === null) return null;
+  const address = "address" in first && typeof first.address === "string" ? first.address : "";
+  const type = "type" in first && typeof first.type === "string" ? first.type : "";
+  const label = address || (type ? getHumanReadableLocationValue(type, t) : "");
+  if (!label) return null;
+  return locations.length > 1 ? `${label} +${locations.length - 1}` : label;
+}
+
 const Item = ({
   type,
   group,
@@ -186,91 +206,91 @@ const Item = ({
     type.schedulingType === SchedulingType.ROUND_ROBIN || type.schedulingType === SchedulingType.COLLECTIVE;
   const isCurrentUserHost = "isCurrentUserHost" in type && type.isCurrentUserHost;
   const showAssignedBadge = isRoundRobinOrCollective && isCurrentUserHost;
+  const isVisible = isManagedEventType || !type.hidden;
+  const displayPrice = type.metadata?.displayPrice;
+  const durations = type.metadata?.multipleDuration?.length ? type.metadata.multipleDuration : [type.length];
+  const locationText = "locations" in type ? firstLocationLabel(type.locations, t) : null;
+  const recurring = parseRecurringEvent(type.recurringEvent);
 
-  const content = (): JSX.Element => (
-    <div>
-      <span
-        className="break-words font-medium text-foreground ltr:mr-1 rtl:ml-1"
-        data-testid={`event-type-title-${type.id}`}>
-        {type.title}
-      </span>
-      {group.profile.slug && type.schedulingType !== SchedulingType.MANAGED ? (
-        <small
-          className="hidden font-mono font-normal text-muted-foreground text-xs leading-4 sm:inline"
-          data-testid={`event-type-slug-${type.id}`}>
-          {`/${group.profile.slug}/${type.slug}`}
-        </small>
-      ) : null}
-      {!isManagedEventType && type.hidden && (
-        <span className="ml-2 text-muted-foreground text-sm sm:hidden">{t("hidden")}</span>
-      )}
-      {readOnly && (
-        <Badge variant="gray" className="ml-2" data-testid="readonly-badge">
-          {t("readonly")}
-        </Badge>
-      )}
-      {showAssignedBadge && (
-        <Tooltip content={t("you_are_assigned_to_this_event")}>
-          <Badge variant="blue" className="ml-2" data-testid="assigned-badge">
-            {t("assigned")}
+  const body = (
+    <>
+      <span className="flex flex-wrap items-center gap-2 font-medium text-foreground">
+        <span className="break-words" data-testid={`event-type-title-${type.id}`}>
+          {type.title}
+        </span>
+        <DiscountChip price={displayPrice} withIcon className="py-0.5 font-normal text-[11px]" />
+        {!isManagedEventType && type.hidden && (
+          <span className="font-normal text-muted-foreground text-sm sm:hidden">{t("hidden")}</span>
+        )}
+        {readOnly && (
+          <Badge variant="gray" data-testid="readonly-badge">
+            {t("readonly")}
           </Badge>
-        </Tooltip>
-      )}
-    </div>
+        )}
+        {showAssignedBadge && (
+          <Tooltip content={t("you_are_assigned_to_this_event")}>
+            <Badge variant="gray" data-testid="assigned-badge">
+              {t("assigned")}
+            </Badge>
+          </Tooltip>
+        )}
+      </span>
+      <span className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-sm">
+        {group.profile.slug && !isManagedEventType ? (
+          <span className="font-mono text-xs" data-testid={`event-type-slug-${type.id}`}>
+            {`/${group.profile.slug}/${type.slug}`}
+          </span>
+        ) : null}
+        <span className="inline-flex items-center gap-1 tabular-nums">
+          <ClockIcon className="size-3.5" />
+          {durations.join(" / ")} {t("minute_timeUnit")}
+        </span>
+        {locationText && (
+          <span className="inline-flex min-w-0 items-center gap-1">
+            <MapPinIcon className="size-3.5 shrink-0" />
+            <span className="truncate">{locationText}</span>
+          </span>
+        )}
+        {recurring?.count ? (
+          <span className="inline-flex items-center gap-1">
+            <RepeatIcon className="size-3.5" />
+            {t("recurring")}
+          </span>
+        ) : null}
+        {type.requiresConfirmation && (
+          <span className="inline-flex items-center gap-1">
+            <UserCheckIcon className="size-3.5" />
+            {t("requires_confirmation")}
+          </span>
+        )}
+        {isRoundRobinOrCollective && (
+          <span className="inline-flex items-center gap-1">
+            <UsersIcon className="size-3.5" />
+            {type.schedulingType === SchedulingType.ROUND_ROBIN ? t("round_robin") : t("collective")}
+          </span>
+        )}
+      </span>
+    </>
   );
 
   return (
-    <div className={classNames(eventTypeColor && "-ml-3", "relative flex-1 overflow-hidden pr-4 text-sm")}>
-      {eventTypeColor && (
-        <div className="absolute h-full w-0.5" style={{ backgroundColor: eventTypeColor }} />
-      )}
-      <div className={classNames(eventTypeColor && "ml-3")}>
-        {readOnly ? (
-          <div>
-            {content()}
-            <EventTypeDescription eventType={type} shortenDescription />
-          </div>
-        ) : (
-          <Link href={`/event-types/${type.id}?tabName=setup`} title={type.title}>
-            <div>
-              <span
-                className="break-words font-medium text-foreground ltr:mr-1 rtl:ml-1"
-                data-testid={`event-type-title-${type.id}`}>
-                {type.title}
-              </span>
-              {group.profile.slug && type.schedulingType !== SchedulingType.MANAGED ? (
-                <small
-                  className="hidden font-mono font-normal text-muted-foreground text-xs leading-4 sm:inline"
-                  data-testid={`event-type-slug-${type.id}`}>
-                  {`/${group.profile.slug}/${type.slug}`}
-                </small>
-              ) : null}
-              {!isManagedEventType && type.hidden && (
-                <span className="ml-2 text-muted-foreground text-sm sm:hidden">{t("hidden")}</span>
-              )}
-              {readOnly && (
-                <Badge variant="gray" className="ml-2" data-testid="readonly-badge">
-                  {t("readonly")}
-                </Badge>
-              )}
-              {showAssignedBadge && (
-                <Tooltip content={t("you_are_assigned_to_this_event")}>
-                  <Badge variant="blue" className="ml-2" data-testid="assigned-badge">
-                    {t("assigned")}
-                  </Badge>
-                </Tooltip>
-              )}
-            </div>
-            <EventTypeDescription
-              eventType={{
-                ...type,
-                descriptionAsSafeHTML: type.safeDescription,
-              }}
-              shortenDescription
-            />
-          </Link>
+    <div className="flex min-w-0 flex-1 items-center gap-4 pr-4 text-sm">
+      <span
+        aria-hidden
+        className={classNames(
+          "h-9 w-1 shrink-0 rounded-full transition-colors duration-300",
+          isVisible ? "bg-foreground" : "bg-border"
         )}
-      </div>
+        style={isVisible && eventTypeColor ? { backgroundColor: eventTypeColor } : undefined}
+      />
+      {readOnly ? (
+        <div className="min-w-0 flex-1">{body}</div>
+      ) : (
+        <Link href={`/event-types/${type.id}?tabName=setup`} title={type.title} className="min-w-0 flex-1">
+          {body}
+        </Link>
+      )}
+      <PriceTag price={displayPrice} className="hidden sm:flex" />
     </div>
   );
 };
@@ -573,173 +593,155 @@ export const InfiniteEventTypeList = ({
                       />
                     )}
                     <MemoizedItem type={type} group={group} readOnly={readOnly} />
-                    <div className="mt-4 hidden sm:mt-0 sm:flex">
-                      <div className="flex justify-between space-x-2 rtl:space-x-reverse">
-                        {!!type.teamId && !isManagedEventType && (
-                          <UserAvatarGroup
-                            className="relative right-3"
-                            size="sm"
-                            truncateAfter={4}
-                            hideTruncatedAvatarsCount={true}
-                            users={type?.users ?? []}
+                    <div className="hidden shrink-0 items-center gap-2 sm:flex">
+                      {!!type.teamId && !isManagedEventType && (
+                        <UserAvatarGroup
+                          size="sm"
+                          truncateAfter={4}
+                          hideTruncatedAvatarsCount={true}
+                          users={type?.users ?? []}
+                        />
+                      )}
+                      {isManagedEventType && type?.children && type.children?.length > 0 && (
+                        <UserAvatarGroup
+                          size="sm"
+                          truncateAfter={4}
+                          hideTruncatedAvatarsCount={true}
+                          users={type?.children.flatMap((ch) => ch.users) ?? []}
+                        />
+                      )}
+                      {!isManagedEventType && (
+                        <Tooltip content={type.hidden ? t("show_eventtype_on_profile") : t("hide_from_profile")}>
+                          <div className="self-center p-2">
+                            <Switch
+                              name="Hidden"
+                              aria-label={type.hidden ? t("show_eventtype_on_profile") : t("hide_from_profile")}
+                              disabled={lockedByOrg}
+                              checked={!type.hidden}
+                              onCheckedChange={() => {
+                                setHiddenMutation.mutate({
+                                  id: type.id,
+                                  hidden: !type.hidden,
+                                });
+                              }}
+                            />
+                          </div>
+                        </Tooltip>
+                      )}
+                      <Dropdown modal={false}>
+                        <DropdownMenuTrigger asChild data-testid={`event-type-options-${type.id}`}>
+                          <Button
+                            type="button"
+                            variant="icon"
+                            color="minimal"
+                            StartIcon="ellipsis"
+                            aria-label={t("book_event_type_actions", { title: type.title })}
                           />
-                        )}
-                        {isManagedEventType && type?.children && type.children?.length > 0 && (
-                          <UserAvatarGroup
-                            className="relative right-3"
-                            size="sm"
-                            truncateAfter={4}
-                            hideTruncatedAvatarsCount={true}
-                            users={type?.children.flatMap((ch) => ch.users) ?? []}
-                          />
-                        )}
-                        <div className="flex items-center justify-between space-x-2 rtl:space-x-reverse">
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {!readOnly && (
+                            <DropdownMenuItem>
+                              <DropdownItem
+                                type="button"
+                                data-testid={`event-type-edit-${type.id}`}
+                                StartIcon="pencil"
+                                onClick={() => router.push(`/event-types/${type.id}`)}>
+                                {t("edit")}
+                              </DropdownItem>
+                            </DropdownMenuItem>
+                          )}
                           {!isManagedEventType && (
                             <>
-                              {type.hidden && <span className="text-muted-foreground text-sm">{t("hidden")}</span>}
-                              <Tooltip
-                                content={
-                                  type.hidden ? t("show_eventtype_on_profile") : t("hide_from_profile")
-                                }>
-                                <div className="self-center rounded-md p-2">
-                                  <Switch
-                                    name="Hidden"
-                                    disabled={lockedByOrg}
-                                    checked={!type.hidden}
-                                    onCheckedChange={() => {
-                                      setHiddenMutation.mutate({
-                                        id: type.id,
-                                        hidden: !type.hidden,
+                              <DropdownMenuItem className="outline-none">
+                                <DropdownItem
+                                  data-testid="preview-link-button"
+                                  href={rondevuLink}
+                                  target="_blank"
+                                  StartIcon="external-link"
+                                  className="w-full rounded-none">
+                                  {t("preview")}
+                                </DropdownItem>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="outline-none">
+                                <DropdownItem
+                                  type="button"
+                                  StartIcon="link"
+                                  onClick={() => {
+                                    showToast(t("link_copied"), "success");
+                                    copyToClipboard(rondevuLink);
+                                  }}>
+                                  {t("copy_link")}
+                                </DropdownItem>
+                              </DropdownMenuItem>
+                              {isPrivateURLEnabled && (
+                                <DropdownMenuItem className="outline-none">
+                                  <DropdownItem
+                                    type="button"
+                                    StartIcon="venetian-mask"
+                                    onClick={() => {
+                                      showToast(t("private_link_copied"), "success");
+                                      copyToClipboard(placeholderHashedLink);
+                                      setPrivateLinkCopyIndices((prev) => {
+                                        const prevIndex = prev[type.slug] ?? 0;
+                                        const nextIndex = (prevIndex + 1) % activeHashedLinks.length;
+                                        return {
+                                          ...prev,
+                                          [type.slug]: nextIndex,
+                                        };
                                       });
-                                    }}
-                                  />
-                                </div>
-                              </Tooltip>
+                                    }}>
+                                    {t("copy_private_link_to_event")}
+                                  </DropdownItem>
+                                </DropdownMenuItem>
+                              )}
                             </>
                           )}
-
-                          <ButtonGroup combined>
-                            {!isManagedEventType && (
-                              <>
-                                <Tooltip content={t("preview")}>
-                                  <Button
-                                    data-testid="preview-link-button"
-                                    color="secondary"
-                                    target="_blank"
-                                    variant="icon"
-                                    href={rondevuLink}
-                                    StartIcon="external-link"
-                                  />
-                                </Tooltip>
-
-                                <Tooltip content={t("copy_link")}>
-                                  <Button
-                                    color="secondary"
-                                    variant="icon"
-                                    StartIcon="link"
-                                    onClick={() => {
-                                      showToast(t("link_copied"), "success");
-                                      copyToClipboard(rondevuLink);
-                                    }}
-                                  />
-                                </Tooltip>
-
-                                {isPrivateURLEnabled && (
-                                  <Tooltip content={t("copy_private_link_to_event")}>
-                                    <Button
-                                      color="secondary"
-                                      variant="icon"
-                                      StartIcon="venetian-mask"
-                                      onClick={() => {
-                                        showToast(t("private_link_copied"), "success");
-                                        copyToClipboard(placeholderHashedLink);
-                                        setPrivateLinkCopyIndices((prev) => {
-                                          const prevIndex = prev[type.slug] ?? 0;
-                                          const nextIndex = (prevIndex + 1) % activeHashedLinks.length;
-                                          return {
-                                            ...prev,
-                                            [type.slug]: nextIndex,
-                                          };
-                                        });
-                                      }}
-                                    />
-                                  </Tooltip>
-                                )}
-                              </>
-                            )}
-                            <Dropdown modal={false}>
-                              <DropdownMenuTrigger asChild data-testid={`event-type-options-${type.id}`}>
-                                <Button
-                                  type="button"
-                                  variant="icon"
-                                  color="minimal"
-                                  StartIcon="ellipsis"
-                                  // Unusual practice to use radix state open but for some reason this dropdown and only this dropdown clears the border radius of this button.
-                                  className="ltr:radix-state-open:rounded-r-(--btn-group-radius) rtl:radix-state-open:rounded-l-(--btn-group-radius)"
-                                />
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent>
-                                {!readOnly && (
-                                  <DropdownMenuItem>
-                                    <DropdownItem
-                                      type="button"
-                                      data-testid={`event-type-edit-${type.id}`}
-                                      StartIcon="pencil"
-                                      onClick={() => router.push(`/event-types/${type.id}`)}>
-                                      {t("edit")}
-                                    </DropdownItem>
-                                  </DropdownMenuItem>
-                                )}
-                                {/* readonly is only set when we are on a team - if we are on a user event type null will be the value. */}
-                                {!readOnly && !isManagedEventType && !isChildrenManagedEventType && (
-                                  <DropdownMenuItem className="outline-none">
-                                    <DropdownItem
-                                      type="button"
-                                      data-testid={`event-type-duplicate-${type.id}`}
-                                      StartIcon="copy"
-                                      onClick={() => openDuplicateModal(type, group)}>
-                                      {t("duplicate")}
-                                    </DropdownItem>
-                                  </DropdownMenuItem>
-                                )}
-                                {!isManagedEventType && (
-                                  <DropdownMenuItem className="outline-none">
-                                    <EventTypeEmbedButton
-                                      namespace={type.slug}
-                                      as={DropdownItem}
-                                      type="button"
-                                      StartIcon="code"
-                                      className="w-full rounded-none"
-                                      embedUrl={encodeURIComponent(embedLink)}
-                                      eventId={type.id}>
-                                      {t("embed")}
-                                    </EventTypeEmbedButton>
-                                  </DropdownMenuItem>
-                                )}
-                                {/* readonly is only set when we are on a team - if we are on a user event type null will be the value. */}
-                                {!readOnly && !isChildrenManagedEventType && (
-                                  <>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem>
-                                      <DropdownItem
-                                        color="destructive"
-                                        onClick={() => {
-                                          setDeleteDialogOpen(true);
-                                          setDeleteDialogTypeId(type.id);
-                                          setDeleteDialogSchedulingType(type.schedulingType);
-                                        }}
-                                        StartIcon="trash"
-                                        className="w-full rounded-t-none">
-                                        {t("delete")}
-                                      </DropdownItem>
-                                    </DropdownMenuItem>
-                                  </>
-                                )}
-                              </DropdownMenuContent>
-                            </Dropdown>
-                          </ButtonGroup>
-                        </div>
-                      </div>
+                          {/* readonly is only set when we are on a team - if we are on a user event type null will be the value. */}
+                          {!readOnly && !isManagedEventType && !isChildrenManagedEventType && (
+                            <DropdownMenuItem className="outline-none">
+                              <DropdownItem
+                                type="button"
+                                data-testid={`event-type-duplicate-${type.id}`}
+                                StartIcon="copy"
+                                onClick={() => openDuplicateModal(type, group)}>
+                                {t("duplicate")}
+                              </DropdownItem>
+                            </DropdownMenuItem>
+                          )}
+                          {!isManagedEventType && (
+                            <DropdownMenuItem className="outline-none">
+                              <EventTypeEmbedButton
+                                namespace={type.slug}
+                                as={DropdownItem}
+                                type="button"
+                                StartIcon="code"
+                                className="w-full rounded-none"
+                                embedUrl={encodeURIComponent(embedLink)}
+                                eventId={type.id}>
+                                {t("embed")}
+                              </EventTypeEmbedButton>
+                            </DropdownMenuItem>
+                          )}
+                          {!readOnly && !isChildrenManagedEventType && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem>
+                                <DropdownItem
+                                  color="destructive"
+                                  onClick={() => {
+                                    setDeleteDialogOpen(true);
+                                    setDeleteDialogTypeId(type.id);
+                                    setDeleteDialogSchedulingType(type.schedulingType);
+                                  }}
+                                  StartIcon="trash"
+                                  className="w-full rounded-t-none">
+                                  {t("delete")}
+                                </DropdownItem>
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </Dropdown>
                     </div>
                   </div>
                   <div className="mx-5 flex min-w-9 sm:hidden">

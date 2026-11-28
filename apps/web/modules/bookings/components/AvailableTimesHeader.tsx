@@ -36,28 +36,27 @@ export const AvailableTimesHeader = ({
   return (
     <header
       className={classNames(
-        `dark:bg-muted dark:before:bg-muted mb-3 flex w-full flex-row items-center font-medium`,
-        "bg-default before:bg-default",
+        "mb-3 flex w-full flex-row items-center bg-transparent font-medium",
         customClassNames?.availableTimeSlotsHeaderContainer
       )}>
       <span
         className={classNames(
           isColumnView && "w-full text-center",
-          isColumnView ? "text-subtle text-xs uppercase" : "text-emphasis text-sm font-medium"
+          isColumnView ? "text-muted-foreground text-xs uppercase" : "font-medium text-foreground text-sm"
         )}>
         <span
           className={classNames(
-            isToday && !customClassNames?.availableTimeSlotsTitle && "!text-default",
+            isToday && !customClassNames?.availableTimeSlotsTitle && "!text-foreground",
             customClassNames?.availableTimeSlotsTitle
           )}>
           {nameOfDay(i18n.language, Number(date.format("d")), "short")}
         </span>
         <span
           className={classNames(
-            isColumnView && isToday && "bg-brand-default text-brand ml-2",
+            isColumnView && isToday && "ml-2 bg-[var(--brand)] text-[var(--brand-fg)]",
             "inline-flex items-center justify-center rounded-3xl px-1 pt-0.5 font-mono font-medium tabular-nums",
             isMonthView
-              ? `text-default text-sm ${customClassNames?.availableTimeSlotsTitle}`
+              ? `text-foreground text-sm ${customClassNames?.availableTimeSlotsTitle}`
               : `text-xs ${customClassNames?.availableTimeSlotsTitle}`
           )}>
           {date.format("DD")}

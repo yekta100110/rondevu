@@ -8,6 +8,7 @@ import { useBookerStoreContext } from "@rondevu/features/bookings/Booker/BookerS
 import { useBookerTime } from "@rondevu/features/bookings/Booker/hooks/useBookerTime";
 import { bookerPillSpring } from "@rondevu/features/bookings/Booker/utils/motion";
 import { getQueryParam } from "@rondevu/features/bookings/Booker/utils/query-param";
+import { BRAND_BUTTON_CLASS } from "@rondevu/features/bookings/components/brandScope";
 import { useCheckOverlapWithOverlay } from "@rondevu/features/bookings/lib/useCheckOverlapWithOverlay";
 import type { BookerEvent, Slots } from "@rondevu/features/bookings/types";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
@@ -174,14 +175,16 @@ const SlotItem = ({
           onClick={onButtonClick}
           className={classNames(
             "relative flex min-h-10 w-full grow flex-col items-center justify-center rounded-md border px-2 py-2 font-mono text-sm tabular-nums transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
-            isSelected ? "border-brand-default text-brand" : "border-subtle text-emphasis hover:border-emphasis",
+            isSelected
+              ? "border-[var(--brand)] text-[var(--brand-fg)]"
+              : "border-border text-foreground hover:border-[var(--brand)]/60",
             `${customClassNames}`
           )}>
           {isSelected && (
             <m.span
               layoutId="booker-slot-pill"
               aria-hidden
-              className="bg-brand-default absolute inset-0 rounded-[5px]"
+              className="absolute inset-0 rounded-[5px] bg-[var(--brand)]"
               transition={bookerPillSpring}
             />
           )}
@@ -220,7 +223,7 @@ const SlotItem = ({
                   variant={layout === "column_view" ? "icon" : "button"}
                   StartIcon={layout === "column_view" ? "chevron-right" : undefined}
                   type="button"
-                  className={confirmStepClassNames?.confirmButton}
+                  className={classNames(BRAND_BUTTON_CLASS, confirmStepClassNames?.confirmButton)}
                   onClick={() =>
                     onTimeSelect &&
                     onTimeSelect(slot.time, slot?.attendees || 0, seatsPerTimeSlot, slot.bookingUid)

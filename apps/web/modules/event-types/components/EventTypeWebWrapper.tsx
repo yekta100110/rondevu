@@ -6,6 +6,7 @@ import { useTabsNavigations } from "@rondevu/atoms/event-types/hooks/useTabsNavi
 import type { ChildrenEventType } from "@rondevu/features/eventtypes/components/ChildrenEventTypeSelect";
 import type { EventTypeSetupProps } from "@rondevu/features/eventtypes/lib/types";
 import { WEBSITE_URL } from "@rondevu/lib/constants";
+import { finalAmount, formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { useTypedQuery } from "@rondevu/lib/hooks/useTypedQuery";
 import { HttpError } from "@rondevu/lib/http-error";
@@ -18,7 +19,7 @@ import { revalidateEventTypeEditPage } from "@rondevu/web/app/(use-page-wrapper)
 import { TRPCClientError } from "@trpc/react-query";
 import dynamic from "next/dynamic";
 import { useRouter as useAppRouter, usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { EventType as EventTypeComponent } from "./EventType";
 
@@ -54,6 +55,8 @@ const EventAdvancedTab = dynamic(() => import("./tabs/advanced/EventAdvancedWebW
 const EventRecurringTab = dynamic(() =>
   import("./tabs/recurring/EventRecurringWebWrapper").then((mod) => mod)
 );
+
+const EventPriceTab = dynamic(() => import("./tabs/price/EventPriceTab").then((mod) => mod.EventPriceTab));
 
 const EventAppsTab = dynamic(() => import("./tabs/apps/EventAppsTab").then((mod) => mod.EventAppsTab));
 
@@ -206,6 +209,7 @@ const EventTypeWeb = ({
         eventType={eventType}
       />
     ),
+    price: <EventPriceTab />,
     limits: <EventLimitsTab eventType={eventType} />,
     advanced: (
       <EventAdvancedTab
@@ -251,6 +255,7 @@ const EventTypeWeb = ({
     const timeout = setTimeout(() => {
       const Components = [
         EventSetupTab,
+        EventPriceTab,
         EventAvailabilityTab,
         EventTeamAssignmentTab,
         EventLimitsTab,
@@ -280,6 +285,7 @@ const EventTypeWeb = ({
     tabName: z
       .enum([
         "setup",
+        "price",
         "availability",
         "team",
         "limits",
@@ -320,12 +326,27 @@ const EventTypeWeb = ({
     },
   });
 
-  const { tabsNavigation } = useTabsNavigations({
+  const { tabsNavigation: baseTabsNavigation } = useTabsNavigations({
     formMethods: form,
     eventType,
     team,
     eventTypeApps,
   });
+  const watchedDisplayPrice = form.watch("metadata")?.displayPrice;
+  const tabsNavigation = useMemo(() => {
+    const priceTab = {
+      name: t("price"),
+      href: `/event-types/${eventType.id}?tabName=price`,
+      icon: "tags" as const,
+      info: watchedDisplayPrice
+        ? watchedDisplayPrice.amount === 0
+          ? t("free")
+          : formatLira(finalAmount(watchedDisplayPrice))
+        : t("book_price_tab_hidden"),
+      "data-testid": "price",
+    };
+    return [...baseTabsNavigation.slice(0, 1), priceTab, ...baseTabsNavigation.slice(1)];
+  }, [baseTabsNavigation, watchedDisplayPrice, eventType.id, t]);
 
   return (
     <EventTypeComponent

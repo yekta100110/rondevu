@@ -63,39 +63,44 @@ export const resizeAnimationConfig: ResizeAnimationConfig = {
       width: "100%",
       minHeight: "0px",
       gridTemplateAreas: `
-          "meta"
-          "header"
           "main"
           "timeslots"
         `,
       gridTemplateColumns: "100%",
-      gridTemplateRows: "minmax(min-content,max-content) 1fr",
-    },
-  },
-  // Single focused column: host + service on top, calendar on the left and the slot grid on the right.
-  // Deliberately not Cal.com's three side-by-side columns (docs/design-system.md §2, §8).
-  month_view: {
-    default: {
-      width: "var(--booker-total-width)",
-      minHeight: "0px",
-      height: "auto",
-      gridTemplateAreas: `
-      "meta meta"
-      "main timeslots"
-      `,
-      gridTemplateColumns: "var(--booker-main-width) minmax(0, 1fr)",
       gridTemplateRows: "auto 1fr",
     },
     booking: {
-      width: "var(--booker-total-width)",
+      width: "100%",
+      minHeight: "0px",
+      gridTemplateAreas: `
+          "main"
+        `,
+      gridTemplateColumns: "100%",
+      gridTemplateRows: "1fr",
+    },
+  },
+  // Header card + stepper sit above a 2-column grid (this card on the left, equal-height summary on the right).
+  // Deliberately not Cal.com's three side-by-side columns (docs/design-system.md §2, §8).
+  month_view: {
+    default: {
+      width: "100%",
       minHeight: "0px",
       height: "auto",
       gridTemplateAreas: `
-      "meta"
+      "main timeslots"
+      `,
+      gridTemplateColumns: "var(--booker-main-width) minmax(0, 1fr)",
+      gridTemplateRows: "1fr",
+    },
+    booking: {
+      width: "100%",
+      minHeight: "0px",
+      height: "auto",
+      gridTemplateAreas: `
       "main"
       `,
       gridTemplateColumns: "minmax(0, 1fr)",
-      gridTemplateRows: "auto 1fr",
+      gridTemplateRows: "1fr",
     },
   },
   week_view: {
@@ -142,8 +147,8 @@ export const getBookerSizeClassNames = (
     // Size settings are abstracted on their own lines purely for readability.
     // General sizes, used always
     "[--booker-timeslots-width:240px] lg:[--booker-timeslots-width:280px]",
-    // Month view is one column of at most 3xl; the calendar keeps a fixed width next to the slot grid.
-    layout === BookerLayouts.MONTH_VIEW && "[--booker-total-width:768px] [--booker-main-width:392px]",
+    // Month view calendar keeps a balanced width next to the slot grid inside the left column of the 5xl shell.
+    layout === BookerLayouts.MONTH_VIEW && "w-full [--booker-main-width:348px]",
     // Fullscreen view settings.
     layout !== BookerLayouts.MONTH_VIEW &&
       `[--booker-main-width:480px] [--booker-meta-width:340px] ${getBookerMetaClass(

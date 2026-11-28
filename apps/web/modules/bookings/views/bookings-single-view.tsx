@@ -22,11 +22,13 @@ import {
   useIsBackgroundTransparent,
   useIsEmbed,
 } from "@rondevu/embed-core/embed-iframe";
+import { BRAND_SCOPE_CLASS } from "@rondevu/features/bookings/components/brandScope";
 import { Price } from "@rondevu/features/bookings/components/event-meta/Price";
 import { getCalendarLinks, CalendarLinkType } from "@rondevu/features/bookings/lib/getCalendarLinks";
 import { RATING_OPTIONS, validateRating } from "@rondevu/features/bookings/lib/rating";
 import { isWithinMinimumRescheduleNotice as isWithinMinimumRescheduleNoticeUtil } from "@rondevu/features/bookings/lib/reschedule/isWithinMinimumRescheduleNotice";
 import type { nameObjectSchema } from "@rondevu/features/eventtypes/lib/eventNaming";
+import { DiscountChip, PriceTag } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
 import { getEventName } from "@rondevu/features/eventtypes/lib/eventNaming";
 import { shouldShowFieldInCustomResponses } from "@rondevu/lib/bookings/SystemField";
 import { APP_NAME } from "@rondevu/lib/constants";
@@ -282,6 +284,7 @@ export default function Success(props: PageProps) {
   const needsConfirmation = bookingInfo.status === BookingStatus.PENDING && eventType.requiresConfirmation;
   const userIsOwner = !!(session?.user?.id && eventType.owner?.id === session.user.id);
   const isLoggedIn = session?.user;
+  const displayPrice = eventType?.metadata?.displayPrice;
   const isCancelled =
     status === "CANCELLED" ||
     status === "REJECTED" ||
@@ -454,7 +457,7 @@ export default function Success(props: PageProps) {
   })();
 
   return (
-    <div className={isEmbed ? "" : "h-screen"} data-testid="success-page">
+    <div className={classNames(isEmbed ? "" : "min-h-screen bg-background", BRAND_SCOPE_CLASS)} data-testid="success-page">
       {!isEmbed && !isFeedbackMode && (
         <EventReservationSchema
           reservationId={bookingInfo.uid}
@@ -497,8 +500,7 @@ export default function Success(props: PageProps) {
               <div
                 className={classNames(
                   "border-subtle inline-block transform overflow-hidden rounded-xl border sm:my-8 sm:max-w-xl",
-                  !isBackgroundTransparent &&
-                    " bg-default dark:bg-muted border-booker border-booker-width",
+                  !isBackgroundTransparent && " bg-card border-booker border-booker-width",
                   "px-8 pb-4 pt-5 text-left align-bottom transition-all sm:w-full sm:py-8 sm:align-middle"
                 )}
                 role="dialog"
@@ -523,7 +525,7 @@ export default function Success(props: PageProps) {
                       {!giphyImage && !needsConfirmation && !isAwaitingPayment && isReschedulable ? (
                         <div
                           className={classNames(
-                            "text-emphasis mx-auto flex h-12 w-12 items-center justify-center",
+                            "mx-auto flex h-12 w-12 items-center justify-center text-[var(--brand-ink)]",
                             isRoundRobin && "bg-default absolute bottom-0 right-0 z-10 rounded-full"
                           )}>
                           <ConfirmedRing />
@@ -603,6 +605,18 @@ export default function Success(props: PageProps) {
                               : eventName
                             : eventName}
                         </dd>
+                        {displayPrice && !isCancelled && (
+                          <>
+                            <dt className="text-subtle">{t("price")}</dt>
+                            <dd className="col-span-2 mb-6 last:mb-0" data-testid="booking-price">
+                              <span className="flex flex-wrap items-center gap-2">
+                                <PriceTag price={displayPrice} className="sm:items-baseline" />
+                                <DiscountChip price={displayPrice} brand />
+                              </span>
+                              <p className="mt-1 text-muted-foreground text-xs">{t("book_pay_at_venue")}</p>
+                            </dd>
+                          </>
+                        )}
                         <dt className="text-subtle">{t("when")}</dt>
                         <dd className="col-span-2 mb-6 tabular-nums last:mb-0">
                           {reschedule && !!formerTime && (

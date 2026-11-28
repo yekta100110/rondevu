@@ -3,6 +3,7 @@ import { buildLegacyCtx, decodeParams } from "@lib/buildLegacyCtx";
 import { getBillingService } from "@rondevu/features/billing-polar/di/BillingService.container";
 import { loadTranslations } from "@rondevu/i18n/server";
 import { WEBAPP_URL } from "@rondevu/lib/constants";
+import { finalAmount } from "@rondevu/lib/displayPrice";
 import { getServerSideProps } from "@server/lib/[user]/[type]/getServerSideProps";
 import type { PageProps } from "app/_types";
 import { generateMeetingMetadata, getTranslate } from "app/_utils";
@@ -57,6 +58,15 @@ const ServerPage = async ({ params, searchParams }: PageProps): Promise<JSX.Elem
     );
   }
 
+  const hasNativePrice = typeof eventData?.price === "number" && eventData.price > 0;
+  const displayPrice = eventData?.metadata?.displayPrice;
+  let schemaPrice = eventData?.price;
+  let schemaCurrency = eventData?.currency;
+  if (!hasNativePrice && displayPrice) {
+    schemaPrice = finalAmount(displayPrice) * 100;
+    schemaCurrency = "TRY";
+  }
+
   const serviceSchema =
     canIndex && eventData ? (
       <EventTypeServiceSchema
@@ -72,8 +82,8 @@ const ServerPage = async ({ params, searchParams }: PageProps): Promise<JSX.Elem
           title: eventData.title,
           slug: eventData.slug,
           length: eventData.length,
-          price: eventData.price,
-          currency: eventData.currency,
+          price: schemaPrice,
+          currency: schemaCurrency,
           description: eventData.description,
           descriptionAsSafeHTML:
             "descriptionAsSafeHTML" in eventData ? eventData.descriptionAsSafeHTML : undefined,

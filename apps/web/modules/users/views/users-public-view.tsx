@@ -6,18 +6,23 @@ import {
   useEmbedStyles,
   useIsEmbed,
 } from "@rondevu/embed-core/embed-iframe";
+import { getHumanReadableLocationValue } from "@rondevu/app-store/locations";
+import { useBrandColors } from "@rondevu/features/bookings/Booker/utils/use-brand-colors";
+import { BRAND_SCOPE_CLASS } from "@rondevu/features/bookings/components/brandScope";
+import { DiscountChip, PriceTag } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
+import type { PublicLocation } from "@rondevu/features/eventtypes/lib/getEventTypesPublic";
+import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { useRouterQuery } from "@rondevu/lib/hooks/useRouterQuery";
-import useTheme from "@rondevu/lib/hooks/useTheme";
 import { UserAvatar } from "@rondevu/ui/components/avatar";
 import { Icon } from "@rondevu/ui/components/icon";
 import { OrgBanner } from "@rondevu/ui/components/organization-banner";
 import { UnpublishedEntity } from "@rondevu/ui/components/unpublished-entity";
-import { EventTypeDescriptionLazy as EventTypeDescription } from "@rondevu/web/modules/event-types/components";
 import EmptyPage from "@rondevu/web/modules/event-types/components/EmptyPage";
 import type { getServerSideProps } from "@server/lib/[user]/getServerSideProps";
 import classNames from "classnames";
 import type { InferGetServerSidePropsType } from "next";
 import Link from "next/link";
+import { ArrowRightIcon, ClockIcon, MapPinIcon } from "@coss/ui/icons";
 import { Toaster } from "sonner";
 
 export type PageProps = InferGetServerSidePropsType<typeof getServerSideProps>;
@@ -25,7 +30,12 @@ export function UserPage(props: PageProps) {
   const { users, profile, eventTypes, entity } = props;
 
   const [user] = users; //To be used when we only have a single user, not dynamic group
-  useTheme(profile.theme);
+  const { t } = useLocale();
+  useBrandColors({
+    brandColor: profile.brandColor,
+    darkBrandColor: profile.darkBrandColor,
+    theme: profile.theme,
+  });
 
   const isBioEmpty = !user.bio || !user.bio.replace("<p><br></p>", "").length;
 
@@ -52,24 +62,28 @@ export function UserPage(props: PageProps) {
   const isEventListEmpty = eventTypes.length === 0;
   const isOrg = !!user?.profile?.organization;
 
+  const hasBanner = isOrg && !!user.profile.organization?.bannerUrl;
+
   return (
     <>
-      <div className={classNames(shouldAlignCentrally ? "mx-auto" : "", isEmbed ? "max-w-3xl" : "")}>
+      <div className={classNames(shouldAlignCentrally ? "mx-auto" : "", isEmbed ? "max-w-3xl" : "", BRAND_SCOPE_CLASS)}>
         <main
           className={classNames(
             shouldAlignCentrally ? "mx-auto" : "",
-            isEmbed ? "border-booker border-booker-width  bg-default rounded-md" : "",
-            "max-w-3xl px-4 py-12"
+            isEmbed ? "border-booker border-booker-width rounded-md bg-background" : "",
+            "grid max-w-3xl gap-6 px-4 py-10 sm:py-12"
           )}>
-          <div className="border-subtle bg-default text-default mb-8 overflow-hidden rounded-xl border">
-            {isOrg && user.profile.organization?.bannerUrl && (
+          <header className="overflow-hidden rounded-xl border bg-card">
+            {hasBanner && user.profile.organization?.bannerUrl ? (
               <OrgBanner
                 alt={user.profile.organization.name ?? "Organization banner"}
                 imageSrc={user.profile.organization.bannerUrl}
-                className="p-1 border border-subtle rounded-xl w-full object-cover"
+                className="h-20 w-full object-cover sm:h-24"
               />
+            ) : (
+              <div className="h-20 bg-[var(--brand)] sm:h-24" aria-hidden />
             )}
-            <div className="p-4">
+            <div className="flex flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6">
               <UserAvatar
                 size="lg"
                 user={{
@@ -78,76 +92,86 @@ export function UserPage(props: PageProps) {
                   name: profile.name,
                   username: profile.username,
                 }}
-                className={isOrg && user.profile.organization?.bannerUrl ? "-mt-14" : ""}
+                className="-mt-8 size-16 shrink-0 ring-4 ring-card sm:-mt-10 sm:size-20"
               />
-              <h1
-                className={classNames(
-                  "font-display text-emphasis mb-1 text-xl",
-                  isOrg && user.profile.organization?.bannerUrl ? "" : "mt-4"
+              <div className="min-w-0 flex-1 sm:pb-1">
+                <h1 className="font-semibold text-2xl tracking-tight" data-testid="name-title">
+                  {profile.name}
+                  {(isOrg || user.verified) && (
+                    <Icon name="badge-check" className="mx-1 -mt-1 inline h-5 w-5 text-[var(--brand-ink)]" />
+                  )}
+                </h1>
+                {profile.username && (
+                  <p className="font-mono text-muted-foreground text-xs">{`rondevu.org/${profile.username}`}</p>
                 )}
-                data-testid="name-title">
-                {profile.name}
-                {!isOrg && user.verified && (
-                  <Icon
-                    name="badge-check"
-                    className="mx-1 -mt-1 inline h-6 w-6 fill-current text-white dark:text-black"
-                  />
-                )}
-                {isOrg && (
-                  <Icon
-                    name="badge-check"
-                    className="mx-1 -mt-1 inline h-6 w-6 fill-current text-white dark:text-black"
-                  />
-                )}
-              </h1>
-              {!isBioEmpty && (
-                <>
-                  {/* biome-ignore lint/security/noDangerouslySetInnerHtml: Content is sanitized via safeBio */}
-                  <div
-                    className="text-default wrap-break-word text-sm [&_a]:text-subtle [&_a]:underline [&_a]:hover:text-default"
-                    dangerouslySetInnerHTML={{ __html: props.safeBio }}
-                  />
-                </>
-              )}
+              </div>
             </div>
-          </div>
-
-          <div
-            className={classNames("rounded-md ", !isEventListEmpty && "border-subtle border")}
-            data-testid="event-types">
-            {eventTypes.map((type) => (
-              <Link
-                key={type.id}
-                style={{ display: "flex", ...eventTypeListItemEmbedStyles }}
-                prefetch={false}
-                href={{
-                  pathname: `/${user.profile.username}/${type.slug}`,
-                  query,
-                }}
-                passHref
-                onClick={async () => {
-                  sdkActionManager?.fire("eventTypeSelected", {
-                    eventType: type,
-                  });
-                }}
-                className="bg-default border-subtle dark:bg-muted dark:hover:bg-subtle hover:bg-muted group relative border-b transition first:rounded-t-md last:rounded-b-md last:border-b-0"
-                data-testid="event-type-link">
-                <Icon
-                  name="arrow-right"
-                  className="text-emphasis absolute right-4 top-4 h-4 w-4 opacity-0 transition-opacity group-hover:opacity-100"
+            {!isBioEmpty && (
+              <>
+                {/* biome-ignore lint/security/noDangerouslySetInnerHtml: Content is sanitized via safeBio */}
+                <div
+                  className="wrap-break-word border-t px-5 py-3 text-muted-foreground text-sm sm:px-6 [&_a]:underline [&_a]:hover:text-foreground"
+                  dangerouslySetInnerHTML={{ __html: props.safeBio }}
                 />
-                {/* Don't prefetch till the time we drop the amount of javascript in [user][type] page which is impacting score for [user] page */}
-                <div className="block w-full p-5">
-                  <div className="flex flex-wrap items-center">
-                    <h2 className="text-default pr-2 text-sm font-semibold">{type.title}</h2>
-                  </div>
-                  <EventTypeDescription eventType={type} isPublic={true} shortenDescription />
-                </div>
-              </Link>
-            ))}
-          </div>
+              </>
+            )}
+          </header>
+
+          {!isEventListEmpty && (
+            <section className="grid gap-2 rounded-xl border bg-card p-4 sm:p-6" data-testid="event-types">
+              <h2 className="pb-1 font-medium text-sm">{t("book_pick_service")}</h2>
+              {eventTypes.map((type) => {
+                const displayPrice = type.metadata?.displayPrice;
+                const location: PublicLocation | null =
+                  "publicLocation" in type ? (type.publicLocation as PublicLocation | null) : null;
+                const durations = type.metadata?.multipleDuration?.length
+                  ? type.metadata.multipleDuration
+                  : [type.length];
+                return (
+                  <Link
+                    key={type.id}
+                    style={{ display: "flex", ...eventTypeListItemEmbedStyles }}
+                    prefetch={false}
+                    href={{
+                      pathname: `/${user.profile.username}/${type.slug}`,
+                      query,
+                    }}
+                    passHref
+                    onClick={async () => {
+                      sdkActionManager?.fire("eventTypeSelected", {
+                        eventType: type,
+                      });
+                    }}
+                    className="group relative flex w-full items-center gap-4 rounded-lg border px-4 py-4 text-left transition-[border-color,background-color,box-shadow] duration-200 hover:border-[var(--brand)] hover:bg-[color-mix(in_oklab,var(--brand)_6%,transparent)] hover:shadow-[0_0_0_1px_var(--brand)]"
+                    data-testid="event-type-link">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{type.title}</span>
+                      <span className="flex flex-wrap gap-x-4 text-muted-foreground text-sm">
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <ClockIcon className="size-3.5" />
+                          {durations.join(" / ")} {t("minute_timeUnit")}
+                        </span>
+                        {location && (
+                          <span className="inline-flex min-w-0 items-center gap-1">
+                            <MapPinIcon className="size-3.5 shrink-0" />
+                            <span className="truncate">
+                              {location.address || getHumanReadableLocationValue(location.type, t)}
+                            </span>
+                          </span>
+                        )}
+                      </span>
+                      <DiscountChip price={displayPrice} brand className="mt-2" />
+                    </span>
+                    <PriceTag price={displayPrice} />
+                    <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5" />
+                  </Link>
+                );
+              })}
+            </section>
+          )}
 
           {isEventListEmpty && <EmptyPage name={profile.name || "User"} />}
+          {!isEmbed && <p className="text-center text-muted-foreground text-xs">{t("book_built_with")}</p>}
         </main>
         <Toaster position="bottom-right" />
       </div>

@@ -30,6 +30,7 @@ export type CustomInputParsed = typeof customInputSchema._output;
 
 const tabs = [
   "setup",
+  "price",
   "availability",
   "team",
   "limits",

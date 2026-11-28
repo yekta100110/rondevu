@@ -4,8 +4,6 @@ import { SchedulingType } from "@rondevu/prisma/enums";
 import classNames from "@rondevu/ui/classNames";
 import { Badge } from "@rondevu/ui/components/badge";
 import { Button } from "@rondevu/ui/components/button";
-import { ButtonGroup } from "@rondevu/ui/components/buttonGroup";
-import { VerticalDivider } from "@rondevu/ui/components/divider";
 import {
   Dropdown,
   DropdownItem,
@@ -16,7 +14,7 @@ import {
 } from "@rondevu/ui/components/dropdown";
 import { Label, Switch } from "@rondevu/ui/components/form";
 import type { VerticalTabItemProps } from "@rondevu/ui/components/navigation";
-import { HorizontalTabs, VerticalTabs } from "@rondevu/ui/components/navigation";
+import { HorizontalTabs } from "@rondevu/ui/components/navigation";
 import { Skeleton } from "@rondevu/ui/components/skeleton";
 import { showToast } from "@rondevu/ui/components/toast";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
@@ -79,8 +77,6 @@ function EventTypeSingleLayout({
 
   const isManagedEventType = false;
   const isChildrenManagedEventType = false;
-  const shouldLockDisableProps = (_field: string) => ({ disabled: false, LockedIcon: false as const, isLocked: false });
-  const shouldLockIndicator = (_field: string) => false;
   const EventTypeTabs = tabsNavigation;
   const permalink = `${bookerUrl}/${
     team ? `${!team.parentId ? "team/" : ""}${team.slug}` : formMethods.getValues("users")[0].username
@@ -96,130 +92,72 @@ function EventTypeSingleLayout({
   }, [isPlatform]);
   const teamId = eventType.team?.id;
 
+  const permalinkLabel = permalink.replace(/^https?:\/\//, "");
+  const isHidden = formMethods.watch("hidden");
+
   return (
     <Shell
       backPath={teamId ? `/event-types?teamId=${teamId}` : "/event-types"}
       title={`${eventType.title} | ${t("event_type")}`}
       heading={
-        <div className="flex min-w-0 items-center">
-          <span className="min-w-0 truncate">{eventType.title}</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 truncate font-semibold tracking-tight">{eventType.title}</span>
           {eventType.team && (
-            <Badge className="ml-2 text-xs" variant="gray" startIcon="users">
+            <Badge className="text-xs" variant="gray" startIcon="users">
               {eventType.team.name}
             </Badge>
           )}
         </div>
       }
+      subtitle={<span className="font-mono text-xs">{permalinkLabel}</span>}
       CTA={
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-end gap-2">
           {!formMethods.getValues("metadata")?.managedEventConfig && (
-            <>
-              <div
-                className={classNames(
-                  "hidden cursor-pointer items-center rounded-md transition sm:hover:bg-muted",
-                  formMethods.watch("hidden") ? "pl-2" : "",
-                  "lg:flex"
-                )}>
-                {formMethods.watch("hidden") && (
-                  <Skeleton
-                    as={Label}
-                    htmlFor="hiddenSwitch"
-                    className="mt-2 hidden cursor-pointer self-center whitespace-nowrap pr-2 sm:inline">
+            <Tooltip
+              sideOffset={4}
+              content={isHidden ? t("show_eventtype_on_profile") : t("hide_from_profile")}
+              side="bottom">
+              <div className="hidden items-center gap-2 lg:flex">
+                {isHidden && (
+                  <Label htmlFor="hiddenSwitch" className="mb-0 cursor-pointer text-muted-foreground text-sm">
                     {t("hidden")}
-                  </Skeleton>
+                  </Label>
                 )}
-                <Tooltip
-                  sideOffset={4}
-                  content={
-                    formMethods.watch("hidden") ? t("show_eventtype_on_profile") : t("hide_from_profile")
-                  }
-                  side="bottom">
-                  <div className="self-center rounded-md">
-                    <Switch
-                      id="hiddenSwitch"
-                      disabled={eventTypesLockedByOrg}
-                      checked={!formMethods.watch("hidden")}
-                      onCheckedChange={(e) => {
-                        formMethods.setValue("hidden", !e, { shouldDirty: true });
-                      }}
-                    />
-                  </div>
-                </Tooltip>
+                <Switch
+                  id="hiddenSwitch"
+                  disabled={eventTypesLockedByOrg}
+                  checked={!isHidden}
+                  onCheckedChange={(e) => {
+                    formMethods.setValue("hidden", !e, { shouldDirty: true });
+                  }}
+                />
               </div>
-              <VerticalDivider className="hidden lg:block" />
-            </>
+            </Tooltip>
           )}
 
-          {/* TODO: Figure out why combined isnt working - works in storybook */}
-          <ButtonGroup combined containerProps={{ className: "border-default hidden lg:flex" }}>
-            {!isManagedEventType && (
-              <>
-                {/* We have to warp this in tooltip as it has a href which disables the tooltip on buttons */}
-                {!isPlatform && (
-                  <Tooltip content={t("preview")} side="bottom" sideOffset={4}>
-                    <Button
-                      color="secondary"
-                      data-testid="preview-button"
-                      target="_blank"
-                      variant="icon"
-                      href={permalink}
-                      rel="noreferrer"
-                      StartIcon="external-link"
-                    />
-                  </Tooltip>
-                )}
-
-                {!isPlatform && (
-                  <Button
-                    color="secondary"
-                    variant="icon"
-                    StartIcon="link"
-                    tooltip={t("copy_link")}
-                    tooltipSide="bottom"
-                    tooltipOffset={4}
-                    onClick={() => {
-                      navigator.clipboard.writeText(permalink);
-                      showToast("Link copied!", "success");
-                    }}
-                  />
-                )}
-                {!isPlatform && (
-                  <EventTypeEmbedButton
-                    embedUrl={encodeURIComponent(embedLink)}
-                    StartIcon="code"
-                    color="secondary"
-                    variant="icon"
-                    namespace={eventType.slug}
-                    tooltip={t("embed")}
-                    tooltipSide="bottom"
-                    tooltipOffset={4}
-                    eventId={formMethods.getValues("id")}
-                  />
-                )}
-              </>
-            )}
-            {!isChildrenManagedEventType && allowDelete && (
-              <Button
-                color="destructive"
-                variant="icon"
-                StartIcon="trash"
-                tooltip={t("delete")}
-                tooltipSide="bottom"
-                tooltipOffset={4}
-                disabled={!hasPermsToDelete}
-                onClick={() => setDeleteDialogOpen(true)}
-              />
-            )}
-          </ButtonGroup>
-
-          {(!isPlatform || (isPlatform && allowDelete)) && <VerticalDivider className="hidden lg:block" />}
+          {!isManagedEventType && !isPlatform && (
+            <Button
+              color="secondary"
+              data-testid="preview-button"
+              target="_blank"
+              href={permalink}
+              rel="noreferrer"
+              className="hidden lg:inline-flex">
+              {t("preview")}
+            </Button>
+          )}
 
           <Dropdown>
             <DropdownMenuTrigger asChild>
-              <Button className="lg:hidden" StartIcon="ellipsis" variant="icon" color="secondary" />
+              <Button
+                StartIcon="ellipsis"
+                variant="icon"
+                color="minimal"
+                aria-label={t("book_event_type_actions", { title: eventType.title })}
+              />
             </DropdownMenuTrigger>
-            <DropdownMenuContent style={{ minWidth: "200px" }}>
-              <DropdownMenuItem className="focus:ring-muted">
+            <DropdownMenuContent align="end" style={{ minWidth: "200px" }}>
+              <DropdownMenuItem className="focus:ring-muted lg:hidden">
                 <DropdownItem
                   target="_blank"
                   type="button"
@@ -235,45 +173,59 @@ function EventTypeSingleLayout({
                   StartIcon="link"
                   onClick={() => {
                     navigator.clipboard.writeText(permalink);
-                    showToast("Link copied!", "success");
+                    showToast(t("link_copied"), "success");
                   }}>
                   {t("copy_link")}
                 </DropdownItem>
               </DropdownMenuItem>
-              {allowDelete && (
+              {!isPlatform && !isManagedEventType && (
                 <DropdownMenuItem className="focus:ring-muted">
-                  <DropdownItem
+                  <EventTypeEmbedButton
+                    as={DropdownItem}
                     type="button"
-                    color="destructive"
-                    StartIcon="trash"
-                    disabled={!hasPermsToDelete}
-                    onClick={() => setDeleteDialogOpen(true)}>
-                    {t("delete")}
-                  </DropdownItem>
+                    StartIcon="code"
+                    className="w-full rounded-none"
+                    embedUrl={encodeURIComponent(embedLink)}
+                    namespace={eventType.slug}
+                    eventId={formMethods.getValues("id")}>
+                    {t("embed")}
+                  </EventTypeEmbedButton>
                 </DropdownMenuItem>
               )}
-              <DropdownMenuSeparator />
-              <div className="flex h-9 cursor-pointer flex-row items-center justify-between px-4 py-2 transition hover:bg-subtle">
+              <div className="flex h-9 cursor-pointer flex-row items-center justify-between px-4 py-2 transition hover:bg-subtle lg:hidden">
                 <Skeleton
                   as={Label}
-                  htmlFor="hiddenSwitch"
+                  htmlFor="hiddenSwitchMobile"
                   className="mt-2 inline cursor-pointer self-center pr-2">
-                  {formMethods.watch("hidden") ? t("show_eventtype_on_profile") : t("hide_from_profile")}
+                  {isHidden ? t("show_eventtype_on_profile") : t("hide_from_profile")}
                 </Skeleton>
                 <Switch
-                  id="hiddenSwitch"
-                  checked={!formMethods.watch("hidden")}
+                  id="hiddenSwitchMobile"
+                  checked={!isHidden}
                   onCheckedChange={(e) => {
                     formMethods.setValue("hidden", !e, { shouldDirty: true });
                   }}
                 />
               </div>
+              {!isChildrenManagedEventType && allowDelete && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="focus:ring-muted">
+                    <DropdownItem
+                      type="button"
+                      color="destructive"
+                      StartIcon="trash"
+                      disabled={!hasPermsToDelete}
+                      onClick={() => setDeleteDialogOpen(true)}>
+                      {t("delete")}
+                    </DropdownItem>
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </Dropdown>
-          <div className="border-default border-l-2" />
           <Button
             ref={saveButtonRef}
-            className="ml-4 lg:ml-0"
             type="submit"
             loading={isUpdateMutationLoading}
             disabled={!formMethods.formState.isDirty}
@@ -289,28 +241,16 @@ function EventTypeSingleLayout({
             <LoaderIcon className="h-5 w-5 animate-spin" />
           </div>
         }>
-        <div className="flex flex-col xl:flex-row xl:space-x-6">
-          <div className="hidden xl:block">
-            <VerticalTabs
-              className="primary-navigation w-64"
-              tabs={EventTypeTabs}
-              sticky
-              stickyOffset="var(--navbar-height, 64px)"
-              linkShallow
-              itemClassname="items-start"
-            />
-          </div>
-          <div className="p-2 md:mx-0 md:p-0 xl:hidden">
+        <div className="grid gap-6">
+          <div className="-mx-1 overflow-x-auto px-1">
             <HorizontalTabs tabs={EventTypeTabs} linkShallow />
           </div>
-          <div className="w-full ltr:mr-2 rtl:ml-2">
-            <div
-              className={classNames(
-                "mt-4 rounded-md border-subtle bg-default sm:mx-0 xl:mt-0",
-                disableBorder ? "border-0" : "p-2 md:border md:p-6"
-              )}>
-              {children}
-            </div>
+          <div
+            className={classNames(
+              "w-full rounded-xl bg-background",
+              disableBorder ? "border-0" : "border p-4 md:p-6"
+            )}>
+            {children}
           </div>
         </div>
       </Suspense>

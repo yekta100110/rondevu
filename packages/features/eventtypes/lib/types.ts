@@ -433,6 +433,7 @@ export type TabMap = {
   team?: React.ReactNode;
   webhooks?: React.ReactNode;
   payments?: React.ReactNode;
+  price?: React.ReactNode;
 };
 
 export type SettingsToggleClassNames = {

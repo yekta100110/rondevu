@@ -4,12 +4,14 @@ import { useBookerStoreContext } from "@rondevu/features/bookings/Booker/BookerS
 import { useBookerTime } from "@rondevu/features/bookings/Booker/hooks/useBookerTime";
 import type { UseBookingFormReturnType } from "@rondevu/features/bookings/Booker/hooks/useBookingForm";
 import { formatEventFromTime } from "@rondevu/features/bookings/Booker/utils/dates";
+import { BRAND_BUTTON_CLASS } from "@rondevu/features/bookings/components/brandScope";
 import type { BookerEvent } from "@rondevu/features/bookings/types";
 import ServerTrans from "@rondevu/lib/components/ServerTrans";
 import { APP_NAME, WEBSITE_PRIVACY_POLICY_URL, WEBSITE_TERMS_URL } from "@rondevu/lib/constants";
 import { ErrorCode } from "@rondevu/lib/errorCodes";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import type { TimeFormat } from "@rondevu/lib/timeFormat";
+import cn from "@rondevu/ui/classNames";
 import { Alert } from "@rondevu/ui/components/alert";
 import { Button } from "@rondevu/ui/components/button";
 import { EmptyScreen } from "@rondevu/ui/components/empty-screen";
@@ -271,7 +273,7 @@ export const BookEventForm = ({
               loadingStates.creatingRecurringBooking ||
               isVerificationCodeSending
             }
-            className={`ml-auto ${classNames?.confirmButton ?? ""}`}
+            className={cn(BRAND_BUTTON_CLASS, "ml-auto", classNames?.confirmButton)}
             data-testid={rescheduleUid && bookingData ? "confirm-reschedule-button" : "confirm-book-button"}>
             {rescheduleUid && bookingData
               ? t("reschedule")

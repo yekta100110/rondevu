@@ -46,6 +46,7 @@ const userSelect = {
   avatarUrl: true,
   username: true,
   name: true,
+  bio: true,
   weekStart: true,
   brandColor: true,
   darkBrandColor: true,
@@ -115,6 +116,7 @@ export const getPublicEventSelect = (fetchAllUsers: boolean) => {
         darkBrandColor: true,
         slug: true,
         name: true,
+        bio: true,
         logoUrl: true,
         theme: true,
         hideTeamProfileLink: true,
@@ -378,6 +380,7 @@ export const getPublicEvent = async (
         brandColor: users[0].brandColor,
         darkBrandColor: users[0].darkBrandColor,
         theme: null,
+        bio: null,
         bookerLayouts: bookerLayoutsSchema.parse(
           firstUsersMetadata?.defaultBookerLayouts || defaultEventBookerLayouts
         ),
@@ -636,6 +639,7 @@ export function getProfileFromEvent(event: GetProfileFromEventInput) {
   return {
     username,
     name: profile.name,
+    bio: markdownToSafeHTML(profile.bio) || null,
     weekStart,
     image: team
       ? getOrgOrTeamAvatar(team)

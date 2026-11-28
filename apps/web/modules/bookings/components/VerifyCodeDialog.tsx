@@ -1,4 +1,6 @@
+import { InfoIcon } from "@coss/ui/icons";
 import { useBookerStoreContext } from "@rondevu/features/bookings/Booker/BookerStoreProvider";
+import { BRAND_BUTTON_CLASS, BRAND_SCOPE_CLASS } from "@rondevu/features/bookings/components/brandScope";
 import { Dialog } from "@rondevu/features/components/controlled-dialog";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
@@ -6,7 +8,6 @@ import classNames from "@rondevu/ui/classNames";
 import { Button } from "@rondevu/ui/components/button";
 import { DialogClose, DialogContent, DialogFooter, DialogHeader } from "@rondevu/ui/components/dialog";
 import { Input, Label } from "@rondevu/ui/components/form";
-import { InfoIcon } from "@coss/ui/icons";
 import type { Dispatch, SetStateAction } from "react";
 import { useCallback, useEffect, useState } from "react";
 import useDigitInput from "react-digit-input";
@@ -139,11 +140,11 @@ export const VerifyCodeDialog = ({
   const digitClassName =
     "h-12 w-12 text-center text-xl! text-emphasis caret-emphasis [-webkit-text-fill-color:currentColor]";
 
-  let resendLabel = "Tekrar Kod Gönder";
+  let resendLabel = t("book_verify_resend");
   if (isResending) {
-    resendLabel = "Gönderiliyor...";
+    resendLabel = t("book_verify_sending");
   } else if (resendCooldown > 0) {
-    resendLabel = `Tekrar Kod Gönder (${resendCooldown}s)`;
+    resendLabel = t("book_verify_resend_countdown", { seconds: resendCooldown });
   }
 
   return (
@@ -154,14 +155,14 @@ export const VerifyCodeDialog = ({
           cleanupAndDismiss();
         }
       }}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className={classNames("sm:max-w-md", BRAND_SCOPE_CLASS)}>
         <div className="flex flex-row">
           <div className="w-full">
             <DialogHeader
-              title={isSms ? "Telefon Numaranızı Doğrulayın" : t("verify_your_email")}
+              title={isSms ? t("book_verify_phone_title") : t("verify_your_email")}
               subtitle={
                 isSms
-                  ? `${email.split("@")[0]} numaralı telefonunuza iletilen 6 haneli doğrulama kodunu girin.`
+                  ? t("book_verify_phone_subtitle", { phone: email.split("@")[0] })
                   : t("enter_digit_code", { email })
               }
             />
@@ -195,7 +196,7 @@ export const VerifyCodeDialog = ({
 
             {onResendCode && (
               <div className="mt-4 flex items-center justify-between border-subtle border-t pt-3 text-xs">
-                <span className="text-subtle">Kodu almadınız mı?</span>
+                <span className="text-subtle">{t("book_verify_code_not_received")}</span>
                 <button
                   type="button"
                   disabled={resendCooldown > 0 || isResending}
@@ -213,7 +214,7 @@ export const VerifyCodeDialog = ({
 
             <DialogFooter noSticky className="mt-6 flex justify-end gap-2">
               <DialogClose onClick={cleanupAndDismiss} />
-              <Button type="submit" onClick={verifyCode} loading={isPending}>
+              <Button type="submit" onClick={verifyCode} loading={isPending} className={BRAND_BUTTON_CLASS}>
                 {t("submit")}
               </Button>
             </DialogFooter>

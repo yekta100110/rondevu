@@ -24,13 +24,13 @@ export const BookerStepper = ({ isBooking, className }: { isBooking: boolean; cl
             <span
               className={classNames(
                 "relative grid size-6 place-items-center rounded-full border font-mono text-[11px] transition-colors duration-300",
-                i <= current ? "border-brand-default" : "border-subtle text-subtle",
-                isCurrent ? "text-brand" : isDone && "text-emphasis"
+                i <= current ? "border-[var(--brand)]" : "border-border text-muted-foreground",
+                isCurrent ? "text-[var(--brand-fg)]" : isDone && "text-[var(--brand-ink)]"
               )}>
               {isCurrent && (
                 <m.span
                   layoutId="booker-step-pill"
-                  className="bg-brand-default absolute inset-0 rounded-full"
+                  className="absolute inset-0 rounded-full bg-[var(--brand)]"
                   transition={bookerPillSpring}
                 />
               )}
@@ -39,14 +39,14 @@ export const BookerStepper = ({ isBooking, className }: { isBooking: boolean; cl
             <span
               className={classNames(
                 "hidden sm:inline",
-                isCurrent ? "text-emphasis font-medium" : "text-subtle"
+                isCurrent ? "font-medium text-foreground" : "text-muted-foreground"
               )}>
               {t(key)}
             </span>
             {i < STEP_KEYS.length - 1 && (
-              <span className="bg-subtle relative h-px w-6 overflow-hidden sm:w-10" aria-hidden>
+              <span className="relative h-px w-6 overflow-hidden bg-border sm:w-10" aria-hidden>
                 <m.span
-                  className="bg-brand-default absolute inset-0 origin-left"
+                  className="absolute inset-0 origin-left bg-[var(--brand)]"
                   initial={false}
                   animate={{ scaleX: i < current ? 1 : 0 }}
                   transition={{ duration: 0.5, ease: [...bookerEase] }}
