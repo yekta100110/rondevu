@@ -68,23 +68,16 @@ export const OnboardingView = ({ userEmail }: OnboardingViewProps) => {
     previousPlanRef.current = selectedPlan;
   }, [selectedPlan]);
 
-  // Reset if team is somehow selected
-  useEffect(() => {
-    if (selectedPlan === "team") {
-      setSelectedPlan("personal");
-    }
-  }, [selectedPlan, setSelectedPlan]);
-
   const handleContinue = () => {
-    if (selectedPlan === "team") return;
-    if (selectedPlan) {
-      posthog.capture("onboarding_plan_continue_clicked", {
-        plan_type: selectedPlan,
-      });
-    }
+    if (!selectedPlan) return;
+    posthog.capture("onboarding_plan_continue_clicked", {
+      plan_type: selectedPlan,
+    });
     startTransition(() => {
       if (selectedPlan === "organization") {
         router.push("/onboarding/organization/details");
+      } else if (selectedPlan === "team") {
+        router.push("/onboarding/team");
       } else if (selectedPlan === "personal") {
         router.push("/onboarding/personal/settings");
       }
@@ -93,7 +86,7 @@ export const OnboardingView = ({ userEmail }: OnboardingViewProps) => {
 
   const planIconByType: Record<PlanType, IconName> = {
     personal: "user",
-    team: "user",
+    team: "users",
     organization: "users",
   };
 
@@ -110,11 +103,11 @@ export const OnboardingView = ({ userEmail }: OnboardingViewProps) => {
     {
       id: "team" as PlanType,
       title: t("onboarding_plan_team_title"),
-      badge: t("onboarding_plan_team_badge"),
-      description: t("onboarding_plan_team_description"),
+      badge: t("team_onboarding_plan_badge"),
+      description: t("team_onboarding_plan_desc"),
       icon: planIconByType.team,
       variant: "team" as const,
-      disabled: true,
+      disabled: false,
     },
     {
       id: "organization" as PlanType,
@@ -174,7 +167,6 @@ export const OnboardingView = ({ userEmail }: OnboardingViewProps) => {
                 value={selectedPlan ?? undefined}
                 onValueChange={(value) => {
                   const planType = value as PlanType;
-                  if (planType === "team") return;
                   setSelectedPlan(planType);
                   posthog.capture("onboarding_plan_selected", {
                     plan_type: planType,

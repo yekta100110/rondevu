@@ -90,6 +90,8 @@ export default abstract class SMSManager {
   abstract getMessage(attendee: Person): string;
 
   async sendSMSToAttendee(attendee: Person): Promise<unknown> {
+    if (attendee.email?.toLowerCase().endsWith("@staff.rondevu.invalid")) return;
+
     const attendeePhoneNumber = attendee.phoneNumber || this.calEvent.smsReminderNumber;
 
     if (!attendeePhoneNumber) return;

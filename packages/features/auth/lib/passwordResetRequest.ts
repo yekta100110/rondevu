@@ -1,4 +1,5 @@
 import dayjs from "@rondevu/dayjs";
+import { isManagedStaffEmail } from "@rondevu/features/teams/lib/managedStaff";
 import { getTranslation } from "@rondevu/i18n/server";
 import prisma from "@rondevu/prisma";
 import type { User } from "@rondevu/prisma/client";
@@ -48,6 +49,9 @@ const guardAgainstTooManyPasswordResets = async (email: string) => {
 };
 const passwordResetRequest = async (user: Pick<User, "email" | "name" | "locale">) => {
   const { email } = user;
+  if (isManagedStaffEmail(email)) {
+    return;
+  }
   const t = await getTranslation(user.locale ?? "tr", "common");
   await guardAgainstTooManyPasswordResets(email);
   const resetLink = await createPasswordReset(email);

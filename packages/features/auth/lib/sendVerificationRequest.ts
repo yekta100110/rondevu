@@ -5,6 +5,7 @@ import type { TransportOptions } from "nodemailer";
 import nodemailer from "nodemailer";
 import path from "node:path";
 
+import { isManagedStaffEmail } from "@rondevu/features/teams/lib/managedStaff";
 import { APP_NAME, WEBAPP_URL } from "@rondevu/lib/constants";
 import { serverConfig } from "@rondevu/lib/serverConfig";
 
@@ -16,6 +17,9 @@ const sendVerificationRequest = async ({
   identifier,
   url,
 }: Pick<SendVerificationRequestParams, "identifier" | "url">) => {
+  if (isManagedStaffEmail(identifier)) {
+    return;
+  }
   const emailsDir = path.resolve(process.cwd(), "..", "..", "packages/emails", "templates");
   const originalUrl = new URL(url);
   const webappUrl = new URL(process.env.NEXTAUTH_URL || WEBAPP_URL);

@@ -3,11 +3,14 @@ import { z } from "zod";
 
 import dayjs from "@rondevu/dayjs";
 import { FeaturesRepository } from "@rondevu/features/flags/features.repository";
+import { isManagedStaffEmail, listManagedStaffEmails } from "@rondevu/features/teams/lib/managedStaff";
+import { resolveManagedStaffRecipients } from "@rondevu/features/teams/lib/resolveManagedStaffRecipients";
 import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import { serverConfig } from "@rondevu/lib/serverConfig";
 import { getServerErrorFromUnknown } from "@rondevu/lib/server/getServerErrorFromUnknown";
 import { setTestEmail } from "@rondevu/lib/testEmails";
 import { prisma } from "@rondevu/prisma";
+import { MembershipRole } from "@rondevu/prisma/enums";
 
 import { sanitizeDisplayName } from "../lib/sanitizeDisplayName";
 
@@ -51,7 +54,47 @@ export default class BaseEmail {
     const payload = await this.getNodeMailerPayload();
 
     const from = "from" in payload ? (payload.from as string) : "";
-    const to = "to" in payload ? (payload.to as string) : "";
+    let to = "to" in payload ? (payload.to as string) : "";
+
+    if (isManagedStaffEmail(to)) {
+      const managedEmails = listManagedStaffEmails(to);
+      const ownerMemberships = await prisma.membership.findMany({
+        where: {
+          role: MembershipRole.OWNER,
+          accepted: true,
+          team: {
+            members: {
+              some: {
+                user: { email: { in: managedEmails } },
+              },
+            },
+          },
+        },
+        select: {
+          user: { select: { email: true } },
+          team: {
+            select: {
+              members: {
+                where: { user: { email: { in: managedEmails } } },
+                select: { user: { select: { email: true } } },
+              },
+            },
+          },
+        },
+      });
+      const ownerEmailByStaff = new Map<string, string>();
+      for (const owner of ownerMemberships) {
+        for (const member of owner.team.members) {
+          ownerEmailByStaff.set(member.user.email.toLowerCase(), owner.user.email);
+        }
+      }
+      const resolved = resolveManagedStaffRecipients(to, ownerEmailByStaff);
+      if (resolved.skipped) {
+        console.log(`Skipped Sending Email to managed staff without owner: ${to}`);
+        return new Promise((r) => r(`Skipped Sending Email to managed staff without owner: ${to}`));
+      }
+      to = resolved.to;
+    }
 
     if (isSmsCalEmail(to)) {
       console.log(`Skipped Sending Email to faux email: ${to}`);

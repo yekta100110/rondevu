@@ -11,6 +11,7 @@ import {
 import { CredentialRepository } from "@rondevu/features/credentials/repositories/CredentialRepository";
 import { buildCredentialCreateData } from "@rondevu/features/credentials/services/CredentialDataService";
 import { ProfileRepository } from "@rondevu/features/profile/repositories/ProfileRepository";
+import { isManagedStaffEmail, isManagedStaffUser } from "@rondevu/features/teams/lib/managedStaff";
 import { UserRepository } from "@rondevu/features/users/repositories/UserRepository";
 import { isPasswordValid } from "@rondevu/lib/auth/isPasswordValid";
 import { checkRateLimitAndThrowError } from "@rondevu/lib/checkRateLimitAndThrowError";
@@ -157,12 +158,16 @@ export async function authorizeCredentials(
     throw new Error(ErrorCode.InternalServerError);
   }
 
+  if (isManagedStaffEmail(credentials.email)) {
+    throw new Error(ErrorCode.IncorrectEmailPassword);
+  }
+
   const userRepo = new UserRepository(prisma);
   const user = await userRepo.findByEmailAndIncludeProfilesAndPassword({
     email: credentials.email,
   });
   // Don't leak information about it being username or password that is invalid
-  if (!user) {
+  if (!user || isManagedStaffUser(user)) {
     throw new Error(ErrorCode.IncorrectEmailPassword);
   }
 
@@ -811,6 +816,10 @@ export const getOptions = ({
 
       log.debug("callbacks:signin", safeStringify(params));
 
+      if (isManagedStaffEmail(user?.email) || isManagedStaffUser(user as { email?: string | null; metadata?: unknown })) {
+        return false;
+      }
+
       if (account?.provider === "email") {
         return true;
       }
@@ -934,6 +943,9 @@ export const getOptions = ({
         }
         /* --- END FIXES LEGACY ISSUE WHERE 'identityProviderId' was accidentally set to userId --- */
         if (existingUser) {
+          if (isManagedStaffUser(existingUser)) {
+            return false;
+          }
           // In this case there's an existing user and their email address
           // hasn't changed since they last logged in.
           if (existingUser.email === user.email) {
@@ -999,6 +1011,9 @@ export const getOptions = ({
         });
 
         if (existingUserWithEmail) {
+          if (isManagedStaffUser(existingUserWithEmail)) {
+            return false;
+          }
           // if self-hosted then we can allow auto-merge of identity providers if email is verified
           if (isVerified && existingUserWithEmail.identityProvider !== IdentityProvider.CAL) {
             if (existingUserWithEmail.twoFactorEnabled) {
