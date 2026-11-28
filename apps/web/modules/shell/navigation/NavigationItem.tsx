@@ -53,6 +53,7 @@ export type NavigationItemType = {
   onlyMobile?: boolean;
   onlyDesktop?: boolean;
   moreOnMobile?: boolean;
+  group?: "workspace" | "setup";
   isCurrent?: ({
     item,
     isChild,

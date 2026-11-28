@@ -68,7 +68,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
 
     return {
       redirect: {
-        destination: "/event-types",
+        destination: "/bugun",
         permanent: false,
       },
     };

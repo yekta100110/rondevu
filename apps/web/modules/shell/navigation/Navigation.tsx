@@ -13,48 +13,44 @@ export const MORE_SEPARATOR_NAME = "more";
 
 const getNavigationItems = (): NavigationItemType[] => [
   {
-    name: "event_types_page_title",
-    href: "/event-types",
-    icon: "link",
+    name: "today",
+    href: "/bugun",
+    icon: "calendar-days",
+    group: "workspace",
   },
   {
     name: "bookings",
     href: "/bookings/upcoming",
     icon: "calendar",
+    group: "workspace",
     badge: <UnconfirmedCountBadge />,
     isCurrent: ({ pathname }) => pathname?.startsWith("/bookings") ?? false,
+  },
+  {
+    name: "dash_nav_stats",
+    href: "/istatistik",
+    icon: "chart-bar",
+    group: "workspace",
+  },
+  {
+    name: "event_types_page_title",
+    href: "/event-types",
+    icon: "layers",
+    group: "setup",
   },
   {
     name: "availability",
     href: "/availability",
     icon: "clock",
+    group: "setup",
+    moreOnMobile: true,
   },
   {
-    name: "apps",
-    href: "/apps",
-    icon: "grid-3x3",
+    name: "team",
+    href: "/ekip",
+    icon: "users",
+    group: "setup",
     moreOnMobile: true,
-    isCurrent: ({ pathname: path, item }) => {
-      // During Server rendering path is /v2/apps but on client it becomes /apps(weird..)
-      return path?.startsWith(item.href) ?? false;
-    },
-    child: [
-      {
-        name: "app_store",
-        href: "/apps",
-        isCurrent: ({ pathname: path, item }) => {
-          // During Server rendering path is /v2/apps but on client it becomes /apps(weird..)
-          return (path?.startsWith(item.href) ?? false) && !(path?.includes("/installed") ?? false);
-        },
-      },
-      {
-        name: "installed_apps",
-        href: "/apps/installed/calendar",
-        isCurrent: ({ pathname: path }) =>
-          (path?.startsWith("/apps/installed/") ?? false) ||
-          (path?.startsWith("/v2/apps/installed/") ?? false),
-      },
-    ],
   },
   {
     name: MORE_SEPARATOR_NAME,
@@ -62,6 +58,11 @@ const getNavigationItems = (): NavigationItemType[] => [
     icon: "ellipsis",
   },
 ];
+
+const NAVIGATION_GROUPS = [
+  { id: "workspace", label: "shell_group_workspace" },
+  { id: "setup", label: "dash_nav_group_setup" },
+] as const;
 
 const useNavigationItems = () => {
   return useMemo(() => {
@@ -88,14 +89,20 @@ export const Navigation = () => {
   const { t } = useLocale();
 
   return (
-    <nav className="flex flex-col gap-0.5" aria-label={t("shell_group_workspace")}>
-      <p className="hidden h-8 items-center px-2 font-medium text-muted-foreground text-xs lg:flex">
-        {t("shell_group_workspace")}
-      </p>
-      {desktopNavigationItems.map((item) => (
-        <NavigationItem key={item.name} item={item} />
+    <div className="flex flex-col gap-4">
+      {NAVIGATION_GROUPS.map((group) => (
+        <nav key={group.id} className="flex flex-col gap-0.5" aria-label={t(group.label)}>
+          <p className="hidden h-8 items-center px-2 font-medium text-muted-foreground text-xs lg:flex">
+            {t(group.label)}
+          </p>
+          {desktopNavigationItems
+            .filter((item) => item.group === group.id)
+            .map((item) => (
+              <NavigationItem key={item.name} item={item} />
+            ))}
+        </nav>
       ))}
-    </nav>
+    </div>
   );
 };
 

@@ -20,7 +20,7 @@ function TopNav() {
     <nav
       style={isEmbed ? { display: "none" } : {}}
       className="sticky top-0 z-40 flex h-14 w-full items-center gap-1 border-subtle border-b bg-background/80 px-4 backdrop-blur-xl md:hidden">
-      <Link href="/event-types" aria-label="rOndevu">
+      <Link href="/bugun" aria-label="rOndevu">
         <Wordmark className="text-[22px]" />
       </Link>
       <div className="ml-auto flex items-center gap-1">

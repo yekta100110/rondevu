@@ -65,7 +65,7 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
         )}>
         <div className="relative flex h-16 shrink-0 items-center justify-center border-sidebar-border/60 px-2 todesktop:[-webkit-app-region:drag] lg:border-b lg:px-4">
           <Link
-            href="/event-types"
+            href="/bugun"
             aria-label="rOndevu"
             className="flex h-10 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Wordmark className="hidden text-[26px] leading-none lg:inline" />
