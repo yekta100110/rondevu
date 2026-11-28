@@ -20,6 +20,16 @@ type PageProps = {
   travelSchedulesData: RouterOutputs["viewer"]["travelSchedules"]["get"];
 };
 
+// Card styling for the editor that lives in @rondevu/atoms; the atom only exposes class hooks.
+const SCHEDULE_CLASS_NAMES = {
+  scheduleClassNames: { scheduleContainer: "rounded-xl bg-default" },
+  dateOverrideClassNames: {
+    container: "rounded-xl bg-default px-4 py-5 sm:px-6",
+    title: "font-semibold text-base text-foreground tracking-[-0.02em]",
+    description: "text-muted-foreground",
+  },
+};
+
 export const AvailabilitySettingsWebWrapper = ({
   scheduleData: schedule,
   travelSchedulesData: travelSchedules,
@@ -116,6 +126,7 @@ export const AvailabilitySettingsWebWrapper = ({
       timeFormat={timeFormat}
       weekStart={me.data?.weekStart || "Sunday"}
       backPath={fromEventType ? true : "/availability"}
+      customClassNames={SCHEDULE_CLASS_NAMES}
       handleDelete={() => {
         scheduleId && deleteMutation.mutate({ scheduleId });
       }}

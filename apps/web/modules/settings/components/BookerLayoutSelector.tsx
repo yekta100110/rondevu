@@ -61,11 +61,11 @@ export const BookerLayoutSelector = ({
 
   return (
     <div className={classNames(isOuterBorder && "border-subtle rounded-lg border p-6")}>
-      <div className={classNames(isOuterBorder ? "pb-5" : "border-subtle rounded-t-xl border p-6")}>
+      <div className={classNames(isOuterBorder ? "pb-5" : "mt-8 rounded-t-xl border border-subtle border-b-0 bg-default px-4 pt-6 pb-2 sm:px-6")}>
         <Label className={classNames("mb-1 font-semibold", isOuterBorder ? "text-sm" : "text-base")}>
           {title ? title : t("layout")}
         </Label>
-        <p className="text-subtle max-w-full wrap-break-word text-sm leading-tight">
+        <p className="max-w-full wrap-break-word text-muted-foreground text-sm leading-tight">
           {description ? description : t("bookerlayout_description")}
         </p>
       </div>
@@ -176,7 +176,7 @@ const BookerLayoutFields = ({
     if (user?.defaultBookerLayouts) onChange(user.defaultBookerLayouts);
   };
   return (
-    <div className={classNames("stack-y-5", !isOuterBorder && "border-subtle border-x px-6 py-8")}>
+    <div className={classNames("stack-y-5", !isOuterBorder && "rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:px-6")}>
       <div
         className={classNames(
           "flex flex-col gap-5 transition-opacity sm:flex-row sm:gap-3",

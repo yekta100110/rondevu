@@ -42,7 +42,6 @@ import { useRef, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
 import { CompanyEmailOrganizationBanner } from "./components/CompanyEmailOrganizationBanner";
-import { WhatsAppPreferences } from "./WhatsAppPreferences";
 
 interface DeleteAccountValues {
   totpCode: string;
@@ -309,27 +308,25 @@ const ProfileView = ({ user }: Props) => {
         isCALIdentityProvider={isCALIdentityProvider}
       />
 
-      <WhatsAppPreferences />
-
       {shouldShowCompanyEmailAlert && (
         <div className="mt-6">
           <CompanyEmailOrganizationBanner onDismissAction={() => setIsCompanyEmailAlertDismissed(true)} />
         </div>
       )}
 
-      <div className="mt-6 rounded-lg rounded-b-none border border-subtle border-b-0 p-6">
-        <Label className="mb-0 font-semibold text-base text-error">{t("danger_zone")}</Label>
-        <p className="text-sm text-subtle">{t("account_deletion_cannot_be_undone")}</p>
-      </div>
       {/* Delete account Dialog */}
       <Dialog open={deleteAccountOpen} onOpenChange={setDeleteAccountOpen}>
-        <SectionBottomActions align="end">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-subtle bg-default px-4 py-5 sm:px-6">
+          <div className="min-w-0">
+            <Label className="mb-0 font-semibold text-sm">{t("danger_zone")}</Label>
+            <p className="text-muted-foreground text-sm">{t("account_deletion_cannot_be_undone")}</p>
+          </div>
           <DialogTrigger asChild>
-            <Button data-testid="delete-account" color="destructive" className="mt-1" StartIcon="trash-2">
+            <Button data-testid="delete-account" color="destructive" StartIcon="trash-2">
               {t("delete_account")}
             </Button>
           </DialogTrigger>
-        </SectionBottomActions>
+        </div>
         <DialogContent
           title={t("delete_account_modal_title")}
           description={t("confirm_delete_account_modal", { appName: APP_NAME })}
@@ -611,7 +608,7 @@ const ProfileForm = ({
   const isDisabled = isSubmitting || !isDirty;
   return (
     <Form form={formMethods} handleSubmit={handleFormSubmit}>
-      <div className="border-subtle border-x px-4 pt-8 pb-10 sm:px-6">
+      <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
         <div className="flex items-center">
           <Controller
             control={formMethods.control}
@@ -753,7 +750,7 @@ const ProfileForm = ({
           </div>
         )}
       </div>
-      <SectionBottomActions align="end">
+      <SectionBottomActions align="end" onReset={() => formMethods.reset()}>
         <Button
           loading={isPending}
           disabled={isDisabled}

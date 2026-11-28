@@ -5,7 +5,7 @@ import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import type { RouterOutputs } from "@rondevu/trpc/react";
 import { trpc } from "@rondevu/trpc/react";
 import { Alert } from "@rondevu/ui/components/alert";
-import { Badge } from "@rondevu/ui/components/badge";
+import classNames from "@rondevu/ui/classNames";
 import { Button } from "@rondevu/ui/components/button";
 import { SkeletonText } from "@rondevu/ui/components/skeleton";
 import { showToast } from "@rondevu/ui/components/toast";
@@ -130,10 +130,24 @@ function SubscriptionDetails({ status }: { status: BillingStatus }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
-          <p className="font-semibold text-emphasis text-lg">{planLabel(status.plan)}</p>
-          <Badge variant={badge.variant}>{badge.label}</Badge>
+          <p className="font-semibold text-foreground text-lg tracking-[-0.02em]">{planLabel(status.plan)}</p>
+          <span
+            className={classNames(
+              "inline-flex h-5 items-center gap-1.5 rounded-md border border-subtle px-1.5 font-mono text-[11px]",
+              badge.variant === "error" ? "text-destructive" : badge.variant === "gray" ? "text-muted-foreground" : "text-foreground"
+            )}>
+            <span
+              aria-hidden="true"
+              className={classNames(
+                "size-1.5 rounded-full",
+                badge.variant === "warning" ? "border border-current" : "bg-current",
+                badge.variant === "gray" && "opacity-60"
+              )}
+            />
+            {badge.label}
+          </span>
         </div>
-        <p className="text-default text-sm">
+        <p className="font-mono text-foreground text-sm tabular-nums">
           {status.plan === "YEARLY" ? t("plan_billing_price_yearly") : t("plan_billing_price_monthly")}
         </p>
         {periodLine && <p className="text-sm text-subtle">{periodLine}</p>}
@@ -257,7 +271,7 @@ const BillingView = () => {
       title={t("plan_billing")}
       description={t("plan_billing_description")}
       borderInShellHeader={true}>
-      <div className="flex flex-col gap-8 rounded-b-xl border-subtle border-x border-b px-4 pt-8 pb-10 sm:px-6">
+      <div className="flex flex-col gap-8 rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
         <AccessNotice />
         {isPending || !status ? (
           <SkeletonText className="h-24 w-full" />
@@ -266,10 +280,10 @@ const BillingView = () => {
             {status.hasBillingHistory && <SubscriptionDetails status={status} />}
             {showPicker && (
               <div className="flex flex-col gap-3">
-                <p className="font-semibold text-emphasis">
+                <p className="font-semibold text-foreground">
                   {status.hasBillingHistory ? t("plan_billing_ended_title") : t("plan_billing_no_plan_title")}
                 </p>
-                <p className="max-w-prose text-default text-sm">{t("plan_billing_no_plan_description")}</p>
+                <p className="max-w-prose text-muted-foreground text-sm">{t("plan_billing_no_plan_description")}</p>
                 <PlanPicker />
               </div>
             )}

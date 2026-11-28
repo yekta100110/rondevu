@@ -157,7 +157,7 @@ export function AvailabilityList({ availabilities }: AvailabilityListProps) {
           <div className="mt-4 mb-16 block text-center text-muted-foreground text-sm">
             {t("temporarily_out_of_office")}{" "}
             <Link
-              href="settings/my-account/out-of-office"
+              href="/settings/my-account/out-of-office"
               className="text-foreground underline underline-offset-4">
               {t("add_a_redirect")}
             </Link>

@@ -611,7 +611,7 @@ export const AvailabilitySettings = forwardRef<AvailabilitySettingsFormRef, Avai
                         {!isPlatform && (
                           <>
                             <hr className="border-subtle my-8" />
-                            <div className="border-subtle rounded-md border p-4 md:block">
+                            <div className="border-subtle bg-default rounded-xl border p-4 md:block">
                               <Skeleton
                                 as="h3"
                                 className="mb-0 inline-block text-sm font-medium"
@@ -667,7 +667,7 @@ export const AvailabilitySettings = forwardRef<AvailabilitySettingsFormRef, Avai
             <div className="flex-1">
               <div
                 className={cn(
-                  "border-subtle mb-6 rounded-md border",
+                  "border-subtle bg-default mb-6 rounded-xl border",
                   customClassNames?.scheduleClassNames?.scheduleContainer
                 )}>
                 <div>
@@ -700,7 +700,7 @@ export const AvailabilitySettings = forwardRef<AvailabilitySettingsFormRef, Avai
                 </div>
               </div>
               {enableOverrides && (
-                <div className="border-subtle rounded-md border mb-6">
+                <div className="border-subtle bg-default mb-6 rounded-xl border">
                   <BookerStoreProvider>
                     <DateOverride
                       isDryRun={isDryRun}
@@ -757,7 +757,7 @@ export const AvailabilitySettings = forwardRef<AvailabilitySettingsFormRef, Avai
                 ) : (
                   <>
                     <hr className="border-subtle my-8 mr-8" />
-                    <div className="border-subtle rounded-md border p-4">
+                    <div className="border-subtle bg-default rounded-xl border p-4">
                       <Skeleton
                         as="h3"
                         className="mb-0 inline-block text-sm font-medium"

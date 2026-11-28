@@ -66,25 +66,28 @@ export const ScheduleDay = <TFieldValues extends FieldValues>({
   userTimeFormat: number | null;
   classNames?: scheduleClassNames;
 }) => {
+  const { t } = useLocale();
   const { watch, setValue } = useFormContext();
   const watchDayRange = watch(name);
   const lastNonEmptyDayRangeRef = useRef<TimeRange[] | null>(null);
+  const isOpen = !!watchDayRange && watchDayRange.length > 0;
 
   return (
     <div
       className={cn(
-        "flex w-full flex-col gap-4 last:mb-0 sm:flex-row sm:gap-6 sm:px-0",
+        "flex w-full flex-col gap-2 rounded-md px-2 py-2 transition-colors duration-150 last:mb-0 hover:bg-muted/40 sm:flex-row sm:items-start sm:gap-6",
+        !isOpen && "text-muted-foreground",
         classNames?.scheduleDay
       )}
       data-testid={weekday}>
       {/* Label & switch container */}
       <div
         className={cn(
-          "flex h-[36px] items-center justify-between sm:w-32",
+          "flex h-9 items-center justify-between sm:w-40",
           classNames?.labelAndSwitchContainer
         )}>
         <div>
-          <label className="text-default flex flex-row items-center space-x-2 rtl:space-x-reverse">
+          <label className="flex flex-row items-center gap-3">
             <div>
               <Switch
                 disabled={!watchDayRange || disabled}
@@ -108,12 +111,21 @@ export const ScheduleDay = <TFieldValues extends FieldValues>({
                 }}
               />
             </div>
-            <span className="inline-block min-w-[88px] text-sm capitalize">{weekday}</span>
+            <span
+              className={cn(
+                "inline-block min-w-[88px] font-medium text-sm capitalize",
+                isOpen ? "text-foreground" : "text-muted-foreground"
+              )}>
+              {weekday}
+            </span>
           </label>
         </div>
       </div>
       <>
         {!watchDayRange && <SkeletonText className="ml-1 mt-2.5 h-6 w-48" />}
+        {watchDayRange && watchDayRange.length === 0 && (
+          <span className="flex h-9 items-center text-muted-foreground text-sm">{t("set_day_closed")}</span>
+        )}
         {watchDayRange.length > 0 && (
           <div className="flex sm:gap-2">
             <DayRanges
@@ -203,7 +215,7 @@ export const ScheduleComponent = <
   const { i18n } = useLocale();
 
   return (
-    <div className={cn("flex flex-col gap-4 p-2 sm:p-4", classNames?.schedule)}>
+    <div className={cn("flex flex-col gap-0.5 p-2 sm:p-3", classNames?.schedule)}>
       {/* First iterate for each day */}
       {weekdayNames(i18n.language, weekStart, "long").map((weekday, num) => {
         const weekdayIndex = (num + weekStart) % 7;
@@ -366,7 +378,7 @@ const TimeRangeField = ({
 
   // this is a controlled component anyway given it uses LazySelect, so keep it RHF agnostic.
   return (
-    <div className={cn("flex flex-row gap-2 sm:gap-3", className)}>
+    <div className={cn("flex flex-row items-center gap-2 font-mono tabular-nums", className)}>
       <LazySelect
         userTimeFormat={userTimeFormat}
         className="block w-[90px] sm:w-[100px]"
@@ -385,7 +397,7 @@ const TimeRangeField = ({
           }
         }}
       />
-      <span className="text-default w-2 self-center"> - </span>
+      <span className="w-2 self-center text-center text-muted-foreground">–</span>
       <LazySelect
         userTimeFormat={userTimeFormat}
         className="block w-[90px] rounded-md sm:w-[100px]"

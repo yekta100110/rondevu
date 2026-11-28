@@ -65,17 +65,18 @@ export function ScheduleListItem({
 
   return (
     <li key={schedule.id}>
-      <div className="hover:bg-subtle flex items-center justify-between px-4 py-4 transition-colors duration-150">
-        <Link href={redirectUrl} className="grow truncate text-sm" title={schedule.name}>
-          <div className="space-x-2 rtl:space-x-reverse">
-            <span className="text-emphasis truncate font-medium">{schedule.name}</span>
+      <div className="group flex items-center justify-between gap-4 px-4 py-3.5 transition-colors duration-150 hover:bg-muted/40">
+        <Link href={redirectUrl} className="min-w-0 grow truncate text-sm" title={schedule.name}>
+          <div className="flex items-center gap-2">
+            <span className="truncate font-medium text-foreground">{schedule.name}</span>
             {schedule.isDefault && (
-              <Badge variant="gray" className="text-xs">
+              <Badge variant="gray" className="gap-1.5 font-mono text-[11px]">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
                 {t("default")}
               </Badge>
             )}
           </div>
-          <p className="text-subtle mt-1">
+          <p className="mt-1 font-mono text-muted-foreground text-xs tabular-nums leading-5">
             {schedule.availability
               .filter((availability: AvailabilityItem) => !!availability.days.length)
               .map((availability: AvailabilityItem) =>
@@ -93,9 +94,9 @@ export function ScheduleListItem({
                 </Fragment>
               ))}
             {(schedule.timeZone || displayOptions?.timeZone) && (
-              <span className="my-1 flex items-center first-letter:text-xs">
-                <GlobeIcon className="h-3.5 w-3.5" />
-                &nbsp;{schedule.timeZone ?? displayOptions?.timeZone}
+              <span className="mt-1 flex items-center gap-1 font-sans">
+                <GlobeIcon className="size-3.5" />
+                {schedule.timeZone ?? displayOptions?.timeZone}
               </span>
             )}
           </p>
@@ -106,8 +107,10 @@ export function ScheduleListItem({
               data-testid="schedule-more"
               type="button"
               variant="icon"
-              color="secondary"
+              color="minimal"
               StartIcon="ellipsis"
+              aria-label={t("options")}
+              className="opacity-60 transition-opacity group-hover:opacity-100 data-[state=open]:opacity-100"
             />
           </DropdownMenuTrigger>
           <DropdownMenuContent>

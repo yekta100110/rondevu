@@ -7,33 +7,12 @@ import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import type { RouterOutputs } from "@rondevu/trpc/react";
 import { trpc } from "@rondevu/trpc/react";
 import { Alert } from "@rondevu/ui/components/alert";
-import { Button } from "@rondevu/ui/components/button";
 import { Select, Switch } from "@rondevu/ui/components/form";
 import { Icon } from "@rondevu/ui/components/icon";
 import { SkeletonContainer, SkeletonText } from "@rondevu/ui/components/skeleton";
 import { TriangleAlertIcon } from "@coss/ui/icons";
 import { showToast } from "@rondevu/ui/components/toast";
 import { memo, useCallback, useMemo } from "react";
-import { OutOfOfficeToggleGroup } from "~/settings/outOfOffice/OutOfOfficeToggleGroup";
-
-function HolidaysCTA() {
-  const { t } = useLocale();
-  return (
-    <div className="flex gap-2">
-      <OutOfOfficeToggleGroup />
-      {/* Invisible placeholder to match OOO button width and prevent layout shift */}
-      <Button
-        color="primary"
-        size="base"
-        StartIcon="plus"
-        className="invisible flex items-center justify-between px-2 md:px-4"
-        aria-hidden="true"
-        tabIndex={-1}>
-        <span className="hidden md:inline">{t("add")}</span>
-      </Button>
-    </div>
-  );
-}
 
 type HolidayWithStatus = RouterOutputs["viewer"]["holidays"]["getUserSettings"]["holidays"][number];
 type Country = { code: string; name: string };
@@ -109,17 +88,22 @@ const HolidayListItem = memo(function HolidayListItem({
   const emoji = getHolidayEmoji(holiday.name);
 
   return (
-    <div className="border-subtle flex items-center justify-between border-b px-5 py-4 last:border-b-0">
-      <div className="flex items-center gap-3">
-        <div className="bg-subtle flex h-10 w-10 items-center justify-center rounded-lg">
-          <span className="text-xl">{emoji}</span>
+    <div className="flex items-center justify-between gap-3 border-subtle border-b px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/40">
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-md border border-subtle bg-muted">
+          <span className="text-base">{emoji}</span>
         </div>
-        <div>
-          <p className={holiday.enabled ? "text-emphasis font-medium" : "text-muted font-medium"}>
+        <div className="min-w-0">
+          <p
+            className={
+              holiday.enabled
+                ? "truncate font-medium text-foreground text-sm"
+                : "truncate font-medium text-muted-foreground text-sm"
+            }>
             {holiday.name}
           </p>
           {formattedDate && (
-            <p className={holiday.enabled ? "text-subtle text-sm" : "text-muted text-sm"}>{formattedDate}</p>
+            <p className="font-mono text-muted-foreground text-xs tabular-nums">{formattedDate}</p>
           )}
         </div>
       </div>
@@ -245,9 +229,8 @@ export function HolidaysView() {
       <SettingsHeader
         title={t("holidays")}
         description={t("holidays_description")}
-        borderInShellHeader={true}
-        CTA={<HolidaysCTA />}>
-        <div className="border-subtle rounded-b-lg border border-t-0 px-4 py-6 sm:px-6">
+        borderInShellHeader={true}>
+        <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
           <SkeletonContainer>
             <div className="space-y-4">
               <SkeletonText className="h-10 w-64" />
@@ -264,9 +247,8 @@ export function HolidaysView() {
       <SettingsHeader
         title={t("holidays")}
         description={t("holidays_description")}
-        borderInShellHeader={true}
-        CTA={<HolidaysCTA />}>
-        <div className="border-subtle rounded-b-lg border border-t-0 px-4 py-6 sm:px-6">
+        borderInShellHeader={true}>
+        <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
           <Alert
             severity="error"
             title={t("something_went_wrong")}
@@ -279,34 +261,27 @@ export function HolidaysView() {
 
   return (
     <SettingsHeader
-      title={t("out_of_office")}
-      description={t("out_of_office_description")}
+      title={t("holidays")}
+      description={t("holidays_description")}
       borderInShellHeader={true}
-      CTA={<HolidaysCTA />}>
-      <div className="border-subtle rounded-b-lg border border-t-0 px-4 py-6 sm:px-6">
+      CTA={
+        <CountrySelector
+          countries={countries || []}
+          value={settings?.countryCode || ""}
+          onChange={handleCountryChange}
+          isLoading={isLoadingCountries}
+        />
+      }>
+      <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
         <div className="space-y-6">
           {conflictsData?.conflicts && conflictsData.conflicts.length > 0 && (
             <ConflictWarning conflicts={conflictsData.conflicts} />
           )}
 
-          <div className="border-subtle bg-muted overflow-hidden rounded-lg border p-5">
-            {/* Header with title and country selector */}
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h3 className="text-emphasis font-semibold">{t("holidays")}</h3>
-                <p className="text-subtle text-sm">{t("holidays_description")}</p>
-              </div>
-              <CountrySelector
-                countries={countries || []}
-                value={settings?.countryCode || ""}
-                onChange={handleCountryChange}
-                isLoading={isLoadingCountries}
-              />
-            </div>
-
+          <div>
             {/* Holidays list - inner container */}
             {settings?.countryCode ? (
-              <div className="border-subtle bg-default overflow-hidden rounded-md border justify-between">
+              <div className="overflow-hidden rounded-lg border border-subtle">
                 {settings.holidays && settings.holidays.length > 0 ? (
                   settings.holidays.map((holiday) => (
                     <HolidayListItem
@@ -320,18 +295,18 @@ export function HolidaysView() {
                     />
                   ))
                 ) : (
-                  <div className="text-subtle py-8 text-center text-sm">
+                  <div className="py-8 text-center text-muted-foreground text-sm">
                     {t("no_holidays_found_for_country")}
                   </div>
                 )}
               </div>
             ) : (
-              <div className="bg-default flex flex-col items-center rounded-md py-14 text-center">
-                <div className="bg-emphasis mb-4 flex h-16 w-16 items-center justify-center rounded-full">
-                  <Icon name="calendar" className="text-default h-8 w-8" />
+              <div className="flex flex-col items-center rounded-lg border border-subtle border-dashed py-12 text-center">
+                <div className="mb-3 flex size-10 items-center justify-center rounded-md border border-subtle">
+                  <Icon name="calendar" className="size-5 text-muted-foreground" />
                 </div>
-                <h4 className="text-emphasis mb-1 font-medium">{t("no_holidays_selected")}</h4>
-                <p className="text-subtle text-sm">{t("select_country_to_see_holidays")}</p>
+                <h4 className="mb-1 font-medium text-sm">{t("no_holidays_selected")}</h4>
+                <p className="text-muted-foreground text-sm">{t("select_country_to_see_holidays")}</p>
               </div>
             )}
           </div>

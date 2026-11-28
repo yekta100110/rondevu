@@ -14,7 +14,7 @@ const PushNotificationsView = () => {
       title={t("push_notifications")}
       description={t("push_notifications_description")}
       borderInShellHeader={true}>
-      <div className="border-subtle rounded-b-xl border-x border-b px-4 pb-10 pt-8 sm:px-6">
+      <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
         <Button color="primary" onClick={isSubscribed ? unsubscribe : subscribe} disabled={isLoading}>
           {isSubscribed ? t("disable_browser_notifications") : t("allow_browser_notifications")}
         </Button>

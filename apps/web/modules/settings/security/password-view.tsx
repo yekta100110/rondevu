@@ -34,7 +34,7 @@ interface PasswordViewProps {
 const SkeletonLoader = () => {
   return (
     <SkeletonContainer>
-      <div className="border-subtle stack-y-6 border-x px-4 py-8 sm:px-6">
+      <div className="stack-y-6 rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:px-6">
         <SkeletonText className="h-8 w-full" />
         <SkeletonText className="h-8 w-full" />
         <SkeletonText className="h-8 w-full" />
@@ -150,15 +150,15 @@ const PasswordView = ({ user }: PasswordViewProps) => {
   return (
     <>
       {user && user.identityProvider !== IdentityProvider.CAL && !user.passwordAdded ? (
-        <div className="border-subtle rounded-b-xl border border-t-0">
+        <div className="rounded-b-xl border border-subtle border-t-0 bg-default">
           <div className="px-4 py-6 sm:px-6">
-            <h2 className="font-display text-emphasis text-lg font-medium leading-6">
+            <h2 className="font-semibold text-base text-foreground tracking-[-0.02em]">
               {t("account_managed_by_identity_provider", {
                 provider: IdentityProvider[user.identityProvider],
               })}
             </h2>
 
-            <p className="text-subtle mt-1 text-sm">
+            <p className="mt-1 text-muted-foreground text-sm">
               {t("account_managed_by_identity_provider_description", {
                 provider: IdentityProvider[user.identityProvider],
               })}
@@ -173,7 +173,7 @@ const PasswordView = ({ user }: PasswordViewProps) => {
         </div>
       ) : (
         <Form form={formMethods} handleSubmit={handleSubmit}>
-          <div className="border-subtle border-x px-4 py-6 sm:px-6">
+          <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
             {formMethods.formState.errors.apiError && (
               <div className="pb-6">
                 <Alert severity="error" message={formMethods.formState.errors.apiError?.message} />
@@ -205,11 +205,11 @@ const PasswordView = ({ user }: PasswordViewProps) => {
                 />
               </div>
             </div>
-            <p className="text-default mt-4 w-full text-sm">
+            <p className="mt-4 w-full text-muted-foreground text-sm">
               {t("invalid_password_hint", { passwordLength: passwordMinLength })}
             </p>
           </div>
-          <SectionBottomActions align="end">
+          <SectionBottomActions align="end" onReset={() => formMethods.reset()}>
             <Button
               color="primary"
               type="submit"
@@ -219,7 +219,7 @@ const PasswordView = ({ user }: PasswordViewProps) => {
               {t("update")}
             </Button>
           </SectionBottomActions>
-          <div className="mt-6">
+          <div className="mt-8">
             <SettingsToggle
               toggleSwitchAtTheEnd={true}
               title={t("session_timeout")}
@@ -241,13 +241,13 @@ const PasswordView = ({ user }: PasswordViewProps) => {
               }}
               childrenClassName="lg:ml-0"
               switchContainerClassName={classNames(
-                "py-6 px-4 sm:px-6 border-subtle rounded-xl border",
+                "rounded-xl border border-subtle bg-default px-4 py-5 sm:px-6",
                 !!sessionTimeout && "rounded-b-none"
               )}>
               <>
-                <div className="border-subtle border-x p-6 pb-8">
+                <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:px-6">
                   <div className="flex flex-col">
-                    <p className="text-default mb-2 font-medium">{t("session_timeout_after")}</p>
+                    <p className="mb-2 font-medium text-sm">{t("session_timeout_after")}</p>
                     <Select
                       options={timeoutOptions}
                       defaultValue={

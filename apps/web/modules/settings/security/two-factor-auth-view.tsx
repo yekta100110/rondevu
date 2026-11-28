@@ -51,11 +51,13 @@ const TwoFactorAuthView = () => {
           user?.twoFactorEnabled ? setDisableModalOpen(true) : setEnableModalOpen(true)
         }
         Badge={
-          <Badge className="mx-2 text-xs" variant={user?.twoFactorEnabled ? "success" : "gray"}>
+          <Badge className="mx-2 font-mono text-[11px]" variant="gray">
             {user?.twoFactorEnabled ? t("enabled") : t("disabled")}
           </Badge>
         }
-        switchContainerClassName="rounded-t-none border-t-0"
+        switchContainerClassName="rounded-t-none rounded-b-xl border-t-0 bg-default pt-4"
+        labelClassName="text-sm"
+        descriptionClassName="text-muted-foreground"
       />
 
       <EnableTwoFactorModal

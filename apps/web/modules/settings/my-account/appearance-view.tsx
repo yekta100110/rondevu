@@ -8,13 +8,12 @@ import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
 
 import { BookerLayoutSelector } from "~/settings/components/BookerLayoutSelector";
+import { BrandColorPreview } from "~/settings/my-account/components/BrandColorPreview";
 import SectionBottomActions from "@rondevu/features/settings/SectionBottomActions";
 import ThemeLabel from "@rondevu/features/settings/ThemeLabel";
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
-import { APP_NAME } from "@rondevu/lib/constants";
 import { DEFAULT_LIGHT_BRAND_COLOR, DEFAULT_DARK_BRAND_COLOR } from "@rondevu/lib/constants";
 import { checkWCAGContrastColor } from "@rondevu/lib/getBrandColours";
-import useGetBrandingColours from "@rondevu/lib/getBrandColours";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import useTheme from "@rondevu/lib/hooks/useTheme";
 import { validateBookerLayouts } from "@rondevu/lib/validateBookerLayouts";
@@ -25,32 +24,11 @@ import { Alert } from "@rondevu/ui/components/alert";
 import { Button } from "@rondevu/ui/components/button";
 import { SettingsToggle, ColorPicker, Form } from "@rondevu/ui/components/form";
 import { showToast } from "@rondevu/ui/components/toast";
-import { useRondevuTheme } from "@rondevu/ui/styles";
-
-
-const useBrandColors = (
-  currentTheme: string | null,
-  {
-    brandColor,
-    darkBrandColor,
-  }: {
-    brandColor?: string | null;
-    darkBrandColor?: string | null;
-  }
-): void => {
-  const brandTheme = useGetBrandingColours({
-    lightVal: brandColor,
-    darkVal: darkBrandColor,
-  });
-  const selectedTheme = currentTheme ? brandTheme[currentTheme as "light" | "dark"] : {};
-  useRondevuTheme({
-    root: selectedTheme,
-  });
-};
 
 const AppearanceView = ({
   user,
-  hasPaidPlan,
+  // White-label (hiding rOndevu branding) is not sold, so the toggle is not rendered.
+  hasPaidPlan: _hasPaidPlan,
 }: {
   user: RouterOutputs["viewer"]["me"]["get"];
   hasPaidPlan: boolean;
@@ -64,12 +42,7 @@ const AppearanceView = ({
   const [isCustomBrandColorChecked, setIsCustomBranColorChecked] = useState(
     user?.brandColor !== DEFAULT_LIGHT_BRAND_COLOR || user?.darkBrandColor !== DEFAULT_DARK_BRAND_COLOR
   );
-  const [hideBrandingValue, setHideBrandingValue] = useState(user?.hideBranding ?? false);
   useTheme(user?.appTheme);
-  useBrandColors(user?.appTheme ?? null, {
-    brandColor: user?.brandColor,
-    darkBrandColor: user?.darkBrandColor,
-  });
 
   const userAppThemeFormMethods = useForm({
     defaultValues: {
@@ -121,6 +94,9 @@ const AppearanceView = ({
     reset: resetBrandColorsThemeReset,
   } = brandColorsFormMethods;
 
+  const watchedBrandColor = brandColorsFormMethods.watch("brandColor");
+  const watchedDarkBrandColor = brandColorsFormMethods.watch("darkBrandColor");
+
   const selectedTheme = userThemeFormMethods.watch("theme");
   const selectedThemeIsDark =
     selectedTheme === "dark" ||
@@ -155,10 +131,10 @@ const AppearanceView = ({
 
   return (
     <SettingsHeader title={t("appearance")} description={t("appearance_description")}>
-      <div className="border-subtle mt-6 flex items-center rounded-t-lg border p-6 text-sm">
+      <div className="flex items-center rounded-t-xl border border-subtle border-b-0 bg-default px-4 pt-6 pb-2 text-sm sm:px-6">
         <div>
-          <p className="text-default text-base font-semibold">{t("app_theme")}</p>
-          <p className="text-default">{t("app_theme_applies_note")}</p>
+          <p className="font-semibold text-base text-foreground tracking-[-0.02em]">{t("app_theme")}</p>
+          <p className="text-muted-foreground">{t("app_theme_applies_note")}</p>
         </div>
       </div>
       <Form
@@ -169,7 +145,7 @@ const AppearanceView = ({
             appTheme,
           });
         }}>
-        <div className="border-subtle flex flex-col justify-between border-x px-6 py-8 sm:flex-row">
+        <div className="flex flex-col justify-between gap-4 rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:flex-row sm:px-6">
           <ThemeLabel
             variant="system"
             value="system"
@@ -195,7 +171,10 @@ const AppearanceView = ({
             fieldName="appTheme"
           />
         </div>
-        <SectionBottomActions className="mb-6" align="end">
+        <SectionBottomActions
+          className="mb-6"
+          align="end"
+          onReset={() => resetUserAppThemeReset()}>
           <Button
             loading={mutation.isPending}
             disabled={isUserAppThemeSubmitting || !isUserAppThemeDirty}
@@ -209,10 +188,10 @@ const AppearanceView = ({
 
       {isApartOfOrganization ? null : (
         <>
-          <div className="border-subtle mt-6 flex items-center rounded-t-lg border p-6 text-sm">
+          <div className="mt-8 flex items-center rounded-t-xl border border-subtle border-b-0 bg-default px-4 pt-6 pb-2 text-sm sm:px-6">
             <div>
-              <p className="text-default text-base font-semibold">{t("theme")}</p>
-              <p className="text-default">{t("theme_applies_note")}</p>
+              <p className="font-semibold text-base text-foreground tracking-[-0.02em]">{t("theme")}</p>
+              <p className="text-muted-foreground">{t("theme_applies_note")}</p>
             </div>
           </div>
           <Form
@@ -228,7 +207,7 @@ const AppearanceView = ({
                 theme: null,
               });
             }}>
-            <div className="border-subtle flex flex-col justify-between border-x px-6 py-8 sm:flex-row">
+            <div className="flex flex-col justify-between gap-4 rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:flex-row sm:px-6">
               <ThemeLabel
                 variant="system"
                 value="system"
@@ -251,7 +230,7 @@ const AppearanceView = ({
                 register={userThemeFormMethods.register}
               />
             </div>
-            <SectionBottomActions className="mb-6" align="end">
+            <SectionBottomActions className="mb-6" align="end" onReset={() => resetUserThemeReset()}>
               <Button
                 loading={mutation.isPending}
                 disabled={isUserThemeSubmitting || !isUserThemeDirty}
@@ -290,9 +269,12 @@ const AppearanceView = ({
             handleSubmit={(values) => {
               mutation.mutate(values);
             }}>
-            <div className="mt-6">
+            <div className="mt-8">
               <SettingsToggle
                 toggleSwitchAtTheEnd={true}
+                switchContainerClassName="rounded-xl bg-default"
+                labelClassName="text-base tracking-[-0.02em]"
+                descriptionClassName="text-muted-foreground"
                 title={t("custom_brand_colors")}
                 description={t("customize_your_brand_colors")}
                 checked={isCustomBrandColorChecked}
@@ -306,7 +288,9 @@ const AppearanceView = ({
                   }
                 }}
                 childrenClassName="lg:ml-0">
-                <div className="border-subtle flex flex-col gap-6 border-x p-6">
+                <div className="grid gap-6 rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:px-6 md:grid-cols-[minmax(0,1fr)_16rem]">
+                  <div className="flex flex-col gap-6">
+                  <p className="text-muted-foreground text-sm">{t("set_brand_color_hint")}</p>
                   <Controller
                     name="brandColor"
                     control={brandColorsFormMethods.control}
@@ -364,8 +348,13 @@ const AppearanceView = ({
                       </div>
                     )}
                   />
+                  </div>
+                  <BrandColorPreview
+                    brandColor={watchedBrandColor}
+                    darkBrandColor={watchedDarkBrandColor}
+                  />
                 </div>
-                <SectionBottomActions align="end">
+                <SectionBottomActions align="end" onReset={() => resetBrandColorsThemeReset()}>
                   <Button
                     loading={mutation.isPending}
                     disabled={isBrandColorsFormSubmitting || !isBrandColorsFormDirty}
@@ -378,28 +367,6 @@ const AppearanceView = ({
             </div>
           </Form>
 
-          {/* TODO future PR to preview brandColors */}
-          {/* <Button
-        color="secondary"
-        EndIcon="external-link"
-        className="mt-6"
-        onClick={() => window.open(`${WEBAPP_URL}/${user.username}/${user.eventTypes[0].title}`, "_blank")}>
-        Preview
-      </Button> */}
-
-          <SettingsToggle
-            toggleSwitchAtTheEnd={true}
-            title={t("disable_cal_branding", { appName: APP_NAME })}
-            disabled={!hasPaidPlan || mutation?.isPending}
-            description={t("removes_cal_branding", { appName: APP_NAME })}
-            checked={hasPaidPlan ? hideBrandingValue : false}
-            Badge={undefined}
-            onCheckedChange={(checked) => {
-              setHideBrandingValue(checked);
-              mutation.mutate({ hideBranding: checked });
-            }}
-            switchContainerClassName="mt-6"
-          />
         </>
       )}
     </SettingsHeader>

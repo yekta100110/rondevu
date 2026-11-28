@@ -72,11 +72,13 @@ const DateOverrideList = ({
   };
 
   return (
-    <ul className="border-subtle rounded border" data-testid="date-overrides-list">
+    <ul className="overflow-hidden rounded-lg border border-subtle" data-testid="date-overrides-list">
       {fields.sort(sortByDate).map((item) => (
-        <li key={item.id} className="border-subtle flex justify-between border-b px-5 py-4 last:border-b-0">
+        <li
+          key={item.id}
+          className="flex items-center justify-between gap-4 border-subtle border-b px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/40">
           <div>
-            <h3 className="text-emphasis text-sm">
+            <h3 className="font-medium text-foreground text-sm">
               {!isPlatform &&
                 new Intl.DateTimeFormat(i18n.language, {
                   weekday: "long",
@@ -87,10 +89,10 @@ const DateOverrideList = ({
               {isPlatform && formatInTimeZone(new Date(item.ranges[0].start), "UTC", "EEE MMM dd")}
             </h3>
             {item.ranges[0].start.valueOf() - item.ranges[0].end.valueOf() === 0 ? (
-              <p className="text-subtle text-xs">{t("unavailable")}</p>
+              <p className="text-muted-foreground text-xs">{t("unavailable")}</p>
             ) : (
               item.ranges.map((range, i) => (
-                <p key={i} className="text-subtle text-xs">
+                <p key={i} className="font-mono text-muted-foreground text-xs tabular-nums">
                   {`${timeSpan(range)} ${
                     travelSchedules
                       .find(
@@ -106,7 +108,7 @@ const DateOverrideList = ({
               ))
             )}
           </div>
-          <div className="flex flex-row-reverse gap-5 space-x-2 rtl:space-x-reverse">
+          <div className="flex shrink-0 flex-row-reverse gap-1">
             <DateOverrideInputDialog
               userTimeFormat={userTimeFormat}
               excludedDates={excludedDates}
@@ -128,7 +130,7 @@ const DateOverrideList = ({
                 <DialogTrigger asChild>
                   <Button
                     tooltip={t("edit")}
-                    className="text-default h-5"
+                    className="text-muted-foreground hover:text-foreground"
                     color="minimal"
                     variant="icon"
                     StartIcon="pencil"
@@ -138,7 +140,7 @@ const DateOverrideList = ({
             />
             <Tooltip content="Delete">
               <Button
-                className="text-default h-5"
+                className="text-muted-foreground hover:text-foreground"
                 data-testid="delete-button"
                 title={t("date_overrides_delete_on_date", {
                   date: isPlatform

@@ -7,9 +7,8 @@ import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
 import { Alert } from "@rondevu/ui/components/alert";
 import { Badge } from "@rondevu/ui/components/badge";
 import { Button } from "@rondevu/ui/components/button";
-import { ToggleGroup } from "@rondevu/ui/components/form";
+import { HorizontalTabs } from "@rondevu/ui/components/navigation";
 import { getCoreRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
-import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useBookingFilters } from "~/bookings/hooks/useBookingFilters";
 import { useBookingListColumns } from "~/bookings/hooks/useBookingListColumns";
@@ -88,7 +87,6 @@ function BookingListInner({
   const { t } = useLocale();
   const user = useMeQuery().data;
   const setSelectedBookingUid = useBookingDetailsSheetStore((state) => state.setSelectedBookingUid);
-  const router = useRouter();
   const [showFilters, setShowFilters] = useState(true);
 
   // Handle auto-selection for list view
@@ -157,21 +155,16 @@ function BookingListInner({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        {/* Desktop: full width on first row, Mobile: full width on first row with horizontal scroll */}
-        <div className="w-full md:w-auto">
-          <div className="overflow-x-auto md:overflow-visible">
-            <ToggleGroup
-              value={currentTab}
-              onValueChange={(value) => {
-                if (!value) return;
-                const selectedTab = tabOptions.find((tab) => tab.value === value);
-                if (selectedTab?.href) {
-                  router.push(selectedTab.href);
-                }
-              }}
-              options={tabOptions}
-            />
-          </div>
+        <div className="w-full md:w-auto [&>div]:mb-0 lg:[&>div]:mb-0">
+          <HorizontalTabs
+            scrollActiveTabIntoView
+            tabs={tabOptions.map((tab) => ({
+              name: tab.value,
+              href: tab.href,
+              isActive: tab.value === currentTab,
+              "data-testid": tab.dataTestId,
+            }))}
+          />
         </div>
 
         {/* Desktop: second item on first row, Mobile: first item on second row */}

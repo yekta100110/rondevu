@@ -166,7 +166,7 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
               weekStart: values.weekStart.value,
             });
           }}>
-          <div className="border-subtle border-x border-y-0 px-4 py-8 sm:px-6">
+          <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
             <Controller
               name="locale"
               render={({ field: { value, onChange } }) => (
@@ -219,7 +219,7 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
               )}
             />
             {watchedTzSchedules.length > 0 && (
-              <div className="bg-muted border-subtle mt-2 rounded-md border p-4">
+              <div className="mt-3 rounded-lg border border-subtle bg-muted/40 p-4">
                 <Label>{t("travel_schedule")}</Label>
                 <div className="border-subtle bg-default mt-4 rounded-md border text-sm">
                   {watchedTzSchedules.map((schedule, index) => {
@@ -231,7 +231,7 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
                         )}
                         key={index}>
                         <div>
-                          <div className="text-emphasis font-semibold">{`${formatLocalizedDateTime(
+                          <div className="font-medium font-mono text-foreground text-sm tabular-nums">{`${formatLocalizedDateTime(
                             schedule.startDate,
                             { day: "numeric", month: "long" },
                             language
@@ -244,7 +244,7 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
                                 )}`
                               : ``
                           }`}</div>
-                          <div className="text-subtle">{schedule.timeZone.replace(/_/g, " ")}</div>
+                          <div className="text-muted-foreground text-xs">{schedule.timeZone.replace(/_/g, " ")}</div>
                         </div>
                         <Button
                           color="destructive"
@@ -314,7 +314,7 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
             />
           </div>
 
-          <SectionBottomActions align="end">
+          <SectionBottomActions align="end" onReset={() => reset()}>
             <Button
               loading={isUpdateBtnLoading}
               disabled={isDisabled}
@@ -336,7 +336,8 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
             setIsAllowDynamicBookingChecked(checked);
             mutation.mutate({ allowDynamicBooking: checked });
           }}
-          switchContainerClassName="mt-6"
+          switchContainerClassName="mt-3 rounded-xl bg-default py-5"
+          labelClassName="text-sm"
         />
 
         <SettingsToggle
@@ -350,7 +351,8 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
             setIsAllowSEOIndexingChecked(checked);
             mutation.mutate({ allowSEOIndexing: checked });
           }}
-          switchContainerClassName="mt-6"
+          switchContainerClassName="mt-3 rounded-xl bg-default py-5"
+          labelClassName="text-sm"
         />
 
         <SettingsToggle
@@ -363,7 +365,8 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
             setIsReceiveMonthlyDigestEmailChecked(checked);
             mutation.mutate({ receiveMonthlyDigestEmail: checked });
           }}
-          switchContainerClassName="mt-6"
+          switchContainerClassName="mt-3 rounded-xl bg-default py-5"
+          labelClassName="text-sm"
         />
 
         <SettingsToggle
@@ -376,7 +379,8 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
             setIsRequireBookerEmailVerificationChecked(checked);
             mutation.mutate({ requiresBookerEmailVerification: checked });
           }}
-          switchContainerClassName="mt-6"
+          switchContainerClassName="mt-3 rounded-xl bg-default py-5"
+          labelClassName="text-sm"
         />
         <TravelScheduleModal
           open={isTZScheduleOpen}

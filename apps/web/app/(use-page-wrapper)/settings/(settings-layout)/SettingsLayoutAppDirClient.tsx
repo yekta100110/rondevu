@@ -1,531 +1,161 @@
 "use client";
 
-import { ArrowLeftIcon } from "@coss/ui/icons";
 import type { TeamFeatures } from "@rondevu/features/flags/config";
-import { IS_RONDEVU, WEBAPP_URL } from "@rondevu/lib/constants";
-import { getPlaceholderAvatar } from "@rondevu/lib/defaultAvatarImage";
-import { getUserAvatarUrl } from "@rondevu/lib/getAvatarUrl";
-import { useIsStandalone } from "@rondevu/lib/hooks/useIsStandalone";
+import { useCompatSearchParams } from "@rondevu/lib/hooks/useCompatSearchParams";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { IdentityProvider, UserPermissionRole } from "@rondevu/prisma/enums";
 import { trpc } from "@rondevu/trpc/react";
 import classNames from "@rondevu/ui/classNames";
-import { Badge } from "@rondevu/ui/components/badge";
-import { Button } from "@rondevu/ui/components/button";
 import { ErrorBoundary } from "@rondevu/ui/components/errorBoundary";
-import { Icon } from "@rondevu/ui/components/icon";
-import type { VerticalTabItemProps } from "@rondevu/ui/components/navigation";
-import { VerticalTabItem } from "@rondevu/ui/components/navigation";
-import { Skeleton } from "@rondevu/ui/components/skeleton";
-import Image from "next/image";
+import { LayoutGroup, motion } from "framer-motion";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import type { ComponentProps } from "react";
-import React, { useEffect, useMemo, useState } from "react";
+import { Suspense, useMemo } from "react";
 import Shell from "~/shell/Shell";
 
-const getTabs = (
-  orgBranding: {
-    id?: number;
-    slug?: string;
-    name?: string;
-    logoUrl?: string | null;
-    fullDomain?: string | null;
-  } | null
-) => {
-  const tabs: VerticalTabItemProps[] = [
+type SettingsNavItem = {
+  name: string;
+  href: string;
+  // Holidays live on the out-of-office page behind `?type=holidays`.
+  query?: { key: string; value: string | null };
+};
+
+type SettingsNavGroup = {
+  name: string;
+  items: SettingsNavItem[];
+};
+
+const OUT_OF_OFFICE_HREF = "/settings/my-account/out-of-office";
+
+// Only surfaces a rOndevu account can actually use; organisation, developer (API keys,
+// webhooks, OAuth) and white-label entries stay out of the menu on purpose.
+const getGroups = ({ isAdmin, hideTwoFactor }: { isAdmin: boolean; hideTwoFactor: boolean }) => {
+  const groups: SettingsNavGroup[] = [
     {
-      name: "my_account",
-      href: "/settings/my-account",
-      icon: "user",
-      children: [
+      name: "set_group_account",
+      items: [
+        { name: "profile", href: "/settings/my-account/profile" },
+        { name: "general", href: "/settings/my-account/general" },
+        { name: "appearance", href: "/settings/my-account/appearance" },
+        { name: "push_notifications", href: "/settings/my-account/push-notifications" },
+        { name: "plan_billing", href: "/settings/my-account/billing" },
+      ],
+    },
+    {
+      name: "set_group_calendar",
+      items: [
+        { name: "calendars", href: "/settings/my-account/calendars" },
+        { name: "conferencing", href: "/settings/my-account/conferencing" },
+        { name: "out_of_office", href: OUT_OF_OFFICE_HREF, query: { key: "type", value: null } },
         {
-          name: "profile",
-          href: "/settings/my-account/profile",
-          trackingMetadata: { section: "my_account", page: "profile" },
+          name: "holidays",
+          href: `${OUT_OF_OFFICE_HREF}?type=holidays`,
+          query: { key: "type", value: "holidays" },
         },
-        {
-          name: "general",
-          href: "/settings/my-account/general",
-          trackingMetadata: { section: "my_account", page: "general" },
-        },
-        {
-          name: "calendars",
-          href: "/settings/my-account/calendars",
-          trackingMetadata: { section: "my_account", page: "calendars" },
-        },
-        {
-          name: "conferencing",
-          href: "/settings/my-account/conferencing",
-          trackingMetadata: { section: "my_account", page: "conferencing" },
-        },
-        {
-          name: "appearance",
-          href: "/settings/my-account/appearance",
-          trackingMetadata: { section: "my_account", page: "appearance" },
-        },
-        {
-          name: "out_of_office",
-          href: "/settings/my-account/out-of-office",
-          trackingMetadata: { section: "my_account", page: "out_of_office" },
-        },
-        {
-          name: "push_notifications",
-          href: "/settings/my-account/push-notifications",
-          trackingMetadata: { section: "my_account", page: "push_notifications" },
-        },
-        {
-          name: "plan_billing",
-          href: "/settings/my-account/billing",
-          trackingMetadata: { section: "my_account", page: "plan_billing" },
-        },
-        // TODO
-        // { name: "referrals", href: "/settings/my-account/referrals" },
       ],
     },
     {
       name: "security",
-      href: "/settings/security",
-      icon: "key",
-      children: [
-        {
-          name: "password",
-          href: "/settings/security/password",
-          trackingMetadata: { section: "security", page: "password" },
-        },
-        {
-          name: "2fa_auth",
-          href: "/settings/security/two-factor-auth",
-          trackingMetadata: { section: "security", page: "2fa_auth" },
-        },
-      ],
-    },
-    {
-      name: "developer",
-      href: "/settings/developer",
-      icon: "terminal",
-      children: [
-        //
-        {
-          name: "webhooks",
-          href: "/settings/developer/webhooks",
-          trackingMetadata: { section: "developer", page: "webhooks" },
-        },
-        {
-          name: "oAuth",
-          href: "/settings/developer/oauth",
-          trackingMetadata: { section: "developer", page: "oauth_clients" },
-        },
-        {
-          name: "api_keys",
-          href: "/settings/developer/api-keys",
-          trackingMetadata: { section: "developer", page: "api_keys" },
-        },
-        {
-          name: "api_docs",
-          href: "/docs",
-          trackingMetadata: { section: "developer", page: "api_docs" },
-        },
-        // TODO: Add profile level for embeds
-        // { name: "embeds", href: "/v2/settings/developer/embeds" },
-      ],
-    },
-    {
-      name: "organization",
-      href: "/settings/organizations",
-      children: [
-        {
-          name: "profile",
-          href: "/settings/organizations/profile",
-          trackingMetadata: { section: "organization", page: "profile" },
-        },
-        {
-          name: "general",
-          href: "/settings/organizations/general",
-          trackingMetadata: { section: "organization", page: "general" },
-        },
-        {
-          name: "guest_notifications",
-          href: "/settings/organizations/guest-notifications",
-        },
-        ...(orgBranding
-          ? [
-              {
-                name: "members",
-                href: `${WEBAPP_URL}/settings/organizations/${orgBranding?.slug}/members`,
-                isExternalLink: true,
-                trackingMetadata: { section: "organization", page: "members" },
-              },
-            ]
-          : []),
-        {
-          name: "privacy_and_security",
-          href: "/settings/organizations/privacy",
-          trackingMetadata: { section: "organization", page: "privacy_and_security" },
-        },
-        {
-          name: "SSO",
-          href: "/settings/organizations/sso",
-          trackingMetadata: { section: "organization", page: "sso" },
-        },
-        {
-          name: "directory_sync",
-          href: "/settings/organizations/dsync",
-          trackingMetadata: { section: "organization", page: "directory_sync" },
-        },
-        {
-          name: "api_docs",
-          href: "/docs",
-          trackingMetadata: { section: "organization", page: "api_docs" },
-        },
-      ],
-    },
-    {
-      name: "admin",
-      href: "/settings/admin",
-      icon: "lock",
-      children: [
-        //
-        {
-          name: "features",
-          href: "/settings/admin/flags",
-          trackingMetadata: { section: "admin", page: "features" },
-        },
-        {
-          name: "license",
-          href: "/auth/setup?step=1",
-          trackingMetadata: { section: "admin", page: "license" },
-        },
-        {
-          name: "apps",
-          href: "/settings/admin/apps/calendar",
-          trackingMetadata: { section: "admin", page: "apps" },
-        },
-        {
-          name: "users",
-          href: "/settings/admin/users",
-          trackingMetadata: { section: "admin", page: "users" },
-        },
-        {
-          name: "sms_system",
-          href: "/settings/admin/sms",
-          trackingMetadata: { section: "admin", page: "sms" },
-        },
-        {
-          name: "platform_webhook_deliveries",
-          href: "/settings/admin/webhook-deliveries",
-          trackingMetadata: { section: "admin", page: "webhook_deliveries" },
-        },
-        {
-          name: "plan_contact",
-          href: "/settings/admin/plan-contact",
-          trackingMetadata: { section: "admin", page: "plan_contact" },
-        },
-        {
-          name: "billing_manual_access",
-          href: "/settings/admin/billing-access",
-          trackingMetadata: { section: "admin", page: "billing_manual_access" },
-        },
-        {
-          name: "lockedSMS",
-          href: "/settings/admin/lockedSMS",
-          trackingMetadata: { section: "admin", page: "locked_sms" },
-        },
-        {
-          name: "oAuth",
-          href: "/settings/admin/oauth",
-          trackingMetadata: { section: "admin", page: "oauth" },
-        },
-        {
-          name: "Playground",
-          href: "/settings/admin/playground",
-          trackingMetadata: { section: "admin", page: "playground" },
-        },
+      items: [
+        { name: "password", href: "/settings/security/password" },
+        ...(hideTwoFactor ? [] : [{ name: "2fa_auth", href: "/settings/security/two-factor-auth" }]),
       ],
     },
   ];
 
-  for (const tab of tabs) {
-    if (tab.name === "admin" && IS_RONDEVU) {
-      tab.children?.push({
-        name: "create_org",
-        href: "/settings/organizations/new",
-        trackingMetadata: { section: "admin", page: "create_org" },
-      });
-
-      tab.children?.push({
-        name: "create_license_key",
-        href: "/settings/license-key/new",
-        trackingMetadata: { section: "admin", page: "create_license_key" },
-      });
-    }
+  if (isAdmin) {
+    groups.push({
+      name: "admin",
+      items: [
+        { name: "features", href: "/settings/admin/flags" },
+        { name: "apps", href: "/settings/admin/apps/calendar" },
+        { name: "users", href: "/settings/admin/users" },
+        { name: "sms_system", href: "/settings/admin/sms" },
+        { name: "platform_webhook_deliveries", href: "/settings/admin/webhook-deliveries" },
+        { name: "plan_contact", href: "/settings/admin/plan-contact" },
+        { name: "billing_manual_access", href: "/settings/admin/billing-access" },
+        { name: "lockedSMS", href: "/settings/admin/lockedSMS" },
+      ],
+    });
   }
 
-  return tabs;
+  return groups;
 };
 
-// The following keys are assigned to admin only
-const adminRequiredKeys = ["admin"];
-const organizationRequiredKeys = ["organization"];
-const organizationAdminKeys = [
-  "privacy",
-  "privacy_and_security",
-  "SSO",
-  "directory_sync",
-  "delegation_credential",
-];
+const useSettingsGroups = () => {
+  const session = useSession();
+  const { data: user } = trpc.viewer.me.get.useQuery({ includePasswordAdded: true });
+  const isAdmin = session.data?.user.role === UserPermissionRole.ADMIN;
+  const hideTwoFactor =
+    user?.identityProvider === IdentityProvider.GOOGLE && !user?.twoFactorEnabled && !user?.passwordAdded;
+
+  return useMemo(() => getGroups({ isAdmin, hideTwoFactor }), [isAdmin, hideTwoFactor]);
+};
+
+const isItemActive = (item: SettingsNavItem, pathname: string | null, type: string | null) => {
+  const path = item.href.split("?")[0];
+  if (!pathname?.startsWith(path)) return false;
+  if (!item.query) return true;
+  // A null query value means "any value except the ones claimed by a sibling item".
+  if (item.query.value === null) return type !== "holidays";
+  return type === item.query.value;
+};
+
+const SettingsNav = () => {
+  const { t } = useLocale();
+  const pathname = usePathname();
+  const searchParams = useCompatSearchParams();
+  const type = searchParams?.get("type") ?? null;
+  const groups = useSettingsGroups();
+
+  return (
+    <nav
+      aria-label={t("settings")}
+      className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto border-subtle border-b px-4 pb-3 lg:sticky lg:top-20 lg:mx-0 lg:flex-col lg:gap-6 lg:self-start lg:overflow-visible lg:border-b-0 lg:px-0 lg:pb-0">
+      <LayoutGroup id="settings-nav">
+        {groups.map((group) => (
+          <div key={group.name} className="contents lg:flex lg:flex-col lg:gap-0.5">
+            <p className="hidden px-2.5 pb-1 font-medium text-muted-foreground text-xs lg:block">
+              {t(group.name)}
+            </p>
+            {group.items.map((item) => {
+              const active = isItemActive(item, pathname, type);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  data-testid={`vertical-tab-${item.name}`}
+                  className={classNames(
+                    "relative inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md px-2.5 text-sm outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50",
+                    active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"
+                  )}>
+                  {active && (
+                    <motion.span
+                      layoutId="settings-nav-pill"
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-md bg-accent"
+                      transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                    />
+                  )}
+                  <span className="relative">{t(item.name)}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </LayoutGroup>
+    </nav>
+  );
+};
 
 interface SettingsPermissions {
   canViewRoles?: boolean;
   canViewOrganizationBilling?: boolean;
   canUpdateOrganization?: boolean;
 }
-
-const useTabs = ({
-  isDelegationCredentialEnabled,
-  isPbacEnabled,
-  permissions,
-}: {
-  isDelegationCredentialEnabled: boolean;
-  isPbacEnabled: boolean;
-  permissions?: SettingsPermissions;
-}) => {
-  const session = useSession();
-  const { data: user } = trpc.viewer.me.get.useQuery({ includePasswordAdded: true });
-  const orgBranding = null as { id?: number; slug?: string; name?: string; logoUrl?: string | null } | null;
-  const isAdmin = session.data?.user.role === UserPermissionRole.ADMIN;
-
-  const processTabsMemod = useMemo(() => {
-    const processedTabs = getTabs(orgBranding).map((tab) => {
-      if (tab.href === "/settings/my-account") {
-        return {
-          ...tab,
-          name: user?.name || "my_account",
-          icon: undefined,
-          avatar: getUserAvatarUrl(user),
-        };
-      } else if (tab.href === "/settings/organizations") {
-        const newArray = (tab?.children ?? []).filter(
-          (child) => permissions?.canUpdateOrganization || !organizationAdminKeys.includes(child.name)
-        );
-
-        // Add delegation-credential menu item only if feature flag is enabled
-        if (isDelegationCredentialEnabled) {
-          newArray.push({
-            name: "delegation_credential",
-            href: "/settings/organizations/delegation-credential",
-            trackingMetadata: { section: "organization", page: "delegation_credential" },
-          });
-        }
-
-        // Add pbac menu item - show opt-in page if not enabled, regular page if enabled
-        if (isPbacEnabled) {
-          if (permissions?.canViewRoles) {
-            newArray.push({
-              name: "roles_and_permissions",
-              href: "/settings/organizations/roles",
-              trackingMetadata: { section: "organization", page: "roles_and_permissions" },
-            });
-          }
-
-          if (permissions?.canViewOrganizationBilling) {
-            newArray.push({
-              name: "billing",
-              href: "/settings/organizations/billing",
-              trackingMetadata: { section: "organization", page: "billing" },
-            });
-          }
-        } else {
-          if (permissions?.canUpdateOrganization) {
-            newArray.push({
-              name: "billing",
-              href: "/settings/organizations/billing",
-              trackingMetadata: { section: "organization", page: "billing" },
-            });
-          }
-          // Show roles page (modal will appear if PBAC not enabled)
-          if (permissions?.canUpdateOrganization) {
-            newArray.push({
-              name: "roles",
-              href: "/settings/organizations/roles",
-              isBadged: true, // Show "New" badge,
-              trackingMetadata: { section: "organization", page: "roles" },
-            });
-          }
-        }
-
-        return {
-          ...tab,
-          children: newArray,
-          name: orgBranding?.name || "organization",
-          avatar: getPlaceholderAvatar(orgBranding?.logoUrl, orgBranding?.name),
-        };
-      } else if (
-        tab.href === "/settings/security" &&
-        user?.identityProvider === IdentityProvider.GOOGLE &&
-        !user?.twoFactorEnabled &&
-        !user?.passwordAdded
-      ) {
-        const filtered = tab?.children?.filter(
-          (childTab) => childTab.href !== "/settings/security/two-factor-auth"
-        );
-        return { ...tab, children: filtered };
-      } else if (tab.href === "/settings/developer") {
-        const filtered = tab?.children?.filter(
-          (childTab) => permissions?.canUpdateOrganization || childTab.name !== "api_docs"
-        );
-        return { ...tab, children: filtered };
-      }
-      return tab;
-    });
-
-    // check if name is in adminRequiredKeys
-    return processedTabs.filter((tab) => {
-      if (organizationRequiredKeys.includes(tab.name)) return !!orgBranding;
-      if (tab.name === "other_teams" && !permissions?.canUpdateOrganization) return false;
-
-      if (isAdmin) return true;
-      return !adminRequiredKeys.includes(tab.name);
-    });
-  }, [isAdmin, orgBranding, user, isDelegationCredentialEnabled, isPbacEnabled, permissions]);
-
-  return processTabsMemod;
-};
-
-const BackButtonInSidebar = ({ name }: { name: string }) => {
-  return (
-    <Link
-      href="/event-types"
-      className="group mt-3 mb-4 todesktop:mt-10 flex h-8 w-full flex-row items-center gap-2 rounded-md px-2 text-muted-foreground text-sm transition-colors duration-150 hover:bg-accent hover:text-foreground"
-      data-testid={`vertical-tab-${name}`}>
-      <ArrowLeftIcon className="size-4 shrink-0 rtl:rotate-180" />
-      <Skeleton title={name} as="p" className="min-h-4 max-w-36 truncate" loadingClassName="ms-3">
-        {name}
-      </Skeleton>
-    </Link>
-  );
-};
-
-interface SettingsSidebarContainerProps {
-  className?: string;
-  navigationIsOpenedOnMobile?: boolean;
-  bannersHeight?: number;
-  teamFeatures?: Record<number, TeamFeatures>;
-  permissions?: SettingsPermissions;
-}
-
-const SettingsSidebarContainer = ({
-  className = "",
-  navigationIsOpenedOnMobile,
-  bannersHeight,
-  teamFeatures,
-  permissions,
-}: SettingsSidebarContainerProps) => {
-  const { t } = useLocale();
-
-  const tabsWithPermissions = useTabs({
-    isDelegationCredentialEnabled: false,
-    isPbacEnabled: false,
-    permissions,
-  });
-
-  return (
-    <nav
-      style={{ maxHeight: `calc(100vh - ${bannersHeight}px)`, top: `${bannersHeight}px` }}
-      className={classNames(
-        "no-scrollbar fixed top-0 bottom-0 left-0 z-20 flex max-h-screen w-60 flex-col gap-0.5 overflow-x-hidden overflow-y-scroll bg-sidebar px-2 pb-3 text-sidebar-foreground transition-transform duration-300 max-md:z-10 md:sticky md:flex",
-        className,
-        navigationIsOpenedOnMobile
-          ? "translate-x-0 opacity-100"
-          : "-translate-x-full opacity-0 md:translate-x-0 md:opacity-100"
-      )}
-      aria-label={t("settings_navigation")}>
-      <BackButtonInSidebar name={t("back")} />
-      {tabsWithPermissions.map((tab) => {
-        return (
-          <React.Fragment key={tab.href}>
-            <div className={`${!tab.children?.length ? "mb-3!" : ""}`}>
-              <div className="group flex h-8 w-full flex-row items-center px-2 text-muted-foreground text-xs">
-                {tab?.icon && (
-                  <Icon
-                    name={tab.icon}
-                    className="size-3.5 shrink-0 ltr:mr-2 rtl:ml-2"
-                  />
-                )}
-                {}
-                {!tab.icon && tab?.avatar && (
-                  <Image
-                    width={16}
-                    height={16}
-                    className="rounded-full ltr:mr-2 rtl:ml-2"
-                    src={tab?.avatar}
-                    alt="Organization Logo"
-                  />
-                )}
-                <Skeleton
-                  title={tab.name}
-                  as="p"
-                  className="truncate font-medium text-muted-foreground text-xs leading-5"
-                  loadingClassName="ms-3">
-                  {t(tab.name)}
-                </Skeleton>
-              </div>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              {tab.children?.map((child, index) => (
-                <div key={child.href} className="flex items-center gap-2">
-                  <VerticalTabItem
-                    name={t(child.name)}
-                    isExternalLink={child.isExternalLink}
-                    href={child.href || "/"}
-                    trackingMetadata={child.trackingMetadata}
-                    textClassNames="text-sidebar-foreground text-sm leading-none"
-                    className={classNames(
-                      "ml-0 h-8 min-h-8 w-full px-2 py-0 hover:bg-accent hover:text-foreground [&[aria-current='page']]:bg-accent [&[aria-current='page']]:font-medium [&[aria-current='page']]:text-foreground",
-                      tab.children && index === tab.children.length - 1 && "mb-3!"
-                    )}
-                    disableChevron
-                  />
-                  {child.isBadged && (
-                    <Badge variant="gray" className="font-mono text-[11px]">
-                      {t("new")}
-                    </Badge>
-                  )}
-                </div>
-              ))}
-            </div>
-          </React.Fragment>
-        );
-      })}
-    </nav>
-  );
-};
-
-const MobileSettingsContainer = (props: { onSideContainerOpen?: () => void }) => {
-  const { t } = useLocale();
-  const router = useRouter();
-  const isStandalone = useIsStandalone();
-
-  if (isStandalone) return null;
-
-  return (
-    <nav className="sticky top-0 z-20 flex h-14 w-full items-center justify-between border-subtle border-b bg-background/80 px-2 backdrop-blur-xl md:hidden">
-      <div className="flex items-center space-x-3">
-        <Button StartIcon="menu" color="minimal" variant="icon" onClick={props.onSideContainerOpen}>
-          <span className="sr-only">{t("show_navigation")}</span>
-        </Button>
-
-        <button
-          className="flex items-center gap-2 rounded-md px-3 py-1.5 transition-colors hover:bg-accent"
-          onClick={() => router.back()}>
-          <ArrowLeftIcon className="size-4 text-muted-foreground" />
-          <p className="font-semibold text-foreground tracking-tight">{t("settings")}</p>
-        </button>
-      </div>
-    </nav>
-  );
-};
 
 type SettingsLayoutProps = {
   children: React.ReactNode;
@@ -534,90 +164,28 @@ type SettingsLayoutProps = {
   permissions?: SettingsPermissions;
 } & ComponentProps<typeof Shell>;
 
-function SettingsLayoutAppDirClient({ children, teamFeatures, permissions, ...rest }: SettingsLayoutProps) {
-  const _pathname = usePathname();
-  const state = useState(false);
-  const [sideContainerOpen, setSideContainerOpen] = state;
-
-  useEffect(() => {
-    const closeSideContainer = () => {
-      if (window.innerWidth >= 768) {
-        setSideContainerOpen(false);
-      }
-    };
-
-    window.addEventListener("resize", closeSideContainer);
-    return () => {
-      window.removeEventListener("resize", closeSideContainer);
-    };
-  }, [setSideContainerOpen]);
-
-  useEffect(() => {
-    setSideContainerOpen((prev) => (prev ? false : prev));
-  }, [setSideContainerOpen]);
+function SettingsLayoutAppDirClient({
+  children,
+  teamFeatures: _teamFeatures,
+  permissions: _permissions,
+  containerClassName,
+  ...rest
+}: SettingsLayoutProps) {
+  const { t } = useLocale();
 
   return (
-    <Shell
-      flexChildrenContainer
-      {...rest}
-      SidebarContainer={
-        <SidebarContainerElement
-          sideContainerOpen={sideContainerOpen}
-          setSideContainerOpen={setSideContainerOpen}
-          teamFeatures={teamFeatures}
-          permissions={permissions}
-        />
-      }
-      drawerState={state}
-      MobileNavigationContainer={null}
-      TopNavContainer={
-        <MobileSettingsContainer onSideContainerOpen={() => setSideContainerOpen(!sideContainerOpen)} />
-      }>
-      <div className="flex flex-1 *:flex-1">
-        <div
-          className={classNames("mx-auto w-full max-w-3xl justify-center", rest.containerClassName)}>
+    <Shell heading={t("settings")} subtitle={t("set_settings_subtitle")} {...rest}>
+      <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
+        <Suspense fallback={<div className="h-11 lg:h-auto" />}>
+          <SettingsNav />
+        </Suspense>
+        <div className={classNames("min-w-0 max-w-3xl pb-16", containerClassName)}>
           <ErrorBoundary>{children}</ErrorBoundary>
         </div>
       </div>
     </Shell>
   );
 }
-
-type SidebarContainerElementProps = {
-  sideContainerOpen: boolean;
-  bannersHeight?: number;
-  setSideContainerOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  teamFeatures?: Record<number, TeamFeatures>;
-  permissions?: SettingsPermissions;
-};
-
-const SidebarContainerElement = ({
-  sideContainerOpen,
-  bannersHeight,
-  setSideContainerOpen,
-  teamFeatures,
-  permissions,
-}: SidebarContainerElementProps) => {
-  const { t } = useLocale();
-  return (
-    <>
-      {/* Mobile backdrop */}
-      {sideContainerOpen && (
-        <button
-          onClick={() => setSideContainerOpen(false)}
-          className="fixed top-0 left-0 z-10 h-full w-full bg-foreground/20 backdrop-blur-sm md:hidden">
-          <span className="sr-only">{t("hide_navigation")}</span>
-        </button>
-      )}
-      <SettingsSidebarContainer
-        navigationIsOpenedOnMobile={sideContainerOpen}
-        bannersHeight={bannersHeight}
-        teamFeatures={teamFeatures}
-        permissions={permissions}
-      />
-    </>
-  );
-};
 
 export type { SettingsLayoutProps, SettingsPermissions };
 export default SettingsLayoutAppDirClient;

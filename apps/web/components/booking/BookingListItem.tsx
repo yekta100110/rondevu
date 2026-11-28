@@ -10,7 +10,6 @@ import "@rondevu/dayjs/locales";
 import { formatTime } from "@rondevu/lib/dayjs";
 import { useCopy } from "@rondevu/lib/hooks/useCopy";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
-import { useGetTheme } from "@rondevu/lib/hooks/useTheme";
 import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import { getEveryFreqFor } from "@rondevu/lib/recurringStrings";
 import type { AssignmentReason } from "@rondevu/prisma/client";
@@ -163,7 +162,14 @@ function BookingListItem(booking: BookingItemProps) {
   const isConfirmed = booking.status === BookingStatus.ACCEPTED;
   const isRejected = booking.status === BookingStatus.REJECTED;
   const isPending = booking.status === BookingStatus.PENDING;
-  const displayStatus = getBookingDisplayStatus({ isPending, isCancelled, isRejected, isBookingInPast });
+  const isNoShow = attendeeList.some((attendee) => Boolean(attendee.noShow));
+  const displayStatus = getBookingDisplayStatus({
+    isPending,
+    isCancelled,
+    isRejected,
+    isBookingInPast,
+    isNoShow,
+  });
   const isRescheduled = booking.fromReschedule !== null;
   const isRecurring = booking.recurringEventId !== null;
 
@@ -178,12 +184,6 @@ function BookingListItem(booking: BookingItemProps) {
 
   const location = booking.location as ReturnType<typeof getEventLocationValue>;
   const locationVideoCallUrl = parsedBooking.metadata?.videoCallUrl;
-
-  const { resolvedTheme, forcedTheme } = useGetTheme();
-  const hasDarkTheme = !forcedTheme && resolvedTheme === "dark";
-  const eventTypeColor =
-    booking.eventType.eventTypeColor &&
-    booking.eventType.eventTypeColor[hasDarkTheme ? "darkEventTypeColor" : "lightEventTypeColor"];
 
   const locationToDisplay = getSuccessPageLocationMessage(
     locationVideoCallUrl ? locationVideoCallUrl : location,
@@ -283,17 +283,26 @@ function BookingListItem(booking: BookingItemProps) {
       data-booking-uid={booking.uid}
       className={classNames(
         "group relative w-full transition-colors duration-150 ease-out",
-        "hover:bg-accent",
+        "hover:bg-muted/40",
         isSelected &&
           "bg-accent before:absolute before:top-0 before:left-0 before:h-full before:w-[3px] before:bg-foreground"
       )}>
       <div className="flex flex-col sm:flex-row">
         <div className="sm:min-w-48 hidden align-top ltr:pl-3 rtl:pr-6 sm:table-cell">
           <div className="flex h-full items-center">
-            {eventTypeColor && <div className="h-[70%] w-0.5" style={{ backgroundColor: eventTypeColor }} />}
+            {/* Monochrome list: the event type colour is not used as an accent (docs/design-system.md §1). */}
+            <div
+              aria-hidden="true"
+              className={classNames(
+                "h-[60%] w-[3px] rounded-full transition-colors",
+                isSelected ? "bg-foreground" : "bg-border group-hover:bg-foreground/40"
+              )}
+            />
             <ConditionalLink onClick={onClick} bookingLink={bookingLink} className="ml-3">
               <div className="cursor-pointer py-4">
-                <div className="font-medium text-foreground text-sm leading-6">{startTime}</div>
+                <div className="font-medium font-mono text-[13px] text-foreground tabular-nums leading-6">
+                  {startTime}
+                </div>
                 <div className="font-mono text-muted-foreground text-xs tabular-nums">
                   {formatTime(booking.startTime, userTimeFormat, userTimeZone)} -{" "}
                   {formatTime(booking.endTime, userTimeFormat, userTimeZone)}
@@ -347,7 +356,9 @@ function BookingListItem(booking: BookingItemProps) {
             {/* Time and Badges for mobile */}
             <div className="w-full pb-2 pt-4 sm:hidden">
               <div className="flex w-full items-center justify-between sm:hidden">
-                <div className="font-medium text-foreground text-sm leading-6">{startTime}</div>
+                <div className="font-medium font-mono text-[13px] text-foreground tabular-nums leading-6">
+                  {startTime}
+                </div>
                 <div className="pr-2 font-mono text-muted-foreground text-xs tabular-nums">
                   {formatTime(booking.startTime, userTimeFormat, userTimeZone)} -{" "}
                   {formatTime(booking.endTime, userTimeFormat, userTimeZone)}
@@ -361,20 +372,20 @@ function BookingListItem(booking: BookingItemProps) {
                 </div>
               </div>
 
-              <BookingStatusBadge status={displayStatus} className="ltr:mr-2 rtl:ml-2 sm:hidden" />
+              <BookingStatusBadge status={displayStatus} className="font-mono text-[11px] ltr:mr-2 rtl:ml-2 sm:hidden" />
               {booking.eventType?.team && (
-                <Badge className="ltr:mr-2 rtl:ml-2 sm:hidden" variant="gray">
+                <Badge className="font-mono text-[11px] ltr:mr-2 rtl:ml-2 sm:hidden" variant="gray">
                   {booking.eventType.team.name}
                 </Badge>
               )}
               {showPendingPayment && (
-                <Badge className="ltr:mr-2 rtl:ml-2 sm:hidden" variant="orange">
+                <Badge className="font-mono text-[11px] ltr:mr-2 rtl:ml-2 sm:hidden" variant="gray">
                   {t("pending_payment")}
                 </Badge>
               )}
               {isRescheduled && (
                 <Tooltip content={`${t("rescheduled_by")} ${booking.rescheduler}`}>
-                  <Badge variant="orange" className="ltr:mr-2 rtl:ml-2 sm:hidden">
+                  <Badge variant="gray" className="font-mono text-[11px] ltr:mr-2 rtl:ml-2 sm:hidden">
                     {t("rescheduled")}
                   </Badge>
                 </Tooltip>
@@ -402,7 +413,7 @@ function BookingListItem(booking: BookingItemProps) {
                 <span> </span>
 
                 {showPendingPayment && (
-                  <Badge className="hidden sm:inline-flex" variant="orange">
+                  <Badge className="hidden font-mono text-[11px] sm:inline-flex" variant="gray">
                     {t("pending_payment")}
                   </Badge>
                 )}
@@ -464,7 +475,7 @@ function BookingListItem(booking: BookingItemProps) {
             </div>
           </ConditionalLink>
         </div>
-        <div className="flex flex-col flex-wrap items-end justify-end gap-2 py-4 pl-4 text-right text-sm font-medium ltr:pr-4 rtl:pl-4 sm:flex-shrink-0 sm:flex-row sm:flex-nowrap sm:items-center sm:pl-0">
+        <div className="flex flex-col flex-wrap items-end justify-end gap-2 py-4 pl-4 text-right font-medium text-sm ltr:pr-3 rtl:pl-3 sm:flex-shrink-0 sm:flex-row sm:flex-nowrap sm:items-center sm:pl-0">
           <BookingStatusBadge status={displayStatus} className="hidden sm:inline-flex" />
           {shouldShowPendingActions(actionContext) && (
             <div className="flex space-x-2 rtl:space-x-reverse">
@@ -559,16 +570,16 @@ const BookingItemBadges = ({
   const { t } = useLocale();
 
   return (
-    <div className="hidden h-9 flex-row items-center pb-4 pl-6 sm:flex">
+    <div className="hidden h-9 flex-row items-center pb-4 pl-[4.25rem] sm:flex">
       {isRescheduled && (
         <Tooltip content={`${t("rescheduled_by")} ${booking.rescheduler}`}>
-          <Badge variant="orange" className="ltr:mr-2 rtl:ml-2">
+          <Badge variant="gray" className="font-mono text-[11px] ltr:mr-2 rtl:ml-2">
             {t("rescheduled")}
           </Badge>
         </Tooltip>
       )}
       {booking.eventType?.team && (
-        <Badge className="ltr:mr-2 rtl:ml-2" variant="gray">
+        <Badge className="font-mono text-[11px] ltr:mr-2 rtl:ml-2" variant="gray">
           {booking.eventType.team.name}
         </Badge>
       )}
@@ -593,17 +604,17 @@ const BookingItemBadges = ({
               })()}
             </div>
           }>
-          <Badge className="ltr:mr-2 rtl:ml-2" variant="red">
+          <Badge className="font-mono text-[11px] ltr:mr-2 rtl:ml-2" variant="gray">
             {t("reported")}
           </Badge>
         </Tooltip>
       )}
       {booking.paid && !booking.payment[0] ? (
-        <Badge className="ltr:mr-2 rtl:ml-2" variant="orange">
+        <Badge className="font-mono text-[11px] ltr:mr-2 rtl:ml-2" variant="gray">
           {t("error_collecting_card")}
         </Badge>
       ) : booking.paid ? (
-        <Badge className="ltr:mr-2 rtl:ml-2" variant="green" data-testid="paid_badge">
+        <Badge className="font-mono text-[11px] ltr:mr-2 rtl:ml-2" variant="gray" data-testid="paid_badge">
           {booking.payment[0].paymentOption === "HOLD" ? t("card_held") : t("paid")}
         </Badge>
       ) : null}
@@ -788,7 +799,7 @@ const Attendee = (
           className="radix-state-open:text-subtle inline-flex items-center gap-1.5 transition hover:text-subtle">
           <span>{displayName}</span>
           {count >= 1 ? (
-            <Badge variant="red" size="sm" startIcon="eye-off" data-testid="historical-no-show-badge">
+            <Badge variant="gray" size="sm" startIcon="eye-off" data-testid="historical-no-show-badge">
               {count > 1
                 ? t("no_show_badge_with_count", {
                     count,
@@ -908,7 +919,7 @@ const GroupedAttendees = (groupedAttendeeProps: GroupedAttendeeProps) => {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="min-w-[300px]">
-        <DropdownMenuLabel className="text-xs font-medium uppercase">
+        <DropdownMenuLabel className="font-medium text-muted-foreground text-xs">
           {t("mark_as_no_show_title")}
         </DropdownMenuLabel>
         <form onSubmit={handleSubmit(onSubmit)}>
@@ -986,7 +997,7 @@ const GroupedGuests = ({ guests }: { guests: BookingAttendee[] }) => {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="min-w-[300px]">
-        <DropdownMenuLabel className="text-xs font-medium uppercase">{t("guests")}</DropdownMenuLabel>
+        <DropdownMenuLabel className="font-medium text-muted-foreground text-xs">{t("guests")}</DropdownMenuLabel>
         {guests.slice(1).map((guest) => {
           const displayName = guest.user?.name || guest.name || guest.user?.email || guest.email;
           const hasName = guest.name || guest.user?.name;
