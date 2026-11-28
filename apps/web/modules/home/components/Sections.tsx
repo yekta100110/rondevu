@@ -1,25 +1,13 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  ArrowRightIcon,
-  BellIcon,
-  CalendarCheckIcon,
-  CalendarSyncIcon,
-  ClockIcon,
-  GlobeIcon,
-  LinkIcon,
-  MessageCircleIcon,
-  ShieldCheckIcon,
-  VideoIcon,
-} from "lucide-react";
+import { ArrowRightIcon, BellIcon, CalendarCheckIcon, ClockIcon, LinkIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { HomeContent } from "../home-content";
 import { BookingDemo } from "./BookingDemo";
 import { outlineButtonClass, primaryButtonClass } from "./MarketingHeader";
 import { ease, Reveal } from "./motion";
 
-const FEATURE_ICONS = [MessageCircleIcon, ShieldCheckIcon, CalendarSyncIcon, VideoIcon, GlobeIcon, BellIcon] as const;
 const FLOW_ICONS = [ClockIcon, LinkIcon, CalendarCheckIcon, BellIcon] as const;
 const sectionTitle = "text-balance font-semibold text-4xl tracking-[-0.04em] sm:text-5xl";
 
@@ -37,40 +25,6 @@ export function BookingShowcase({ content, locale }: { content: HomeContent["boo
       <Reveal onView delay={0.1}>
         <BookingDemo content={content} locale={locale} />
       </Reveal>
-    </section>
-  );
-}
-
-export function Features({ content }: { content: HomeContent["features"] }) {
-  return (
-    <section id="ozellikler" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-24 sm:px-6" aria-labelledby="ozellik-title">
-      <Reveal onView className="mb-12 max-w-2xl">
-        <h2 id="ozellik-title" className={sectionTitle}>
-          {content.title}
-        </h2>
-      </Reveal>
-      <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
-        {content.items.map((item, i) => {
-          const Icon = FEATURE_ICONS[i] ?? BellIcon;
-          return (
-            <motion.article
-              key={item.title}
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: i * 0.05 }}
-              className="group flex gap-4 bg-background p-6 transition-colors duration-150 hover:bg-muted/40">
-              <span className="grid size-8 shrink-0 place-items-center rounded-md border border-border bg-muted transition-transform duration-300 group-hover:-translate-y-0.5">
-                <Icon className="size-4" aria-hidden="true" />
-              </span>
-              <div className="grid gap-1">
-                <h3 className="font-medium">{item.title}</h3>
-                <p className="text-muted-foreground text-sm">{item.body}</p>
-              </div>
-            </motion.article>
-          );
-        })}
-      </div>
     </section>
   );
 }
@@ -177,11 +131,11 @@ export function Faq({ content, headingLevel = "h2" }: { content: HomeContent["fa
 export function Closing({
   content,
   pricingHref,
-  onContact,
+  ctaHref,
 }: {
   content: HomeContent["cta"];
   pricingHref: string;
-  onContact: () => void;
+  ctaHref: string;
 }) {
   return (
     <section className="relative overflow-hidden border-border border-t" aria-labelledby="son-title">
@@ -195,10 +149,10 @@ export function Closing({
           <p className="text-lg text-muted-foreground">{content.body}</p>
         </Reveal>
         <Reveal onView delay={0.1} className="flex flex-wrap justify-center gap-2">
-          <button type="button" onClick={onContact} className={primaryButtonClass}>
+          <a href={ctaHref} className={primaryButtonClass}>
             {content.button}
             <ArrowRightIcon className="size-4 transition-transform duration-150 group-hover:translate-x-0.5" />
-          </button>
+          </a>
           <a href={pricingHref} className={outlineButtonClass}>
             {content.secondary}
           </a>

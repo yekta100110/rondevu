@@ -5,11 +5,13 @@ import {
   BellIcon,
   CalendarCheckIcon,
   CalendarDaysIcon,
+  ChartNoAxesColumnIcon,
   ClockIcon,
+  LayersIcon,
   LayoutListIcon,
-  MessageCircleIcon,
+  MailIcon,
   PlusIcon,
-  SettingsIcon,
+  UserRoundCogIcon,
   UsersIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -20,8 +22,12 @@ import { CountUp, ease } from "./motion";
 const T0 = 540;
 const T1 = 1110;
 const PX = 64 / 60;
-const SIDEBAR_ICONS = [CalendarDaysIcon, LayoutListIcon, ClockIcon, UsersIcon, SettingsIcon] as const;
-const NOTE_ICONS = [CalendarCheckIcon, MessageCircleIcon, BellIcon] as const;
+// Same order as the panel menu: workspace (Today, Bookings, Insights, Clients), then setup.
+const SIDEBAR_ICONS = [
+  [CalendarDaysIcon, LayoutListIcon, ChartNoAxesColumnIcon, UsersIcon],
+  [LayersIcon, ClockIcon, UserRoundCogIcon],
+] as const;
+const NOTE_ICONS = [CalendarCheckIcon, MailIcon, BellIcon] as const;
 
 export const fmtMinutes = (m: number) =>
   `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -286,23 +292,32 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
           <span className="w-[42px]" />
         </div>
         <div className="flex">
-          <aside className="hidden w-52 shrink-0 flex-col gap-1 border-border border-r bg-sidebar p-3 md:flex" aria-hidden="true">
-            <div className="mb-3 px-2 py-1">
-              <Wordmark className="text-lg" />
+          <aside className="hidden w-56 shrink-0 flex-col border-border border-r bg-sidebar md:flex" aria-hidden="true">
+            <div className="flex h-16 items-center justify-center border-sidebar-border/60 border-b">
+              <Wordmark className="text-[26px] leading-none" />
             </div>
-            {content.sidebar.map((label, i) => {
-              const Icon = SIDEBAR_ICONS[i] ?? CalendarDaysIcon;
-              return (
-                <div
-                  key={label}
-                  className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-sm ${
-                    i === 0 ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-muted-foreground"
-                  }`}>
-                  <Icon className="size-4" />
-                  {label}
+            <div className="grid gap-4 p-2 pt-3">
+              {content.sidebar.map((group, g) => (
+                <div key={group.label} className="grid gap-0.5">
+                  <span className="px-2 pb-1 font-medium text-muted-foreground text-xs">{group.label}</span>
+                  {group.items.map((item, i) => {
+                    const Icon = SIDEBAR_ICONS[g]?.[i] ?? CalendarDaysIcon;
+                    const active = g === 0 && i === 0;
+                    return (
+                      <div
+                        key={item.label}
+                        className={`flex h-8 items-center gap-2 rounded-md px-2 text-sm ${
+                          active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-muted-foreground"
+                        }`}>
+                        <Icon className="size-4" />
+                        <span className="flex-1 truncate">{item.label}</span>
+                        {item.badge && <span className="font-mono text-[11px] tabular-nums">{item.badge}</span>}
+                      </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </aside>
           <div className="min-w-0 flex-1 p-4 md:p-6">
             <PanelBody content={content} dateLabel={dateLabel} />

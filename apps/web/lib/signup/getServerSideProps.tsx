@@ -45,10 +45,12 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
   });
 
   if (session?.user?.id) {
+    // Signed-in visitors who picked a plan on the pricing page go straight to checkout.
+    const plan = ctx.query.plan === "monthly" || ctx.query.plan === "yearly" ? ctx.query.plan : null;
     return {
       redirect: {
         permanent: false,
-        destination: redirectUrl || "/",
+        destination: redirectUrl || (plan ? `/billing/checkout?plan=${plan}` : "/"),
       },
     } as const;
   }

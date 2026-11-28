@@ -10,7 +10,13 @@ const POLL_INTERVAL_MS = 3000;
 const POLLS_BEFORE_SYNC = 3;
 const MAX_POLLS = 20;
 
-export default function BillingSuccessView() {
+export default function BillingSuccessView({
+  continueHref = "/event-types",
+  isOnboarding = false,
+}: {
+  continueHref?: string;
+  isOnboarding?: boolean;
+}) {
   const { t } = useLocale();
   const [polls, setPolls] = useState(0);
   const syncedRef = useRef(false);
@@ -21,6 +27,10 @@ export default function BillingSuccessView() {
     refetchInterval: (query) => (query.state.data?.hasAccess || gaveUp ? false : POLL_INTERVAL_MS),
   });
   const hasAccess = Boolean(status?.hasAccess || sync.data?.hasAccess);
+  const current = sync.data?.hasAccess ? sync.data : status;
+  const isTrial = hasAccess && current?.status === "trialing";
+  const trialMessageKey =
+    current?.plan === "YEARLY" ? "land_billing_success_trial_yearly" : "land_billing_success_trial_monthly";
 
   useEffect(() => {
     if (hasAccess || gaveUp) return;
@@ -34,8 +44,15 @@ export default function BillingSuccessView() {
     sync.mutate();
   }, [polls, hasAccess, sync]);
 
-  const message = hasAccess
-    ? t("plan_billing_success_active")
+  const title = isTrial
+    ? t("land_billing_success_title_trial")
+    : hasAccess
+      ? t("plan_billing_success_title")
+      : t("land_billing_success_title_pending");
+  const message = isTrial
+    ? t(trialMessageKey)
+    : hasAccess
+      ? t("plan_billing_success_active")
     : gaveUp
       ? t("plan_billing_success_slow")
       : t("plan_billing_success_pending");
@@ -43,13 +60,13 @@ export default function BillingSuccessView() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-default px-4">
       <div className="flex w-full max-w-md flex-col gap-4 rounded-xl border border-subtle bg-default p-6">
-        <h1 className="font-semibold text-emphasis text-xl">{t("plan_billing_success_title")}</h1>
+        <h1 className="font-semibold text-emphasis text-xl">{title}</h1>
         <p className="text-default text-sm" aria-live="polite">
           {message}
         </p>
         <div className="flex flex-wrap gap-3">
-          <Button href="/event-types" color={hasAccess ? "primary" : "secondary"}>
-            {t("plan_billing_go_to_dashboard")}
+          <Button href={continueHref} color={hasAccess ? "primary" : "secondary"}>
+            {isOnboarding ? t("land_billing_success_continue") : t("plan_billing_go_to_dashboard")}
           </Button>
           <Button href="/settings/my-account/billing" color="secondary">
             {t("plan_billing_go_to_billing")}

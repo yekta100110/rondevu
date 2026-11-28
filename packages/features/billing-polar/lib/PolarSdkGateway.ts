@@ -67,6 +67,8 @@ export class PolarSdkGateway implements PolarGateway {
         success_url: input.successUrl,
         return_url: input.returnUrl,
         locale: input.locale,
+        // The 7-day trial is configured on the Polar product; never switch it off per checkout.
+        allow_trial: true,
         metadata: { userId: input.externalCustomerId },
       })
     );

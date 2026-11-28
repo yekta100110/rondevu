@@ -15,11 +15,11 @@ const DEMO_LENGTH = 45;
 export function Hero({
   content,
   locale,
-  onContact,
+  ctaHref,
 }: {
   content: HomeContent;
   locale: "tr" | "en";
-  onContact: () => void;
+  ctaHref: string;
 }) {
   const { hero } = content;
   const [selected, setSelected] = useState<DayRange | null>(null);
@@ -68,10 +68,10 @@ export function Hero({
             <p className="mx-auto max-w-[46ch] text-lg text-muted-foreground sm:text-xl">{hero.subtitle}</p>
           </Reveal>
           <Reveal delay={0.5} className="flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={onContact} className={primaryButtonClass}>
+            <a href={ctaHref} className={primaryButtonClass}>
               {hero.primary}
               <ArrowRightIcon className="size-4 transition-transform duration-150 group-hover:translate-x-0.5" />
-            </button>
+            </a>
             <a href="#nasil" className={outlineButtonClass}>
               {hero.secondary}
             </a>

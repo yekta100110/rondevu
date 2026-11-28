@@ -5,10 +5,12 @@ import { CheckIcon } from "lucide-react";
 import { useState } from "react";
 import type { HomeContent } from "../home-content";
 import type { Translations } from "../i18n/home-translations";
-import { outlineButtonClass, primaryButtonClass } from "./MarketingHeader";
+import { primaryButtonClass } from "./MarketingHeader";
 import { ease } from "./motion";
 
 type Plan = "monthly" | "yearly";
+
+export const signupHref = (plan: Plan) => `/signup?plan=${plan}`;
 
 /**
  * Both plans carry the same features, so one card with a billing switch tells the truth better than
@@ -18,18 +20,19 @@ export function PricingPlans({
   content,
   prices,
   features,
-  onChoose,
+  chooseHref,
   headingId,
   detailHref,
 }: {
   content: HomeContent["pricing"];
   prices: Translations["pricing"];
   features: string[];
-  onChoose: (plan: Plan) => void;
+  /** Plan buttons lead to signup, which carries the plan on to card checkout. */
+  chooseHref: (plan: Plan) => string;
   headingId?: string;
   detailHref?: string;
 }) {
-  const [plan, setPlan] = useState<Plan>("yearly");
+  const [plan, setPlan] = useState<Plan>("monthly");
   const info = prices[plan];
   const labels: Record<Plan, string> = { monthly: content.monthlyLabel, yearly: content.yearlyLabel };
 
@@ -108,6 +111,17 @@ export function PricingPlans({
           </span>
           <span className="text-muted-foreground text-sm">{info.period}</span>
         </div>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.p
+            key={plan}
+            className="-mt-3 font-mono text-muted-foreground text-xs tabular-nums"
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.25, ease }}>
+            {info.trial}
+          </motion.p>
+        </AnimatePresence>
         <div className="h-px bg-border" />
         <ul className="grid gap-2.5 text-sm">
           {features.map((line) => (
@@ -117,12 +131,9 @@ export function PricingPlans({
             </li>
           ))}
         </ul>
-        <button
-          type="button"
-          onClick={() => onChoose(plan)}
-          className={`${plan === "yearly" ? primaryButtonClass : outlineButtonClass} w-full`}>
+        <a href={chooseHref(plan)} className={`${primaryButtonClass} w-full`}>
           {content.cta}
-        </button>
+        </a>
       </motion.div>
     </div>
   );

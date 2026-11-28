@@ -13,7 +13,8 @@ import { ease } from "./motion";
 export interface MarketingHeaderProps {
   locale: Locale;
   isLoggedIn?: boolean;
-  onContact?: () => void;
+  /** Where "Get started" leads; the button is hidden when omitted (legal pages). */
+  ctaHref?: string;
   /** Section anchors only make sense on the home page. */
   withAnchors?: boolean;
 }
@@ -37,7 +38,7 @@ function ThemeButton({ label }: { label: string }) {
   );
 }
 
-export function MarketingHeader({ locale, isLoggedIn = false, onContact, withAnchors = true }: MarketingHeaderProps) {
+export function MarketingHeader({ locale, isLoggedIn = false, ctaHref, withAnchors = true }: MarketingHeaderProps) {
   const c = homeContent[locale];
   const t = homeTranslations[locale];
   const homeHref = locale === "en" ? "/en" : "/";
@@ -83,10 +84,10 @@ export function MarketingHeader({ locale, isLoggedIn = false, onContact, withAnc
             className="inline-flex h-9 items-center rounded-lg px-2.5 font-medium text-foreground text-sm transition-colors hover:bg-accent">
             {isLoggedIn ? t.nav.dashboard : t.nav.login}
           </Link>
-          {onContact ? (
-            <button type="button" onClick={onContact} className={`${primaryButtonClass} h-9`}>
+          {ctaHref ? (
+            <a href={ctaHref} className={`${primaryButtonClass} h-9`}>
               {c.hero.primary}
-            </button>
+            </a>
           ) : null}
         </div>
       </div>

@@ -1,12 +1,10 @@
 "use client";
 
 import type { PlanContactConfig } from "@rondevu/lib/planContactConfig";
-import { useCallback, useState } from "react";
 import { MarketingFooter } from "../home/components/MarketingFooter";
 import { MarketingHeader } from "../home/components/MarketingHeader";
 import { MotionProvider, Reveal, WordsIn } from "../home/components/motion";
-import { PlanContactModal } from "../home/components/PlanContactModal";
-import { PricingPlans } from "../home/components/Pricing";
+import { PricingPlans, signupHref } from "../home/components/Pricing";
 import { Faq } from "../home/components/Sections";
 import { homeContent } from "../home/home-content";
 import { homeTranslations, type Locale } from "../home/i18n/home-translations";
@@ -21,35 +19,17 @@ export function PricingView({ isLoggedIn = false, initialContact, initialLocale 
   const locale = initialLocale;
   const c = homeContent[locale];
   const t = homeTranslations[locale];
-  const [modalPlan, setModalPlan] = useState<"monthly" | "yearly" | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
-  const openModal = useCallback((plan: "monthly" | "yearly" | null) => {
-    setModalPlan(plan);
-    setIsModalOpen(true);
-  }, []);
-  const closeModal = useCallback(() => setIsModalOpen(false), []);
-  // Plan buttons go straight to card checkout; the contact modal stays reachable from the header.
-  const startCheckout = useCallback((plan: "monthly" | "yearly") => {
-    window.location.href = `/billing/checkout?plan=${plan}`;
-  }, []);
-
-  const uniqueFeatures = Array.from(
-    new Set([...c.pricing.included, ...c.features.items.map((item) => item.title)])
-  );
 
   return (
     <MotionProvider>
       <div className="min-h-screen bg-background text-foreground">
-        <MarketingHeader
-          locale={locale}
-          isLoggedIn={isLoggedIn}
-          withAnchors={false}
-          onContact={() => openModal(null)}
-        />
+        <MarketingHeader locale={locale} isLoggedIn={isLoggedIn} withAnchors={false} ctaHref="#planlar" />
 
         <main>
-          <section className="mx-auto max-w-6xl px-4 pt-36 pb-24 sm:px-6 lg:pt-44" aria-labelledby="pricing-title">
+          <section
+            id="planlar"
+            className="mx-auto max-w-6xl scroll-mt-24 px-4 pt-36 pb-24 sm:px-6 lg:pt-44"
+            aria-labelledby="pricing-title">
             <div className="mb-14 grid max-w-3xl gap-6">
               <h1
                 id="pricing-title"
@@ -64,8 +44,8 @@ export function PricingView({ isLoggedIn = false, initialContact, initialLocale 
               <PricingPlans
                 content={c.pricing}
                 prices={t.pricing}
-                features={uniqueFeatures}
-                onChoose={startCheckout}
+                features={c.pricing.included}
+                chooseHref={signupHref}
                 headingId="pricing-plan"
               />
             </Reveal>
@@ -77,16 +57,6 @@ export function PricingView({ isLoggedIn = false, initialContact, initialLocale 
         </main>
 
         <MarketingFooter locale={locale} initialContact={initialContact} />
-
-        <PlanContactModal
-          isOpen={isModalOpen}
-          onClose={closeModal}
-          planType={modalPlan}
-          locale={locale}
-          phone={initialContact?.phone ?? ""}
-          email={initialContact?.email ?? ""}
-          whatsapp={initialContact?.whatsapp ?? ""}
-        />
       </div>
     </MotionProvider>
   );

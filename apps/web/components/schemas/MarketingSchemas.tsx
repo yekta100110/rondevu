@@ -40,11 +40,11 @@ const PLACEHOLDER_PHONE_DIGITS = new Set(["08500000000", "908500000000"]);
 const HOME_FAQ_TR: readonly FaqItem[] = [
   {
     q: "Acil bir durumda veya izne çıktığımda randevuları nasıl yönetirim?",
-    a: "İzin modunu açtığınızda o günkü randevularınız iptal edilir ve danışanlarınıza açıklama mesajınız WhatsApp, SMS veya e-posta ile otomatik iletilir.",
+    a: "Ofis Dışı'nı açtığınız tarihlerde randevu sayfanız yeni randevu almaz. Resmî tatilleri tek tıkla kapatabilir, tek tek günler için farklı saat tanımlayabilirsiniz.",
   },
   {
-    q: "Kendi web sitemin adresini (ör. doktorayse.com) bağlayabilir miyim?",
-    a: "Evet, kendi alan adınızı sisteme bağlayabilir ve randevu sayfanızı kendi adresiniz üzerinden kesintisiz kullanabilirsiniz.",
+    q: "Danışanım e-posta adresi vermek istemezse randevu alabilir mi?",
+    a: "Evet. Danışan yalnız cep telefonuyla randevu alır; numarası SMS koduyla doğrulanır, onay ve hatırlatma SMS ile gider.",
   },
   {
     q: "Danışanların SMS doğrulaması yapması neden gerekli?",
@@ -56,22 +56,22 @@ const HOME_FAQ_TR: readonly FaqItem[] = [
   },
   {
     q: "Randevu başına komisyon veya gizli ek bir ücret var mı?",
-    a: "Hayır, randevu başına komisyon veya gizli ücret yoktur. Özel alan adı (CNAME), WhatsApp, SMS ve e-posta bildirimleri ile tüm özellikler her iki pakette de tam olarak açıktır.",
+    a: "Hayır, randevu başına komisyon veya gizli ücret yoktur. SMS ve e-posta bildirimleri dahil tüm özellikler aylık ve yıllık pakette aynıdır.",
   },
   {
     q: "Sistemi kullanmak ve kurulum yapmak için teknik bilgi gerekiyor mu?",
-    a: "Hayır, profiliniz dakikalar içinde hazır hale gelir. Takvim eşitleme, WhatsApp/SMS bildirimleri ve özel alan adı kurulumunda ekibimiz doğrudan destek sağlar.",
+    a: "Hayır. Hizmetlerinizi ve çalışma saatlerinizi girersiniz, randevu linkiniz hazır olur. Takviminizi birkaç tıkla bağlarsınız.",
   },
 ];
 
 const HOME_FAQ_EN: readonly FaqItem[] = [
   {
     q: "How do I handle emergencies or vacations?",
-    a: "Turning on time-off mode pauses your schedule, closes available slots, and automatically notifies affected clients via WhatsApp, SMS, or email.",
+    a: "While Out of Office is on, your booking page takes no new bookings for those dates. Public holidays close with one click, and single days can have their own hours.",
   },
   {
-    q: "Can I connect my own custom domain (e.g. drsmith.com)?",
-    a: "Yes, you can easily map your custom domain and run your booking page under your personal brand.",
+    q: "Can a client book without an email address?",
+    a: "Yes. Clients book with just a mobile number, verified by an SMS code; confirmation and reminders go by SMS.",
   },
   {
     q: "Why is SMS verification required for bookers?",
@@ -83,11 +83,11 @@ const HOME_FAQ_EN: readonly FaqItem[] = [
   },
   {
     q: "Is there any commission or per-booking fee?",
-    a: "No, there are no per-booking commissions or hidden fees. All features—including Custom Domain (CNAME), WhatsApp, SMS, and email notifications, SMS OTP verification, and calendar sync—are included equally in both our monthly and yearly plans.",
+    a: "No, there are no per-booking commissions or hidden fees. Every feature, including SMS and email notifications, SMS verification and calendar sync, is the same on the monthly and yearly plans.",
   },
   {
     q: "Do I need technical skills to set up and use rOndevu?",
-    a: "Not at all. Your profile is ready in minutes, and our team assists you directly with calendar sync, WhatsApp/SMS notifications, and custom domain setup.",
+    a: "No. Add your services and working hours and your booking link is ready. Connecting your calendar takes a few clicks.",
   },
 ];
 
@@ -205,16 +205,15 @@ function buildSoftwareNode(baseUrl: string, isEn: boolean, plan?: "monthly" | "y
     url: isEn ? `${baseUrl}/en` : baseUrl,
     inLanguage: isEn ? "en-US" : "tr-TR",
     description: isEn
-      ? "Online appointment scheduling platform with Google, Apple, and Outlook Calendar sync, Google Meet, Zoom, Microsoft Teams, and rOndevu Video integrations, SMS verification, WhatsApp, SMS, and email notifications/reminders, and custom domain support."
-      : "Müsait saatlerinizi belirleyin, kurallarınızı koyun; randevu alma, SMS doğrulama, WhatsApp, SMS ve e-posta bildirimleri/hatırlatmaları ile Google, Apple, Outlook Takvim ve Google Meet, Zoom, Microsoft Teams, rOndevu Video entegrasyonlarını tek merkezden yönetin.",
+      ? "Online appointment scheduling platform with Google, Apple, and Outlook Calendar sync, Google Meet, Zoom, Microsoft Teams, and rOndevu Video integrations, SMS verification, and SMS and email notifications and reminders."
+      : "Müsait saatlerinizi belirleyin, kurallarınızı koyun; randevu alma, SMS doğrulama, SMS ve e-posta bildirim ve hatırlatmaları ile Google, Apple, Outlook Takvim ve Google Meet, Zoom, Microsoft Teams, rOndevu Video entegrasyonlarını tek merkezden yönetin.",
     featureList: isEn
       ? [
           "Unlimited appointment types and bookings",
           "Google Calendar, Apple Calendar, and Outlook Calendar sync",
           "Google Meet, Zoom, Microsoft Teams, and rOndevu Video integrations",
           "6-digit SMS OTP booker verification",
-          "Automated WhatsApp, SMS, and email notifications and reminders",
-          "Custom domain mapping",
+          "Automated SMS and email notifications and reminders",
           "Time-off mode and buffer time management",
         ]
       : [
@@ -222,8 +221,7 @@ function buildSoftwareNode(baseUrl: string, isEn: boolean, plan?: "monthly" | "y
           "Google Takvim, Apple Calendar ve Outlook Calendar eşitleme",
           "Google Meet, Zoom, Microsoft Teams ve rOndevu Video entegrasyonları",
           "6 haneli SMS / OTP danışan doğrulaması",
-          "Otomatik WhatsApp, SMS ve e-posta bildirimleri ve hatırlatıcıları",
-          "Özel alan adı bağlama",
+          "Otomatik SMS ve e-posta bildirimleri ve hatırlatıcıları",
           "İzin modu ve mola süresi yönetimi",
         ],
     publisher: { "@id": `${baseUrl}/#org` },
@@ -315,8 +313,8 @@ function PricingSchema({ locale = "tr", contact }: MarketingSchemaProps) {
     "@id": `${pricingUrl}#webpage`,
     name: isEn ? `Pricing | ${APP_NAME || "rOndevu"}` : `Fiyatlandırma | ${APP_NAME || "rOndevu"}`,
     description: isEn
-      ? "Transparent and simple pricing for rOndevu: flexible monthly and yearly plans with unlimited appointments, SMS verification, WhatsApp/SMS/email notifications, and calendar sync."
-      : "rOndevu şeffaf ve net fiyatlandırma: Aylık ve yıllık esnek paketler, sınırsız randevu, SMS doğrulaması, WhatsApp/SMS/e-posta bildirimleri ve takvim senkronizasyonu.",
+      ? "Transparent and simple pricing for rOndevu: flexible monthly and yearly plans with unlimited appointments, SMS verification, SMS and email notifications, and calendar sync."
+      : "rOndevu şeffaf ve net fiyatlandırma: Aylık ve yıllık esnek paketler, sınırsız randevu, SMS doğrulaması, SMS ve e-posta bildirimleri ve takvim senkronizasyonu.",
     url: pricingUrl,
     inLanguage,
     about: { "@id": `${baseUrl}/#software` },
@@ -365,7 +363,7 @@ function PlanBilgiSchema({ locale = "tr", contact, plan }: PlanBilgiSchemaProps)
     "@id": `${pageUrl}#webpage`,
     name: isEn ? `Account Activation | ${APP_NAME || "rOndevu"}` : `Hesap Aktivasyonu | ${APP_NAME || "rOndevu"}`,
     description: isEn
-      ? "Activate your rOndevu account and receive your personal booking link. Reach us directly via WhatsApp, phone, or email for fast onboarding and setup."
+      ? "Activate your rOndevu account and get your personal booking link. Questions? Reach us by phone or email."
       : "rOndevu hesabınızı hemen açıp profil linkinizi teslim edelim. Doğrudan iletişim kanallarından ulaşabilirsiniz.",
     url: pageUrl,
     inLanguage,

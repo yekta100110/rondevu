@@ -21,7 +21,7 @@ const generateMetadata = async (): Promise<Metadata> => {
   const baseMetadata = await _generateMetadata(
     () => `Fiyatlandırma - ${APP_NAME}`,
     () =>
-      "rOndevu şeffaf ve net fiyatlandırma: Aylık ve yıllık plan, iki planda da aynı özellikler: WhatsApp ve SMS bildirimleri, SMS ile numara doğrulama ve takvim eşitleme.",
+      "rOndevu fiyatları: aylık 990 TL ya da yıllık 9.900 TL, iki planda da aynı özellikler ve 7 gün ücretsiz deneme. SMS ve e-posta hatırlatmaları, SMS ile numara doğrulama, takvim eşitleme.",
     true,
     SITE_URL,
     "/pricing",
@@ -39,7 +39,7 @@ const generateMetadata = async (): Promise<Metadata> => {
       ...baseMetadata.openGraph,
       title: `Fiyatlandırma - ${APP_NAME}`,
       description:
-        "rOndevu şeffaf ve net fiyatlandırma: Aylık ve yıllık plan, iki planda da aynı özellikler: WhatsApp ve SMS bildirimleri, SMS ile numara doğrulama ve takvim eşitleme.",
+        "rOndevu fiyatları: aylık 990 TL ya da yıllık 9.900 TL, iki planda da aynı özellikler ve 7 gün ücretsiz deneme. SMS ve e-posta hatırlatmaları, SMS ile numara doğrulama, takvim eşitleme.",
       locale: "tr_TR",
       type: "website",
     },

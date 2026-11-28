@@ -158,6 +158,11 @@ function UsernameField({
   );
 }
 
+type SignupPlan = "monthly" | "yearly";
+
+const parseSignupPlan = (value: string | null | undefined): SignupPlan | null =>
+  value === "monthly" || value === "yearly" ? value : null;
+
 function addOrUpdateQueryParam(url: string, key: string, value: string) {
   const separator = url.includes("?") ? "&" : "?";
   const param = `${key}=${encodeURIComponent(value)}`;
@@ -186,6 +191,12 @@ export default function Signup({
   const searchParams = useCompatSearchParams();
   const { t, i18n } = useLocale();
   const router = useRouter();
+  // A plan picked on the pricing page sends the new account straight to card checkout.
+  const selectedPlan = parseSignupPlan(searchParams?.get("plan"));
+  const checkoutCallbackPath = selectedPlan ? `billing/checkout?plan=${selectedPlan}` : null;
+  const loginHref = checkoutCallbackPath
+    ? `/auth/login?callbackUrl=${encodeURIComponent(checkoutCallbackPath)}`
+    : "/auth/login";
   const formMethods = useForm<FormValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: prepopulateFormValues satisfies FormValues,
@@ -236,7 +247,11 @@ export default function Signup({
       if (!result.ok) {
         if (isUserAlreadyExistsError(result)) {
           showToast(t("account_already_exists_please_login"), "warning");
-          const callbackUrl = token ? `/teams?token=${token}` : "/event-types";
+          const callbackUrl = token
+            ? `/teams?token=${token}`
+            : checkoutCallbackPath
+              ? `/${checkoutCallbackPath}`
+              : "/event-types";
           setTimeout(() => {
             router.push(`/auth/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
           }, 3000);
@@ -280,6 +295,9 @@ export default function Signup({
       };
 
       const constructCallBackUrl = () => {
+        if (checkoutCallbackPath && !token && !searchParams?.get("callbackUrl")) {
+          return `${WEBAPP_URL}/${checkoutCallbackPath}`;
+        }
         const callbackUrlSearchParams = searchParams?.get("callbackUrl");
         return callbackUrlSearchParams ? constructCallBackIfUrlPresent() : constructCallBackIfUrlNotPresent();
       };
@@ -394,6 +412,11 @@ export default function Signup({
                   <h1 className="text-balance font-semibold text-3xl tracking-[-0.045em]">
                     {IS_RONDEVU ? t("create_your_rondevu_account") : t("create_your_account")}
                   </h1>
+                  {selectedPlan && !token ? (
+                    <p className="font-mono text-muted-foreground text-xs" data-testid="signup-selected-plan">
+                      {t(selectedPlan === "yearly" ? "land_signup_plan_yearly" : "land_signup_plan_monthly")}
+                    </p>
+                  ) : null}
                   {IS_RONDEVU ? (
                     <p className="text-muted-foreground text-sm">
                       {t("signup_page_description")}
@@ -714,7 +737,7 @@ export default function Signup({
                   <div className="flex flex-col text-sm">
                     <div className="flex gap-1">
                       <p className="text-muted-foreground">{t("already_have_account")}</p>
-                      <Link href="/auth/login" className="font-medium text-foreground underline-offset-4 hover:underline">
+                      <Link href={loginHref} className="font-medium text-foreground underline-offset-4 hover:underline">
                         {t("sign_in")}
                       </Link>
                     </div>

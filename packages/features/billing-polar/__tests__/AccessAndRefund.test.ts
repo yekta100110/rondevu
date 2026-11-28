@@ -120,6 +120,22 @@ describe("BillingService access gate", () => {
     await expect(service.findAccessByEmail("nobody@example.com")).rejects.toThrow("billing_user_not_found");
   });
 
+  it("grants access during the 7-day card trial until the trial ends", async () => {
+    await service.applySubscriptionSnapshot(
+      subscriptionSnapshot({
+        status: "trialing",
+        currentPeriodStart: d("2026-11-14T00:00:00Z"),
+        currentPeriodEnd: d("2026-11-21T00:00:00Z"),
+      })
+    );
+    expect(await service.getAccess(1)).toEqual({
+      hasAccess: true,
+      reason: "subscription",
+      until: d("2026-11-21T00:00:00Z"),
+    });
+    expect(await service.hasAccess(1, d("2026-11-21T00:00:00Z"))).toBe(false);
+  });
+
   it("grants access through a paid subscription", async () => {
     await service.applySubscriptionSnapshot(subscriptionSnapshot());
     expect(await service.getAccess(1)).toEqual({

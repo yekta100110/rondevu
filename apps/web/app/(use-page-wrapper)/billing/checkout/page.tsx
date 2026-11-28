@@ -22,12 +22,13 @@ type PageProps = { searchParams: Promise<Record<string, string | string[] | unde
 
 const Page = async ({ searchParams }: PageProps) => {
   const planParam = (await searchParams).plan;
-  const planSlug = planParam === "monthly" ? "monthly" : "yearly";
+  // Monthly is the default: it is the smallest commitment after the 7-day trial.
+  const planSlug = planParam === "yearly" ? "yearly" : "monthly";
 
   const session = await getServerSession({ req: buildLegacyRequest(await headers(), await cookies()) });
   if (!session?.user?.id) {
-    // Login lets new visitors switch to signup and keeps this URL as the place to come back to.
-    redirect(`/auth/login?callbackUrl=${encodeURIComponent(`billing/checkout?plan=${planSlug}`)}`);
+    // Signup carries the plan through and lands back here; it links to login for existing accounts.
+    redirect(`/signup?plan=${planSlug}`);
   }
 
   let checkoutUrl: string | null = null;
