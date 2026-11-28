@@ -7,10 +7,8 @@ import { extractHostTimezone, filterActiveLinks } from "@rondevu/lib/hashedLinks
 import { useCopy } from "@rondevu/lib/hooks/useCopy";
 import { useInViewObserver } from "@rondevu/lib/hooks/useInViewObserver";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
-import { useGetTheme } from "@rondevu/lib/hooks/useTheme";
 import { useTypedQuery } from "@rondevu/lib/hooks/useTypedQuery";
 import { HttpError } from "@rondevu/lib/http-error";
-import { parseEventTypeColor } from "@rondevu/lib/isEventTypeColor";
 import { parseRecurringEvent } from "@rondevu/lib/isRecurringEvent";
 import { localStorage } from "@rondevu/lib/webstorage";
 import { MembershipRole, SchedulingType } from "@rondevu/prisma/enums";
@@ -197,10 +195,6 @@ const Item = ({
   readOnly: boolean;
 }): JSX.Element => {
   const { t } = useLocale();
-  const { resolvedTheme, forcedTheme } = useGetTheme();
-  const hasDarkTheme = !forcedTheme && resolvedTheme === "dark";
-  const parsedeventTypeColor = parseEventTypeColor(type.eventTypeColor);
-  const eventTypeColor = parsedeventTypeColor?.[hasDarkTheme ? "darkEventTypeColor" : "lightEventTypeColor"];
   const isManagedEventType = type.schedulingType === SchedulingType.MANAGED;
   const isRoundRobinOrCollective =
     type.schedulingType === SchedulingType.ROUND_ROBIN || type.schedulingType === SchedulingType.COLLECTIVE;
@@ -281,7 +275,6 @@ const Item = ({
           "h-9 w-1 shrink-0 rounded-full transition-colors duration-300",
           isVisible ? "bg-foreground" : "bg-border"
         )}
-        style={isVisible && eventTypeColor ? { backgroundColor: eventTypeColor } : undefined}
       />
       {readOnly ? (
         <div className="min-w-0 flex-1">{body}</div>

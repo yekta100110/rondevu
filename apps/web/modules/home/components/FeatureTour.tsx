@@ -28,7 +28,7 @@ const chapterTitle = "text-balance font-semibold text-3xl tracking-[-0.04em] sm:
 
 /** Steps a scene forward once it scrolls into view; reduced motion jumps straight to the end. */
 function useStaged(ref: RefObject<HTMLElement | null>, stages: number, stepMs = 750) {
-  const inView = useInView(ref, { once: true, margin: "-120px" });
+  const inView = useInView(ref as RefObject<Element>, { once: true, margin: "-120px" });
   const reduced = usePrefersReducedMotion();
   const [stage, setStage] = useState(0);
   useEffect(() => {

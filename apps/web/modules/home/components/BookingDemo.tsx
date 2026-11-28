@@ -269,7 +269,9 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
       className="grid w-full gap-6 [--brand-fg:oklch(0.985_0_0)] [--brand-ink:var(--brand)] dark:[--brand-ink:color-mix(in_oklab,var(--brand)_55%,white)]"
       style={{ "--brand": DEMO_BRAND } as CSSProperties}>
       <header className="overflow-hidden rounded-xl border bg-card">
-        <div className="h-16 bg-[var(--brand)] sm:h-20" />
+        <div className="relative h-16 bg-[var(--brand)] sm:h-20" aria-hidden="true">
+          <div className="absolute inset-0 opacity-[0.14] [background-image:radial-gradient(var(--brand-fg)_1px,transparent_1px)] [background-size:14px_14px]" />
+        </div>
         <div className="flex flex-col gap-3 px-5 pb-4 sm:flex-row sm:items-end sm:px-6">
           <span className="-mt-8 grid size-16 shrink-0 place-items-center rounded-full bg-foreground font-medium text-background text-lg ring-4 ring-card">
             {content.host.initials}

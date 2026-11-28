@@ -66,7 +66,12 @@ export function UserPage(props: PageProps) {
 
   return (
     <>
-      <div className={classNames(shouldAlignCentrally ? "mx-auto" : "", isEmbed ? "max-w-3xl" : "", BRAND_SCOPE_CLASS)}>
+      <div
+        className={classNames(
+          shouldAlignCentrally ? "mx-auto" : "",
+          isEmbed ? "max-w-3xl" : "min-h-[calc(100dvh)] bg-background",
+          BRAND_SCOPE_CLASS
+        )}>
         <main
           className={classNames(
             shouldAlignCentrally ? "mx-auto" : "",
@@ -81,7 +86,9 @@ export function UserPage(props: PageProps) {
                 className="h-20 w-full object-cover sm:h-24"
               />
             ) : (
-              <div className="h-20 bg-[var(--brand)] sm:h-24" aria-hidden />
+              <div className="relative h-20 bg-[var(--brand)] sm:h-24" aria-hidden>
+                <div className="absolute inset-0 opacity-[0.14] [background-image:radial-gradient(var(--brand-fg)_1px,transparent_1px)] [background-size:14px_14px]" />
+              </div>
             )}
             <div className="flex flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6">
               <UserAvatar

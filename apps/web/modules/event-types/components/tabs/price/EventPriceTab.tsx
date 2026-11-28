@@ -5,6 +5,7 @@ import { DiscountChip, PriceTag } from "@rondevu/features/eventtypes/components/
 import type { FormValues } from "@rondevu/features/eventtypes/lib/types";
 import { finalAmount, formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import { useGetTheme } from "@rondevu/lib/hooks/useTheme";
 import type { DisplayPrice } from "@rondevu/prisma/zod-utils";
 import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
 import classNames from "@rondevu/ui/classNames";
@@ -59,6 +60,7 @@ function Row({
 
 export const EventPriceTab = () => {
   const { t, i18n } = useLocale();
+  const { resolvedTheme } = useGetTheme();
   const { data: me } = useMeQuery();
   const form = useFormContext<FormValues>();
   const saved = form.getValues("metadata")?.displayPrice;
@@ -139,7 +141,8 @@ export const EventPriceTab = () => {
       }
     : undefined;
   const newPrice = finalAmount({ amount, currency: "TRY", discount: { kind, value: discountValue } });
-  const brand = me?.brandColor || "#171717";
+  const isDark = resolvedTheme === "dark";
+  const brand = (isDark ? me?.darkBrandColor : me?.brandColor) || me?.brandColor || "#171717";
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -286,8 +289,8 @@ export const EventPriceTab = () => {
       <div className="grid content-start gap-2 lg:sticky lg:top-20 lg:self-start">
         <p className="text-muted-foreground text-xs">{t("book_price_preview")}</p>
         <div
-          className="grid gap-3 rounded-lg border border-[var(--brand)] bg-card p-4 shadow-[0_0_0_1px_var(--brand)]"
-          style={{ "--brand": brand, "--brand-ink": brand } as CSSProperties}>
+          className="grid gap-3 rounded-lg border border-[var(--brand)] bg-card p-4 shadow-[0_0_0_1px_var(--brand)] [--brand-ink:var(--brand)] dark:[--brand-ink:color-mix(in_oklab,var(--brand)_55%,white)]"
+          style={{ "--brand": brand } as CSSProperties}>
           <div className="flex items-start justify-between gap-4">
             <span className="font-medium">{title || t("book_price_untitled")}</span>
             {preview && <PriceTag price={preview} />}

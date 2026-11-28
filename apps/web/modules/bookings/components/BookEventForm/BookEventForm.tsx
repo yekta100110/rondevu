@@ -190,14 +190,14 @@ export const BookEventForm = ({
                   key="terms"
                   href={`${WEBSITE_TERMS_URL}`}
                   target="_blank">
-                  Terms
+                  {t("terms")}
                 </Link>,
                 <Link
                   className="text-emphasis hover:underline"
                   key="privacy"
                   href={`${WEBSITE_PRIVACY_POLICY_URL}`}
                   target="_blank">
-                  Privacy Policy.
+                  {t("privacy_policy")}
                 </Link>,
               ]}
             />
@@ -209,7 +209,7 @@ export const BookEventForm = ({
             <label className="text-default flex cursor-pointer items-start gap-2.5">
               <input
                 type="checkbox"
-                className="accent-brand-default mt-0.5 size-4 shrink-0"
+                className="mt-0.5 size-4 shrink-0 accent-[var(--brand)]"
                 {...bookingForm.register("whatsappConsent")}
               />
               <span>{t("whatsapp_guest_notice")}</span>

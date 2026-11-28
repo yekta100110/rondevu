@@ -5,64 +5,10 @@ import { trpc } from "@rondevu/trpc/react";
 import { Button } from "@rondevu/ui/components/button";
 import { Logo } from "@rondevu/ui/components/logo";
 import { motion } from "framer-motion";
-import { ArrowLeft, Check, Globe, Mail, MessageCircle, Phone, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, Globe, Mail, MessageCircle, Phone } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { Locale } from "../home/i18n/home-translations";
-
-function BackgroundGrid() {
-  const rows = 10;
-  const cols = 18;
-  const size = 60;
-  const gap = 8;
-  const radius = 8;
-  const width = cols * size + (cols - 1) * gap;
-  const height = rows * size + (rows - 1) * gap;
-
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
-      <svg
-        width={width}
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-        fill="none"
-        className="[--grid-fill:#f7f7f7] [--grid-stroke:rgba(34,42,53,0.06)] dark:[--grid-fill:#171717] dark:[--grid-stroke:rgba(255,255,255,0.05)]">
-        <defs>
-          <radialGradient id="planGridFade" cx="50%" cy="40%" rx="65%" ry="60%">
-            <stop offset="10%" stopColor="white" stopOpacity="1" />
-            <stop offset="100%" stopColor="white" stopOpacity="0" />
-          </radialGradient>
-          <mask id="planGridMask">
-            <rect width={width} height={height} fill="url(#planGridFade)" />
-          </mask>
-        </defs>
-        <g mask="url(#planGridMask)">
-          {Array.from({ length: rows * cols }).map((_, i) => {
-            const col = i % cols;
-            const row = Math.floor(i / cols);
-            const x = col * (size + gap);
-            const y = row * (size + gap);
-            return (
-              <rect
-                key={i}
-                x={x}
-                y={y}
-                width={size}
-                height={size}
-                rx={radius}
-                fill="var(--grid-fill)"
-                stroke="var(--grid-stroke)"
-                strokeWidth="1"
-              />
-            );
-          })}
-        </g>
-      </svg>
-    </div>
-  );
-}
 
 interface PlanBilgiViewProps {
   initialContact?: PlanContactInfo;
@@ -116,11 +62,9 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
     : `rOndevu Hesap Aktivasyonu (${isYearly ? "Yıllık Plan" : "Aylık Plan"})`;
 
   return (
-    <div className="relative min-h-screen bg-default text-emphasis selection:bg-brand-default selection:text-brand">
-      <BackgroundGrid />
-
+    <div className="relative min-h-screen bg-background text-foreground">
       {/* Header / Navbar */}
-      <header className="sticky top-0 z-20 border-subtle/80 border-b bg-default/80 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-border border-b bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link
             href={homeHref}
@@ -161,40 +105,32 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}>
-          <article className="rounded-2xl border border-subtle bg-default p-7 sm:p-10 shadow-sm">
+          <article className="rounded-xl border border-border bg-card p-7 sm:p-10">
             {/* Header */}
             <div className="mb-6">
-              <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-subtle bg-muted/40 px-3 py-0.5 text-xs font-medium text-emphasis shadow-2xs">
-                <Sparkles className="size-3 text-emphasis" />
-                <span>
-                  {isEn
-                    ? `Full Access at One Price · ${isYearly ? "Yearly Billing" : "Monthly Billing"}`
-                    : `Tek Fiyata Premium Erişim · ${isYearly ? "Yıllık Ödeme" : "Aylık Ödeme"}`}
-                </span>
-              </div>
-              <h1 className="font-bold font-display text-3xl text-emphasis tracking-tight sm:text-4xl">
+              <h1 className="font-semibold text-3xl text-foreground tracking-[-0.04em] sm:text-4xl">
                 {isEn ? "Account Activation" : "Hesap Aktivasyonu"}
               </h1>
-              <p className="mt-3 text-base text-subtle leading-relaxed">
+              <p className="mt-3 text-base text-muted-foreground leading-relaxed">
                 {isEn
-                  ? "rOndevu is a commission-free online appointment scheduling and calendar management platform for doctors, lawyers, psychologists, and independent consultants. Both monthly and yearly plans include every feature without restrictions; reach out and we will activate your account and send your personal booking link."
-                  : "rOndevu; doktorlar, avukatlar, psikologlar ve bağımsız danışmanlar için komisyonsuz çalışan çevrimiçi randevu ve takvim yönetim platformudur. Aylık ve yıllık planlarda tüm özellikler kısıtlamasız sunulur; hesabınızı hemen açıp profil linkinizi teslim edelim."}
+                  ? "rOndevu is a commission-free online appointment and calendar management platform. Both monthly and yearly plans include every feature without restrictions and start with a 7-day free trial."
+                  : "rOndevu, komisyonsuz çalışan çevrimiçi randevu ve takvim yönetim platformudur. Aylık ve yıllık planlarda tüm özellikler kısıtlamasız sunulur ve ilk 7 gün ücretsiz deneme ile başlar."}
               </p>
             </div>
 
             {/* Plan Summary */}
-            <div className="mb-8 rounded-xl border border-subtle bg-muted/20 p-5">
-              <div className="flex items-baseline justify-between border-subtle border-b pb-3 mb-3">
-                <span className="font-medium text-sm text-emphasis">
+            <div className="mb-8 rounded-xl border border-border bg-background p-5">
+              <div className="mb-3 flex items-baseline justify-between border-border border-b pb-3">
+                <span className="font-medium text-foreground text-sm">
                   {isEn
                     ? isYearly
                       ? "Yearly Plan (2 Months Free)"
                       : "Monthly Plan (Flexible)"
                     : isYearly
-                      ? "Yıllık Tercih (2 Ay Hediye)"
-                      : "Aylık Tercih (Taahhütsüz)"}
+                      ? "Yıllık Plan (2 Ay Ücretsiz)"
+                      : "Aylık Plan (Taahhütsüz)"}
                 </span>
-                <span className="font-semibold text-emphasis text-base">
+                <span className="font-mono font-semibold text-base text-foreground tabular-nums">
                   {isEn
                     ? isYearly
                       ? "9.900 ₺ / yr"
@@ -204,17 +140,17 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
                       : "990 ₺ / ay"}
                 </span>
               </div>
-              <ul className="space-y-2 text-xs text-subtle">
+              <ul className="space-y-2 text-muted-foreground text-xs">
                 <li className="flex items-center gap-2">
-                  <Check className="size-3.5 text-emphasis shrink-0" />
-                  <span className="font-medium text-emphasis">
+                  <Check className="size-3.5 shrink-0 text-foreground" />
+                  <span className="font-medium text-foreground">
                     {isEn
                       ? "Unrestricted access to all scheduling features"
                       : "Tüm özelliklere kısıtlamasız erişim"}
                   </span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="size-3.5 text-subtle shrink-0" />
+                  <Check className="size-3.5 shrink-0 text-muted-foreground" />
                   <span>
                     {isEn
                       ? "Google Calendar, Apple Calendar, Outlook & Google Meet, Zoom, Teams, rOndevu Video sync"
@@ -222,24 +158,24 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
                   </span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="size-3.5 text-subtle shrink-0" />
+                  <Check className="size-3.5 shrink-0 text-muted-foreground" />
                   <span>
                     {isEn
-                      ? "WhatsApp, SMS, and email notifications with 6-digit SMS OTP verification"
-                      : "WhatsApp, SMS ve e-posta bildirimleri, OTP doğrulama koruması"}
+                      ? "SMS and email notifications with 6-digit SMS OTP verification"
+                      : "SMS ve e-posta bildirimleri, SMS koduyla numara doğrulama"}
                   </span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="size-3.5 text-subtle shrink-0" />
+                  <Check className="size-3.5 shrink-0 text-muted-foreground" />
                   <span>
                     {isEn
-                      ? "Custom domain mapping (CNAME) and personal bio booking link"
-                      : "Özel alan adı bağlama (CNAME) ve kişisel profil bağlantısı"}
+                      ? "Personal booking page, staff selection, and website embed"
+                      : "Kişisel randevu sayfası, ekip/personel seçimi ve sitenize gömme"}
                   </span>
                 </li>
                 {isYearly && (
                   <li className="flex items-center gap-2">
-                    <Check className="size-3.5 text-subtle shrink-0" />
+                    <Check className="size-3.5 shrink-0 text-muted-foreground" />
                     <span>
                       {isEn
                         ? "2 months free usage and 12-month fixed price guarantee"
@@ -255,12 +191,12 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
                 href={`/billing/checkout?plan=${isYearly ? "yearly" : "monthly"}`}
                 color="primary"
                 className="w-full justify-center rounded-[8px] py-2.5 font-medium text-sm">
-                {isEn ? "Pay by card and start now" : "Kartla öde, hemen başla"}
+                {isEn ? "Start 7-day free trial" : "7 gün ücretsiz dene"}
               </Button>
-              <p className="text-center text-xs text-subtle">
+              <p className="text-center text-muted-foreground text-xs">
                 {isEn
-                  ? "Your plan is active as soon as the payment goes through. Prefer to talk first? Use the channels below."
-                  : "Ödeme tamamlanınca planınız hemen etkinleşir. Önce konuşmak isterseniz aşağıdaki kanallardan ulaşın."}
+                  ? "A card is required; cancel before the 7-day trial ends and you pay nothing. Prefer to talk first? Use the channels below."
+                  : "Kart bilgisi gerekir; 7 gün bitmeden iptal ederseniz ücret alınmaz. Önce konuşmak isterseniz aşağıdaki kanallardan ulaşın."}
               </p>
             </div>
 
@@ -349,39 +285,39 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
                       : "Telefon, WhatsApp veya e-posta üzerinden aylık ya da yıllık plan tercihinizi iletin."}
                   </li>
                   <li>
-                    <span className="font-medium text-emphasis">
-                      {isEn ? "2. Fast Onboarding:" : "2. Hızlı Kurulum:"}
+                    <span className="font-medium text-foreground">
+                      {isEn ? "2. Fast Setup:" : "2. Hızlı Kurulum:"}
                     </span>{" "}
                     {isEn
-                      ? "Your personal booking link, calendar sync, and optional custom domain (CNAME) are ready the same day."
-                      : "Kişisel randevu linkiniz, takvim bağlantınız ve isterseniz özel alan adınız (CNAME) aynı gün hazırlanır."}
+                      ? "Set your services and working hours; your booking page and calendar sync are ready in minutes."
+                      : "Hizmetlerinizi ve çalışma saatlerinizi girersiniz; randevu sayfanız ve takvim bağlantınız birkaç dakikada hazır olur."}
                   </li>
                   <li>
-                    <span className="font-medium text-emphasis">
+                    <span className="font-medium text-foreground">
                       {isEn ? "3. Commission-Free Scheduling:" : "3. Komisyonsuz Kullanım:"}
                     </span>{" "}
                     {isEn
-                      ? "Clients book with SMS verification while WhatsApp, SMS, and email reminders go out automatically."
-                      : "Danışanlarınız SMS doğrulaması ile randevu alır; WhatsApp, SMS ve e-posta hatırlatmaları otomatik iletilir."}
+                      ? "Clients book with SMS verification while SMS and email reminders go out automatically."
+                      : "Danışanlarınız SMS doğrulaması ile randevu alır; SMS ve e-posta hatırlatmaları kendiliğinden gider."}
                   </li>
                 </ol>
               </div>
 
               <div>
-                <h2 className="font-semibold text-emphasis text-sm">
+                <h2 className="font-semibold text-foreground text-sm">
                   {isEn ? "Quick FAQ" : "Kısa Sıkça Sorulan Sorular"}
                 </h2>
                 <dl className="mt-2.5 space-y-3 text-xs">
                   <div>
-                    <dt className="font-medium text-emphasis">
+                    <dt className="font-medium text-foreground">
                       {isEn
                         ? "Is there any feature difference between monthly and yearly plans?"
                         : "Aylık ve yıllık paket arasında özellik farkı var mı?"}
                     </dt>
-                    <dd className="mt-0.5 text-subtle leading-relaxed">
+                    <dd className="mt-0.5 text-muted-foreground leading-relaxed">
                       {isEn
-                        ? "No. Every feature—including custom domain (CNAME), SMS OTP, WhatsApp/SMS/email notifications, and calendar sync—is identical in both plans; the yearly plan gives you 2 months free."
-                        : "Hayır. Özel alan adı (CNAME), SMS OTP, WhatsApp/SMS/e-posta bildirimleri ve takvim senkronizasyonu dahil tüm özellikler her iki pakette de eşittir; yıllık pakette 2 ay ücretsiz fiyat avantajı sunulur."}
+                        ? "No. Every feature, including SMS OTP verification, SMS and email notifications, calendar sync, and team management, is identical in both plans; the yearly plan gives you 2 months free."
+                        : "Hayır. SMS koduyla doğrulama, SMS ve e-posta bildirimleri, takvim eşitleme ve ekip yönetimi dahil tüm özellikler iki planda da aynıdır; yıllık planda 2 ay ücretsiz olur."}
                     </dd>
                   </div>
                   <div>

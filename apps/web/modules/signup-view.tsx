@@ -33,7 +33,7 @@ import type { inferSSRProps } from "@rondevu/types/inferSSRProps";
 import classNames from "@rondevu/ui/classNames";
 import { Alert } from "@rondevu/ui/components/alert";
 import { Button } from "@rondevu/ui/components/button";
-import { CheckboxField, Form, PasswordField, SelectField, TextField } from "@rondevu/ui/components/form";
+import { CheckboxField, Form, PasswordField, TextField } from "@rondevu/ui/components/form";
 import { showToast } from "@rondevu/ui/components/toast";
 import { InfoIcon, ShieldCheckIcon, StarIcon } from "@coss/ui/icons";
 import { Analytics as DubAnalytics } from "@dub/analytics/react";
@@ -428,56 +428,6 @@ export default function Signup({
                       })}
                     </p>
                   )}
-                  {IS_RONDEVU && (
-                    <div className="mt-12">
-                      <SelectField
-                        label={t("data_region")}
-                        value={{
-                          label: t(
-                            // Use WEBAPP_URL for SSR-safe region detection
-                            WEBAPP_URL.includes("cal.eu") ||
-                              (typeof window !== "undefined" &&
-                                window.location.hostname === "localhost" &&
-                                new URL(window.location.href).searchParams.get("region") === "eu")
-                              ? "european_union"
-                              : "united_states"
-                          ),
-                          value:
-                            // Use WEBAPP_URL for SSR-safe region detection
-                            WEBAPP_URL.includes("cal.eu") ||
-                            (typeof window !== "undefined" &&
-                              window.location.hostname === "localhost" &&
-                              new URL(window.location.href).searchParams.get("region") === "eu")
-                              ? "eu"
-                              : "us",
-                        }}
-                        options={[
-                          { label: t("united_states"), value: "us" },
-                          { label: t("european_union"), value: "eu" },
-                        ]}
-                        onChange={(option) => {
-                          if (option && "value" in option) {
-                            const currentUrl = new URL(window.location.href);
-
-                            // Handle localhost - add region as URL parameter
-                            if (currentUrl.hostname === "localhost") {
-                              currentUrl.searchParams.set("region", option.value);
-                              window.location.href = currentUrl.toString();
-                              return;
-                            }
-
-                            // Handle production domains - modify hostname only to preserve query params
-                            if (option.value === "eu") {
-                              currentUrl.hostname = currentUrl.hostname.replace("rondevu.org", "cal.eu");
-                            } else {
-                              currentUrl.hostname = currentUrl.hostname.replace("cal.eu", "rondevu.org");
-                            }
-                            window.location.href = currentUrl.toString();
-                          }
-                        }}
-                      />
-                    </div>
-                  )}
                 </div>
 
                 {/* Form Container */}
@@ -752,14 +702,14 @@ export default function Signup({
                             key="terms"
                             href={`${WEBSITE_TERMS_URL}`}
                             target="_blank">
-                            Terms
+                            {t("terms")}
                           </Link>,
                           <Link
                             className="text-emphasis hover:underline"
                             key="privacy"
                             href={`${WEBSITE_PRIVACY_POLICY_URL}`}
                             target="_blank">
-                            Privacy Policy.
+                            {t("privacy_policy")}
                           </Link>,
                         ]}
                       />

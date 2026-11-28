@@ -1,16 +1,11 @@
 "use client";
 
-import getBrandColours from "@rondevu/lib/getBrandColours";
 import useTheme from "@rondevu/lib/hooks/useTheme";
 import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
-import { useRondevuTheme } from "@rondevu/ui/styles";
 
+// The rOndevu panel stays strictly monochrome (docs/design-system.md §1, §8);
+// business brand colours are applied only on public booking pages via useBrandColors.
 export const useAppTheme = () => {
   const { data: user } = useMeQuery();
-  const brandTheme = getBrandColours({
-    lightVal: user?.brandColor,
-    darkVal: user?.darkBrandColor,
-  });
-  useRondevuTheme(brandTheme);
   useTheme(user?.appTheme);
 };

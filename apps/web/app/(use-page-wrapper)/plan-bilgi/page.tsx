@@ -26,8 +26,8 @@ export const generateMetadata = async ({ searchParams }: PlanBilgiPageProps = {}
     ? `Account Activation and Contact | ${APP_NAME}`
     : `Hesap Aktivasyonu ve İletişim | ${APP_NAME}`;
   const description = isEn
-    ? "Activate your rOndevu account and receive your personal booking link. Reach out via WhatsApp, phone, or email for fast setup, plan selection, and support."
-    : "rOndevu hesabınızı hemen aktive edip kişisel randevu linkinizi alın. Kurulum, plan seçimi ve destek için WhatsApp, telefon ya da e-posta ile ulaşın.";
+    ? "Learn about rOndevu monthly and yearly plans with a 7-day free trial, or reach us via phone, WhatsApp, or email."
+    : "rOndevu aylık ve yıllık planları, 7 gün ücretsiz deneme ve sorularınız için telefon, WhatsApp veya e-posta üzerinden bize ulaşın.";
 
   const canonicalPath = isEn ? "/plan-bilgi?lang=en" : "/plan-bilgi";
   const canonicalUrl = `${SITE_URL}${canonicalPath}`;

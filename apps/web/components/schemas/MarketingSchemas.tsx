@@ -12,6 +12,7 @@ import type {
 } from "schema-dts";
 
 import { APP_NAME, RONDEVU_URL } from "@rondevu/lib/constants";
+import { homeContent } from "~/home/home-content";
 
 interface MarketingContactInfo {
   phone?: string;
@@ -28,68 +29,9 @@ interface PlanBilgiSchemaProps extends MarketingSchemaProps {
   plan?: "monthly" | "yearly" | null;
 }
 
-interface FaqItem {
-  q: string;
-  a: string;
-}
-
 const DEFAULT_SUPPORT_PHONE = "0552 119 19 87";
 const DEFAULT_SUPPORT_EMAIL = "destek@rondevu.org";
 const PLACEHOLDER_PHONE_DIGITS = new Set(["08500000000", "908500000000"]);
-
-const HOME_FAQ_TR: readonly FaqItem[] = [
-  {
-    q: "Acil bir durumda veya izne çıktığımda randevuları nasıl yönetirim?",
-    a: "Ofis Dışı'nı açtığınız tarihlerde randevu sayfanız yeni randevu almaz. Resmî tatilleri tek tıkla kapatabilir, tek tek günler için farklı saat tanımlayabilirsiniz.",
-  },
-  {
-    q: "Danışanım e-posta adresi vermek istemezse randevu alabilir mi?",
-    a: "Evet. Danışan yalnız cep telefonuyla randevu alır; numarası SMS koduyla doğrulanır, onay ve hatırlatma SMS ile gider.",
-  },
-  {
-    q: "Danışanların SMS doğrulaması yapması neden gerekli?",
-    a: "Randevu öncesi telefona 6 haneli kod gönderilerek sahte veya hatalı numaralarla takviminizin doldurulması önlenir.",
-  },
-  {
-    q: "Google Takvim, Apple Calendar veya Outlook bağlantısı nasıl çalışıyor?",
-    a: "Google Takvim, Apple Calendar veya Outlook takviminizdeki herhangi bir meşguliyet rOndevu'da o saati otomatik kapatır; yeni alınan randevular da takviminize ve Google Meet, Zoom, Microsoft Teams veya rOndevu Video bağlantılarınıza işlenir.",
-  },
-  {
-    q: "Randevu başına komisyon veya gizli ek bir ücret var mı?",
-    a: "Hayır, randevu başına komisyon veya gizli ücret yoktur. SMS ve e-posta bildirimleri dahil tüm özellikler aylık ve yıllık pakette aynıdır.",
-  },
-  {
-    q: "Sistemi kullanmak ve kurulum yapmak için teknik bilgi gerekiyor mu?",
-    a: "Hayır. Hizmetlerinizi ve çalışma saatlerinizi girersiniz, randevu linkiniz hazır olur. Takviminizi birkaç tıkla bağlarsınız.",
-  },
-];
-
-const HOME_FAQ_EN: readonly FaqItem[] = [
-  {
-    q: "How do I handle emergencies or vacations?",
-    a: "While Out of Office is on, your booking page takes no new bookings for those dates. Public holidays close with one click, and single days can have their own hours.",
-  },
-  {
-    q: "Can a client book without an email address?",
-    a: "Yes. Clients book with just a mobile number, verified by an SMS code; confirmation and reminders go by SMS.",
-  },
-  {
-    q: "Why is SMS verification required for bookers?",
-    a: "A 6-digit code is sent to the client's phone before confirmation, preventing fake submissions and empty slots.",
-  },
-  {
-    q: "How do calendar and video integrations work?",
-    a: "Any personal event in your Google, Apple, or Outlook Calendar instantly blocks that time in rOndevu, while new bookings sync automatically with Google Meet, Zoom, Microsoft Teams, or rOndevu Video links.",
-  },
-  {
-    q: "Is there any commission or per-booking fee?",
-    a: "No, there are no per-booking commissions or hidden fees. Every feature, including SMS and email notifications, SMS verification and calendar sync, is the same on the monthly and yearly plans.",
-  },
-  {
-    q: "Do I need technical skills to set up and use rOndevu?",
-    a: "No. Add your services and working hours and your booking link is ready. Connecting your calendar takes a few clicks.",
-  },
-];
 
 function getBaseUrl(): string {
   return (RONDEVU_URL || "https://rondevu.org").replace(/\/+$/, "");
@@ -149,19 +91,18 @@ function buildOrganizationNode(baseUrl: string, contact?: MarketingContactInfo):
 }
 
 function buildPlanOffers(baseUrl: string, isEn: boolean, plan?: "monthly" | "yearly" | null): Offer[] {
-  const planBaseUrl = isEn ? `${baseUrl}/plan-bilgi?lang=en` : `${baseUrl}/plan-bilgi`;
-  const planSep = isEn ? "&" : "?";
+  const pricingUrl = isEn ? `${baseUrl}/en/pricing` : `${baseUrl}/pricing`;
 
   const monthlyOffer: Offer = {
     "@type": "Offer",
     name: isEn ? "Monthly Plan" : "Aylık Plan",
     description: isEn
-      ? "Flexible monthly plan with unlimited appointments and all core features."
-      : "Taahhütsüz aylık kullanım; sınırsız randevu ve tüm özelliklere tam erişim.",
+      ? "Monthly plan with a 7-day free trial (card required), unlimited appointments, and all features included."
+      : "7 gün ücretsiz deneme (kart gerekir), sınırsız randevu ve tüm özelliklere tam erişim içeren aylık plan.",
     price: 990,
     priceCurrency: "TRY",
     availability: "https://schema.org/InStock",
-    url: `${planBaseUrl}${planSep}plan=monthly`,
+    url: pricingUrl,
     priceSpecification: {
       "@type": "UnitPriceSpecification",
       price: 990,
@@ -175,12 +116,12 @@ function buildPlanOffers(baseUrl: string, isEn: boolean, plan?: "monthly" | "yea
     "@type": "Offer",
     name: isEn ? "Yearly Plan" : "Yıllık Plan",
     description: isEn
-      ? "Annual plan with 2 months free and 12-month fixed price guarantee."
-      : "2 ay hediye ve 12 ay sabit fiyat garantisi ile tüm özelliklere kesintisiz erişim.",
+      ? "Yearly plan with a 7-day free trial (card required), 2 months free, and all features included."
+      : "7 gün ücretsiz deneme (kart gerekir), 2 ay ücretsiz avantajı ve tüm özelliklere tam erişim içeren yıllık plan.",
     price: 9900,
     priceCurrency: "TRY",
     availability: "https://schema.org/InStock",
-    url: `${planBaseUrl}${planSep}plan=yearly`,
+    url: pricingUrl,
     priceSpecification: {
       "@type": "UnitPriceSpecification",
       price: 9900,
@@ -244,7 +185,7 @@ function HomeSchema({ locale = "tr", contact }: MarketingSchemaProps) {
   const baseUrl = getBaseUrl();
   const isEn = locale === "en";
   const inLanguage = isEn ? "en-US" : "tr-TR";
-  const faqItems = isEn ? HOME_FAQ_EN : HOME_FAQ_TR;
+  const faqItems = homeContent[locale].faq.items;
 
   const organization = buildOrganizationNode(baseUrl, contact);
   const homeUrl = isEn ? `${baseUrl}/en` : baseUrl;
@@ -363,8 +304,8 @@ function PlanBilgiSchema({ locale = "tr", contact, plan }: PlanBilgiSchemaProps)
     "@id": `${pageUrl}#webpage`,
     name: isEn ? `Account Activation | ${APP_NAME || "rOndevu"}` : `Hesap Aktivasyonu | ${APP_NAME || "rOndevu"}`,
     description: isEn
-      ? "Activate your rOndevu account and get your personal booking link. Questions? Reach us by phone or email."
-      : "rOndevu hesabınızı hemen açıp profil linkinizi teslim edelim. Doğrudan iletişim kanallarından ulaşabilirsiniz.",
+      ? "Reach us by phone, WhatsApp, or email for rOndevu plans, account activation, and any questions."
+      : "rOndevu planları, hesap aktivasyonu ve sorularınız için telefon, WhatsApp veya e-posta üzerinden bize ulaşabilirsiniz.",
     url: pageUrl,
     inLanguage,
     about: { "@id": `${baseUrl}/#software` },

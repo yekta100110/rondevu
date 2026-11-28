@@ -80,7 +80,7 @@ export function MarketingHeader({ locale, isLoggedIn = false, ctaHref, withAncho
         <div className="ml-auto flex items-center gap-1.5">
           <ThemeButton label={c.nav.theme} />
           <Link
-            href={isLoggedIn ? "/event-types" : "/auth/login"}
+            href={isLoggedIn ? "/bugun" : "/auth/login"}
             className="inline-flex h-9 items-center rounded-lg px-2.5 font-medium text-foreground text-sm transition-colors hover:bg-accent">
             {isLoggedIn ? t.nav.dashboard : t.nav.login}
           </Link>
