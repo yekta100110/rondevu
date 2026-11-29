@@ -1,8 +1,6 @@
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import type { ReactNode } from "react";
-
 import classNames from "@rondevu/ui/classNames";
-
+import type { ReactNode } from "react";
 import { Label } from "../inputs/Label";
 import { Switch } from "./Switch";
 
@@ -48,78 +46,70 @@ export function SettingsToggle({
   const [animateRef] = useAutoAnimate<HTMLDivElement>();
 
   return (
-    <>
-      <div className="flex w-full flex-col stack-y-4 lg:flex-row lg:space-x-4 lg:stack-y-0">
-        <fieldset className="block w-full flex-col sm:flex">
-          {toggleSwitchAtTheEnd ? (
-            <div
-              className={classNames(
-                "border-subtle flex justify-between space-x-3 rounded-lg border px-4 py-6 sm:px-6",
-                checked && children && "rounded-b-none",
-                switchContainerClassName
-              )}>
-              <div>
-                <div className="flex items-center gap-x-2" data-testid={`${rest["data-testid"]}-title`}>
-                  <Label
-                    className={classNames("mt-0.5 text-base font-semibold leading-none", labelClassName)}
-                    htmlFor="">
-                    {title}
-                    {LockedIcon}
-                  </Label>
-                  {Badge && <div className="mb-2">{Badge}</div>}
-                </div>
-                {description && (
-                  <p
-                    className={classNames(
-                      "text-default -mt-1.5 text-sm leading-normal",
-                      descriptionClassName
-                    )}
-                    data-testid={`${rest["data-testid"]}-description`}>
-                    {description}
-                  </p>
-                )}
-              </div>
-              {!hideSwitch && (
-                <div className="my-auto h-full">
-                  <Switch
-                    data-testid={rest["data-testid"]}
-                    fitToHeight={true}
-                    checked={checked}
-                    onCheckedChange={onCheckedChange}
-                    disabled={disabled}
-                    tooltip={tooltip}
-                  />
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex space-x-3">
-              <Switch
-                data-testid={rest["data-testid"]}
-                fitToHeight={true}
-                checked={checked}
-                onCheckedChange={onCheckedChange}
-                disabled={disabled}
-                tooltip={tooltip}
-              />
-
-              <div>
-                <Label
-                  className={classNames("text-emphasis text-sm font-semibold leading-none", labelClassName)}>
-                  {title} {Badge ? Badge : null}
+    <div className="flex w-full flex-col stack-y-4 lg:flex-row lg:space-x-4 lg:stack-y-0">
+      <fieldset className="block w-full flex-col sm:flex">
+        {toggleSwitchAtTheEnd ? (
+          <div
+            className={classNames(
+              "surface-card border-subtle flex justify-between space-x-3 rounded-2xl border px-4 py-5 sm:px-6",
+              checked && children && "rounded-b-none",
+              switchContainerClassName
+            )}>
+            <div>
+              <div className="flex items-center gap-x-2" data-testid={`${rest["data-testid"]}-title`}>
+                <Label className={classNames("type-callout mt-0.5 font-semibold", labelClassName)} htmlFor="">
+                  {title}
                   {LockedIcon}
                 </Label>
-                {description && <p className="text-default -mt-1.5 text-sm leading-normal">{description}</p>}
+                {Badge && <div className="mb-2">{Badge}</div>}
               </div>
+              {description && (
+                <p
+                  className={classNames("type-footnote text-subtle -mt-1", descriptionClassName)}
+                  data-testid={`${rest["data-testid"]}-description`}>
+                  {description}
+                </p>
+              )}
             </div>
-          )}
-          {children && (
-            <div className={classNames(noIndentation ? "" : "lg:ml-14", childrenClassName)} ref={animateRef}>
-              {checked && <div className={classNames(!toggleSwitchAtTheEnd && "mt-4")}>{children}</div>}
+            {!hideSwitch && (
+              <div className="my-auto h-full">
+                <Switch
+                  data-testid={rest["data-testid"]}
+                  fitToHeight={true}
+                  checked={checked}
+                  onCheckedChange={onCheckedChange}
+                  disabled={disabled}
+                  tooltip={tooltip}
+                />
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex space-x-3">
+            <Switch
+              data-testid={rest["data-testid"]}
+              fitToHeight={true}
+              checked={checked}
+              onCheckedChange={onCheckedChange}
+              disabled={disabled}
+              tooltip={tooltip}
+            />
+
+            <div>
+              <Label className={classNames("type-callout text-emphasis font-semibold", labelClassName)}>
+                {title} {Badge ? Badge : null}
+                {LockedIcon}
+              </Label>
+              {description && <p className="type-footnote text-subtle -mt-1">{description}</p>}
             </div>
-          )}
-        </fieldset>
-      </div>
-    </>
+          </div>
+        )}
+        {children && (
+          <div className={classNames(noIndentation ? "" : "lg:ml-14", childrenClassName)} ref={animateRef}>
+            {checked && <div className={classNames(!toggleSwitchAtTheEnd && "mt-4")}>{children}</div>}
+          </div>
+        )}
+      </fieldset>
+    </div>
   );
 }

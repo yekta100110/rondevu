@@ -1,17 +1,12 @@
-// @TODO: turn this into a more generic component that has the same Props API as MUI https://mui.com/material-ui/react-card/
+import classNames from "@rondevu/ui/classNames";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import Link from "next/link";
+import type React from "react";
 import type { ReactNode } from "react";
-import React from "react";
-
-import classNames from "@rondevu/ui/classNames";
-
 import { Button } from "../button";
 
 const cvaCardTypeByVariant = cva("", {
-  // Variants won't have any style by default. Style will only be applied if the variants are combined.
-  // So, style is defined in compoundVariants.
   variants: {
     variant: {
       basic: "",
@@ -27,7 +22,6 @@ const cvaCardTypeByVariant = cva("", {
     },
   },
   compoundVariants: [
-    // Style for Basic Variants types
     {
       variant: "basic",
       structure: "image",
@@ -41,78 +35,72 @@ const cvaCardTypeByVariant = cva("", {
     {
       variant: "basic",
       structure: "title",
-      className: "text-base font-semibold tracking-[-0.02em] mt-4",
+      className: "type-title-3 mt-4",
     },
     {
       variant: "basic",
       structure: "description",
-      className: "text-sm leading-[18px] text-subtle font-normal",
+      className: "type-footnote text-subtle font-normal",
     },
-
-    // Style for ProfileCard Variant Types
     {
       variant: "ProfileCard",
       structure: "image",
-      className: "w-9 h-auto rounded-full mb-4s",
+      className: "w-9 h-auto rounded-full",
     },
     {
       variant: "ProfileCard",
       structure: "card",
-      className: "w-80 p-4 transition-colors duration-160 hover:bg-muted bg-default",
+      className: "w-80 p-4 transition-colors duration-150 hover:bg-muted bg-default",
     },
     {
       variant: "ProfileCard",
       structure: "title",
-      className: "text-base",
+      className: "type-title-3",
     },
     {
       variant: "ProfileCard",
       structure: "description",
-      className: "text-sm leading-[18px] text-subtle font-normal",
+      className: "type-footnote text-subtle font-normal",
     },
-
-    // Style for SidebarCard Variant Types
     {
       variant: "SidebarCard",
       structure: "image",
-      className: "w-9 h-auto rounded-full mb-4s",
+      className: "w-9 h-auto rounded-full",
     },
     {
       variant: "SidebarCard",
       structure: "card",
-      className: "w-full p-3 border border-default bg-default",
+      className: "w-full p-3.5 border border-default bg-default",
     },
     {
       variant: "SidebarCard",
       structure: "title",
-      className: "text-sm font-display",
+      className: "type-callout font-semibold",
     },
     {
       variant: "SidebarCard",
       structure: "description",
-      className: "text-xs text-default line-clamp-2",
+      className: "type-caption text-subtle line-clamp-2",
     },
-
-    // Style for NewLaunchSidebarCard Variant Types
     {
       variant: "NewLaunchSidebarCard",
       structure: "image",
-      className: "w-9 h-auto rounded-full mb-4s",
+      className: "w-9 h-auto rounded-full",
     },
     {
       variant: "NewLaunchSidebarCard",
       structure: "card",
-      className: "w-full p-3 border border-default bg-inverted text-inverted",
+      className: "w-full p-3.5 border border-default bg-inverted text-inverted",
     },
     {
       variant: "NewLaunchSidebarCard",
       structure: "title",
-      className: "text-sm font-display text-inverted",
+      className: "type-callout font-semibold text-inverted",
     },
     {
       variant: "NewLaunchSidebarCard",
       structure: "description",
-      className: "text-xs text-inverted opacity-80",
+      className: "type-caption text-inverted opacity-80",
     },
   ],
 });
@@ -161,12 +149,13 @@ export function Card({
   buttonClassName,
   mediaLinkOnClick,
 }: BaseCardProps) {
-  const LinkComponent = learnMore?.href?.startsWith("https") ? "a" : Link;
+  const LinkComponent =
+    learnMore?.href?.startsWith("https") || learnMore?.href?.startsWith("http") ? "a" : Link;
   return (
     <div
       className={classNames(
         containerProps?.className,
-        "border-default text-default bg-default flex flex-col justify-between rounded-xl border",
+        "surface-card border-default text-default bg-default flex flex-col justify-between rounded-2xl border",
         cvaCardTypeByVariant({ variant, structure: "card" })
       )}
       data-testid="card-container"
@@ -176,7 +165,6 @@ export function Card({
         {image && (
           <img
             src={image}
-            // Stops eslint complaining - not smart enough to realise it comes from ...imageProps
             alt={imageProps?.alt}
             className={classNames(
               imageProps?.className,
@@ -188,7 +176,7 @@ export function Card({
         <h5
           title={title}
           className={classNames(
-            "text-emphasis line-clamp-1 font-bold leading-5",
+            "text-emphasis line-clamp-1 font-semibold",
             cvaCardTypeByVariant({ variant, structure: "title" })
           )}>
           {title}
@@ -208,7 +196,7 @@ export function Card({
           rel="noreferrer noopener"
           href={mediaLink}
           data-testid={actionButton?.["data-testid"]}
-          className="group relative my-3 flex aspect-video items-center overflow-hidden rounded">
+          className="group relative my-3 flex aspect-video items-center overflow-hidden rounded-xl">
           <div className="absolute inset-0 bg-black/50 transition group-hover:bg-black/40" />
           <svg
             className="text-inverted absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 transform rounded-full shadow-lg transition-all hover:-mt-px"
@@ -232,16 +220,15 @@ export function Card({
         </a>
       )}
       {variant === "NewLaunchSidebarCard" && coverPhoto && (
-        <img alt="cover" className="mt-3 w-full" src={coverPhoto} />
+        <img alt="cover" className="mt-3 w-full rounded-xl" src={coverPhoto} />
       )}
 
-      {/* TODO: this should be CardActions https://mui.com/material-ui/api/card-actions/ */}
       {variant === "basic" && actionButton && (
         <div>
           <Button
             color="secondary"
             href={actionButton?.href}
-            className="mt-10"
+            className="mt-8"
             EndIcon="arrow-right"
             data-testid={actionButton["data-testid"]}>
             {actionButton?.child}
@@ -250,7 +237,7 @@ export function Card({
       )}
 
       {(variant === "SidebarCard" || variant === "NewLaunchSidebarCard") && (
-        <div className="mt-2 flex items-center justify-between">
+        <div className="mt-2.5 flex items-center justify-between">
           {learnMore && (
             <>
               {learnMore.href ? (
@@ -259,14 +246,20 @@ export function Card({
                   target="_blank"
                   rel="noreferrer"
                   onClick={learnMore.onClick}
-                  className={classNames("text-default text-xs font-medium cursor-pointer", buttonClassName)}>
+                  className={classNames(
+                    "type-caption text-default cursor-pointer font-medium",
+                    buttonClassName
+                  )}>
                   {learnMore.text}
                 </LinkComponent>
               ) : learnMore.onClick ? (
-                <button type="button"
-                  color="minimal"
+                <button
+                  type="button"
                   onClick={learnMore.onClick}
-                  className={classNames("cursor-pointer text-default text-xs font-medium", buttonClassName)}>
+                  className={classNames(
+                    "tactile type-caption text-default cursor-pointer font-medium",
+                    buttonClassName
+                  )}>
                   {learnMore.text}
                 </button>
               ) : undefined}
@@ -274,11 +267,11 @@ export function Card({
           )}
           {actionButton?.child && (
             <button
+              type="button"
               className={classNames(
-                "text-default hover:text-emphasis p-0 text-xs font-normal cursor-pointer",
+                "tactile type-caption text-default hover:text-emphasis cursor-pointer p-0 font-normal",
                 buttonClassName
               )}
-              color="minimal"
               data-testid={actionButton?.["data-testid"]}
               onClick={actionButton?.onClick}>
               {actionButton?.child}

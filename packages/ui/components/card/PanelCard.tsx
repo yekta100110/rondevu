@@ -1,14 +1,13 @@
 "use client";
 
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import type { ReactNode } from "react";
-import { useId, useState } from "react";
-
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import classNames from "@rondevu/ui/classNames";
 import { InfoBadge } from "@rondevu/ui/components/badge";
 import { Button } from "@rondevu/ui/components/button";
 import { Icon } from "@rondevu/ui/components/icon";
+import type { ReactNode } from "react";
+import { useId, useState } from "react";
 
 export function PanelCard({
   title,
@@ -49,7 +48,7 @@ export function PanelCard({
       data-testid="panel-card"
       ref={animationParent}
       className={classNames(
-        "bg-muted border-default group relative flex w-full flex-col items-center rounded-xl border px-1",
+        "surface-card bg-muted/60 border-default group relative flex w-full flex-col items-center rounded-2xl border px-1",
         !isCollapsed && "pb-1",
         className
       )}
@@ -65,7 +64,7 @@ export function PanelCard({
                 <Icon
                   name="chevron-up"
                   className={classNames(
-                    "text-default h-4 w-4 transition-transform",
+                    "text-default h-4 w-4 transition-transform duration-180",
                     isCollapsed && "rotate-180"
                   )}
                 />
@@ -79,12 +78,12 @@ export function PanelCard({
           )}
           {isStringTitle ? (
             <div className="mr-4 flex shrink-0 items-center gap-1">
-              <h2 id={titleId} className="text-emphasis shrink-0 text-sm font-semibold">
+              <h2 id={titleId} className="type-callout text-emphasis shrink-0 font-semibold">
                 {collapsible ? (
                   <button
                     type="button"
                     onClick={toggleCollapse}
-                    className="text-left transition-opacity hover:opacity-80"
+                    className="tactile text-left transition-opacity hover:opacity-80"
                     aria-expanded={!isCollapsed}
                     aria-controls={contentId}
                     aria-label={isCollapsed ? t("expand_panel") : t("collapse_panel")}>
@@ -116,9 +115,7 @@ export function PanelCard({
           aria-labelledby={isStringTitle ? titleId : undefined}
           className="bg-default border-muted w-full grow gap-3 rounded-xl border">
           {subtitle && (
-            <h3 className="text-subtle border-muted border-b p-3 text-sm font-medium leading-none">
-              {subtitle}
-            </h3>
+            <h3 className="type-footnote text-subtle border-muted border-b p-3 font-medium">{subtitle}</h3>
           )}
           {children}
         </div>

@@ -1,23 +1,25 @@
+import classNames from "@rondevu/ui/classNames";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 
-import classNames from "@rondevu/ui/classNames";
-
 // Monochrome (docs/design-system.md §1): color names map to ink strength; only red keeps the error hue.
-const progressBarStyles = cva("h-1.5 rounded-full transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", {
-  variants: {
-    color: {
-      green: "bg-inverted",
-      blue: "bg-inverted/70",
-      red: "bg-destructive",
-      yellow: "bg-inverted/50",
-      gray: "bg-muted-foreground",
+const progressBarStyles = cva(
+  "h-1.5 rounded-full transition-[width] duration-240 ease-[var(--ease-tactile,cubic-bezier(0.2,0,0,1))]",
+  {
+    variants: {
+      color: {
+        green: "bg-inverted",
+        blue: "bg-inverted/70",
+        red: "bg-destructive",
+        yellow: "bg-inverted/50",
+        gray: "bg-muted-foreground",
+      },
     },
-  },
-  defaultVariants: {
-    color: "gray",
-  },
-});
+    defaultVariants: {
+      color: "gray",
+    },
+  }
+);
 
 export interface ProgressBarProps extends VariantProps<typeof progressBarStyles> {
   percentageValue: number;

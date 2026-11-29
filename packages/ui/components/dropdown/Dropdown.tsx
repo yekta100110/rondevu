@@ -1,8 +1,11 @@
-import classNames from "@rondevu/ui/classNames";
+"use client";
+
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
+import classNames from "@rondevu/ui/classNames";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import { forwardRef } from "react";
+import { triggerHaptic } from "../../lib/fluid-motion";
 import type { ButtonColor } from "../button";
 import type { IconName } from "../icon";
 import { Icon } from "../icon";
@@ -16,7 +19,7 @@ export const DropdownMenuTrigger = forwardRef<HTMLButtonElement, DropdownMenuTri
       {...props}
       className={classNames(
         !props.asChild &&
-          `focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-subtle text-default group-hover:text-emphasis inline-flex items-center rounded-md bg-transparent px-2.5 py-2 text-sm font-medium outline-none transition-colors duration-160 ${className}`
+          `tactile focus-visible:ring-3 focus-visible:ring-ring/40 hover:bg-subtle text-default group-hover:text-emphasis inline-flex items-center rounded-xl bg-transparent px-3 py-2 type-callout font-medium outline-none transition-colors duration-150 ${className}`
       )}
       ref={forwardedRef}
     />
@@ -30,15 +33,15 @@ export const DropdownMenuPortal = DropdownMenuPrimitive.Portal;
 
 type DropdownMenuContentProps = ComponentProps<(typeof DropdownMenuPrimitive)["Content"]>;
 export const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuContentProps>(
-  ({ children, sideOffset = 2, align = "end", ...props }, forwardedRef) => {
+  ({ children, sideOffset = 6, align = "end", ...props }, forwardedRef) => {
     return (
       <DropdownMenuPrimitive.Content
         align={align}
         {...props}
         sideOffset={sideOffset}
         className={classNames(
-          "bg-popover text-popover-foreground border-default relative z-50 origin-top-right stack-y-px rounded-lg border p-1 text-sm shadow-md",
-          "w-[220px]",
+          "material-thin text-popover-foreground border-default relative z-50 w-[224px] origin-[var(--radix-dropdown-menu-content-transform-origin)] stack-y-0.5 rounded-2xl border p-1.5 type-callout",
+          "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 duration-180",
           props.className
         )}
         ref={forwardedRef}>
@@ -53,7 +56,7 @@ type DropdownMenuLabelProps = ComponentProps<(typeof DropdownMenuPrimitive)["Lab
 export const DropdownMenuLabel = (props: DropdownMenuLabelProps) => (
   <DropdownMenuPrimitive.Label
     {...props}
-    className={classNames("text-muted px-2 pb-1 pt-1.5 text-xs font-medium leading-none", props.className)}
+    className={classNames("type-caption text-subtle px-2.5 pb-1 pt-1.5 font-medium", props.className)}
   />
 );
 
@@ -61,7 +64,10 @@ type DropdownMenuItemProps = ComponentProps<(typeof DropdownMenuPrimitive)["Chec
 export const DropdownMenuItem = forwardRef<HTMLDivElement, DropdownMenuItemProps>(
   ({ className = "", ...props }, forwardedRef) => (
     <DropdownMenuPrimitive.Item
-      className={`hover:bg-subtle hover:text-emphasis text-default text-sm ring-inset first-of-type:rounded-t-[inherit] last-of-type:rounded-b-[inherit] hover:ring-0 focus:outline-none focus:bg-subtle focus:text-emphasis ${className}`}
+      className={classNames(
+        "tactile text-default hover:text-emphasis focus:text-emphasis rounded-xl type-footnote font-medium outline-none hover:bg-foreground/[0.07] focus:bg-foreground/[0.07]",
+        className
+      )}
       {...props}
       ref={forwardedRef}
     />
@@ -78,9 +84,12 @@ export const DropdownMenuCheckboxItem = forwardRef<HTMLDivElement, DropdownMenuC
       <DropdownMenuPrimitive.CheckboxItem
         {...props}
         checked={checked}
-        onCheckedChange={onCheckedChange}
+        onCheckedChange={(val) => {
+          triggerHaptic("selection");
+          onCheckedChange?.(val);
+        }}
         ref={forwardedRef}
-        className="hover:text-emphasis text-default hover:bg-subtle flex flex-1 items-center space-x-2 px-3 py-2 hover:outline-none hover:ring-0 disabled:cursor-not-allowed">
+        className="tactile hover:text-emphasis text-default flex flex-1 items-center space-x-2 rounded-xl px-3 py-2 hover:bg-foreground/[0.07] hover:outline-none hover:ring-0 disabled:cursor-not-allowed">
         <div className="w-full">{children}</div>
         {!checked && (
           <input
@@ -88,6 +97,7 @@ export const DropdownMenuCheckboxItem = forwardRef<HTMLDivElement, DropdownMenuC
             aria-label={typeof children === "string" ? `Not active ${children}` : undefined}
             aria-readonly
             checked={false}
+            readOnly
             type="checkbox"
             className="text-emphasis dark:text-muted focus:ring-emphasis border-default bg-default ml-auto h-4 w-4 rounded transition hover:cursor-pointer"
           />
@@ -98,6 +108,7 @@ export const DropdownMenuCheckboxItem = forwardRef<HTMLDivElement, DropdownMenuC
             aria-readonly
             aria-label={typeof children === "string" ? `Active ${children}` : undefined}
             checked={true}
+            readOnly
             type="checkbox"
             className="text-emphasis dark:text-muted focus:ring-emphasis border-default bg-default h-4 w-4 rounded transition hover:cursor-pointer"
           />
@@ -117,7 +128,7 @@ export const DropdownMenuSubTrigger = forwardRef<HTMLDivElement, DropdownMenuSub
   ({ className = "", children, ...props }, forwardedRef) => (
     <DropdownMenuPrimitive.SubTrigger
       className={classNames(
-        "hover:bg-subtle hover:text-emphasis text-default flex cursor-pointer select-none items-center justify-between rounded-md px-2 py-1.5 text-sm outline-none ring-inset first-of-type:rounded-t-[inherit] last-of-type:rounded-b-[inherit] focus:bg-subtle focus:text-emphasis",
+        "tactile hover:text-emphasis text-default flex cursor-pointer select-none items-center justify-between rounded-xl px-2.5 py-2 type-footnote font-medium outline-none hover:bg-foreground/[0.07] focus:bg-foreground/[0.07] focus:text-emphasis",
         className
       )}
       {...props}
@@ -131,14 +142,15 @@ DropdownMenuSubTrigger.displayName = "DropdownMenuSubTrigger";
 
 type DropdownMenuSubContentProps = ComponentProps<(typeof DropdownMenuPrimitive)["SubContent"]>;
 export const DropdownMenuSubContent = forwardRef<HTMLDivElement, DropdownMenuSubContentProps>(
-  ({ children, sideOffset = 2, alignOffset = -5, ...props }, forwardedRef) => {
+  ({ children, sideOffset = 4, alignOffset = -5, ...props }, forwardedRef) => {
     return (
       <DropdownMenuPrimitive.SubContent
         sideOffset={sideOffset}
         alignOffset={alignOffset}
         {...props}
         className={classNames(
-          "bg-popover text-popover-foreground border-default relative z-50 min-w-[180px] origin-top-left stack-y-px rounded-lg border p-1 text-sm shadow-md",
+          "material-thin text-popover-foreground border-default relative z-50 min-w-[184px] origin-[var(--radix-dropdown-menu-content-transform-origin)] stack-y-0.5 rounded-2xl border p-1.5 type-callout",
+          "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 duration-180",
           props.className
         )}
         ref={forwardedRef}>
@@ -182,7 +194,6 @@ export function ButtonOrLink({ href, ...props }: ButtonOrLinkProps) {
   const isLink = typeof href !== "undefined";
 
   if (isLink) {
-    // Strip ref from props when using Link (Link manages its own anchor element)
     const { ref: _ref, ...linkProps } = props;
     return <Link href={href} {...linkProps} />;
   }
@@ -191,19 +202,27 @@ export function ButtonOrLink({ href, ...props }: ButtonOrLinkProps) {
 }
 
 export const DropdownItem = (props: DropdownItemProps) => {
-  const { CustomStartIcon, StartIcon, EndIcon, children, color, childrenClassName, ...rest } = props;
+  const { CustomStartIcon, StartIcon, EndIcon, children, color, childrenClassName, onClick, ...rest } = props;
 
   return (
     <ButtonOrLink
       {...rest}
+      onClick={(e: React.MouseEvent<HTMLButtonElement & HTMLAnchorElement>) => {
+        if (!props.disabled) {
+          triggerHaptic(color === "destructive" ? "warning" : "selection");
+        }
+        onClick?.(e);
+      }}
       className={classNames(
-        "hover:text-emphasis text-default inline-flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 outline-none transition-colors duration-160 focus-visible:bg-subtle disabled:cursor-not-allowed disabled:opacity-50",
-        color === "destructive" ? "hover:bg-error hover:text-error text-error" : "hover:bg-subtle",
+        "tactile hover:text-emphasis text-default inline-flex w-full items-center gap-2 rounded-xl px-2.5 py-2 outline-none transition-colors duration-150 focus-visible:bg-foreground/[0.07] disabled:cursor-not-allowed disabled:opacity-45",
+        color === "destructive"
+          ? "hover:bg-error/70 hover:text-error text-error"
+          : "hover:bg-foreground/[0.07]",
         props.className
       )}>
       <>
         {CustomStartIcon || (StartIcon && <Icon name={StartIcon} className="text-subtle h-4 w-4 shrink-0" />)}
-        <div className={classNames("w-full text-left text-sm leading-none", childrenClassName)}>
+        <div className={classNames("type-footnote w-full text-left font-medium", childrenClassName)}>
           {children}
         </div>
         {EndIcon && <Icon name={EndIcon} className="h-4 w-4" />}
@@ -217,7 +236,7 @@ export const DropdownMenuSeparator = forwardRef<HTMLDivElement, DropdownMenuSepa
   ({ className = "", ...props }, forwardedRef) => {
     return (
       <DropdownMenuPrimitive.Separator
-        className={classNames("bg-border -mx-1 my-1 h-px", className)}
+        className={classNames("bg-subtle mx-1.5 my-1 h-px", className)}
         {...props}
         ref={forwardedRef}
       />

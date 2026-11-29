@@ -1,13 +1,16 @@
+"use client";
+
+import classNames from "@rondevu/ui/classNames";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import type { LinkProps } from "next/link";
 import Link from "next/link";
-import React, { forwardRef } from "react";
-
-import classNames from "@rondevu/ui/classNames";
-
-import { Icon } from "../icon/Icon";
+import type React from "react";
+import { forwardRef } from "react";
+import type { HapticKind } from "../../lib/fluid-motion";
+import { useTactilePress } from "../../lib/fluid-motion";
 import type { IconName } from "../icon/Icon";
+import { Icon } from "../icon/Icon";
 import { Tooltip } from "../tooltip/Tooltip";
 
 type InferredVariantProps = VariantProps<typeof buttonClasses>;
@@ -29,6 +32,8 @@ export type ButtonBaseProps = {
   tooltipClassName?: string;
   disabled?: boolean;
   flex?: boolean;
+  /** Optional frame-synced haptic cue on commit (§13). */
+  haptic?: HapticKind | false;
 } & Omit<InferredVariantProps, "color"> & {
     color?: ButtonColor;
   };
@@ -41,27 +46,32 @@ export type ButtonProps = ButtonBaseProps &
 
 export const buttonClasses = cva(
   [
-    "group relative inline-flex cursor-pointer select-none items-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent bg-clip-padding text-sm font-medium outline-none",
-    "transition-[background-color,border-color,color,opacity,scale,rotate] duration-160 ease-[cubic-bezier(0.16,1,0.3,1)]",
-    "not-disabled:active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-50",
-    "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+    "tactile group relative inline-flex cursor-pointer select-none items-center gap-1.5 whitespace-nowrap rounded-xl border border-transparent bg-clip-padding type-callout font-medium outline-none",
+    "transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-150",
+    "disabled:cursor-not-allowed disabled:opacity-50",
+    "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40",
   ],
   {
     variants: {
       variant: {
         button: "",
         icon: "flex justify-center",
-        fab: "min-w-14 min-h-14 md:min-w-min md:min-h-min rounded-full justify-center md:rounded-lg radix-state-open:rotate-45 md:radix-state-open:rotate-0",
+        fab: "min-w-14 min-h-14 md:min-w-min md:min-h-min rounded-full justify-center md:rounded-xl radix-state-open:rotate-45 md:radix-state-open:rotate-0",
       },
       color: {
-        primary: ["bg-brand-default", "text-brand", "not-disabled:hover:bg-brand-default/85"],
+        primary: [
+          "bg-brand-default",
+          "text-brand",
+          "shadow-[var(--elev-sm)]",
+          "not-disabled:hover:bg-brand-default/88",
+        ],
         secondary: [
           "bg-default",
           "text-emphasis",
           "border-default",
           "not-disabled:hover:bg-subtle",
           "aria-expanded:bg-subtle",
-          "dark:bg-transparent",
+          "dark:bg-subtle/40",
         ],
         minimal: [
           "text-subtle",
@@ -80,10 +90,10 @@ export const buttonClasses = cva(
         ],
       },
       size: {
-        xs: "h-6 px-2 leading-none text-xs rounded-md",
-        sm: "h-7 px-2.5 py-1.5 leading-none text-[0.8125rem] rounded-md" /** For backwards compatibility */,
-        base: "px-2.5 py-2 text-sm leading-none",
-        lg: "px-3 py-2.5",
+        xs: "h-7 px-2.5 leading-none type-caption rounded-lg",
+        sm: "h-8 px-3 py-1.5 leading-none type-footnote rounded-lg",
+        base: "h-9 px-3.5 py-2 leading-none",
+        lg: "h-10.5 px-4 py-2.5",
       },
       loading: {
         true: "cursor-wait",
@@ -113,22 +123,22 @@ export const buttonClasses = cva(
       {
         variant: "icon",
         size: "base",
-        className: "h-8 w-8 p-0!",
+        className: "h-8.5 w-8.5 p-0!",
       },
       {
         variant: "icon",
         size: "xs",
-        className: "h-5 w-5 p-1! rounded-md",
+        className: "h-6 w-6 p-1! rounded-lg",
       },
       {
         variant: "icon",
         size: "sm",
-        className: "h-6 w-6 p-1! rounded-md",
+        className: "h-7.5 w-7.5 p-1! rounded-lg",
       },
       {
         variant: "icon",
         size: "lg",
-        className: "h-9 w-9 p-0!",
+        className: "h-9.5 w-9.5 p-0!",
       },
       {
         variant: "fab",
@@ -161,13 +171,21 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
     CustomStartIcon,
     EndIcon,
     shallow,
-    // attributes propagated from `HTMLAnchorProps` or `HTMLButtonProps`
+    haptic = false,
     ...passThroughProps
   } = props;
-  // Buttons are **always** disabled if we're in a `loading` state
+
   const disabled = props.disabled || loading || false;
-  // If pass an `href`-attr is passed it's Link, otherwise it's a `<button />`
   const isLink = typeof props.href !== "undefined";
+  const { tactileProps } = useTactilePress<HTMLElement>({
+    disabled,
+    haptic,
+    onPointerDown: passThroughProps.onPointerDown as React.PointerEventHandler<HTMLElement> | undefined,
+    onPointerMove: passThroughProps.onPointerMove as React.PointerEventHandler<HTMLElement> | undefined,
+    onPointerUp: passThroughProps.onPointerUp as React.PointerEventHandler<HTMLElement> | undefined,
+    onPointerCancel: passThroughProps.onPointerCancel as React.PointerEventHandler<HTMLElement> | undefined,
+  });
+
   const buttonClassName = classNames(buttonClasses({ color, size, loading, variant }), props.className);
   const handleClick = disabled
     ? (e: React.MouseEvent<HTMLElement, MouseEvent>) => {
@@ -182,7 +200,7 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
           <>
             {variant === "fab" ? (
               <>
-                <Icon name={StartIcon} className="hidden h-4 w-4 shrink-0 stroke-[1.5px]  md:inline-flex" />
+                <Icon name={StartIcon} className="hidden h-4 w-4 shrink-0 stroke-[1.5px] md:inline-flex" />
                 <Icon name="plus" data-testid="plus" className="inline h-6 w-6 shrink-0 md:hidden" />
               </>
             ) : (
@@ -193,8 +211,10 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
                   "shrink-0",
                   loading ? "invisible" : "visible",
                   "button-icon",
+                  (StartIcon === "arrow-left" || StartIcon === "chevron-left") &&
+                    "transition-transform duration-150 group-hover:-translate-x-0.5",
                   variant === "icon" && "h-4 w-4",
-                  variant === "button" && "h-4 w-4 stroke-[1.5px] "
+                  variant === "button" && "h-4 w-4 stroke-[1.5px]"
                 )}
               />
             )}
@@ -202,17 +222,16 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
         ))}
       <div
         className={classNames(
-          "contents", // This makes the div behave like it doesn't exist in the layout
+          "contents",
           loading ? "invisible" : "visible",
-          variant === "fab" ? "hidden md:contents" : "")}>
+          variant === "fab" ? "hidden md:contents" : ""
+        )}>
         {props.children}
       </div>
       {loading && (
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 transform">
           <svg
-            className={classNames(
-              "mx-4 h-4 w-4 animate-spin text-current"
-            )}
+            className="mx-4 h-4 w-4 animate-spin text-current"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24">
@@ -239,9 +258,9 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
                 "shrink-0",
                 loading ? "invisible" : "visible",
                 (EndIcon === "arrow-right" || EndIcon === "chevron-right") &&
-                  "transition-transform duration-160 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5",
+                  "transition-transform duration-150 group-hover:translate-x-0.5",
                 variant === "icon" && "h-4 w-4",
-                variant === "button" && "h-4 w-4 stroke-[1.5px] "
+                variant === "button" && "h-4 w-4 stroke-[1.5px]"
               )}
             />
           )}
@@ -250,12 +269,15 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
     </>
   );
 
-  // Render Link or button separately to avoid type conflicts
-  // Link manages its own anchor element, so we don't pass ref to it
   if (isLink) {
     return (
       <Link
         {...(passThroughProps as Omit<JSX.IntrinsicElements["a"], "href" | "onClick" | "ref"> & LinkProps)}
+        data-pressed={tactileProps["data-pressed"]}
+        onPointerDown={tactileProps.onPointerDown as React.PointerEventHandler<HTMLAnchorElement>}
+        onPointerMove={tactileProps.onPointerMove as React.PointerEventHandler<HTMLAnchorElement>}
+        onPointerUp={tactileProps.onPointerUp as React.PointerEventHandler<HTMLAnchorElement>}
+        onPointerCancel={tactileProps.onPointerCancel as React.PointerEventHandler<HTMLAnchorElement>}
         shallow={shallow && shallow}
         className={buttonClassName}
         onClick={handleClick}>
@@ -274,6 +296,11 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
       <button
         {...(passThroughProps as Omit<JSX.IntrinsicElements["button"], "onClick" | "ref">)}
         ref={forwardedRef as React.Ref<HTMLButtonElement>}
+        data-pressed={tactileProps["data-pressed"]}
+        onPointerDown={tactileProps.onPointerDown as React.PointerEventHandler<HTMLButtonElement>}
+        onPointerMove={tactileProps.onPointerMove as React.PointerEventHandler<HTMLButtonElement>}
+        onPointerUp={tactileProps.onPointerUp as React.PointerEventHandler<HTMLButtonElement>}
+        onPointerCancel={tactileProps.onPointerCancel as React.PointerEventHandler<HTMLButtonElement>}
         disabled={disabled}
         type={type as "button" | "submit" | "reset"}
         className={buttonClassName}

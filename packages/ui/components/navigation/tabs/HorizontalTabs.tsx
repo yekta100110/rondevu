@@ -1,3 +1,5 @@
+"use client";
+
 import { useIsomorphicLayoutEffect } from "@rondevu/lib/hooks/useIsomorphicLayoutEffect";
 import { LayoutGroup } from "framer-motion";
 import { useId, useRef } from "react";
@@ -48,19 +50,13 @@ const HorizontalTabs = ({
   return (
     <div className="mb-4 max-w-full lg:mb-5">
       <nav
-        className="no-scrollbar flex space-x-0.5 overflow-x-scroll rounded-md"
+        className="no-scrollbar inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl bg-foreground/[0.05] p-1 dark:bg-foreground/[0.07]"
         aria-label="Tabs"
         ref={navRef}
-        {...props}
-      >
+        {...props}>
         <LayoutGroup id={groupId}>
           {tabs.map((tab) => (
-            <HorizontalTabItem
-              {...tab}
-              key={tab.href}
-              linkShallow={linkShallow}
-              linkScroll={linkScroll}
-            />
+            <HorizontalTabItem {...tab} key={tab.href} linkShallow={linkShallow} linkScroll={linkScroll} />
           ))}
         </LayoutGroup>
       </nav>

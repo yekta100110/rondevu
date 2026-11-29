@@ -1,8 +1,10 @@
 "use client";
 
-import classNames from "@rondevu/ui/classNames";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
+import classNames from "@rondevu/ui/classNames";
 import React from "react";
+
+export const TooltipProvider = TooltipPrimitive.Provider;
 
 export function Tooltip({
   children,
@@ -12,6 +14,7 @@ export function Tooltip({
   onOpenChange,
   delayDuration,
   side = "top",
+  sideOffset = 6,
   ...props
 }: {
   children: React.ReactNode;
@@ -24,13 +27,12 @@ export function Tooltip({
 } & TooltipPrimitive.TooltipContentProps) {
   const Content = (
     <TooltipPrimitive.Content
+      sideOffset={sideOffset}
       {...props}
       className={classNames(
         "rondevu-tooltip",
-        side === "top" && "-mt-7",
-        side === "left" && "mr-2",
-        side === "right" && "ml-2",
-        "bg-inverted text-inverted relative z-50 rounded-md px-2 py-1 text-xs font-medium",
+        "bg-inverted text-inverted type-caption relative z-50 origin-[var(--radix-tooltip-content-transform-origin)] rounded-lg px-2.5 py-1.5 font-medium shadow-[var(--elev-sm)]",
+        "data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 duration-150",
         props.className && `${props.className}`
       )}
       side={side}
@@ -45,7 +47,7 @@ export function Tooltip({
 
   return (
     <TooltipPrimitive.Root
-      delayDuration={delayDuration || 50}
+      delayDuration={delayDuration ?? 40}
       open={open}
       defaultOpen={defaultOpen}
       onOpenChange={onOpenChange}>

@@ -1,7 +1,6 @@
-import React from "react";
-
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import classNames from "@rondevu/ui/classNames";
+import type React from "react";
 
 type SkeletonBaseProps = {
   className?: string;
@@ -18,7 +17,7 @@ type SkeletonLoaderProps = {
 };
 
 const SkeletonAvatar: React.FC<SkeletonBaseProps> = ({ className }) => {
-  return <div className={classNames(`bg-emphasis me-3 mt-1 rounded-full`, className)} />;
+  return <div className={classNames("bg-emphasis/70 me-3 mt-1 rounded-full", className)} />;
 };
 
 type SkeletonProps<T> = {
@@ -31,21 +30,15 @@ type SkeletonProps<T> = {
 } & (T extends React.FC<infer P>
   ? P
   : T extends keyof JSX.IntrinsicElements
-  ? JSX.IntrinsicElements[T]
-  : never);
+    ? JSX.IntrinsicElements[T]
+    : never);
 
 const Skeleton = <T extends keyof JSX.IntrinsicElements | React.FC>({
   as,
   className = "",
   children,
   loading = false,
-  /**
-   * Assumes that the text needs translation by default and wait for it.
-   */
   waitForTranslation = true,
-  /**
-   * Classes that you need only in loading state
-   */
   loadingClassName = "",
   ...rest
 }: SkeletonProps<T>) => {
@@ -56,7 +49,10 @@ const Skeleton = <T extends keyof JSX.IntrinsicElements | React.FC>({
     <Component
       className={classNames(
         loading
-          ? classNames("font-size-0 bg-emphasis animate-pulse rounded-md text-transparent", loadingClassName)
+          ? classNames(
+              "font-size-0 bg-emphasis/70 animate-pulse rounded-lg text-transparent motion-reduce:animate-none",
+              loadingClassName
+            )
           : "",
         className
       )}
@@ -75,7 +71,7 @@ const SkeletonText: React.FC<SkeletonBaseProps & { invisible?: boolean; style?: 
     <span
       style={style}
       className={classNames(
-        `font-size-0 bg-emphasis inline-block animate-pulse rounded-md empty:before:inline-block empty:before:content-['']`,
+        "font-size-0 bg-emphasis/70 inline-block animate-pulse rounded-lg motion-reduce:animate-none empty:before:inline-block empty:before:content-['']",
         className,
         invisible ? "invisible" : ""
       )}
@@ -86,24 +82,28 @@ const SkeletonText: React.FC<SkeletonBaseProps & { invisible?: boolean; style?: 
 const SkeletonButton: React.FC<SkeletonBaseProps> = ({ className }) => {
   return (
     <SkeletonContainer>
-      <div className={classNames(`bg-emphasis rounded-md`, className)} />
+      <div className={classNames("bg-emphasis/70 rounded-xl", className)} />
     </SkeletonContainer>
   );
 };
 
 const SkeletonContainer: React.FC<SkeletonContainer> = ({ children, as, className }) => {
   const Component = as || "div";
-  return <Component className={classNames("animate-pulse", className)}>{children}</Component>;
+  return (
+    <Component className={classNames("animate-pulse motion-reduce:animate-none", className)}>
+      {children}
+    </Component>
+  );
 };
 
 const SelectSkeletonLoader: React.FC<SkeletonLoaderProps> = ({ className }) => {
   return (
     <li
       className={classNames(
-        "border-subtle group flex w-full items-center justify-between rounded-sm border px-[10px] py-3",
+        "border-subtle group flex w-full items-center justify-between rounded-xl border px-3 py-3",
         className
       )}>
-      <div className="grow truncate text-sm">
+      <div className="grow truncate type-callout">
         <div className="flex justify-between">
           <SkeletonText className="h-4 w-32" />
           <SkeletonText className="h-4 w-4" />

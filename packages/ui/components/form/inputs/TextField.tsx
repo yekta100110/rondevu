@@ -1,8 +1,8 @@
 "use client";
 
+import { InfoIcon } from "@coss/ui/icons";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import classNames from "@rondevu/ui/classNames";
-import { InfoIcon } from "@coss/ui/icons";
 import { cva } from "class-variance-authority";
 import type React from "react";
 import { forwardRef, useId, useState } from "react";
@@ -13,18 +13,18 @@ import type { InputFieldProps, InputProps } from "./types";
 
 export const inputStyles = cva(
   [
-    "rounded-lg border leading-none font-normal outline-none",
-    "bg-default border-default text-emphasis placeholder:text-muted dark:bg-transparent",
-    "transition-[color,border-color,box-shadow] duration-160",
-    "focus:border-ring focus:ring-3 focus:ring-ring/50",
+    "rounded-xl border leading-none font-normal outline-none",
+    "bg-default border-default text-emphasis placeholder:text-muted dark:bg-subtle/25",
+    "transition-[color,border-color,box-shadow,background-color] duration-150",
+    "focus:border-ring focus:ring-3 focus:ring-ring/40",
     "aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20",
-    "disabled:bg-subtle disabled:cursor-not-allowed disabled:opacity-60",
+    "disabled:bg-subtle disabled:cursor-not-allowed disabled:opacity-55",
   ],
   {
     variants: {
       size: {
-        sm: "h-7 px-2 py-1 text-xs",
-        md: "h-8 px-2.5 py-1 text-sm",
+        sm: "h-8 px-2.5 py-1 type-caption",
+        md: "h-9 px-3 py-1.5 type-callout",
       },
     },
     defaultVariants: {
@@ -72,7 +72,7 @@ const Addon = ({
     )}>
     <span
       className={classNames(
-        "text-sm font-medium leading-none",
+        "type-callout font-medium leading-none",
         error ? "text-error" : "text-muted peer-disabled:opacity-50"
       )}>
       {children}
@@ -106,7 +106,6 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
     readOnly,
     showAsteriskIndicator,
     onClickAddon,
-
     t: __t,
     dataTestid,
     size,
@@ -138,8 +137,8 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
           dir="ltr"
           className={classNames(
             inputStyles({ size }),
-            "group relative mb-1 flex min-w-0 items-center gap-1",
-            "focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50",
+            "group relative mb-1 flex min-w-0 items-center gap-1.5",
+            "focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/40",
             "[&:has(:disabled)]:bg-subtle [&:has(:disabled)]:cursor-not-allowed",
             inputIsFullWidth && "w-full"
           )}>
@@ -159,14 +158,14 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
             placeholder={placeholder}
             className={classNames(
               "w-full min-w-0 truncate border-0 bg-transparent focus:outline-none focus:ring-0",
-              "text-emphasis rounded-lg text-sm leading-none",
+              "text-emphasis type-callout rounded-xl leading-none",
               "placeholder:text-muted disabled:cursor-not-allowed disabled:bg-transparent",
               addOnLeading && "rounded-none pl-0.5 pr-0",
               addOnSuffix && "pl-0",
               className
             )}
             {...passThrough}
-            {...(type == "search" && {
+            {...(type === "search" && {
               onChange: (e) => {
                 setInputValue(e.target.value);
                 props.onChange?.(e);
@@ -191,7 +190,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
           {type === "search" && inputValue?.toString().length > 0 && (
             <Icon
               name="x"
-              className="text-subtle absolute top-1.75 h-4 w-4 cursor-pointer ltr:right-2 rtl:left-2"
+              className="text-subtle absolute top-2 h-4 w-4 cursor-pointer ltr:right-2.5 rtl:left-2.5"
               onClick={(e) => {
                 setInputValue("");
                 props.onChange?.(e as unknown as React.ChangeEvent<HTMLInputElement>);
@@ -207,7 +206,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
           size={size}
           className={classNames(
             "w-full min-w-0 truncate",
-            "text-emphasis rounded-lg text-sm leading-none",
+            "text-emphasis type-callout rounded-xl leading-none",
             "placeholder:text-muted disabled:cursor-not-allowed",
             addOnLeading && "rounded-none pl-0.5 pr-0",
             addOnSuffix && !addOnLeading && "pl-0.5",
@@ -222,7 +221,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
       )}
       <HintsOrErrors hintErrors={hintErrors} fieldName={name} t={t} />
       {hint && (
-        <div className="text-muted mt-1.5 flex items-center gap-1 text-[13px]">
+        <div className="type-footnote text-muted mt-1.5 flex items-center gap-1.5">
           <InfoIcon className="text-muted h-3.5 w-3.5 shrink-0" />
           {hint}
         </div>

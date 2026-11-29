@@ -1,6 +1,6 @@
-import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { CheckIcon, CircleAlertIcon } from "@coss/ui/icons";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import type React from "react";
 import type { PropsWithChildren, ReactElement } from "react";
 import { DialogClose, DialogContent } from "./Dialog";
@@ -42,41 +42,39 @@ export const ConfirmationContent = (props: PropsWithChildren<ConfirmationDialogC
 
   return (
     <>
-      <div className="flex">
+      <div className="flex gap-3">
         {variety && (
-          <div className="mt-0.5 ltr:mr-3">
+          <div className="mt-0.5 shrink-0">
             {variety === "danger" && (
-              <div className="bg-error mx-auto rounded-full p-2 text-center">
+              <div className="bg-error mx-auto rounded-full p-2.5 text-center">
                 <CircleAlertIcon className="text-error h-5 w-5" />
               </div>
             )}
             {variety === "warning" && (
-              <div className="bg-subtle mx-auto rounded-full p-2 text-center">
+              <div className="bg-subtle mx-auto rounded-full p-2.5 text-center">
                 <CircleAlertIcon className="text-emphasis h-5 w-5" />
               </div>
             )}
             {variety === "success" && (
-              <div className="bg-subtle mx-auto rounded-full p-2 text-center">
+              <div className="bg-subtle mx-auto rounded-full p-2.5 text-center">
                 <CheckIcon className="text-emphasis h-5 w-5" />
               </div>
             )}
           </div>
         )}
         <div className="w-full">
-          <DialogPrimitive.Title className="font-display text-emphasis mt-1 text-lg font-semibold tracking-[-0.02em]">
-            {title}
-          </DialogPrimitive.Title>
+          <DialogPrimitive.Title className="type-title-3 text-emphasis mt-0.5">{title}</DialogPrimitive.Title>
           <DialogPrimitive.Description asChild>
-            <div className="text-subtle text-sm">{children}</div>
+            <div className="type-footnote text-subtle mt-1.5">{children}</div>
           </DialogPrimitive.Description>
         </div>
       </div>
-      <div className="my-5 flex flex-row-reverse gap-x-2 sm:my-8">
+      <div className="my-5 flex flex-row-reverse gap-x-2 sm:my-7">
         {confirmBtn ? (
           confirmBtn
         ) : (
           <DialogClose
-            color="primary"
+            color={variety === "danger" ? "destructive" : "primary"}
             loading={isPending}
             onClick={(e) => onConfirm && onConfirm(e)}
             data-testid="dialog-confirmation">

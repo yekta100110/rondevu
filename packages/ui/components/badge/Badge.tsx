@@ -1,16 +1,12 @@
+import classNames from "@rondevu/ui/classNames";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import React from "react";
-
-import classNames from "@rondevu/ui/classNames";
-
-import { Icon } from "../icon";
 import type { IconName } from "../icon";
+import { Icon } from "../icon";
 
-// Monochrome per docs/design-system.md §7: state is told by fill, outline and weight, not hue.
-// Colored variant names are kept for API compatibility and map onto neutral equivalents; only error stays red.
 export const badgeStyles = cva(
-  "inline-flex items-center justify-center gap-x-1 whitespace-nowrap rounded-full border font-medium transition-colors duration-160",
+  "tnum inline-flex items-center justify-center gap-x-1 whitespace-nowrap rounded-full border font-medium transition-colors duration-150",
   {
     variants: {
       variant: {
@@ -27,9 +23,9 @@ export const badgeStyles = cva(
         error: "border-semantic-error-subtle bg-error text-error",
       },
       size: {
-        sm: "h-4 px-1.5 text-[10px] leading-none",
-        md: "h-5 px-2 text-xs leading-none",
-        lg: "h-6 px-2.5 text-sm leading-none",
+        sm: "h-4.5 px-1.5 type-micro",
+        md: "h-5 px-2 type-caption",
+        lg: "h-6 px-2.5 type-footnote",
       },
     },
     defaultVariants: {
@@ -72,12 +68,6 @@ export type BadgeBaseProps = InferredBadgeStyles & {
 } & IconOrDot;
 
 export type BadgeProps =
-  /**
-   * This union type helps TypeScript understand that there's two options for this component:
-   * Either it's a div element on which the onClick prop is not allowed, or it's a button element
-   * on which the onClick prop is required. This is because the onClick prop is used to determine
-   * whether the component should be a button or a div.
-   */
   | (BadgeBaseProps & Omit<React.HTMLAttributes<HTMLDivElement>, "onClick"> & { onClick?: never })
   | (BadgeBaseProps & Omit<React.HTMLAttributes<HTMLButtonElement>, "onClick"> & { onClick: () => void });
 
@@ -91,13 +81,14 @@ export const Badge = function Badge(props: BadgeProps) {
     withDot,
     children,
     rounded,
-    customDot,
+    customDot: _customDot,
     ...passThroughProps
   } = props;
   const isButton = "onClick" in passThroughProps && passThroughProps.onClick !== undefined;
   const StartIcon = startIcon;
   const classes = classNames(
     badgeStyles({ variant, size }),
+    isButton && "tactile cursor-pointer",
     rounded && "h-5 w-5 rounded-full p-0",
     className
   );

@@ -1,12 +1,11 @@
-import * as React from "react";
-
 import classNames from "@rondevu/ui/classNames";
+import * as React from "react";
 
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
     <table
       ref={ref}
-      className={classNames("border-default w-full caption-bottom border text-sm", className)}
+      className={classNames("border-default type-callout w-full caption-bottom border", className)}
       {...props}
     />
   )
@@ -39,7 +38,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
     <tr
       ref={ref}
       className={classNames(
-        "hover:bg-muted data-[state=selected]:bg-subtle border-default border-b transition-colors duration-160",
+        "data-[state=selected]:bg-subtle border-default border-b transition-colors duration-150 hover:bg-foreground/[0.035]",
         className
       )}
       {...props}
@@ -53,7 +52,7 @@ const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<
     <th
       ref={ref}
       className={classNames(
-        "text-muted h-10 px-2 text-left align-middle text-xs font-medium [&:has([role=checkbox])]:pr-0",
+        "type-caption text-muted h-10 px-3 text-left align-middle font-medium [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}
@@ -66,7 +65,7 @@ const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<
   ({ className, ...props }, ref) => (
     <td
       ref={ref}
-      className={classNames("text-emphasis px-2 py-2.5 align-middle [&:has([role=checkbox])]:pr-0", className)}
+      className={classNames("text-emphasis px-3 py-3 align-middle [&:has([role=checkbox])]:pr-0", className)}
       {...props}
     />
   )
@@ -75,7 +74,7 @@ TableCell.displayName = "TableCell";
 
 const TableCaption = React.forwardRef<HTMLTableCaptionElement, React.HTMLAttributes<HTMLTableCaptionElement>>(
   ({ className, ...props }, ref) => (
-    <caption ref={ref} className={classNames("text-muted mt-4 text-sm", className)} {...props} />
+    <caption ref={ref} className={classNames("type-footnote text-muted mt-4", className)} {...props} />
   )
 );
 TableCaption.displayName = "TableCaption";

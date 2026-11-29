@@ -1,13 +1,14 @@
-import Link from "next/link";
-import { Fragment } from "react";
-import posthog from "posthog-js";
+"use client";
 
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { useUrlMatchesCurrentUrl } from "@rondevu/lib/hooks/useUrlMatchesCurrentUrl";
 import classNames from "@rondevu/ui/classNames";
-
-import { Icon } from "../../icon";
+import Link from "next/link";
+import posthog from "posthog-js";
+import { Fragment } from "react";
+import { triggerHaptic } from "../../../lib/fluid-motion";
 import type { IconName } from "../../icon";
+import { Icon } from "../../icon";
 
 export type VerticalTabItemProps = {
   name: string;
@@ -30,8 +31,7 @@ export type VerticalTabItemProps = {
   isActive?: boolean;
   isBadged?: boolean;
   "data-testid"?: string;
-  //eslint-disable-next-line @typescript-eslint/no-explicit-any
-  trackingMetadata?: Record<string, any>;
+  trackingMetadata?: Record<string, unknown>;
 };
 
 const VerticalTabItem = ({
@@ -53,6 +53,9 @@ const VerticalTabItem = ({
         <>
           <Link
             onClick={(e) => {
+              if (!props.disabled) {
+                triggerHaptic("selection");
+              }
               if (props.trackingMetadata) {
                 posthog.capture("settings_sidebar_button_clicked", props.trackingMetadata);
               }
@@ -68,9 +71,9 @@ const VerticalTabItem = ({
             aria-disabled={props.disabled ? "true" : undefined}
             target={props.isExternalLink ? "_blank" : "_self"}
             className={classNames(
-              props.textClassNames || "text-default text-sm font-medium leading-none",
-              "hover:bg-subtle hover:text-emphasis [&[aria-current='page']]:bg-subtle [&[aria-current='page']]:text-emphasis group flex min-h-8 w-full flex-row items-center rounded-md px-2 py-1.5 outline-none transition-colors duration-160 focus-visible:ring-3 focus-visible:ring-ring/50",
-              props.disabled && "pointer-events-none opacity-30!",
+              props.textClassNames || "text-default type-callout font-medium",
+              "tactile hover:bg-subtle hover:text-emphasis [&[aria-current='page']]:bg-subtle [&[aria-current='page']]:text-emphasis group flex min-h-9 w-full flex-row items-center rounded-xl px-2.5 py-1.5 outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/40",
+              props.disabled && "pointer-events-none opacity-35!",
               (isChild || !props.icon) && "ml-7",
               props.className
             )}
@@ -79,7 +82,7 @@ const VerticalTabItem = ({
             {props.icon && (
               <Icon
                 name={props.icon}
-                className={classNames("me-2 h-4 w-4", props.iconClassName)}
+                className={classNames("me-2.5 h-4 w-4", props.iconClassName)}
                 data-testid="icon-component"
               />
             )}
@@ -89,8 +92,7 @@ const VerticalTabItem = ({
                 {props.isExternalLink ? <Icon name="external-link" data-testid="external-link" /> : null}
               </span>
               {info && (
-                // TODO: I don't think having apps-info as a data-test-id is right here as this is meant to be dumb component.
-                <p data-testid="apps-info" className="mt-1 text-xs font-normal">
+                <p data-testid="apps-info" className="type-caption text-subtle mt-1 font-normal">
                   {info}
                 </p>
               )}

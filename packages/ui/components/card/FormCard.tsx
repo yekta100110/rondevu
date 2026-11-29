@@ -1,17 +1,15 @@
 "use client";
 
+import classNames from "@rondevu/ui/classNames";
 import Link from "next/link";
 import { useState } from "react";
-
-import classNames from "@rondevu/ui/classNames";
-
 import type { BadgeProps } from "../badge";
 import { Badge } from "../badge";
 import { Button } from "../button";
-import { Dropdown, DropdownMenuTrigger, DropdownMenuContent, DropdownItem } from "../dropdown";
+import { Dropdown, DropdownItem, DropdownMenuContent, DropdownMenuTrigger } from "../dropdown";
 import { Input } from "../form/inputs/TextField";
-import { Icon } from "../icon";
 import type { IconName } from "../icon";
+import { Icon } from "../icon";
 
 type Action = { check: () => boolean; fn: () => void; color?: "destructive" | "minimal"; disabled?: boolean };
 
@@ -121,7 +119,7 @@ export default function FormCard({
   customActions?: React.ReactNode;
 } & JSX.IntrinsicElements["div"]) {
   className = classNames(
-    "flex items-center group relative w-full rounded-xl p-1 border border-default bg-muted mb-2",
+    "surface-card flex items-center group relative w-full rounded-2xl p-1.5 border border-default bg-muted/60 mb-2.5",
     className
   );
 
@@ -183,7 +181,7 @@ export default function FormCard({
               isLabelEditable ? (
                 <Input type="text" value={label} onChange={(e) => onLabelChange?.(e.target.value)} />
               ) : (
-                <span className="text-emphasis text-sm font-semibold">{label}</span>
+                <span className="type-callout text-emphasis font-semibold">{label}</span>
               )
             ) : (
               label
@@ -214,7 +212,7 @@ export function FormCardBody({
   className?: string;
 } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={`bg-default border-default w-full gap-3 rounded-lg border p-3 ${className}`} {...props}>
+    <div className={`bg-default border-default w-full gap-3 rounded-xl border p-3.5 ${className}`} {...props}>
       {children}
     </div>
   );

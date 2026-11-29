@@ -1,13 +1,14 @@
-import { motion } from "framer-motion";
-import Link from "next/link";
+"use client";
 
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { useUrlMatchesCurrentUrl } from "@rondevu/lib/hooks/useUrlMatchesCurrentUrl";
 import classNames from "@rondevu/ui/classNames";
-
+import { motion } from "framer-motion";
+import Link from "next/link";
+import { REDUCED_TRANSITION, SPRINGS, triggerHaptic, useAccessibilityPrefs } from "../../../lib/fluid-motion";
 import { Avatar } from "../../avatar";
-import { Icon } from "../../icon";
 import type { IconName } from "../../icon";
+import { Icon } from "../../icon";
 
 export type HorizontalTabItemProps = {
   name: string;
@@ -25,7 +26,7 @@ export type HorizontalTabItemProps = {
   matchFullPath?: boolean;
 };
 
-const HorizontalTabItem = function ({
+const HorizontalTabItem = ({
   name,
   href,
   linkShallow,
@@ -33,13 +34,17 @@ const HorizontalTabItem = function ({
   avatar,
   matchFullPath,
   ...props
-}: HorizontalTabItemProps) {
+}: HorizontalTabItemProps) => {
   const isCurrent = useUrlMatchesCurrentUrl(href, matchFullPath) || props?.isActive;
   const { t } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
 
   return (
     <Link
       onClick={(e) => {
+        if (!props.disabled) {
+          triggerHaptic("selection");
+        }
         if (props.onClick) {
           e.preventDefault();
           props.onClick(name);
@@ -52,8 +57,8 @@ const HorizontalTabItem = function ({
       aria-disabled={props.disabled ? "true" : undefined}
       className={classNames(
         isCurrent ? "text-emphasis" : "text-subtle hover:text-emphasis",
-        "relative inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-2.5 text-sm font-medium leading-none outline-none transition-colors duration-160 focus-visible:ring-3 focus-visible:ring-ring/50 md:mb-0",
-        props.disabled && "pointer-events-none opacity-30!",
+        "tactile type-footnote relative inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-[0.52rem] px-3 font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring md:mb-0",
+        props.disabled && "pointer-events-none opacity-35!",
         props.className
       )}
       target={props.target ? props.target : undefined}
@@ -63,19 +68,19 @@ const HorizontalTabItem = function ({
         <motion.span
           layoutId="horizontal-tab-pill"
           aria-hidden="true"
-          className="absolute inset-0 rounded-md bg-subtle"
-          transition={{ type: "spring", stiffness: 500, damping: 38 }}
+          className="bg-default ring-default/70 absolute inset-0 rounded-[0.52rem] shadow-[var(--elev-sm)] ring-1"
+          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
         />
       )}
-      <span className="relative inline-flex items-center">
-      {props.icon && (
-        <Icon
-          name={props.icon}
-          className={classNames("-ml-0.5 me-2 hidden h-4 w-4 text-inherit sm:inline-block")}
-          aria-hidden="true"
-        />
-      )}
-      {avatar && <Avatar size="xs" imageSrc={avatar} alt="avatar" className="-ml-0.5 me-1" />} {t(name)}
+      <span className="relative z-10 inline-flex items-center">
+        {props.icon && (
+          <Icon
+            name={props.icon}
+            className={classNames("-ml-0.5 me-2 hidden h-4 w-4 text-inherit sm:inline-block")}
+            aria-hidden="true"
+          />
+        )}
+        {avatar && <Avatar size="xs" imageSrc={avatar} alt="avatar" className="-ml-0.5 me-1" />} {t(name)}
       </span>
     </Link>
   );
