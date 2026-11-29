@@ -7,6 +7,10 @@
   "exports": {
     "./classNames": "./classNames.ts",
     "./styles": "./styles/index.ts",
+    "./lib/fluid-motion": "./lib/fluid-motion.ts",
+    "./fluid": "./components/fluid/index.ts",
+    "./components/fluid": "./components/fluid/index.ts",
+    "./components/scroll-edge": "./components/scroll-edge/index.ts",
     "./components/address": "./components/address/index.ts",
     "./components/alert": "./components/alert/index.ts",
     "./components/app-list-card": "./components/app-list-card/index.ts",

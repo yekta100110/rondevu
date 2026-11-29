@@ -1,9 +1,11 @@
 "use client";
 
-import { NotificationSoundHandler } from "@rondevu/web/components/notification-sound-handler";
-import { WebPushProvider } from "@rondevu/web/modules/notifications/components/WebPushContext";
 import { ToastProvider } from "@coss/ui/components/toast";
 import useIsBookingPage from "@lib/hooks/useIsBookingPage";
+import { TooltipProvider } from "@radix-ui/react-tooltip";
+import { MotionProvider, StageProvider } from "@rondevu/ui/components/fluid";
+import { NotificationSoundHandler } from "@rondevu/web/components/notification-sound-handler";
+import { WebPushProvider } from "@rondevu/web/modules/notifications/components/WebPushContext";
 import { TrpcProvider } from "app/_trpc/trpc-provider";
 import { SessionProvider } from "next-auth/react";
 import CacheProvider from "react-inlinesvg/provider";
@@ -15,6 +17,7 @@ type ProvidersProps = {
   nonce: string | undefined;
   country: string;
 };
+
 export function Providers({ isEmbed, children, country }: ProvidersProps) {
   const isBookingPage = useIsBookingPage();
 
@@ -22,13 +25,19 @@ export function Providers({ isEmbed, children, country }: ProvidersProps) {
     <GeoProvider country={country}>
       <SessionProvider>
         <TrpcProvider>
-          <ToastProvider position="bottom-center">
-            {!isEmbed && !isBookingPage && <NotificationSoundHandler />}
-            {/* @ts-expect-error react-inlinesvg/provider is incompatible with @types/react@18.0.26. Remove when these types are compatible. */}
-            <CacheProvider>
-              <WebPushProvider>{children}</WebPushProvider>
-            </CacheProvider>
-          </ToastProvider>
+          <MotionProvider>
+            <TooltipProvider delayDuration={0}>
+              <ToastProvider position="bottom-center">
+                {!isEmbed && !isBookingPage && <NotificationSoundHandler />}
+                {/* @ts-expect-error react-inlinesvg/provider is incompatible with @types/react@18.0.26. Remove when these types are compatible. */}
+                <CacheProvider>
+                  <WebPushProvider>
+                    <StageProvider disabled={isEmbed}>{children}</StageProvider>
+                  </WebPushProvider>
+                </CacheProvider>
+              </ToastProvider>
+            </TooltipProvider>
+          </MotionProvider>
         </TrpcProvider>
       </SessionProvider>
     </GeoProvider>
