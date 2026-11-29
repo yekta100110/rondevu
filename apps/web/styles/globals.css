@@ -151,8 +151,8 @@ html.todesktop.dark {
   [multiple]:focus,
   textarea:focus,
   select:focus {
-    --tw-ring-color: var(--brand-color);
-    border-color: var(--brand-color);
+    --tw-ring-color: var(--brand-color, var(--ring));
+    border-color: var(--brand-color, var(--ring));
   }
 }
 
@@ -430,17 +430,16 @@ html[dir="rtl"] .react-tel-input .flag-dropdown {
 }
 
 /* ========================================================
-   Root Level Dark/Light Canvas Baseline
+   Root Level Dark/Light Canvas Baseline (Apple Design)
    ======================================================== */
 html.dark,
 html.dark body,
 html.dark #main,
-html.dark main,
 html.dark [data-framer-root],
 html.dark #rondevu-1to1-root,
 html.dark #rondevu-pricing-1to1-root {
-  background-color: #141414 !important;
-  color: #f4f4f5 !important;
+  background-color: var(--background);
+  color: var(--foreground);
   color-scheme: dark;
 }
 
@@ -448,8 +447,19 @@ html.light,
 html.light body,
 html.light #main,
 html.light [data-framer-root] {
-  background-color: #ffffff !important;
-  color: #18181b !important;
+  background-color: var(--background);
+  color: var(--foreground);
   color-scheme: light;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .slideInBottom,
+  .slideInTop {
+    animation-name: fadeIn;
+    animation-duration: 160ms !important;
+    transform: none !important;
+  }
+  .fadeIn {
+    animation-duration: 160ms !important;
+  }
+}

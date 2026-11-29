@@ -1,10 +1,9 @@
+import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { getLocale } from "@rondevu/features/auth/lib/getLocale";
 import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
 import { loadTranslations } from "@rondevu/i18n/server";
 import { IconSprites } from "@rondevu/ui/components/icon";
-import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { dir } from "i18next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { cookies, headers } from "next/headers";
 import Script from "next/script";
 import type React from "react";
@@ -16,19 +15,6 @@ import { AppRouterI18nProvider } from "./AppRouterI18nProvider";
 import { Providers } from "./providers";
 import { SpeculationRules } from "./SpeculationRules";
 
-const geistFont = Geist({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-sans",
-  preload: true,
-  display: "swap",
-});
-
-const geistMonoFont = Geist_Mono({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-geist-mono",
-  display: "swap",
-});
-
 export const viewport = {
   width: "device-width",
   initialScale: 1.0,
@@ -36,11 +22,11 @@ export const viewport = {
   themeColor: [
     {
       media: "(prefers-color-scheme: light)",
-      color: "#ffffff",
+      color: "#fbfbfd",
     },
     {
       media: "(prefers-color-scheme: dark)",
-      color: "#0a0a0a",
+      color: "#09090b",
     },
   ],
 };
@@ -131,7 +117,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html
-      className={classNames(geistFont.variable, geistMonoFont.variable, "bg-default")}
+      className={classNames("bg-default antialiased")}
       lang={locale}
       dir={direction}
       style={embedColorScheme ? { colorScheme: embedColorScheme as string } : undefined}
@@ -140,8 +126,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head nonce={nonce}>
         <style>{`
           :root {
-            --font-sans: ${geistFont.style.fontFamily}, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            --font-display: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-sans: var(--font-apple-sans);
+            --font-display: var(--font-apple-sans);
+            --font-heading: var(--font-apple-sans);
+            --font-mono: var(--font-apple-mono);
+            --font-geist-mono: var(--font-apple-mono);
+            font-optical-sizing: auto;
           }
         `}</style>
         <script
@@ -150,7 +140,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           dangerouslySetInnerHTML={{
             __html: `(function() {
               try {
-                var path = window.location.pathname.replace(/\\\/$/, "") || "/";
+                var path = window.location.pathname.replace(/\\/$/, "") || "/";
                 var isMarketingPage =
                   path === "/" ||
                   path === "/en" ||
