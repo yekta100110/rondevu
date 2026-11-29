@@ -19,7 +19,7 @@ import { cn } from "@coss/ui/lib/utils";
 import { PriceTag } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
 import type { BookingOrder } from "@rondevu/features/teams/lib/teamSettings";
 import type { PendingInviteDto, TeamStaffDto } from "@rondevu/features/teams/services/TeamService";
-import { toTeamSlug } from "@rondevu/features/teams/services/TeamService";
+import { toTeamSlug } from "@rondevu/features/teams/lib/slug";
 import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
@@ -119,14 +119,14 @@ function CreateTeamEmptyState() {
   };
 
   return (
-    <Card className="mx-auto w-full max-w-xl">
+    <Card className="mx-auto min-w-0 w-full max-w-xl">
       <CardHeader>
         <CardTitle>{t("team_empty_title")}</CardTitle>
         <CardDescription>{t("team_empty_desc")}</CardDescription>
       </CardHeader>
-      <CardPanel>
-        <form onSubmit={handleCreate} className="grid gap-4" noValidate>
-          <Field>
+      <CardPanel className="min-w-0">
+        <form onSubmit={handleCreate} className="grid min-w-0 grid-cols-1 gap-4" noValidate>
+          <Field className="min-w-0">
             <FieldLabel htmlFor="empty-team-name">{t("team_name_label")}</FieldLabel>
             <Input
               id="empty-team-name"
@@ -142,15 +142,16 @@ function CreateTeamEmptyState() {
             {tried && nameInvalid && <FieldError>{t("team_error_name_required")}</FieldError>}
           </Field>
 
-          <Field>
+          <Field className="min-w-0">
             <FieldLabel htmlFor="empty-team-slug">{t("team_slug_label")}</FieldLabel>
-            <div className="flex w-full items-center overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
-              <span className="select-none border-e bg-muted/60 px-2.5 py-1.5 font-mono text-muted-foreground text-xs">
+            <div className="flex min-w-0 w-full items-center overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+              <span className="shrink-0 select-none border-e bg-muted/60 px-2.5 py-1.5 font-mono text-muted-foreground text-xs">
                 rondevu.org/team/
               </span>
               <Input
                 id="empty-team-slug"
                 unstyled
+                size={1}
                 className="min-w-0 flex-1 font-mono text-sm"
                 value={slug}
                 onChange={(e) => {
@@ -258,8 +259,8 @@ export function TeamView() {
 
   if (!overview) {
     return (
-      <div className="mx-auto grid w-full max-w-6xl gap-4">
-        <div>
+      <div className="mx-auto grid min-w-0 grid-cols-1 w-full max-w-6xl gap-4">
+        <div className="min-w-0">
           <h1 className="font-semibold text-2xl tracking-[-0.04em]">{t("team")}</h1>
           <p className="text-muted-foreground text-sm">{t("team_meta_description")}</p>
         </div>
@@ -311,7 +312,7 @@ export function TeamView() {
   ];
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-4">
+    <div className="mx-auto grid min-w-0 grid-cols-1 w-full max-w-6xl gap-4">
       <PendingInvitesList invites={invites} />
 
       <div className="flex flex-wrap items-end justify-between gap-3">

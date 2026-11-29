@@ -6,7 +6,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@coss/ui/compon
 import { Input } from "@coss/ui/components/input";
 import { cn } from "@coss/ui/lib/utils";
 import type { BookingOrder } from "@rondevu/features/teams/lib/teamSettings";
-import { toTeamSlug } from "@rondevu/features/teams/services/TeamService";
+import { toTeamSlug } from "@rondevu/features/teams/lib/slug";
 import { FULL_NAME_LENGTH_MAX_LIMIT } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
@@ -163,8 +163,8 @@ export const TeamOnboardingView = ({ userEmail, userName = "" }: TeamOnboardingV
             </Button>
           </div>
         }>
-        <form id="team-onboarding-form" onSubmit={handleSubmit} className="grid gap-5 px-1" noValidate>
-          <Field>
+        <form id="team-onboarding-form" onSubmit={handleSubmit} className="grid min-w-0 grid-cols-1 gap-5 px-1" noValidate>
+          <Field className="min-w-0">
             <FieldLabel htmlFor="onboard-your-name">{t("your_name")}</FieldLabel>
             <Input
               id="onboard-your-name"
@@ -177,7 +177,7 @@ export const TeamOnboardingView = ({ userEmail, userName = "" }: TeamOnboardingV
             {tried && nameInvalid && <FieldError>{t("team_error_your_name_required")}</FieldError>}
           </Field>
 
-          <Field>
+          <Field className="min-w-0">
             <FieldLabel htmlFor="onboard-team-name">{t("team_name_label")}</FieldLabel>
             <Input
               id="onboard-team-name"
@@ -195,15 +195,16 @@ export const TeamOnboardingView = ({ userEmail, userName = "" }: TeamOnboardingV
             {tried && teamNameInvalid && <FieldError>{t("team_error_name_required")}</FieldError>}
           </Field>
 
-          <Field>
+          <Field className="min-w-0">
             <FieldLabel htmlFor="onboard-team-slug">{t("team_slug_label")}</FieldLabel>
-            <div className="flex w-full items-center overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
-              <span className="select-none border-e bg-muted/60 px-2.5 py-1.5 font-mono text-muted-foreground text-xs">
+            <div className="flex min-w-0 w-full items-center overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+              <span className="shrink-0 select-none border-e bg-muted/60 px-2.5 py-1.5 font-mono text-muted-foreground text-xs">
                 rondevu.org/team/
               </span>
               <Input
                 id="onboard-team-slug"
                 unstyled
+                size={1}
                 className="min-w-0 flex-1 font-mono text-sm"
                 value={slug}
                 onChange={(e) => {

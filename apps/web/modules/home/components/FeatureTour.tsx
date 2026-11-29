@@ -247,7 +247,7 @@ function SeriesScene({ content, locale }: { content: FeatureTourContent["series"
   );
 }
 
-const CAL_SLOTS = ["10:00", "11:00", "13:00", "14:00", "15:00", "16:00"];
+const DAY_SLOTS = ["10:00", "11:00", "13:00", "14:00", "15:00", "16:00"];
 
 function CalendarScene({ content }: { content: FeatureTourContent["calendar"]["ui"] }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -257,7 +257,7 @@ function CalendarScene({ content }: { content: FeatureTourContent["calendar"]["u
       <Frame title={content.day} meta={content.source}>
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <ul className="grid gap-1.5">
-            {CAL_SLOTS.map((slot) => {
+            {DAY_SLOTS.map((slot) => {
               const busy = slot === "14:00" && stage >= 2;
               const booked = slot === "11:00" && stage >= 3;
               return (

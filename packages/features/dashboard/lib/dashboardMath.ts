@@ -221,7 +221,7 @@ export function summarizeBuckets(
     byEventType.set(row.eventTypeId, et);
   }
 
-  return { trend: [...trendIndex.values()], totals, byEventType };
+  return { trend: Array.from(trendIndex.values()), totals, byEventType };
 }
 
 export type HeatRow = { dow: number; hour: number; n: number };

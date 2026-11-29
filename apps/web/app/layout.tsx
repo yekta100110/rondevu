@@ -158,7 +158,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   path === "/en/pricing" ||
                   path === "/plan-bilgi" ||
                   path === "/tos" ||
-                  path === "/privacy";
+                  path === "/privacy" ||
+                  path === "/signup";
                 var stored = isMarketingPage ? null : localStorage.getItem("app-theme");
                 var isDark = false;
                 if (stored === "dark") {
@@ -166,20 +167,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 } else if (stored === "light") {
                   isDark = false;
                 } else {
-                  isDark = isMarketingPage && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+                  isDark = Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
                 }
                 if (isDark) {
                   document.documentElement.classList.add("dark");
                   document.documentElement.classList.remove("light");
-                  if (!isMarketingPage) {
-                    document.documentElement.style.backgroundColor = "#191918";
-                  }
                 } else {
                   document.documentElement.classList.remove("dark");
                   document.documentElement.classList.add("light");
-                  if (!isMarketingPage) {
-                    document.documentElement.style.backgroundColor = "#fbfaf9";
-                  }
                 }
               } catch (e) {}
             })();`,

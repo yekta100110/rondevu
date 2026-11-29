@@ -21,7 +21,7 @@ Referans uygulama: `/home/yekta/atolye/rondevu-design` (Next 16 + shadcn/ui `rad
 - Telefon/iPhone çerçevesi içinde arayüz göstermek.
 - Kare içinde "r" logosu. Logo yalnızca `rOndevu` yazısıdır.
 - Soluk, zemin rengiyle kaynaşan gri sayfa kabukları.
-- Cal.com'un üç sütunlu (bilgi | takvim | saatler) randevu düzenini kopyalamak.
+- Üç sütunlu (bilgi | takvim | saatler) klasik randevu düzenini kopyalamak.
 
 ## 3. Token'lar
 

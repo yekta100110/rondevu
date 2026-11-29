@@ -17,7 +17,7 @@ import {
 import { Textarea } from "@coss/ui/components/textarea";
 import { PencilIcon } from "@coss/ui/icons";
 import type { TeamOverviewDto } from "@rondevu/features/teams/services/TeamService";
-import { toTeamSlug } from "@rondevu/features/teams/services/TeamService";
+import { toTeamSlug } from "@rondevu/features/teams/lib/slug";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
 import { showToast } from "@rondevu/ui/components/toast";
@@ -102,8 +102,8 @@ export function TeamEditSheet({ team }: { team: TeamOverviewDto["team"] }) {
           <SheetDescription>{t("team_edit_info_desc")}</SheetDescription>
         </SheetHeader>
         <SheetPanel>
-          <form id="team-edit-form" onSubmit={handleSave} className="grid gap-4" noValidate>
-            <Field>
+          <form id="team-edit-form" onSubmit={handleSave} className="grid min-w-0 grid-cols-1 gap-4" noValidate>
+            <Field className="min-w-0">
               <FieldLabel htmlFor="team-edit-name">{t("team_name_label")}</FieldLabel>
               <Input
                 id="team-edit-name"
@@ -114,15 +114,16 @@ export function TeamEditSheet({ team }: { team: TeamOverviewDto["team"] }) {
               {tried && nameInvalid && <FieldError>{t("team_error_name_required")}</FieldError>}
             </Field>
 
-            <Field>
+            <Field className="min-w-0">
               <FieldLabel htmlFor="team-edit-slug">{t("team_slug_label")}</FieldLabel>
-              <div className="flex w-full items-center overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
-                <span className="select-none border-e bg-muted/60 px-2.5 py-1.5 font-mono text-muted-foreground text-xs">
+              <div className="flex min-w-0 w-full items-center overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+                <span className="shrink-0 select-none border-e bg-muted/60 px-2.5 py-1.5 font-mono text-muted-foreground text-xs">
                   rondevu.org/team/
                 </span>
                 <Input
                   id="team-edit-slug"
                   unstyled
+                  size={1}
                   className="min-w-0 flex-1 font-mono text-sm"
                   value={slug}
                   onChange={(e) => {

@@ -80,7 +80,7 @@ export const resizeAnimationConfig: ResizeAnimationConfig = {
     },
   },
   // Header card + stepper sit above a 2-column grid (this card on the left, equal-height summary on the right).
-  // Deliberately not Cal.com's three side-by-side columns (docs/design-system.md §2, §8).
+  // Deliberately avoids legacy three side-by-side columns (docs/design-system.md §2, §8).
   month_view: {
     default: {
       width: "100%",

@@ -122,8 +122,12 @@ export class DashboardService {
       repo.existsInScope(scope),
     ]);
 
-    const emails = [...new Set([...todayRows, ...upcomingRows].flatMap((r) => r.attendees.map((a) => a.email)))];
-    const eventTypeIds = [...new Set(monthCounts.flatMap((m) => (m.eventTypeId === null ? [] : [m.eventTypeId])))];
+    const emails = Array.from(
+      new Set([...todayRows, ...upcomingRows].flatMap((r) => r.attendees.map((a) => a.email)))
+    );
+    const eventTypeIds = Array.from(
+      new Set(monthCounts.flatMap((m) => (m.eventTypeId === null ? [] : [m.eventTypeId])))
+    );
     const [visits, monthEventTypes] = await Promise.all([
       repo.countActiveByAttendeeEmail({ scope, emails, before: day.dayEnd }),
       repo.findEventTypesByIds(eventTypeIds),
@@ -205,9 +209,9 @@ export class DashboardService {
       hasTeam ? repo.countActiveByHost({ eventTypeIds: teamEventTypeIds, from: w.from, to: w.to }) : Promise.resolve(null),
     ]);
 
-    const eventTypeIds = [
-      ...new Set([...rows, ...prevRows].flatMap((r) => (r.eventTypeId === null ? [] : [r.eventTypeId]))),
-    ];
+    const eventTypeIds = Array.from(
+      new Set([...rows, ...prevRows].flatMap((r) => (r.eventTypeId === null ? [] : [r.eventTypeId])))
+    );
     const [eventTypes, staffUsers] = await Promise.all([
       repo.findEventTypesByIds(eventTypeIds),
       staffRows ? repo.findUserNamesByIds(staffRows.map((s) => s.userId)) : Promise.resolve([]),
@@ -218,7 +222,7 @@ export class DashboardService {
     const current = summarizeBuckets(rows, w.bucketKeys, priceById);
     const previous = summarizeBuckets(prevRows, [], priceById);
 
-    const services = [...current.byEventType.entries()]
+    const services = Array.from(current.byEventType.entries())
       .filter(([, v]) => v.booked > 0)
       .map(([eventTypeId, v]) => ({
         eventTypeId,

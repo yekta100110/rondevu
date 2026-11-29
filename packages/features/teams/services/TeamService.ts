@@ -3,12 +3,12 @@ import { randomBytes } from "node:crypto";
 import dayjs from "@rondevu/dayjs";
 import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { ErrorWithCode } from "@rondevu/lib/errors";
-import { slugify } from "@rondevu/lib/slugify";
 import { MembershipRole } from "@rondevu/prisma/enums";
 import type { DisplayPrice } from "@rondevu/prisma/zod-utils";
 import { displayPriceSchema } from "@rondevu/prisma/zod-utils";
 
 import { createManagedStaffEmail, isManagedStaffEmail } from "../lib/managedStaff";
+import { toTeamSlug } from "../lib/slug";
 import type { BookingOrder } from "../lib/teamSettings";
 import { readTeamSettings, writeTeamSettings } from "../lib/teamSettings";
 import type { WorkingHours } from "../lib/workingHours";
@@ -145,9 +145,7 @@ const defaultEffects: TeamEffects = {
   },
 };
 
-export function toTeamSlug(value: string): string {
-  return slugify(value.replace(/ı/g, "i").replace(/İ/g, "i")).slice(0, 48);
-}
+export { toTeamSlug };
 
 function isDataUrl(value: string | null | undefined): value is string {
   return !!value && value.startsWith("data:image/");

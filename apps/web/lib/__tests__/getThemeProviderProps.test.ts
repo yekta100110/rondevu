@@ -23,8 +23,8 @@ describe("getThemeProviderProps", () => {
       key: expectedStorageKey,
       nonce: "test-nonce",
       enableColorScheme: false,
-      defaultTheme: "light",
-      enableSystem: false,
+      defaultTheme: "system",
+      enableSystem: true,
     };
 
     it("should return app theme configuration when not in booking page or embed mode", () => {
@@ -79,8 +79,8 @@ describe("getThemeProviderProps", () => {
       attribute: "class",
       nonce: "test-nonce",
       enableColorScheme: false,
-      defaultTheme: "light",
-      enableSystem: false,
+      defaultTheme: "system",
+      enableSystem: true,
     };
 
     it("should handle booking page theme", () => {
@@ -126,8 +126,8 @@ describe("getThemeProviderProps", () => {
       attribute: "class",
       nonce: "test-nonce",
       enableColorScheme: false,
-      defaultTheme: "light",
-      enableSystem: false,
+      defaultTheme: "system",
+      enableSystem: true,
     };
 
     it("should handle embed mode with default theme", () => {
@@ -202,9 +202,11 @@ describe("getThemeProviderProps", () => {
       "/plan-bilgi",
       "/tos",
       "/privacy",
+      "/signup",
       "/en/",
       "/pricing/",
       "/plan-bilgi/",
+      "/signup/",
     ])(
       "should return isolated marketing-system-theme for %s when not booking or embed",
       (pathname) => {
@@ -226,7 +228,7 @@ describe("getThemeProviderProps", () => {
         },
       });
       expect(result.storageKey).toBe("booking-theme:/");
-      expect(result.enableSystem).toBe(false);
+      expect(result.enableSystem).toBe(true);
     });
 
     it("should keep embed theme on root path when isEmbedMode is true", () => {
@@ -237,7 +239,7 @@ describe("getThemeProviderProps", () => {
         pathname: "/",
       });
       expect(result.storageKey).toBe("embed-theme-ns:/");
-      expect(result.enableSystem).toBe(false);
+      expect(result.enableSystem).toBe(true);
     });
 
     it.each(["/event-types", "/settings/my-account/appearance", "/auth/login"])(
@@ -248,8 +250,8 @@ describe("getThemeProviderProps", () => {
           pathname,
         });
         expect(result.storageKey).toBe("app-theme");
-        expect(result.defaultTheme).toBe("light");
-        expect(result.enableSystem).toBe(false);
+        expect(result.defaultTheme).toBe("system");
+        expect(result.enableSystem).toBe(true);
       }
     );
   });

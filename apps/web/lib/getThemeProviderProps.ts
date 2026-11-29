@@ -21,6 +21,7 @@ const MARKETING_SYSTEM_THEME_PATHS = new Set([
   "/plan-bilgi",
   "/tos",
   "/privacy",
+  "/signup",
 ]);
 
 /**
@@ -171,8 +172,8 @@ export function getThemeProviderProps({
     storageKey,
     nonce: props.nonce,
     enableColorScheme: false,
-    defaultTheme: "light",
-    enableSystem: false,
+    defaultTheme: "system",
+    enableSystem: themeSupport !== ThemeSupport.None,
     // next-themes doesn't listen to changes on storageKey. So we need to force a re-render when storageKey changes
     // This is how login to dashboard soft navigation changes theme from light to dark
     key: storageKey,
