@@ -41,10 +41,10 @@ export function HomeView({ isLoggedIn = false, initialContact, initialLocale }: 
             className="mx-auto max-w-6xl scroll-mt-24 px-4 py-24 sm:px-6 lg:py-32"
             aria-labelledby="fiyat-title">
             <Reveal onView className="mb-12 grid max-w-2xl gap-4">
-              <h2 id="fiyat-title" className="text-balance font-semibold text-4xl tracking-[-0.04em] sm:text-5xl">
+              <h2 id="fiyat-title" className="type-title-1">
                 {c.pricing.title}
               </h2>
-              <p className="text-lg text-muted-foreground">{c.pricing.subtitle}</p>
+              <p className="type-body text-muted-foreground sm:text-lg">{c.pricing.subtitle}</p>
             </Reveal>
             <PricingPlans
               content={c.pricing}

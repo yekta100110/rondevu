@@ -17,7 +17,7 @@ import {
 import { useEffect, useState } from "react";
 import type { DemoAppointment, HomeContent } from "../home-content";
 import { Wordmark } from "./BrandLogo";
-import { CountUp, ease } from "./motion";
+import { CountUp, REDUCED_TRANSITION, SPRINGS, triggerHaptic, useAccessibilityPrefs } from "./motion";
 
 const T0 = 540;
 const T1 = 1110;
@@ -92,12 +92,15 @@ function Timeline({
             type="button"
             tabIndex={-1}
             disabled={a.block}
-            onClick={() => onSelect(a.id)}
+            onClick={() => {
+              triggerHaptic("selection");
+              onSelect(a.id);
+            }}
             initial={{ opacity: 0, x: -8 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.45, ease, delay: 0.1 + i * 0.07 }}
-            className={`group/ev absolute right-3 left-[68px] z-[1] flex items-center gap-3 overflow-hidden rounded-lg border pr-3 pl-4 text-left transition-[border-color,background-color] duration-200 ${
+            transition={{ ...SPRINGS.default, delay: 0.06 + i * 0.04 }}
+            className={`tactile group/ev absolute right-3 left-[68px] z-[1] flex items-center gap-3 overflow-hidden rounded-lg border pr-3 pl-4 text-left transition-[border-color,background-color] duration-200 ${
               a.block
                 ? "cursor-default border-border border-dashed bg-[repeating-linear-gradient(-45deg,var(--muted)_0_6px,transparent_6px_12px)] text-muted-foreground"
                 : on
@@ -165,7 +168,7 @@ function PanelBody({ content, dateLabel }: { content: HomeContent["preview"]; da
             initial={{ opacity: 0, y: 8 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.5, ease, delay: i * 0.06 }}>
+            transition={{ ...SPRINGS.reposition, delay: i * 0.04 }}>
             <span className="text-muted-foreground text-sm">{s.label}</span>
             <CountUp
               to={stats[i].to}
@@ -192,7 +195,7 @@ function PanelBody({ content, dateLabel }: { content: HomeContent["preview"]; da
               initial={{ opacity: 0, y: 6, filter: "blur(4px)" }}
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               exit={{ opacity: 0, y: -6, filter: "blur(4px)" }}
-              transition={{ duration: 0.25, ease }}>
+              transition={SPRINGS.snappy}>
               <div>
                 <StatusBadge status={appointment.status} label={content.status[appointment.status]} />
               </div>
@@ -231,11 +234,12 @@ function PanelBody({ content, dateLabel }: { content: HomeContent["preview"]; da
 
 function Notifications({ items, now }: { items: HomeContent["preview"]["notifications"]; now: string }) {
   const [i, setI] = useState(0);
+  const { reducedMotion } = useAccessibilityPrefs();
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (reducedMotion) return;
     const id = setInterval(() => setI((x) => (x + 1) % items.length), 3400);
     return () => clearInterval(id);
-  }, [items.length]);
+  }, [items.length, reducedMotion]);
   const note = items[i];
   const Icon = NOTE_ICONS[i % NOTE_ICONS.length];
   return (
@@ -245,11 +249,11 @@ function Notifications({ items, now }: { items: HomeContent["preview"]["notifica
       <AnimatePresence mode="popLayout">
         <motion.div
           key={i}
-          initial={{ opacity: 0, y: 16, scale: 0.96, filter: "blur(4px)" }}
-          animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-          exit={{ opacity: 0, y: -10, scale: 0.98, filter: "blur(4px)" }}
-          transition={{ duration: 0.5, ease }}
-          className="flex items-center gap-3 rounded-xl border border-border bg-popover/90 p-3 shadow-xl backdrop-blur-xl">
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.94, filter: "blur(6px)" }}
+          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.96, filter: "blur(6px)" }}
+          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+          className="material-thin flex items-center gap-3 rounded-2xl p-3 shadow-[var(--elev-lg)]">
           <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-foreground text-background">
             <Icon className="size-4" />
           </span>

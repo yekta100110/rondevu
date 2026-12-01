@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { HomeContent } from "../home-content";
 import { fmtMinutes } from "./HomePreview";
 import { outlineButtonClass } from "./MarketingHeader";
-import { ease } from "./motion";
+import { SPRINGS } from "./motion";
 
 /** A made-up business colour: the real booking page uses the owner's own brand colour. */
 const DEMO_BRAND = "#0f766e";
@@ -62,7 +62,7 @@ const pane = {
   initial: { opacity: 0, x: 16, filter: "blur(4px)" },
   animate: { opacity: 1, x: 0, filter: "blur(0px)" },
   exit: { opacity: 0, x: -16, filter: "blur(4px)" },
-  transition: { duration: 0.35, ease },
+  transition: SPRINGS.default,
 };
 
 /** Deterministic fake availability so the demo looks lived-in without touching real data. */
@@ -79,9 +79,9 @@ function slotsFor(date: Date, duration: number, now: Date) {
 }
 
 
-const pill = { type: "spring", stiffness: 500, damping: 38 } as const;
+const pill = SPRINGS.default;
 const brandButtonClass =
-  "group inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[var(--brand)] px-4 text-sm font-medium text-[var(--brand-fg)] transition-[background-color,transform] duration-150 hover:bg-[color-mix(in_oklab,var(--brand)_88%,black)] active:scale-[.97] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "tactile group inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[var(--brand)] px-4 type-callout font-medium text-[var(--brand-fg)] transition-[background-color] duration-150 hover:bg-[color-mix(in_oklab,var(--brand)_88%,black)] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const ghostButtonClass =
   "inline-flex h-10 items-center gap-2 rounded-lg px-3 font-medium text-sm transition-colors hover:bg-accent";
 const inputClass =
@@ -111,7 +111,7 @@ function Stepper({ steps, step }: { steps: string[]; step: number }) {
               <motion.span
                 className="absolute inset-0 origin-left bg-[var(--brand)]"
                 animate={{ scaleX: i < step ? 1 : 0 }}
-                transition={{ duration: 0.5, ease }}
+                transition={SPRINGS.reposition}
               />
             </span>
           )}
@@ -303,7 +303,7 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
               className="grid justify-items-start gap-5 p-6 sm:p-8"
               initial={{ opacity: 0, scale: 0.98, filter: "blur(6px)" }}
               animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-              transition={{ duration: 0.5, ease }}>
+              transition={SPRINGS.default}>
               <svg viewBox="0 0 48 48" className="size-12 text-[var(--brand-ink)]" aria-hidden="true">
                 <motion.circle
                   cx="24"
@@ -314,7 +314,7 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
                   strokeWidth="1.5"
                   initial={{ pathLength: 0 }}
                   animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.8, ease }}
+                  transition={SPRINGS.reposition}
                   style={{ rotate: -90, transformOrigin: "center" }}
                 />
                 <motion.path
@@ -326,7 +326,7 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
                   strokeLinejoin="round"
                   initial={{ pathLength: 0 }}
                   animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.4, ease, delay: 0.6 }}
+                  transition={{ ...SPRINGS.snappy, delay: 0.35 }}
                 />
               </svg>
               <div>
@@ -470,7 +470,7 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
                           initial={{ opacity: 0, y: 6 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0 }}
-                          transition={{ duration: 0.3, ease, delay: j * 0.02 }}
+                          transition={{ ...SPRINGS.snappy, delay: j * 0.015 }}
                           onClick={() => setTime(m)}
                           aria-pressed={time === m}
                           className={`relative h-10 rounded-md border font-mono text-sm transition-colors duration-150 ${
@@ -568,7 +568,7 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.35, ease }}
+                    transition={SPRINGS.default}
                     className="overflow-hidden">
                     <div className="grid gap-3 rounded-lg border border-[var(--brand)]/40 bg-[color-mix(in_oklab,var(--brand)_5%,transparent)] p-4">
                       <p className="flex items-center gap-2 text-sm">

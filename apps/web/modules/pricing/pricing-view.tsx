@@ -31,13 +31,11 @@ export function PricingView({ isLoggedIn = false, initialContact, initialLocale 
             className="mx-auto max-w-6xl scroll-mt-24 px-4 pt-36 pb-24 sm:px-6 lg:pt-44"
             aria-labelledby="pricing-title">
             <div className="mb-14 grid max-w-3xl gap-6">
-              <h1
-                id="pricing-title"
-                className="text-balance font-semibold text-5xl leading-[0.98] tracking-[-0.055em] sm:text-7xl">
+              <h1 id="pricing-title" className="type-display">
                 <WordsIn text={c.pricing.title} delay={0.05} />
               </h1>
-              <Reveal delay={0.3}>
-                <p className="max-w-[46ch] text-lg text-muted-foreground sm:text-xl">{c.pricing.subtitle}</p>
+              <Reveal delay={0.28}>
+                <p className="type-body max-w-[46ch] text-muted-foreground sm:text-xl">{c.pricing.subtitle}</p>
               </Reveal>
             </div>
             <Reveal delay={0.4}>

@@ -3,6 +3,13 @@
 import { APP_NAME } from "@rondevu/lib/constants";
 import { trpc } from "@rondevu/trpc/react";
 import { Button } from "@rondevu/ui/components/button";
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  ScrollEdgeBar,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
 import { Logo } from "@rondevu/ui/components/logo";
 import { motion } from "framer-motion";
 import { ArrowLeft, Check, Globe, Mail, MessageCircle, Phone } from "lucide-react";
@@ -28,6 +35,7 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
   const locale: Locale = langParam === "en" ? "en" : langParam === "tr" ? "tr" : initialLocale;
   const isEn = locale === "en";
   const isYearly = plan === "yearly";
+  const { reducedMotion } = useAccessibilityPrefs();
 
   const homeHref = isEn ? "/en" : "/";
   const pricingHref = isEn ? "/en/pricing" : "/pricing";
@@ -64,54 +72,57 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
   return (
     <div className="relative min-h-screen bg-background text-foreground">
       {/* Header / Navbar */}
-      <header className="sticky top-0 z-20 border-border border-b bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link
-            href={homeHref}
-            aria-label={isEn ? "rOndevu Home" : "rOndevu Ana Sayfa"}
-            className="flex items-center gap-2 transition-opacity hover:opacity-85">
-            <Logo />
-          </Link>
-
-          <nav aria-label={isEn ? "Page Menu" : "Sayfa Menüsü"} className="flex items-center gap-1.5 sm:gap-3">
+      <div className="sticky top-0 z-20">
+        <ScrollEdgeBar as="header">
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
             <Link
-              href={switchLocaleHref}
-              hrefLang={isEn ? "tr" : "en"}
-              lang={isEn ? "tr" : "en"}
-              className="inline-flex items-center gap-1 rounded-[8px] px-2.5 py-2 font-medium text-xs sm:text-sm text-subtle transition-colors hover:text-emphasis">
-              <Globe className="size-3.5" aria-hidden="true" />
-              <span>{isEn ? "Türkçe" : "English"}</span>
-            </Link>
-            <Button
               href={homeHref}
-              color="minimal"
-              className="rounded-[8px] px-2.5 sm:px-3.5 py-2 font-medium text-xs sm:text-sm text-subtle hover:text-emphasis">
-              <ArrowLeft className="mr-1.5 size-4" aria-hidden="true" />
-              {isEn ? "Home" : "Ana Sayfa"}
-            </Button>
-            <Button
-              href="/auth/login"
-              color="primary"
-              className="rounded-[8px] px-3 sm:px-4 py-2 font-medium text-xs sm:text-sm shadow-sm">
-              {isEn ? "Sign In" : "Giriş Yap"}
-            </Button>
-          </nav>
-        </div>
-      </header>
+              aria-label={isEn ? "rOndevu Home" : "rOndevu Ana Sayfa"}
+              className="tactile flex items-center gap-2 transition-opacity hover:opacity-85">
+              <Logo />
+            </Link>
+
+            <nav aria-label={isEn ? "Page Menu" : "Sayfa Menüsü"} className="flex items-center gap-1.5 sm:gap-3">
+              <Link
+                href={switchLocaleHref}
+                hrefLang={isEn ? "tr" : "en"}
+                lang={isEn ? "tr" : "en"}
+                onClick={() => triggerHaptic("selection")}
+                className="tactile type-callout inline-flex items-center gap-1 rounded-xl px-2.5 py-2 font-medium text-subtle transition-colors hover:bg-foreground/[0.06] hover:text-emphasis">
+                <Globe className="size-3.5" aria-hidden="true" />
+                <span>{isEn ? "Türkçe" : "English"}</span>
+              </Link>
+              <Button
+                href={homeHref}
+                color="minimal"
+                className="rounded-xl px-2.5 sm:px-3.5 py-2 font-medium text-xs sm:text-sm text-subtle hover:text-emphasis">
+                <ArrowLeft className="mr-1.5 size-4" aria-hidden="true" />
+                {isEn ? "Home" : "Ana Sayfa"}
+              </Button>
+              <Button
+                href="/auth/login"
+                color="primary"
+                className="rounded-xl px-3 sm:px-4 py-2 font-medium text-xs sm:text-sm shadow-[var(--elev-sm)]">
+                {isEn ? "Sign In" : "Giriş Yap"}
+              </Button>
+            </nav>
+          </div>
+        </ScrollEdgeBar>
+      </div>
 
       {/* Main Content */}
       <main className="relative z-10 mx-auto max-w-2xl px-4 pt-12 pb-24 sm:px-6 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}>
-          <article className="rounded-xl border border-border bg-card p-7 sm:p-10">
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 14, filter: "blur(6px)" }}
+          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" }}
+          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
+          <article className="rounded-2xl border border-border bg-card p-7 shadow-[var(--elev-sm)] sm:p-10">
             {/* Header */}
             <div className="mb-6">
-              <h1 className="font-semibold text-3xl text-foreground tracking-[-0.04em] sm:text-4xl">
+              <h1 className="type-title-1 text-foreground">
                 {isEn ? "Account Activation" : "Hesap Aktivasyonu"}
               </h1>
-              <p className="mt-3 text-base text-muted-foreground leading-relaxed">
+              <p className="type-body mt-3 text-muted-foreground">
                 {isEn
                   ? "rOndevu is a commission-free online appointment and calendar management platform. Both monthly and yearly plans include every feature without restrictions and start with a 7-day free trial."
                   : "rOndevu, komisyonsuz çalışan çevrimiçi randevu ve takvim yönetim platformudur. Aylık ve yıllık planlarda tüm özellikler kısıtlamasız sunulur ve ilk 7 gün ücretsiz deneme ile başlar."}

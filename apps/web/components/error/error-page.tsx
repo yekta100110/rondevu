@@ -5,6 +5,7 @@ import { useLayoutEffect } from "react";
 import "@rondevu/embed-core/src/embed-iframe";
 import { HttpError } from "@rondevu/lib/http-error";
 import { Button } from "@rondevu/ui/components/button";
+import { Reveal } from "@rondevu/ui/components/fluid";
 
 type Props = {
   statusCode?: number | null;
@@ -69,31 +70,31 @@ export const ErrorPage: React.FC<Props> = (props) => {
 
   return (
     <>
-      <div className="bg-subtle flex h-screen">
-        <div className="rtl: bg-default m-auto rounded-md p-10 text-right ltr:text-left">
-          <h1 className="font-display text-emphasis text-6xl">{statusCode}</h1>
-          <h2 className="text-emphasis mt-6 max-w-2xl text-2xl font-medium">
-            It&apos;s not you, it&apos;s us.
-          </h2>
-          <p className="text-default mb-6 mt-4 max-w-2xl text-sm">
-            Something went wrong on our end. Get in touch with our support team, and we&apos;ll get it fixed
-            right away for you.
+      <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12 text-foreground">
+        <Reveal className="material-thick w-full max-w-xl rounded-2xl border border-border p-8 text-right shadow-[var(--elev-lg)] sm:p-10 ltr:text-left">
+          <p className="type-display tnum font-mono text-foreground">{statusCode ?? 500}</p>
+          <h1 className="type-title-2 mt-4 text-foreground">Beklenmeyen bir sorun oluştu</h1>
+          <p className="type-body mt-3 mb-6 text-muted-foreground">
+            İşleminiz tamamlanırken geçici bir hata meydana geldi. Sayfayı yenileyebilir veya aşağıdaki teknik
+            detayla destek ekibimize ulaşabilirsiniz.
           </p>
 
-          <div className="mb-8 flex flex-col">
-            <p className="text-default mb-4 max-w-2xl text-sm">
-              Please provide the following text when contacting support to better help you:
-            </p>
-            <pre className="bg-emphasis text-emphasis w-full max-w-2xl whitespace-normal wrap-break-word rounded-md p-4">
-              {message}
-            </pre>
-          </div>
+          {message && (
+            <div className="mb-8 flex flex-col gap-2">
+              <p className="type-caption text-muted-foreground">Hata detayı</p>
+              <pre className="type-footnote w-full whitespace-normal wrap-break-word rounded-xl border border-border bg-muted/50 p-4 font-mono text-foreground">
+                {message}
+              </pre>
+            </div>
+          )}
 
-          <Button href="mailto:info@rondevu.org">Contact Support</Button>
-          <Button color="secondary" className="ml-2" onClick={handleReset}>
-            Try again
-          </Button>
-        </div>
+          <div className="flex flex-wrap gap-2.5">
+            <Button href="mailto:destek@rondevu.org">Destek ile iletişime geç</Button>
+            <Button color="secondary" onClick={handleReset}>
+              Tekrar dene
+            </Button>
+          </div>
+        </Reveal>
       </div>
       {displayDebug && (
         <div className="flex-wrap">

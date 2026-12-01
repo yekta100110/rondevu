@@ -1,7 +1,9 @@
 "use client";
 
-import { DOCS_URL, IS_RONDEVU, WEBSITE_URL } from "@rondevu/lib/constants";
+import { IS_RONDEVU, WEBSITE_URL } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import { Button } from "@rondevu/ui/components/button";
+import { Reveal } from "@rondevu/ui/components/fluid";
 import { Icon } from "@rondevu/ui/components/icon";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -21,7 +23,7 @@ function getPageInfo(pathname: string) {
   };
 }
 
-export function NotFound({ host }: { host: string }) {
+export function NotFound({ host: _host }: { host: string }) {
   const { t } = useLocale();
   const pathname = usePathname() ?? "";
   const { username, pageType, url } = getPageInfo(pathname);
@@ -36,117 +38,104 @@ export function NotFound({ host }: { host: string }) {
 
   const links = [
     {
-      title: t("documentation"),
-      description: t("documentation_description"),
-      icon: "file-text" as const,
-      href: DOCS_URL,
+      title: t("pricing"),
+      description: t("pricing_page_subtitle", { defaultValue: "Aylık ve yıllık plan detaylarını inceleyin." }),
+      icon: "credit-card" as const,
+      href: "/pricing",
     },
     {
-      title: t("blog"),
-      description: t("blog_description"),
-      icon: "book-open" as const,
-      href: `${WEBSITE_URL}/blog`,
+      title: t("contact_support"),
+      description: "destek@rondevu.org · 0552 119 19 87",
+      icon: "mail" as const,
+      href: "/plan-bilgi",
     },
   ];
 
   return (
-    <div className="min-h-screen bg-default px-4" data-testid="404-page">
-      <main className="mx-auto max-w-xl pt-16 pb-6 sm:pt-24">
-        <div className="text-center">
-          <p className="font-semibold text-emphasis text-sm uppercase tracking-wide">{t("error_404")}</p>
-          <h1 className="mt-2 font-display font-extrabold text-4xl text-emphasis sm:text-5xl">
-            {isBookingSuccessPage ? "Booking not found" : t("page_doesnt_exist")}
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-16 text-foreground" data-testid="404-page">
+      <main className="mx-auto w-full max-w-xl">
+        <Reveal className="text-center">
+          <p className="type-caption tnum font-mono font-medium text-muted-foreground">{t("error_404")}</p>
+          <h1 className="type-title-1 mt-2 text-foreground">
+            {isBookingSuccessPage ? t("booking_not_found", { defaultValue: "Randevu bulunamadı" }) : t("page_doesnt_exist")}
           </h1>
           {isSubpage ? (
-            <span className="mt-2 inline-block text-lg">{t("check_spelling_mistakes_or_go_back")}</span>
+            <p className="type-body mt-3 text-muted-foreground">{t("check_spelling_mistakes_or_go_back")}</p>
           ) : IS_RONDEVU ? (
-            <a target="_blank" href={url} className="mt-2 inline-block text-lg" rel="noreferrer">
+            <a target="_blank" href={url} className="type-body mt-3 inline-block text-muted-foreground hover:text-foreground" rel="noreferrer">
               {t(`404_the_${pageType.toLowerCase()}`)}{" "}
               {username ? (
                 <>
-                  <strong className="text-subtle">{username}</strong>
+                  <strong className="font-medium text-foreground">{username}</strong>
                   {` ${t("is_still_available")} `}
-                  <span className="text-subtle">{t("register_now")}</span>.
+                  <span className="underline underline-offset-4">{t("register_now")}</span>.
                 </>
               ) : null}
             </a>
           ) : (
-            <span className="mt-2 inline-block text-lg">
+            <p className="type-body mt-3 text-muted-foreground">
               {t(`404_the_${pageType.toLowerCase()}`)}{" "}
               {username ? (
                 <>
-                  <strong className="mt-2 inline-block text-subtle text-lg">{username}</strong>{" "}
-                  {t("is_still_available")}
+                  <strong className="font-medium text-foreground">{username}</strong> {t("is_still_available")}
                 </>
               ) : null}
-            </span>
+            </p>
           )}
-        </div>
-        <div className="mt-12">
+        </Reveal>
+
+        <Reveal delay={0.08} className="mt-10 space-y-6">
           {!isSubpage && IS_RONDEVU && (
-            <ul role="list" className="my-4">
-              <li className="border-2 border-emphasis px-4 py-2">
-                <a
-                  href={url}
-                  target="_blank"
-                  className="relative flex items-start space-x-4 py-6 rtl:space-x-reverse"
-                  rel="noreferrer">
-                  <div className="shrink-0">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-subtle">
-                      <Icon name="check" className="h-6 w-6 text-subtle" aria-hidden="true" />
-                    </span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-medium text-base text-emphasis">
-                      <span className="rounded-sm focus-within:ring-2 focus-within:ring-empthasis focus-within:ring-offset-2">
-                        <span className="focus:outline-none">
-                          <span className="absolute inset-0" aria-hidden="true" />
-                          {t("register")} <strong className="text-subtle">{username}</strong>
-                        </span>
-                      </span>
-                    </h3>
-                    <p className="text-base text-subtle">{t(`404_claim_entity_${pageType.toLowerCase()}`)}</p>
-                  </div>
-                  <div className="shrink-0 self-center">
-                    <Icon name="chevron-right" className="h-5 w-5 text-muted" aria-hidden="true" />
-                  </div>
-                </a>
-              </li>
-            </ul>
+            <div className="rounded-2xl border border-foreground/20 bg-card p-4 shadow-[var(--elev-sm)]">
+              <a
+                href={url}
+                target="_blank"
+                className="tactile relative flex items-center gap-4 rounded-xl p-2"
+                rel="noreferrer">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-foreground text-background">
+                  <Icon name="check" className="size-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="type-callout font-medium text-foreground">
+                    {t("register")} <strong>{username}</strong>
+                  </h3>
+                  <p className="type-footnote text-muted-foreground">{t(`404_claim_entity_${pageType.toLowerCase()}`)}</p>
+                </div>
+                <Icon name="chevron-right" className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </a>
+            </div>
           )}
-          <h2 className="font-semibold text-sm text-subtle uppercase tracking-wide">{t("popular_pages")}</h2>
-          <ul role="list" className="divide-y divide-subtle border-subtle">
-            {links.map((link, linkIdx) => (
-              <li key={linkIdx} className="px-4 py-2">
-                <a href={link.href} className="relative flex items-start space-x-4 py-6 rtl:space-x-reverse">
-                  <div className="shrink-0">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-muted">
-                      <Icon name={link.icon} className="h-6 w-6 text-default" aria-hidden="true" />
+
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-xs)]">
+            <div className="border-border border-b px-5 py-3">
+              <h2 className="type-caption font-medium text-muted-foreground">{t("popular_pages")}</h2>
+            </div>
+            <ul role="list" className="divide-y divide-border">
+              {links.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="tactile flex items-center gap-4 px-5 py-4 transition-colors hover:bg-foreground/[0.03]">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+                      <Icon name={link.icon} className="size-4" aria-hidden="true" />
                     </span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-medium text-base text-emphasis">
-                      <span className="rounded-sm focus-within:ring-2 focus-within:ring-empthasis focus-within:ring-offset-2">
-                        <span className="absolute inset-0" aria-hidden="true" />
-                        {link.title}
-                      </span>
-                    </h3>
-                    <p className="text-base text-subtle">{link.description}</p>
-                  </div>
-                  <div className="shrink-0 self-center">
-                    <Icon name="chevron-right" className="h-5 w-5 text-muted" aria-hidden="true" />
-                  </div>
-                </a>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-8">
-            <Link href={WEBSITE_URL} className="font-medium text-base text-emphasis hover:text-subtle">
-              {t("or_go_back_home")}
-              <span aria-hidden="true"> &rarr;</span>
-            </Link>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="type-callout font-medium text-foreground">{link.title}</h3>
+                      <p className="type-footnote text-muted-foreground">{link.description}</p>
+                    </div>
+                    <Icon name="chevron-right" className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
+
+          <div className="flex justify-center pt-2">
+            <Button href="/" color="primary">
+              {t("or_go_back_home")}
+            </Button>
+          </div>
+        </Reveal>
       </main>
     </div>
   );

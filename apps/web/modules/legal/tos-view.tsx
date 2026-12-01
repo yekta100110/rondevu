@@ -14,6 +14,7 @@ import {
   Phone,
   Scale,
 } from "lucide-react";
+import { Reveal } from "@rondevu/ui/components/fluid";
 import Link from "next/link";
 import { MarketingFooter } from "../home/components/MarketingFooter";
 import { MarketingHeader } from "../home/components/MarketingHeader";
@@ -48,16 +49,14 @@ export function TosView({ initialContact }: TosViewProps = {}) {
       {/* Main Container */}
       <main className="relative z-10 mx-auto max-w-3xl px-4 pt-32 pb-24 sm:px-6 lg:pt-40">
         {/* Header Hero */}
-        <div className="mb-12 grid gap-3">
-          <h1 className="text-balance font-semibold text-4xl tracking-[-0.045em] sm:text-5xl">
-            Kullanım Koşulları
-          </h1>
-          <p className="text-lg text-muted-foreground">Hizmet kullanımı hakkında</p>
-          <p className="font-mono text-muted-foreground text-xs">Son güncelleme: 14 Kasım 2026</p>
-        </div>
+        <Reveal className="mb-12 grid gap-3">
+          <h1 className="type-title-1">Kullanım Koşulları</h1>
+          <p className="type-body text-muted-foreground sm:text-lg">Hizmet kullanımı hakkında</p>
+          <p className="type-caption font-mono text-muted-foreground">Son güncelleme: 14 Kasım 2026</p>
+        </Reveal>
 
         {/* Content Box */}
-        <div className="space-y-8 rounded-xl border border-border bg-card p-6 sm:p-10">
+        <Reveal delay={0.08} className="space-y-8 rounded-2xl border border-border bg-card p-6 shadow-[var(--elev-sm)] sm:p-10">
           {/* Giriş */}
           <section className="space-y-3 border-subtle border-b pb-6">
             <p className="text-sm leading-relaxed text-subtle">
@@ -231,7 +230,7 @@ export function TosView({ initialContact }: TosViewProps = {}) {
               </div>
             </div>
           </section>
-        </div>
+        </Reveal>
 
       </main>
       <MarketingFooter locale="tr" initialContact={resolvedContact} />

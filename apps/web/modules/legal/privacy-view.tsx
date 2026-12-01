@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   UserCheck,
 } from "lucide-react";
+import { Reveal } from "@rondevu/ui/components/fluid";
 import Link from "next/link";
 import { MarketingFooter } from "../home/components/MarketingFooter";
 import { MarketingHeader } from "../home/components/MarketingHeader";
@@ -49,16 +50,14 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
       {/* Main Container */}
       <main className="relative z-10 mx-auto max-w-3xl px-4 pt-32 pb-24 sm:px-6 lg:pt-40">
         {/* Header Hero */}
-        <div className="mb-12 grid gap-3">
-          <h1 className="text-balance font-semibold text-4xl tracking-[-0.045em] sm:text-5xl">
-            Gizlilik Politikası ve KVKK Aydınlatma Metni
-          </h1>
-          <p className="text-lg text-muted-foreground">6698 Sayılı KVKK Kapsamında Aydınlatma Metni</p>
-          <p className="font-mono text-muted-foreground text-xs">Son güncelleme: 14 Kasım 2026</p>
-        </div>
+        <Reveal className="mb-12 grid gap-3">
+          <h1 className="type-title-1">Gizlilik Politikası ve KVKK Aydınlatma Metni</h1>
+          <p className="type-body text-muted-foreground sm:text-lg">6698 Sayılı KVKK Kapsamında Aydınlatma Metni</p>
+          <p className="type-caption font-mono text-muted-foreground">Son güncelleme: 14 Kasım 2026</p>
+        </Reveal>
 
         {/* Content Box */}
-        <div className="space-y-8 rounded-xl border border-border bg-card p-6 sm:p-10">
+        <Reveal delay={0.08} className="space-y-8 rounded-2xl border border-border bg-card p-6 shadow-[var(--elev-sm)] sm:p-10">
           {/* Section: Giriş ve Veri Sorumlusu */}
           <section className="space-y-4 border-subtle border-b pb-6">
             <p className="text-sm leading-relaxed text-subtle">
@@ -259,7 +258,7 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
             </div>
             <p className="text-sm leading-relaxed text-subtle">
               Kişisel verileriniz üçüncü kişilere satılmaz. Yalnızca kullanılan özelliklerin çalışabilmesi
-              için ilgili teknik altyapı ve iletişim sağlayıcılarıyla gereken asgari düzeyde paylaşım
+              için ilgili teknik servis ve iletişim sağlayıcılarıyla gereken asgari düzeyde paylaşım
               yapılabilir:
             </p>
             <div className="space-y-3">
@@ -280,7 +279,7 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
               <div className="rounded-xl border border-subtle p-4">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-emphasis text-sm">
-                    WhatsApp Bildirim Altyapısı (Evolution API)
+                    WhatsApp Bildirim Servisi (Evolution API)
                   </span>
                   <span className="rounded bg-muted/40 px-2 py-0.5 text-xs text-subtle">
                     WhatsApp Bildirimleri
@@ -289,14 +288,14 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
                 <p className="mt-2 text-xs leading-relaxed text-subtle">
                   WhatsApp üzerinden randevu onayı veya hatırlatma gönderimi etkinleştirildiğinde
                   telefon numarası ve randevu bildirim içeriği yalnızca mesajın iletilmesi amacıyla
-                  Evolution API altyapısı üzerinden işlenir.
+                  Evolution API servisi üzerinden işlenir.
                 </p>
               </div>
 
               <div className="rounded-xl border border-subtle p-4">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-emphasis text-sm">
-                    E-posta İletim Altyapısı (SMTP / E-posta Servisi)
+                    E-posta İletim Servisi (SMTP / E-posta Sağlayıcısı)
                   </span>
                   <span className="rounded bg-muted/40 px-2 py-0.5 text-xs text-subtle">
                     E-posta Bildirimleri
@@ -396,7 +395,7 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
               </div>
             </div>
           </section>
-        </div>
+        </Reveal>
 
       </main>
       <MarketingFooter locale="tr" initialContact={resolvedContact} />

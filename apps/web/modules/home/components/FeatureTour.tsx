@@ -19,12 +19,12 @@ import type { ReactNode, RefObject } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FeatureChapter, FeatureTour as FeatureTourContent } from "../home-content";
 import { StatusBadge } from "./HomePreview";
-import { ease, Reveal, usePrefersReducedMotion } from "./motion";
+import { Reveal, SPRINGS, usePrefersReducedMotion } from "./motion";
 
 type Locale = "tr" | "en";
-const spring = { type: "spring", stiffness: 500, damping: 38 } as const;
-const sectionTitle = "text-balance font-semibold text-4xl tracking-[-0.04em] sm:text-5xl";
-const chapterTitle = "text-balance font-semibold text-3xl tracking-[-0.04em] sm:text-4xl";
+const spring = SPRINGS.default;
+const sectionTitle = "type-title-1";
+const chapterTitle = "type-title-1 text-3xl sm:text-4xl";
 
 /** Steps a scene forward once it scrolls into view; reduced motion jumps straight to the end. */
 function useStaged(ref: RefObject<HTMLElement | null>, stages: number, stepMs = 750) {
@@ -208,7 +208,7 @@ function SeriesScene({ content, locale }: { content: FeatureTourContent["series"
                     <motion.span
                       initial={{ opacity: 0, x: -4 }}
                       animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.3, ease }}
+                      transition={SPRINGS.snappy}
                       className="inline-flex h-5 items-center gap-1 rounded-md border border-border px-1.5 font-mono text-[11px]">
                       <CheckIcon className="size-3" />
                       {content.reminder}
@@ -284,7 +284,7 @@ function CalendarScene({ content }: { content: FeatureTourContent["calendar"]["u
                 <motion.div
                   initial={{ opacity: 0, y: 8, filter: "blur(4px)" }}
                   animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                  transition={{ duration: 0.5, ease }}
+                  transition={SPRINGS.default}
                   className="absolute inset-x-2 top-[48%] grid h-[30%] content-center gap-0.5 rounded-md border border-foreground/40 bg-accent px-2.5">
                   <span className="truncate font-medium text-xs">{content.privateEvent}</span>
                   <span className="font-mono text-[11px] text-muted-foreground tabular-nums">13:45 – 15:00</span>
@@ -303,7 +303,7 @@ function CalendarScene({ content }: { content: FeatureTourContent["calendar"]["u
           <motion.div
             initial={{ opacity: 0, y: 12, filter: "blur(4px)" }}
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.5, ease }}
+            transition={SPRINGS.default}
             className="grid gap-3 rounded-xl border border-border bg-card p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -343,7 +343,7 @@ function ControlScene({ content }: { content: FeatureTourContent["control"]["ui"
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.25, ease }}>
+              transition={SPRINGS.snappy}>
               {decision === "declined" ? (
                 <span className="inline-flex h-5 items-center gap-1.5 rounded-md border border-border px-1.5 font-mono text-[11px] text-muted-foreground line-through">
                   <span className="size-1.5 rounded-full bg-muted-foreground/50" />
@@ -501,7 +501,7 @@ function PageScene({ content, locale }: { content: FeatureTourContent["page"]["u
                   initial={{ y: "100%", opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   exit={{ y: "-100%", opacity: 0 }}
-                  transition={{ duration: 0.3, ease }}>
+                  transition={SPRINGS.snappy}>
                   {formatLira(final, numberLocale)}
                 </motion.span>
               </AnimatePresence>
@@ -604,7 +604,7 @@ function TeamScene({ content }: { content: FeatureTourContent["team"]["ui"] }) {
             initial={{ opacity: 0, y: 6, filter: "blur(4px)" }}
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: -6, filter: "blur(4px)" }}
-            transition={{ duration: 0.3, ease }}
+            transition={SPRINGS.snappy}
             className="font-medium">
             {assigned?.name}
             <span className="ml-2 font-mono text-muted-foreground text-xs tabular-nums">{content.when}</span>
