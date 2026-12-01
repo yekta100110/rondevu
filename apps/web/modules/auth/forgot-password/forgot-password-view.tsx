@@ -6,8 +6,10 @@ import Link from "next/link";
 import type { SyntheticEvent } from "react";
 import React from "react";
 
+import { emailRegex } from "@rondevu/lib/emailSchema";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { Button } from "@rondevu/ui/components/button";
+import { triggerHaptic } from "@rondevu/ui/components/fluid";
 import { EmailField } from "@rondevu/ui/components/form";
 
 import { AuthShell } from "@rondevu/web/modules/auth/components/AuthShell";
@@ -23,10 +25,16 @@ export default function ForgotPassword(props: PageProps) {
   const [error, setError] = React.useState<{ message: string } | null>(null);
   const [success, setSuccess] = React.useState(false);
   const [email, setEmail] = React.useState("");
+  const [emailTouched, setEmailTouched] = React.useState(false);
+  const inlineEmailError =
+    emailTouched && email.trim().length > 0 && !emailRegex.test(email.trim())
+      ? t("auth_email_error_example")
+      : null;
 
   const handleChange = (e: SyntheticEvent) => {
     const target = e.target as typeof e.target & { value: string };
     setEmail(target.value);
+    if (error) setError(null);
   };
 
   const submitForgotPasswordRequest = async ({ email }: { email: string }) => {
@@ -41,8 +49,10 @@ export default function ForgotPassword(props: PageProps) {
 
       const json = await res.json();
       if (!res.ok) {
+        triggerHaptic("error");
         setError(json);
       } else {
+        triggerHaptic("success");
         setSuccess(true);
       }
 
@@ -118,18 +128,24 @@ export default function ForgotPassword(props: PageProps) {
             <input name="csrfToken" type="hidden" defaultValue={csrfToken} hidden />
             <EmailField
               onChange={handleChange}
+              onBlur={() => setEmailTouched(true)}
               id="email"
               name="email"
               label={t("email_address")}
               placeholder="ad@alanadi.com"
               required
             />
+            {inlineEmailError && (
+              <p role="alert" className="type-caption -mt-3 text-destructive">
+                {inlineEmailError}
+              </p>
+            )}
             <div className="stack-y-2">
               <Button
                 className="w-full justify-center"
                 type="submit"
-                color="secondary"
-                disabled={loading}
+                color="primary"
+                disabled={loading || Boolean(inlineEmailError)}
                 aria-label={t("request_password_reset")}
                 loading={loading}>
                 {t("request_password_reset")}

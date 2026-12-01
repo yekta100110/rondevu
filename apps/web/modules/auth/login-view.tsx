@@ -7,6 +7,7 @@ import { getSafeRedirectUrl } from "@rondevu/lib/getSafeRedirectUrl";
 import { useCompatSearchParams } from "@rondevu/lib/hooks/useCompatSearchParams";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { Alert } from "@rondevu/ui/components/alert";
+import { triggerHaptic } from "@rondevu/ui/components/fluid";
 import { Icon } from "@rondevu/ui/components/icon";
 import { LastUsed, useLastUsed } from "@rondevu/web/modules/auth/hooks/useLastUsed";
 import AddToHomescreen from "@components/AddToHomescreen";
@@ -66,7 +67,11 @@ export default function Login({
     })
     // Passthrough other fields like totpCode
     .passthrough();
-  const methods = useForm<LoginValues>({ resolver: zodResolver(formSchema) });
+  const methods = useForm<LoginValues>({
+    resolver: zodResolver(formSchema),
+    mode: "onBlur",
+    reValidateMode: "onChange",
+  });
   const { register, formState } = methods;
   const [twoFactorRequired, setTwoFactorRequired] = useState(!!totpEmail || false);
   const [twoFactorLostAccess, setTwoFactorLostAccess] = useState(false);
@@ -104,16 +109,28 @@ export default function Login({
       callbackUrl,
       redirect: false,
     });
-    if (!res) setErrorMessage(errorMessages[ErrorCode.InternalServerError]);
+    if (!res) {
+      triggerHaptic("error");
+      setErrorMessage(errorMessages[ErrorCode.InternalServerError]);
+    }
     // we're logged in! let's do a hard refresh to the desired url
     else if (!res.error) {
+      triggerHaptic("success");
       setLastUsed("credentials");
       router.push(callbackUrl);
     } else if (res.error === ErrorCode.SecondFactorRequired) setTwoFactorRequired(true);
-    else if (res.error === ErrorCode.IncorrectBackupCode) setErrorMessage(t("incorrect_backup_code"));
-    else if (res.error === ErrorCode.MissingBackupCodes) setErrorMessage(t("missing_backup_codes"));
+    else if (res.error === ErrorCode.IncorrectBackupCode) {
+      triggerHaptic("error");
+      setErrorMessage(t("incorrect_backup_code"));
+    } else if (res.error === ErrorCode.MissingBackupCodes) {
+      triggerHaptic("error");
+      setErrorMessage(t("missing_backup_codes"));
+    }
     // fallback if error not found
-    else setErrorMessage(errorMessages[res.error] || t("something_went_wrong"));
+    else {
+      triggerHaptic("error");
+      setErrorMessage(errorMessages[res.error] || t("something_went_wrong"));
+    }
   };
 
   const showSocialLogin = isGoogleLoginEnabled || isOutlookLoginEnabled;

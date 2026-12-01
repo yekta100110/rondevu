@@ -199,6 +199,7 @@ export default function Signup({
     : "/auth/login";
   const formMethods = useForm<FormValues>({
     resolver: zodResolver(signupSchema),
+    reValidateMode: "onChange",
     defaultValues: prepopulateFormValues satisfies FormValues,
     mode: "onTouched",
   });

@@ -1,10 +1,14 @@
 "use client";
 
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
+import { SkeletonText } from "@rondevu/ui/components/skeleton";
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-
-import { SkeletonText } from "@rondevu/ui/components/skeleton";
 
 type OnboardingCardProps = {
   title: string;
@@ -24,22 +28,19 @@ export const OnboardingCard = ({
   floatingFooter = false,
 }: OnboardingCardProps) => {
   const pathname = usePathname();
+  const { reducedMotion } = useAccessibilityPrefs();
 
-  // Animation variants for entry and exit
-  const containerVariants = {
-    initial: {
-      opacity: 0,
-      y: 20,
-    },
-    animate: {
-      opacity: 1,
-      y: 0,
-    },
-    exit: {
-      opacity: 0,
-      y: -20,
-    },
-  };
+  const containerVariants = reducedMotion
+    ? {
+        initial: { opacity: 0 },
+        animate: { opacity: 1 },
+        exit: { opacity: 0 },
+      }
+    : {
+        initial: { opacity: 0, x: 18, filter: "blur(4px)" },
+        animate: { opacity: 1, x: 0, filter: "blur(0px)" },
+        exit: { opacity: 0, x: -18, filter: "blur(4px)" },
+      };
 
   return (
     <div className="relative flex h-full min-h-0 w-full flex-col">
@@ -51,15 +52,12 @@ export const OnboardingCard = ({
           initial="initial"
           animate="animate"
           exit="exit"
-          transition={{
-            duration: 0.5,
-            ease: "backOut",
-          }}>
+          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
           {/* Card Header */}
-          <div className="mb-2 flex w-full gap-1.5 py-2  md:mb-0 md:py-4">
+          <div className="mb-2 flex w-full gap-1.5 py-2 md:mb-0 md:py-4">
             <div className="flex w-full flex-col gap-2">
-              <h1 className="font-display text-xl font-semibold leading-6">{title}</h1>
-              <p className="text-subtle text-sm leading-tight">{subtitle}</p>
+              <h1 className="type-title-2 text-foreground">{title}</h1>
+              <p className="type-footnote text-muted-foreground">{subtitle}</p>
             </div>
           </div>
 
@@ -82,7 +80,7 @@ export const OnboardingCard = ({
 
       {/* Footer */}
       {floatingFooter ? (
-        <div className="sticky bottom-0 left-0 right-0 z-10 flex items-center justify-start rounded-[12px] bg-[rgba(255,255,255,0.01)] p-2 shadow-[0px_12px_32px_-6px_rgba(0,0,0,0.12),0px_0px_0px_1px_rgba(111,107,107,0.1),0px_1px_3px_0px_rgba(63,70,75,0.1)] backdrop-blur-[6px] backdrop-filter">
+        <div className="material-regular sticky right-0 bottom-0 left-0 z-10 flex items-center justify-start rounded-xl p-2 shadow-[var(--elev-md)]">
           {footer}
         </div>
       ) : (

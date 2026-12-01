@@ -1,4 +1,7 @@
+"use client";
+
 import { Button } from "@rondevu/ui/components/button";
+import { Reveal } from "@rondevu/ui/components/fluid";
 
 export function BillingCheckoutError(props: {
   title: string;
@@ -8,11 +11,13 @@ export function BillingCheckoutError(props: {
   contactLabel: string;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-default px-4">
-      <div className="flex w-full max-w-md flex-col gap-4 rounded-xl border border-subtle bg-default p-6">
-        <h1 className="font-semibold text-emphasis text-xl">{props.title}</h1>
-        <p className="text-default text-sm">{props.description}</p>
-        <div className="flex flex-wrap gap-3">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-12 text-foreground">
+      <Reveal className="flex w-full max-w-md flex-col gap-5 rounded-2xl border border-border bg-card p-7 shadow-[var(--elev-md)] sm:p-8">
+        <div className="grid gap-2">
+          <h1 className="type-title-2 text-foreground">{props.title}</h1>
+          <p className="type-body text-muted-foreground">{props.description}</p>
+        </div>
+        <div className="flex flex-wrap gap-2.5 pt-1">
           <Button href={props.retryHref} color="primary">
             {props.retryLabel}
           </Button>
@@ -20,7 +25,7 @@ export function BillingCheckoutError(props: {
             {props.contactLabel}
           </Button>
         </div>
-      </div>
+      </Reveal>
     </main>
   );
 }

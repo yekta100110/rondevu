@@ -1,6 +1,8 @@
-import type { ReactNode } from "react";
+"use client";
 
+import { Reveal } from "@rondevu/ui/components/fluid";
 import { SkeletonText } from "@rondevu/ui/components/skeleton";
+import type { ReactNode } from "react";
 
 type OnboardingCardProps = {
   title: string;
@@ -12,13 +14,13 @@ type OnboardingCardProps = {
 
 export const OnboardingCard = ({ title, subtitle, children, footer, isLoading }: OnboardingCardProps) => {
   return (
-    <div className="bg-muted border-muted relative rounded-xl border p-1">
+    <Reveal className="relative rounded-2xl border border-border bg-card p-1 shadow-[var(--elev-md)]">
       <div className="rounded-inherit flex w-full flex-col items-start overflow-clip">
         {/* Card Header */}
         <div className="flex w-full gap-1.5 px-5 py-4">
-          <div className="flex w-full flex-col gap-1">
-            <h1 className="font-display text-xl font-semibold leading-6">{title}</h1>
-            <p className="text-subtle text-sm font-medium leading-tight">{subtitle}</p>
+          <div className="flex w-full flex-col gap-1.5">
+            <h1 className="type-title-2 text-foreground">{title}</h1>
+            <p className="type-footnote text-muted-foreground">{subtitle}</p>
           </div>
         </div>
 
@@ -35,8 +37,8 @@ export const OnboardingCard = ({ title, subtitle, children, footer, isLoading }:
         </div>
 
         {/* Footer */}
-        <div className="flex w-full items-center justify-end gap-1 px-5 py-4">{footer}</div>
+        <div className="flex w-full items-center justify-end gap-1.5 px-5 py-4">{footer}</div>
       </div>
-    </div>
+    </Reveal>
   );
 };

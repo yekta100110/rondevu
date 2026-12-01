@@ -15,8 +15,10 @@ import type { RouterOutputs } from "@rondevu/trpc/react";
 import classNames from "@rondevu/ui/classNames";
 import { Button } from "@rondevu/ui/components/button";
 import { StepCard } from "@rondevu/ui/components/card";
+import { REDUCED_TRANSITION, SPRINGS, useAccessibilityPrefs } from "@rondevu/ui/components/fluid";
 import { Steps } from "@rondevu/ui/components/form";
 import { LoaderIcon } from "@coss/ui/icons";
+import { AnimatePresence, motion } from "framer-motion";
 
 import { ConnectedCalendars } from "@components/getting-started/steps-views/ConnectCalendars";
 import { ConnectedVideoStep } from "@components/getting-started/steps-views/ConnectedVideoStep";
@@ -95,6 +97,7 @@ const OnboardingPage = (props: PageProps) => {
   const user = props.user;
   const router = useRouter();
   const { t } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const [isNextStepLoading, startTransition] = useTransition();
 
   const result = stepRouteSchema.safeParse({
@@ -163,37 +166,46 @@ const OnboardingPage = (props: PageProps) => {
           <div className="sm:mx-auto sm:w-full sm:max-w-[600px]">
             <div className="mx-auto px-4 sm:max-w-[520px]">
               <header>
-                <p className="font-display mb-3 text-[28px] font-medium leading-7">
+                <p className="type-title-2 mb-3 text-foreground">
                   {headers[currentStepIndex]?.title || "Undefined title"}
                 </p>
 
                 {headers[currentStepIndex]?.subtitle.map((subtitle, index) => (
-                  <p className="text-subtle font-sans text-sm font-normal" key={index}>
+                  <p className="type-footnote text-muted-foreground" key={index}>
                     {subtitle}
                   </p>
                 ))}
               </header>
               <Steps maxSteps={steps.length} currentStep={currentStepIndex + 1} navigateToStep={goToStep} />
             </div>
-            <StepCard>
-              <Suspense fallback={<LoaderIcon />}>
-                {currentStep === "user-settings" && (
-                  <UserSettings nextStep={goToNextStep} hideUsername={from === "signup"} user={user} />
-                )}
-                {currentStep === "connected-calendar" && (
-                  <ConnectedCalendars nextStep={goToNextStep} isPageLoading={isNextStepLoading} />
-                )}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentStep}
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 16, filter: "blur(4px)" }}
+                animate={reducedMotion ? { opacity: 1 } : { opacity: 1, x: 0, filter: "blur(0px)" }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -16, filter: "blur(4px)" }}
+                transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
+                <StepCard>
+                  <Suspense fallback={<LoaderIcon />}>
+                    {currentStep === "user-settings" && (
+                      <UserSettings nextStep={goToNextStep} hideUsername={from === "signup"} user={user} />
+                    )}
+                    {currentStep === "connected-calendar" && (
+                      <ConnectedCalendars nextStep={goToNextStep} isPageLoading={isNextStepLoading} />
+                    )}
 
-                {currentStep === "connected-video" && (
-                  <ConnectedVideoStep nextStep={goToNextStep} isPageLoading={isNextStepLoading} user={user} />
-                )}
+                    {currentStep === "connected-video" && (
+                      <ConnectedVideoStep nextStep={goToNextStep} isPageLoading={isNextStepLoading} user={user} />
+                    )}
 
-                {currentStep === "setup-availability" && (
-                  <SetupAvailability nextStep={goToNextStep} defaultScheduleId={user.defaultScheduleId} />
-                )}
-                {currentStep === "user-profile" && <UserProfile user={user} />}
-              </Suspense>
-            </StepCard>
+                    {currentStep === "setup-availability" && (
+                      <SetupAvailability nextStep={goToNextStep} defaultScheduleId={user.defaultScheduleId} />
+                    )}
+                    {currentStep === "user-profile" && <UserProfile user={user} />}
+                  </Suspense>
+                </StepCard>
+              </motion.div>
+            </AnimatePresence>
 
             {headers[currentStepIndex]?.skipText && (
               <div className="flex w-full flex-row justify-center">

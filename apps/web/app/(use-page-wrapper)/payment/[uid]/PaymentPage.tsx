@@ -91,7 +91,7 @@ const PaymentPage: FC<PaymentPageProps> = (props) => {
               </span>
               <div
                 className={classNames(
-                  "main inline-block transform overflow-hidden rounded-lg border border-subtle bg-default px-8 pt-5 pb-4 text-left align-bottom transition-all sm:w-full sm:max-w-lg sm:py-6 sm:align-middle",
+                  "main inline-block transform overflow-hidden rounded-2xl border border-border bg-card px-8 pt-6 pb-5 text-left align-bottom shadow-[var(--elev-lg)] transition-all sm:w-full sm:max-w-lg sm:py-7 sm:align-middle",
                   isEmbed ? "" : "sm:my-8"
                 )}
                 role="dialog"

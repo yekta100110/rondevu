@@ -1,7 +1,9 @@
-import classNames from "classnames";
-import Link from "next/link";
+"use client";
 
 import Loader from "@components/Loader";
+import { Reveal } from "@rondevu/ui/components/fluid";
+import classNames from "classnames";
+import Link from "next/link";
 
 interface Props {
   footerText?: React.ReactNode | string;
@@ -15,32 +17,33 @@ export default function AuthContainer(props: React.PropsWithChildren<Props>) {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       {props.showLogo && (
         <header className="mx-auto flex h-16 w-full max-w-6xl items-center px-4 sm:px-6">
-          <Link href="/" className="font-semibold text-[22px] tracking-[-0.04em]">
+          <Link
+            href="/"
+            aria-label="rOndevu"
+            className="tactile rounded-lg py-1 font-semibold text-[1.375rem] leading-none tracking-[-0.035em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
             rOndevu
           </Link>
         </header>
       )}
       {props.loading && (
-        <div className="absolute z-50 flex h-screen w-full items-center bg-background/80">
+        <div className="material-regular absolute inset-0 z-50 flex items-center justify-center">
           <Loader />
         </div>
       )}
       <main className="flex flex-1 items-start justify-center px-4 pt-10 pb-16 sm:items-center sm:pt-0">
-        <div className="grid w-full max-w-sm gap-6">
+        <Reveal className="grid w-full max-w-sm gap-6">
           {props.heading && (
-            <h1
-              className={classNames(
-                "text-balance text-center font-semibold text-3xl tracking-[-0.045em]",
-                !props.showLogo && "mt-8"
-              )}>
+            <h1 className={classNames("type-title-2 text-balance text-center", !props.showLogo && "mt-8")}>
               {props.heading}
             </h1>
           )}
-          <div className="rounded-xl border border-border bg-card p-6 sm:p-8">{props.children}</div>
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-[var(--elev-md)] sm:p-8">
+            {props.children}
+          </div>
           {props.footerText && (
-            <div className="text-center text-muted-foreground text-sm">{props.footerText}</div>
+            <div className="type-footnote text-center text-muted-foreground">{props.footerText}</div>
           )}
-        </div>
+        </Reveal>
       </main>
     </div>
   );
