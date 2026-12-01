@@ -2,8 +2,12 @@ import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import useMediaQuery from "@rondevu/lib/hooks/useMediaQuery";
 import { sessionStorage } from "@rondevu/lib/webstorage";
 import classNames from "@rondevu/ui/classNames";
-import { Badge } from "@rondevu/ui/components/badge";
-import { SPRINGS, triggerHaptic } from "@rondevu/ui/components/fluid";
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
 import type { IconName } from "@rondevu/ui/components/icon";
 import { Icon } from "@rondevu/ui/components/icon";
 import { SkeletonText } from "@rondevu/ui/components/skeleton";
@@ -67,10 +71,13 @@ export type NavigationItemType = {
 };
 
 export const NAV_ITEM_BASE =
-  "tactile group relative flex h-9 items-center gap-2 rounded-xl px-2.5 type-callout text-sidebar-foreground transition-colors md:justify-center lg:justify-start";
-export const NAV_ITEM_HOVER = "hover:bg-accent/80 hover:text-foreground";
+  "tactile group relative flex items-center text-[13.5px] leading-snug text-foreground/65 dark:text-foreground/70 transition-colors touch-manipulation active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-sidebar";
+export const NAV_ITEM_HOVER = "hover:bg-foreground/[0.045] hover:text-foreground dark:hover:bg-white/[0.05]";
 export const NAV_ITEM_ACTIVE =
-  "[&[aria-current='page']]:bg-accent [&[aria-current='page']]:font-medium [&[aria-current='page']]:text-foreground";
+  "[&[aria-current='page']]:font-medium [&[aria-current='page']]:text-foreground";
+
+const DESKTOP_ACTIVE_PILL_CLASS =
+  "sidebar-active-pill pointer-events-none absolute inset-0 rounded-[inherit] bg-white/[0.94] ring-1 ring-black/[0.06] shadow-[0_1px_2px_oklch(0.12_0.005_260/6%)] dark:bg-white/[0.09] dark:ring-white/[0.07] dark:shadow-[inset_0_0.5px_0_oklch(1_0_0/12%)]";
 
 const defaultIsCurrent: NavigationItemType["isCurrent"] = ({ isChild, item, pathname }) => {
   return isChild ? item.href === pathname : item.href ? (pathname?.startsWith(item.href) ?? false) : false;
@@ -80,9 +87,11 @@ export const NavigationItem: React.FC<{
   index?: number;
   item: NavigationItemType;
   isChild?: boolean;
+  collapsed?: boolean;
 }> = (props) => {
-  const { item, isChild } = props;
+  const { item, isChild, collapsed = false } = props;
   const { t, isLocaleReady } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const pathname = usePathname();
   const isCurrent: NavigationItemType["isCurrent"] = item.isCurrent || defaultIsCurrent;
   const current = isCurrent({ isChild: !!isChild, item, pathname });
@@ -97,22 +106,84 @@ export const NavigationItem: React.FC<{
   const hasChildren = item.child && item.child.length > 0;
   const hasActiveChild =
     hasChildren && item.child?.some((child) => isCurrent({ isChild: true, item: child, pathname }));
-  const shouldShowChildren = isExpanded || hasActiveChild || isCurrent({ pathname, isChild, item });
+  const shouldShowChildren =
+    !collapsed && (isExpanded || hasActiveChild || isCurrent({ pathname, isChild, item }));
   const shouldShowChevron = hasChildren && !hasActiveChild;
   const isParentNavigationItem = hasChildren && !isChild;
+
+  const sizeClass = collapsed
+    ? "mx-auto size-9 justify-center rounded-[10px] p-0"
+    : "h-[34px] w-full justify-start gap-2.5 rounded-[9px] px-2.5";
+
+  const iconClass = classNames(
+    "relative z-[1] size-4 shrink-0 transition-colors",
+    current ? "text-foreground" : "text-foreground/50 group-hover:text-foreground dark:text-foreground/55",
+    item.isLoading && "animate-spin"
+  );
+
+  const activePill = current && !item.child && (
+    <motion.span
+      layoutId="desktop-sidebar-active"
+      className={DESKTOP_ACTIVE_PILL_CLASS}
+      transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+      aria-hidden="true"
+    />
+  );
+
+  const linkElement = (
+    <Link
+      data-test-id={item.name}
+      onClick={(e) => {
+        triggerHaptic("selection");
+        trackNavigationClick(item.name);
+        item.onClick?.(e);
+      }}
+      href={item.href}
+      aria-label={t(item.name)}
+      target={item.target}
+      className={classNames(
+        NAV_ITEM_BASE,
+        sizeClass,
+        item.child ? "" : NAV_ITEM_ACTIVE,
+        isChild && (collapsed ? "hidden" : "pl-8"),
+        isLocaleReady && !current ? NAV_ITEM_HOVER : ""
+      )}
+      aria-current={current ? "page" : undefined}>
+      {activePill}
+      {item.icon && (
+        <Icon
+          name={item.isLoading ? "rotate-cw" : item.icon}
+          strokeWidth={current ? 2 : 1.65}
+          className={iconClass}
+          aria-hidden="true"
+          aria-current={current ? "page" : undefined}
+        />
+      )}
+      {!collapsed &&
+        (isLocaleReady ? (
+          <span
+            className="relative z-[1] flex w-full min-w-0 items-center justify-between gap-2 truncate"
+            data-testid={`${item.name}-test`}>
+            <span className="truncate">{t(item.name)}</span>
+            {item.badge && <span className="shrink-0">{item.badge}</span>}
+          </span>
+        ) : (
+          <SkeletonText className="relative z-[1] h-[18px] w-full" />
+        ))}
+    </Link>
+  );
 
   return (
     <Fragment>
       {isParentNavigationItem ? (
         <Tooltip
           side="right"
-          open={isTooltipOpen}
+          sideOffset={10}
+          open={collapsed ? isTooltipOpen : false}
           content={
             hasChildren ? (
               <div className="stack-y-1 pointer-events-auto flex flex-col p-1">
-                <span className="px-2 text-muted-foreground text-xs font-medium">
-                  {t(item.name)}
-                </span>
+                <span className="px-2 text-muted-foreground text-xs font-medium">{t(item.name)}</span>
                 <div className="flex flex-col gap-1">
                   {item.child?.map((childItem) => {
                     const childIsCurrent =
@@ -151,15 +222,16 @@ export const NavigationItem: React.FC<{
             ) : (
               t(item.name)
             )
-          }
-          className="lg:hidden">
+          }>
           <button
+            type="button"
             data-test-id={item.name}
             aria-label={t(item.name)}
             aria-expanded={isExpanded}
             aria-current={current ? "page" : undefined}
             onClick={() => {
-              if (isTablet && hasChildren) {
+              triggerHaptic("selection");
+              if ((collapsed || isTablet) && hasChildren) {
                 setIsTooltipOpen(!isTooltipOpen);
               } else {
                 setIsExpanded(!isExpanded);
@@ -167,77 +239,51 @@ export const NavigationItem: React.FC<{
             }}
             className={classNames(
               NAV_ITEM_BASE,
-              "w-full [&[aria-current='page']]:font-medium [&[aria-current='page']]:text-foreground",
+              sizeClass,
+              "[&[aria-current='page']]:font-medium [&[aria-current='page']]:text-foreground",
               isLocaleReady ? NAV_ITEM_HOVER : ""
             )}>
             {item.icon && (
-              <div className="relative">
+              <div className="relative z-[1]">
                 <Icon
                   name={item.isLoading ? "rotate-cw" : item.icon}
-                  className={classNames("size-4 shrink-0", item.isLoading && "animate-spin")}
+                  strokeWidth={current ? 2 : 1.65}
+                  className={iconClass}
                   aria-hidden="true"
                 />
-                {shouldShowChevron && (
+                {shouldShowChevron && collapsed && (
                   <Icon
                     name={isExpanded ? "chevron-up" : "chevron-down"}
-                    className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full bg-sidebar p-0.5 lg:hidden"
+                    className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full bg-sidebar p-0.5"
                   />
                 )}
               </div>
             )}
-            {isLocaleReady ? (
-              <span
-                className="hidden w-full items-center justify-between gap-2 truncate lg:flex"
-                data-testid={`${item.name}-test`}>
-                {t(item.name)}
-                {item.badge && item.badge}
-              </span>
-            ) : (
-              <SkeletonText className="h-[20px] w-full" />
-            )}
-            {shouldShowChevron && (
+            {!collapsed &&
+              (isLocaleReady ? (
+                <span
+                  className="relative z-[1] flex w-full min-w-0 items-center justify-between gap-2 truncate"
+                  data-testid={`${item.name}-test`}>
+                  <span className="truncate">{t(item.name)}</span>
+                  {item.badge && <span className="shrink-0">{item.badge}</span>}
+                </span>
+              ) : (
+                <SkeletonText className="relative z-[1] h-[18px] w-full" />
+              ))}
+            {shouldShowChevron && !collapsed && (
               <Icon
                 name={isExpanded ? "chevron-up" : "chevron-down"}
-                className="ml-auto hidden size-3.5 text-muted-foreground lg:block"
+                className="relative z-[1] ml-auto size-3.5 text-muted-foreground"
               />
             )}
           </button>
         </Tooltip>
-      ) : (
-        <Tooltip side="right" content={t(item.name)} className="lg:hidden">
-          <Link
-            data-test-id={item.name}
-            onClick={() => trackNavigationClick(item.name)}
-            href={item.href}
-            aria-label={t(item.name)}
-            target={item.target}
-            className={classNames(
-              NAV_ITEM_BASE,
-              item.child ? "" : NAV_ITEM_ACTIVE,
-              isChild && "hidden pl-8 lg:flex",
-              isLocaleReady ? NAV_ITEM_HOVER : ""
-            )}
-            aria-current={current ? "page" : undefined}>
-            {item.icon && (
-              <Icon
-                name={item.isLoading ? "rotate-cw" : item.icon}
-                className={classNames("size-4 shrink-0", item.isLoading && "animate-spin")}
-                aria-hidden="true"
-                aria-current={current ? "page" : undefined}
-              />
-            )}
-            {isLocaleReady ? (
-              <span
-                className="hidden w-full items-center justify-between gap-2 truncate lg:flex"
-                data-testid={`${item.name}-test`}>
-                {t(item.name)}
-                {item.badge && item.badge}
-              </span>
-            ) : (
-              <SkeletonText className="h-[20px] w-full" />
-            )}
-          </Link>
+      ) : collapsed ? (
+        <Tooltip side="right" sideOffset={10} content={t(item.name)}>
+          {linkElement}
         </Tooltip>
+      ) : (
+        linkElement
       )}
       {hasChildren && (
         <div
@@ -247,8 +293,14 @@ export const NavigationItem: React.FC<{
           )}
           aria-hidden={!shouldShowChildren}>
           <div className="mt-0.5 flex flex-col gap-0.5 overflow-hidden">
-            {item.child?.map((item, index) => (
-              <NavigationItem index={index} key={item.name} item={item} isChild />
+            {item.child?.map((childItem, index) => (
+              <NavigationItem
+                index={index}
+                key={childItem.name}
+                item={childItem}
+                isChild
+                collapsed={collapsed}
+              />
             ))}
           </div>
         </div>
@@ -338,7 +390,10 @@ export const MobileNavigationMoreItem: React.FC<{
               )}
               {isLocaleReady ? t(item.name) : <SkeletonText />}
             </span>
-            <Icon name={isExpanded ? "chevron-up" : "chevron-down"} className="size-4 text-muted-foreground" />
+            <Icon
+              name={isExpanded ? "chevron-up" : "chevron-down"}
+              className="size-4 text-muted-foreground"
+            />
           </button>
           <div
             className={classNames(

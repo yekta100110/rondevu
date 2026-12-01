@@ -1,30 +1,27 @@
 "use client";
 
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import type { Dispatch, ReactElement, ReactNode, SetStateAction } from "react";
-import type React from "react";
-import { cloneElement } from "react";
-import { Toaster } from "sonner";
-
-import { useFormbricks } from "@rondevu/web/modules/formbricks/hooks/useFormbricks";
-import { useRedirectToLoginIfUnauthenticated } from "@rondevu/web/modules/auth/hooks/useRedirectToLoginIfUnauthenticated";
-import { useRedirectToOnboardingIfNeeded } from "@rondevu/web/modules/auth/hooks/useRedirectToOnboardingIfNeeded";
-
-import TimezoneChangeDialog from "@rondevu/web/modules/settings/components/TimezoneChangeDialog";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import classNames from "@rondevu/ui/classNames";
 import { Button } from "@rondevu/ui/components/button";
 import { ErrorBoundary } from "@rondevu/ui/components/errorBoundary";
 import { SkeletonText } from "@rondevu/ui/components/skeleton";
-
-import { DynamicModals } from "./DynamicModals";
-import { KBarContent, KBarRoot } from "./Kbar";
-import { SideBarContainer } from "./SideBar";
-import { DesktopTopBarContainer, TopNavContainer } from "./TopNav";
+import { useRedirectToLoginIfUnauthenticated } from "@rondevu/web/modules/auth/hooks/useRedirectToLoginIfUnauthenticated";
+import { useRedirectToOnboardingIfNeeded } from "@rondevu/web/modules/auth/hooks/useRedirectToOnboardingIfNeeded";
+import { useFormbricks } from "@rondevu/web/modules/formbricks/hooks/useFormbricks";
+import TimezoneChangeDialog from "@rondevu/web/modules/settings/components/TimezoneChangeDialog";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import type React from "react";
+import type { Dispatch, ReactElement, ReactNode, SetStateAction } from "react";
+import { cloneElement } from "react";
+import { Toaster } from "sonner";
 import { BannerContainer } from "./banners/LayoutBanner";
 import { useBanners } from "./banners/useBanners";
+import { DynamicModals } from "./DynamicModals";
+import { KBarContent, KBarRoot } from "./Kbar";
 import { MobileNavigationContainer } from "./navigation/Navigation";
+import { SideBarContainer } from "./SideBar";
+import { DesktopTopBarContainer, TopNavContainer } from "./TopNav";
 import { useAppTheme } from "./useAppTheme";
 
 const Layout = (props: LayoutProps) => {
@@ -156,8 +153,7 @@ export function ShellMain(props: LayoutProps) {
                 "flex w-full max-w-full items-center gap-3 truncate"
               )}>
               {props.HeadingLeftIcon && <div className="ltr:mr-4">{props.HeadingLeftIcon}</div>}
-              <div
-                className={classNames("min-w-0 flex-1 truncate", props.headerClassName)}>
+              <div className={classNames("min-w-0 flex-1 truncate", props.headerClassName)}>
                 {props.heading && (
                   <h1
                     className={classNames(
@@ -204,7 +200,7 @@ function MainContainer({
   ...props
 }: LayoutProps) {
   return (
-    <main className="relative z-0 flex min-w-0 flex-1 flex-col bg-background focus:outline-none md:my-2 md:mr-2 md:rounded-xl md:border md:border-subtle md:shadow-sm">
+    <main className="relative z-0 flex min-w-0 flex-1 flex-col bg-background focus:outline-none md:my-2 md:mr-2 md:rounded-[14px] md:ring-1 md:ring-[var(--hairline)] md:shadow-[var(--elev-sm)]">
       {/* show top navigation for md and smaller (tablet and phones) */}
       {TopNavContainerProp}
       <DesktopTopBarContainer />

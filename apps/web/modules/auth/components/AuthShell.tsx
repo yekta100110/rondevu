@@ -1,10 +1,7 @@
 "use client";
 
-import {
-  REDUCED_TRANSITION,
-  SPRINGS,
-  useAccessibilityPrefs,
-} from "@rondevu/ui/components/fluid";
+import { REDUCED_TRANSITION, SPRINGS, useAccessibilityPrefs } from "@rondevu/ui/components/fluid";
+import { Logo } from "@rondevu/ui/components/logo";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -30,8 +27,8 @@ export function AuthShell({
         <Link
           href="/"
           aria-label="rOndevu"
-          className="tactile rounded-lg py-1 font-semibold text-[1.375rem] leading-none tracking-[-0.035em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-          rOndevu
+          className="tactile inline-flex items-center rounded-lg py-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+          <Logo className="h-[26px] w-auto" />
         </Link>
       </header>
       <main className="flex flex-1 items-start justify-center px-4 pt-10 pb-16 sm:items-center sm:pt-0">

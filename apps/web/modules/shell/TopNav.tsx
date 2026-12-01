@@ -5,8 +5,8 @@ import { useIsEmbed } from "@rondevu/embed-core/embed-iframe";
 import { useIsStandalone } from "@rondevu/lib/hooks/useIsStandalone";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { FluidDrawer, ScrollEdgeBar, triggerHaptic } from "@rondevu/ui/components/fluid";
-import { useSession } from "next-auth/react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { useState } from "react";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { Wordmark } from "./components/Wordmark";
@@ -44,7 +44,7 @@ function TopNav() {
             href="/bugun"
             aria-label="rOndevu"
             className="tactile flex h-10 items-center rounded-xl px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Wordmark className="text-[22px]" />
+            <Wordmark className="h-[23px] w-auto" />
           </Link>
           <div className="ml-auto flex items-center gap-1">
             <KBarTrigger />
@@ -58,7 +58,7 @@ function TopNav() {
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         side="left"
-        title={<Wordmark className="text-[22px]" />}
+        title={<Wordmark className="h-[23px] w-auto" />}
         closeLabel={t("close")}>
         <div className="py-1" onClick={() => setDrawerOpen(false)}>
           <MobileNavigationMoreItems includePrimary />
@@ -74,8 +74,8 @@ export function DesktopTopBarContainer() {
   const isEmbed = useIsEmbed();
   if (status !== "authenticated" || isStandalone || isEmbed) return null;
   return (
-    <div className="sticky top-0 z-30 hidden md:block md:rounded-t-xl">
-      <ScrollEdgeBar as="header" className="flex h-14 shrink-0 items-center gap-2.5 px-4 md:rounded-t-xl">
+    <div className="sticky top-0 z-30 hidden md:block md:rounded-t-[14px]">
+      <ScrollEdgeBar as="header" className="flex h-14 shrink-0 items-center gap-2.5 px-4 md:rounded-t-[14px]">
         <KBarSearchField />
         <div className="ml-auto flex items-center gap-1.5">
           <ThemeToggle />

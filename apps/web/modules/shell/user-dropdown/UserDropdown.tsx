@@ -1,31 +1,28 @@
-import { ROADMAP } from "@rondevu/lib/constants";
-import { useLocale } from "@rondevu/lib/hooks/useLocale";
-import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
-import classNames from "@rondevu/ui/classNames";
-import { Avatar } from "@rondevu/ui/components/avatar";
+"use client";
+
 import {
-  Menu,
-  MenuItem,
-  MenuPopup,
-  MenuSeparator,
-  MenuSub,
-  MenuSubPopup,
-  MenuSubTrigger,
-  MenuTrigger,
-} from "@coss/ui/components/menu";
-import {
-  ChevronDownIcon,
-  ChevronUpIcon,
   CircleHelpIcon,
+  EllipsisIcon,
   LogOutIcon,
   MapIcon,
   MoonIcon,
   SettingsIcon,
   UserIcon,
 } from "@coss/ui/icons";
+import { ROADMAP } from "@rondevu/lib/constants";
+import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
+import classNames from "@rondevu/ui/classNames";
+import { Avatar } from "@rondevu/ui/components/avatar";
+import {
+  OriginMenuItem,
+  OriginMenuSeparator,
+  OriginPopover,
+  triggerHaptic,
+} from "@rondevu/ui/components/fluid";
+import { Tooltip } from "@rondevu/ui/components/tooltip";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
-import type { MouseEvent } from "react";
 import { useEffect, useState } from "react";
 
 declare global {
@@ -40,15 +37,15 @@ declare global {
 
 type BeaconFunction = {
   (command: "session-data", data: Record<string, string | number>): void;
-  // Catch-all for other methods - add explicit types above if using new commands
   (...args: unknown[]): void;
 };
 
 interface UserDropdownProps {
   small?: boolean;
+  align?: "start" | "center" | "end";
 }
 
-export function UserDropdown({ small }: UserDropdownProps) {
+export function UserDropdown({ small, align }: UserDropdownProps) {
   const { t } = useLocale();
   const { data: user, isPending } = useMeQuery();
 
@@ -67,7 +64,6 @@ export function UserDropdown({ small }: UserDropdownProps) {
       return false;
     };
 
-    // Try immediately, then poll if Beacon isn't loaded yet
     if (!sendSessionData()) {
       const intervalId = setInterval(() => {
         if (sendSessionData()) {
@@ -82,10 +78,7 @@ export function UserDropdown({ small }: UserDropdownProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openSupportAfterClose, setOpenSupportAfterClose] = useState(false);
 
-  const handleHelpClick = (e?: MouseEvent) => {
-    e?.preventDefault();
-    e?.stopPropagation();
-
+  const handleHelpClick = () => {
     setOpenSupportAfterClose(true);
     setMenuOpen(false);
   };
@@ -100,103 +93,148 @@ export function UserDropdown({ small }: UserDropdownProps) {
     }
   }, [menuOpen, openSupportAfterClose]);
 
-  // Prevent rendering dropdown if user isn't available.
-  // We don't want to show nameless user.
   if (!user && !isPending) {
     return null;
   }
 
-  return (
-    <Menu open={menuOpen} onOpenChange={setMenuOpen}>
-      <MenuTrigger
-        disabled={isPending}
-        render={
-          <button
-            data-testid="user-dropdown-trigger-button"
-            className={classNames(
-              "todesktop:!bg-transparent group mx-0 flex w-full cursor-pointer appearance-none items-center rounded-md text-left outline-none transition-colors duration-150 hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              small ? "justify-center p-2" : "px-2 py-1.5"
-            )}
-          />
-        }>
-        <span
-          className={classNames(
-            small ? "h-4 w-4" : "h-5 w-5 ltr:mr-2 rtl:ml-2",
-            "relative shrink-0 rounded-full"
-          )}>
-          <Avatar
-            size={small ? "xs" : "xsm"}
-            imageSrc={user?.avatarUrl ?? user?.avatar}
-            alt={user?.username ? `${user.username} Avatar` : "Nameless User Avatar"}
-            className="overflow-hidden"
-          />
-          <span
-            className={classNames(
-              "absolute -right-1 -bottom-1 rounded-full border border-sidebar bg-foreground",
-              small ? "-bottom-0.5 -right-0.5 h-2.5 w-2.5" : "-bottom-0.5 right-0 h-2 w-2"
-            )}
-          />
-        </span>
-        {!small && (
-          <span className="flex grow items-center gap-2">
-            <span className="min-w-0 flex-1 text-sm leading-none">
-              <span className="text-emphasis block truncate py-0.5 font-medium leading-normal">
-                {isPending ? "Loading..." : (user?.name ?? "Nameless User")}
-              </span>
+  const displayName = isPending ? t("loading") : user?.name || user?.username || "rOndevu";
+  const displayEmail = user?.email ?? "";
+  const resolvedAlign = align ?? (small ? "end" : "start");
+
+  const triggerButton = (
+    <button
+      type="button"
+      disabled={isPending}
+      data-testid="user-dropdown-trigger-button"
+      aria-label={displayName}
+      className={classNames(
+        "todesktop:!bg-transparent tactile group mx-0 flex cursor-pointer appearance-none items-center text-left outline-none transition-colors touch-manipulation active:scale-[0.98]",
+        "hover:bg-foreground/[0.045] dark:hover:bg-white/[0.05]",
+        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-sidebar",
+        small
+          ? "mx-auto size-9 justify-center rounded-[10px] p-0"
+          : "w-full gap-2.5 rounded-[10px] px-2 py-1.5"
+      )}>
+      <Avatar
+        size={small ? "xsm" : "sm"}
+        imageSrc={user?.avatarUrl ?? user?.avatar}
+        alt={user?.username ? `${user.username} Avatar` : "User Avatar"}
+        className={classNames("shrink-0 overflow-hidden", small ? "size-6" : "size-7")}
+      />
+      {!small && (
+        <>
+          <span className="min-w-0 flex-1">
+            <span className="type-footnote block truncate font-medium leading-tight text-foreground">
+              {displayName}
             </span>
-            {menuOpen ? (
-              <ChevronUpIcon
-                className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground rtl:mr-4"
-                aria-hidden="true"
-              />
-            ) : (
-              <ChevronDownIcon
-                className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground rtl:mr-4"
-                aria-hidden="true"
-              />
+            {displayEmail && (
+              <span className="type-micro block truncate leading-tight text-muted-foreground">
+                {displayEmail}
+              </span>
             )}
           </span>
-        )}
-      </MenuTrigger>
+          <EllipsisIcon
+            className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
+            aria-hidden="true"
+          />
+        </>
+      )}
+    </button>
+  );
 
-      <>
-        <MenuPopup align="start">
-          <>
-            <MenuItem render={<Link href="/settings/my-account/profile" />}>
-              <UserIcon />
-              {t("my_profile")}
-            </MenuItem>
-            <MenuItem render={<Link href="/settings/my-account/general" />}>
-              <SettingsIcon />
-              {t("my_settings")}
-            </MenuItem>
-            <MenuItem render={<Link href="/settings/my-account/out-of-office" />}>
-              <MoonIcon />
-              {t("out_of_office")}
-            </MenuItem>
-            <MenuSeparator />
-          </>
+  return (
+    <OriginPopover
+      open={menuOpen}
+      onOpenChange={setMenuOpen}
+      align={resolvedAlign}
+      sideOffset={6}
+      className="w-[224px]"
+      trigger={
+        small ? (
+          <Tooltip side="right" sideOffset={10} content={displayName}>
+            {triggerButton}
+          </Tooltip>
+        ) : (
+          triggerButton
+        )
+      }>
+      {(close) => {
+        const menuLinkClass =
+          "tactile type-footnote flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left font-medium text-emphasis transition-colors hover:bg-foreground/[0.07]";
+        return (
+          <div className="flex flex-col">
+            <Link
+              href="/settings/my-account/profile"
+              role="menuitem"
+              onClick={() => {
+                triggerHaptic("selection");
+                close();
+              }}
+              className={menuLinkClass}>
+              <UserIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span>{t("my_profile")}</span>
+            </Link>
+            <Link
+              href="/settings/my-account/general"
+              role="menuitem"
+              onClick={() => {
+                triggerHaptic("selection");
+                close();
+              }}
+              className={menuLinkClass}>
+              <SettingsIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span>{t("my_settings")}</span>
+            </Link>
+            <Link
+              href="/settings/my-account/out-of-office"
+              role="menuitem"
+              onClick={() => {
+                triggerHaptic("selection");
+                close();
+              }}
+              className={menuLinkClass}>
+              <MoonIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span>{t("out_of_office")}</span>
+            </Link>
 
-          <MenuItem render={<a href={ROADMAP} target="_blank" rel="noreferrer" />}>
-            <MapIcon />
-            {t("visit_roadmap")}
-          </MenuItem>
-          <MenuItem onClick={handleHelpClick}>
-            <CircleHelpIcon />
-            {t("help")}
-          </MenuItem>
-          <MenuSeparator />
+            <OriginMenuSeparator />
 
-          <MenuItem
-            variant="destructive"
-            onClick={() => {
-              signOut({ callbackUrl: "/auth/logout" });
-            }}>
-            <LogOutIcon />
-            {t("sign_out")}
-          </MenuItem>
-        </MenuPopup>
-      </>
-    </Menu>
+            <a
+              href={ROADMAP}
+              target="_blank"
+              rel="noreferrer"
+              role="menuitem"
+              onClick={() => {
+                triggerHaptic("selection");
+                close();
+              }}
+              className={menuLinkClass}>
+              <MapIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span>{t("visit_roadmap")}</span>
+            </a>
+            <OriginMenuItem
+              onSelect={() => {
+                triggerHaptic("selection");
+                handleHelpClick();
+              }}>
+              <CircleHelpIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span>{t("help")}</span>
+            </OriginMenuItem>
+
+            <OriginMenuSeparator />
+
+            <OriginMenuItem
+              destructive
+              onSelect={() => {
+                close();
+                signOut({ callbackUrl: "/auth/logout" });
+              }}>
+              <LogOutIcon className="size-4 shrink-0" aria-hidden="true" />
+              <span>{t("sign_out")}</span>
+            </OriginMenuItem>
+          </div>
+        );
+      }}
+    </OriginPopover>
   );
 }

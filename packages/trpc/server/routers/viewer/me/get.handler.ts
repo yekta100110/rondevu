@@ -127,6 +127,14 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
             id: true,
             name: true,
             slug: true,
+            logoUrl: true,
+            _count: {
+              select: {
+                members: {
+                  where: { accepted: true },
+                },
+              },
+            },
           },
         },
       },
@@ -134,17 +142,28 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
     }),
   ]);
   const canUpdateTeams = teamsWithWritePermission.length > 0;
-  const acceptedTeamMembership = teamMemberships.find((m) => m.accepted) ?? null;
+  const acceptedTeamMemberships = teamMemberships.filter((m) => m.accepted);
+  const acceptedTeamMembership = acceptedTeamMemberships[0] ?? null;
   const hasTeam = acceptedTeamMembership !== null;
   const hasPendingTeamInvites = teamMemberships.some((m) => !m.accepted);
   const accountMode: "team" | "personal" =
     hasTeam || userMetadataPrased?.accountType === "team" ? "team" : "personal";
   const teamRole = acceptedTeamMembership?.role ?? null;
-  const teamSummary = acceptedTeamMembership
+  const teams = acceptedTeamMemberships.map((m) => ({
+    id: m.team.id,
+    name: m.team.name,
+    slug: m.team.slug,
+    logoUrl: m.team.logoUrl ?? null,
+    memberCount: m.team._count?.members ?? 1,
+    role: m.role,
+  }));
+  const teamSummary = teams[0]
     ? {
-        id: acceptedTeamMembership.team.id,
-        name: acceptedTeamMembership.team.name,
-        slug: acceptedTeamMembership.team.slug,
+        id: teams[0].id,
+        name: teams[0].name,
+        slug: teams[0].slug,
+        logoUrl: teams[0].logoUrl,
+        memberCount: teams[0].memberCount,
       }
     : null;
 
@@ -190,5 +209,6 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
     accountMode,
     teamRole,
     teamSummary,
+    teams,
   };
 };

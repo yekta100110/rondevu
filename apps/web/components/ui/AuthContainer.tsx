@@ -2,6 +2,7 @@
 
 import Loader from "@components/Loader";
 import { Reveal } from "@rondevu/ui/components/fluid";
+import { Logo } from "@rondevu/ui/components/logo";
 import classNames from "classnames";
 import Link from "next/link";
 
@@ -20,8 +21,8 @@ export default function AuthContainer(props: React.PropsWithChildren<Props>) {
           <Link
             href="/"
             aria-label="rOndevu"
-            className="tactile rounded-lg py-1 font-semibold text-[1.375rem] leading-none tracking-[-0.035em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-            rOndevu
+            className="tactile inline-flex items-center rounded-lg py-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+            <Logo className="h-[26px] w-auto" />
           </Link>
         </header>
       )}

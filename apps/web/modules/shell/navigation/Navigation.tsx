@@ -15,7 +15,15 @@ import { useMobileMoreItems } from "./useMobileMoreItems";
 
 export const MORE_SEPARATOR_NAME = "more";
 
-const getNavigationItems = ({ showTeam }: { showTeam: boolean }): NavigationItemType[] => [
+const getNavigationItems = ({
+  showTeam,
+  isTeamMode,
+  teamMemberCount,
+}: {
+  showTeam: boolean;
+  isTeamMode: boolean;
+  teamMemberCount?: number;
+}): NavigationItemType[] => [
   {
     name: "today",
     href: "/bugun",
@@ -37,7 +45,7 @@ const getNavigationItems = ({ showTeam }: { showTeam: boolean }): NavigationItem
     group: "workspace",
   },
   {
-    name: "event_types_page_title",
+    name: isTeamMode ? "shell_team_services" : "event_types_page_title",
     href: "/event-types",
     icon: "layers",
     group: "setup",
@@ -52,11 +60,15 @@ const getNavigationItems = ({ showTeam }: { showTeam: boolean }): NavigationItem
   ...(showTeam
     ? [
         {
-          name: "team",
+          name: isTeamMode ? "shell_team_staff" : "team",
           href: "/ekip",
           icon: "users" as const,
           group: "setup" as const,
           moreOnMobile: true,
+          badge:
+            isTeamMode && typeof teamMemberCount === "number" && teamMemberCount > 0 ? (
+              <span className="tnum text-[11px] font-medium text-muted-foreground">{teamMemberCount}</span>
+            ) : undefined,
         },
       ]
     : []),
@@ -67,21 +79,18 @@ const getNavigationItems = ({ showTeam }: { showTeam: boolean }): NavigationItem
   },
 ];
 
-const NAVIGATION_GROUPS = [
-  { id: "workspace", label: "shell_group_workspace" },
-  { id: "setup", label: "dash_nav_group_setup" },
-] as const;
-
 const useNavigationItems = () => {
   const { status } = useSession();
   const { data: user } = trpc.viewer.me.get.useQuery(undefined, {
     enabled: status === "authenticated",
     staleTime: 60_000,
   });
-  const showTeam = Boolean(user?.accountMode === "team" || user?.hasTeam || user?.hasPendingTeamInvites);
+  const isTeamMode = user?.accountMode === "team";
+  const showTeam = Boolean(isTeamMode || user?.hasTeam || user?.hasPendingTeamInvites);
+  const teamMemberCount = user?.teamSummary?.memberCount;
 
   return useMemo(() => {
-    const items = getNavigationItems({ showTeam });
+    const items = getNavigationItems({ showTeam, isTeamMode, teamMemberCount });
 
     const desktopNavigationItems = items.filter((item) => item.name !== MORE_SEPARATOR_NAME);
     const mobileNavigationBottomItems = items.filter(
@@ -92,31 +101,46 @@ const useNavigationItems = () => {
     );
 
     return {
+      isTeamMode,
       desktopNavigationItems,
       mobileNavigationBottomItems,
       mobileNavigationMoreItems,
     };
-  }, [showTeam]);
+  }, [showTeam, isTeamMode, teamMemberCount]);
 };
 
-export const Navigation = () => {
-  const { desktopNavigationItems } = useNavigationItems();
+export const Navigation = ({ collapsed = false }: { collapsed?: boolean }) => {
+  const { desktopNavigationItems, isTeamMode } = useNavigationItems();
   const { t } = useLocale();
 
+  const workspaceItems = desktopNavigationItems.filter((item) => item.group === "workspace");
+  const setupItems = desktopNavigationItems.filter((item) => item.group === "setup");
+  const setupGroupLabel = isTeamMode ? t("shell_group_team_setup") : t("dash_nav_group_setup");
+
   return (
-    <div className="flex flex-col gap-4">
-      {NAVIGATION_GROUPS.map((group) => (
-        <nav key={group.id} className="flex flex-col gap-0.5" aria-label={t(group.label)}>
-          <p className="type-micro hidden h-8 items-center px-2 uppercase text-muted-foreground/85 lg:flex">
-            {t(group.label)}
+    <div className="flex flex-col">
+      <nav
+        className={classNames("flex flex-col", collapsed ? "gap-1" : "gap-0.5")}
+        aria-label={t("shell_group_workspace")}>
+        {workspaceItems.map((item) => (
+          <NavigationItem key={item.name} item={item} collapsed={collapsed} />
+        ))}
+      </nav>
+
+      <nav
+        className={classNames("flex flex-col", collapsed ? "mt-3 gap-1" : "mt-4 gap-0.5")}
+        aria-label={setupGroupLabel}>
+        {collapsed ? (
+          <div className="mx-auto mb-1.5 h-px w-5 bg-[var(--hairline)]" aria-hidden="true" />
+        ) : (
+          <p className="px-2.5 pb-1.5 text-[11px] font-medium tracking-[0.015em] text-muted-foreground">
+            {setupGroupLabel}
           </p>
-          {desktopNavigationItems
-            .filter((item) => item.group === group.id)
-            .map((item) => (
-              <NavigationItem key={item.name} item={item} />
-            ))}
-        </nav>
-      ))}
+        )}
+        {setupItems.map((item) => (
+          <NavigationItem key={item.name} item={item} collapsed={collapsed} />
+        ))}
+      </nav>
     </div>
   );
 };

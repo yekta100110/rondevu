@@ -255,7 +255,13 @@ describe("getHandler - identity provider email lookup", () => {
       {
         accepted: true,
         role: "OWNER",
-        team: { id: 42, name: "Klinik Ekibi", slug: "klinik-ekibi" },
+        team: {
+          id: 42,
+          name: "Klinik Ekibi",
+          slug: "klinik-ekibi",
+          logoUrl: null,
+          _count: { members: 4 },
+        },
       },
     ]);
 
@@ -265,7 +271,23 @@ describe("getHandler - identity provider email lookup", () => {
     expect(result.hasTeam).toBe(true);
     expect(result.hasPendingTeamInvites).toBe(false);
     expect(result.teamRole).toBe("OWNER");
-    expect(result.teamSummary).toEqual({ id: 42, name: "Klinik Ekibi", slug: "klinik-ekibi" });
+    expect(result.teamSummary).toEqual({
+      id: 42,
+      name: "Klinik Ekibi",
+      slug: "klinik-ekibi",
+      logoUrl: null,
+      memberCount: 4,
+    });
+    expect(result.teams).toEqual([
+      {
+        id: 42,
+        name: "Klinik Ekibi",
+        slug: "klinik-ekibi",
+        logoUrl: null,
+        memberCount: 4,
+        role: "OWNER",
+      },
+    ]);
   });
 
   it("marks hasPendingTeamInvites when user has an unaccepted invite", async () => {

@@ -40,7 +40,11 @@ export function StatusBadge({ status, label }: { status: DemoAppointment["status
       }`}>
       <span
         className={`size-1.5 rounded-full ${
-          status === "confirmed" ? "bg-foreground" : status === "done" ? "bg-muted-foreground" : "ring-1 ring-foreground"
+          status === "confirmed"
+            ? "bg-foreground"
+            : status === "done"
+              ? "bg-muted-foreground"
+              : "ring-1 ring-foreground"
         }`}
       />
       {label}
@@ -78,7 +82,10 @@ function Timeline({
   return (
     <div className="relative pr-3 pb-3 pl-16" style={{ height: 24 + (T1 - T0) * PX }}>
       {hours.map((m) => (
-        <div key={m} className="absolute inset-x-0 border-border border-t" style={{ top: 12 + (m - T0) * PX, left: 64 }}>
+        <div
+          key={m}
+          className="absolute inset-x-0 border-border border-t"
+          style={{ top: 12 + (m - T0) * PX, left: 64 }}>
           <span className="absolute -top-2 -left-14 font-mono text-[11px] text-muted-foreground tabular-nums">
             {fmtMinutes(m)}
           </span>
@@ -110,7 +117,11 @@ function Timeline({
             style={{ top: 12 + (a.start - T0) * PX + 2, height: (a.end - a.start) * PX - 4 }}>
             <span
               className={`absolute inset-y-2 left-1.5 w-[3px] rounded-full transition-colors ${
-                on ? "bg-foreground" : a.block ? "bg-transparent" : "bg-border group-hover/ev:bg-foreground/40"
+                on
+                  ? "bg-foreground"
+                  : a.block
+                    ? "bg-transparent"
+                    : "bg-border group-hover/ev:bg-foreground/40"
               }`}
             />
             <span className="min-w-0 flex-1 truncate text-[13px] leading-none">
@@ -144,7 +155,11 @@ function PanelBody({ content, dateLabel }: { content: HomeContent["preview"]; da
   const f = content.statFormats;
   const stats = [
     { to: 5, format: (v: number) => `${v} ${f.bookings}` },
-    { to: 225, format: (v: number) => `${Math.floor(v / 60)} ${f.hours} ${String(v % 60).padStart(2, "0")} ${f.minutes}` },
+    {
+      to: 225,
+      format: (v: number) =>
+        `${Math.floor(v / 60)} ${f.hours} ${String(v % 60).padStart(2, "0")} ${f.minutes}`,
+    },
     { to: 82, format: (v: number) => `%${v}` },
     { to: 37, format: (v: number) => String(v) },
   ];
@@ -213,7 +228,9 @@ function PanelBody({ content, dateLabel }: { content: HomeContent["preview"]; da
                   {appointment.end - appointment.start} {content.minutes}
                 </dd>
               </dl>
-              <p className="rounded-md border border-border bg-muted/50 px-3 py-2.5 text-sm">{appointment.note}</p>
+              <p className="rounded-md border border-border bg-muted/50 px-3 py-2.5 text-sm">
+                {appointment.note}
+              </p>
               <div className="flex flex-wrap gap-2">
                 {appointment.status === "pending" && (
                   <span className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 font-medium text-primary-foreground text-xs">
@@ -296,9 +313,11 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
           <span className="w-[42px]" />
         </div>
         <div className="flex">
-          <aside className="hidden w-56 shrink-0 flex-col border-border border-r bg-sidebar md:flex" aria-hidden="true">
+          <aside
+            className="hidden w-56 shrink-0 flex-col border-border border-r bg-sidebar md:flex"
+            aria-hidden="true">
             <div className="flex h-16 items-center justify-center border-sidebar-border/60 border-b">
-              <Wordmark className="text-[26px] leading-none" />
+              <Wordmark className="h-[26px] w-auto" />
             </div>
             <div className="grid gap-4 p-2 pt-3">
               {content.sidebar.map((group, g) => (
@@ -311,11 +330,15 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
                       <div
                         key={item.label}
                         className={`flex h-8 items-center gap-2 rounded-md px-2 text-sm ${
-                          active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-muted-foreground"
+                          active
+                            ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                            : "text-muted-foreground"
                         }`}>
                         <Icon className="size-4" />
                         <span className="flex-1 truncate">{item.label}</span>
-                        {item.badge && <span className="font-mono text-[11px] tabular-nums">{item.badge}</span>}
+                        {item.badge && (
+                          <span className="font-mono text-[11px] tabular-nums">{item.badge}</span>
+                        )}
                       </div>
                     );
                   })}

@@ -1,5 +1,6 @@
 "use client";
 
+import { MailOpenIcon, TriangleAlertIcon } from "@coss/ui/icons";
 import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { useCompatSearchParams } from "@rondevu/lib/hooks/useCompatSearchParams";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
@@ -7,8 +8,8 @@ import { useRouterQuery } from "@rondevu/lib/hooks/useRouterQuery";
 import classNames from "@rondevu/ui/classNames";
 import { Button } from "@rondevu/ui/components/button";
 import { SPRINGS } from "@rondevu/ui/components/fluid";
+import { Logo } from "@rondevu/ui/components/logo";
 import { showToast } from "@rondevu/ui/components/toast";
-import { MailOpenIcon, TriangleAlertIcon } from "@coss/ui/icons";
 import { motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
@@ -149,7 +150,9 @@ export default function Verify({ EMAIL_FROM }: { EMAIL_FROM?: string }) {
   return (
     <div className="bg-background text-foreground">
       <div className="flex min-h-screen flex-col items-center justify-center px-4">
-        <div className="mb-8 font-semibold text-[22px] tracking-[-0.04em]">rOndevu</div>
+        <div className="mb-8">
+          <Logo className="h-[26px] w-auto" />
+        </div>
         <div className="mb-6 flex w-full max-w-md flex-col items-center rounded-xl border border-border bg-card px-6 py-10 text-center sm:px-8">
           {hasPaymentFailed ? (
             <PaymentFailedIcon />
@@ -189,7 +192,9 @@ export default function Verify({ EMAIL_FROM }: { EMAIL_FROM?: string }) {
           <button
             className={classNames(
               "font-mono text-sm tabular-nums",
-              secondsLeft > 0 ? "text-muted-foreground" : "font-medium text-foreground underline underline-offset-4"
+              secondsLeft > 0
+                ? "text-muted-foreground"
+                : "font-medium text-foreground underline underline-offset-4"
             )}
             disabled={secondsLeft > 0}
             onClick={async (e) => {

@@ -171,7 +171,7 @@
   --chart-4: oklch(0.42 0.004 260);
   --chart-5: oklch(0.3 0.004 260);
 
-  --sidebar: oklch(0.145 0.005 260);
+  --sidebar: oklch(0.125 0.004 260);
   --sidebar-foreground: oklch(0.975 0.002 260);
   --sidebar-primary: oklch(0.95 0.003 260);
   --sidebar-primary-foreground: oklch(0.14 0.005 260);
@@ -184,7 +184,7 @@
   --code-foreground: var(--foreground);
   --code-highlight: oklch(0.22 0.005 260);
 
-  --glass-thick-bg: oklch(0.145 0.005 260 / 88%);
+  --glass-thick-bg: oklch(0.132 0.004 260 / 88%);
   --glass-regular-bg: oklch(0.16 0.005 260 / 80%);
   --glass-thin-bg: oklch(0.2 0.006 260 / 86%);
   --glass-border: oklch(1 0 0 / 10%);
@@ -474,5 +474,9 @@
   .surface-card {
     border-width: 1.5px;
     border-color: var(--border-strong);
+  }
+  .sidebar-active-pill,
+  .sidebar-workspace-card {
+    border: 1.5px solid var(--border-strong);
   }
 }

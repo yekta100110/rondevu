@@ -1,11 +1,11 @@
 "use client";
 
+import { CheckIcon, UserIcon } from "@coss/ui/icons";
 import { APP_NAME } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { Button } from "@rondevu/ui/components/button";
 import { Dialog, DialogContent } from "@rondevu/ui/components/dialog";
 import { Logo } from "@rondevu/ui/components/logo";
-import { CheckIcon, UserIcon } from "@coss/ui/icons";
 import { useWelcomeToRondevuModal } from "../hooks/useWelcomeToRondevuModal";
 
 const features = [
@@ -31,7 +31,7 @@ export function WelcomeToRondevuModal() {
       <DialogContent size="default" className="p-0!">
         <div className="flex max-h-[80vh] flex-col gap-4 overflow-y-auto p-6">
           <div className="flex flex-col items-center gap-1">
-            <Logo className="text-3xl" />
+            <Logo className="h-7 w-auto" />
           </div>
 
           {/* User illustration with rings */}

@@ -103,6 +103,8 @@ import {
   MonitorIcon as LucideMonitorIcon,
   MoonIcon as LucideMoonIcon,
   PaintbrushIcon as LucidePaintbrushIcon,
+  PanelLeftCloseIcon as LucidePanelLeftCloseIcon,
+  PanelLeftOpenIcon as LucidePanelLeftOpenIcon,
   PaperclipIcon as LucidePaperclipIcon,
   PauseIcon as LucidePauseIcon,
   PencilIcon as LucidePencilIcon,
@@ -280,6 +282,8 @@ export const PhoneOffIcon = createIcon(LucidePhoneOffIcon, "phone-off-icon");
 export const PhoneOutgoingIcon = createIcon(LucidePhoneOutgoingIcon, "phone-outgoing-icon");
 export const PhoneIcon = createIcon(LucidePhoneIcon, "phone-icon");
 export const PlayIcon = createIcon(LucidePlayIcon, "play-icon");
+export const PanelLeftCloseIcon = createIcon(LucidePanelLeftCloseIcon, "panel-left-close-icon");
+export const PanelLeftOpenIcon = createIcon(LucidePanelLeftOpenIcon, "panel-left-open-icon");
 export const PlusIcon = createIcon(LucidePlusIcon, "plus-icon");
 export const RefreshCcwIcon = createIcon(LucideRefreshCcwIcon, "refresh-ccw-icon");
 export const RefreshCwIcon = createIcon(LucideRefreshCwIcon, "refresh-cw-icon");

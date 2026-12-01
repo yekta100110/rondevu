@@ -236,7 +236,7 @@ describe("UserDropdown", () => {
       const { UserDropdown } = await import("./UserDropdown");
       const { getByTestId } = render(<UserDropdown />);
 
-      expect(getByTestId("menu")).toBeInTheDocument();
+      expect(getByTestId("user-dropdown-trigger-button")).toBeInTheDocument();
     });
 
     it("should render dropdown when isPending is true (loading state)", async () => {
@@ -248,7 +248,7 @@ describe("UserDropdown", () => {
       const { UserDropdown } = await import("./UserDropdown");
       const { getByTestId } = render(<UserDropdown />);
 
-      expect(getByTestId("menu")).toBeInTheDocument();
+      expect(getByTestId("user-dropdown-trigger-button")).toBeInTheDocument();
     });
   });
 });

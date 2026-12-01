@@ -1,9 +1,6 @@
 import classNames from "@rondevu/ui/classNames";
+import { Logo } from "@rondevu/ui/components/logo";
 
 export function Wordmark({ className }: { className?: string }) {
-  return (
-    <span className={classNames("font-semibold text-[22px] text-foreground tracking-[-0.04em]", className)}>
-      rOndevu
-    </span>
-  );
+  return <Logo className={classNames("h-[23px] w-auto", className)} />;
 }
