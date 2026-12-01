@@ -80,15 +80,11 @@ function SummaryDetailsContent({
 }: {
   hostLabel: string | null;
   serviceTitle: string;
-  durationLabel: string;
+  durationLabel: string | null;
   formattedWhen: string | null;
   locationLabel: string | null;
   timezone: string;
-  displayPrice: SummaryEvent["metadata"] extends infer M
-    ? M extends { displayPrice?: infer P }
-      ? P
-      : never
-    : never;
+  displayPrice?: NonNullable<SummaryEvent["metadata"]>["displayPrice"];
   requiresConfirmation: boolean | null | undefined;
   t: TFunction;
 }) {
