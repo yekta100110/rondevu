@@ -1,17 +1,18 @@
-import { decodeHTML } from "entities";
-import { z } from "zod";
-
+import process from "node:process";
 import dayjs from "@rondevu/dayjs";
 import { FeaturesRepository } from "@rondevu/features/flags/features.repository";
 import { isManagedStaffEmail, listManagedStaffEmails } from "@rondevu/features/teams/lib/managedStaff";
 import { resolveManagedStaffRecipients } from "@rondevu/features/teams/lib/resolveManagedStaffRecipients";
 import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
-import { serverConfig } from "@rondevu/lib/serverConfig";
+import type { EmailAttachment, EmailIcalEvent } from "@rondevu/lib/resendEmailTransport";
+import { sendEmailWithResend } from "@rondevu/lib/resendEmailTransport";
 import { getServerErrorFromUnknown } from "@rondevu/lib/server/getServerErrorFromUnknown";
+import { serverConfig } from "@rondevu/lib/serverConfig";
 import { setTestEmail } from "@rondevu/lib/testEmails";
 import { prisma } from "@rondevu/prisma";
 import { MembershipRole } from "@rondevu/prisma/enums";
-
+import { decodeHTML } from "entities";
+import { z } from "zod";
 import { sanitizeDisplayName } from "../lib/sanitizeDisplayName";
 
 export default class BaseEmail {
@@ -105,42 +106,63 @@ export default class BaseEmail {
     const sanitizedTo = sanitizeDisplayName(to);
 
     const parseSubject = z.string().safeParse(payload?.subject);
-    const payloadWithUnEscapedSubject = {
-      headers: this.getMailerOptions().headers,
-      ...payload,
-      ...{
-        from: sanitizedFrom,
-        to: sanitizedTo,
-      },
-      ...(parseSubject.success && { subject: decodeHTML(parseSubject.data) }),
-    };
-    const { createTransport } = await import("nodemailer");
-    await new Promise((resolve, reject) =>
-      createTransport(this.getMailerOptions().transport).sendMail(
-        payloadWithUnEscapedSubject,
-        (_err, info) => {
-          if (_err) {
-            const err = getServerErrorFromUnknown(_err);
-            this.printNodeMailerError(err);
-            reject(err);
-          } else {
-            resolve(info);
+    const decodedSubject = parseSubject.success ? decodeHTML(parseSubject.data) : "";
+    const mailerOptions = this.getMailerOptions();
+    const payloadHeaders =
+      typeof payload.headers === "object" && payload.headers !== null
+        ? (payload.headers as Record<string, string>)
+        : undefined;
+    const mergedHeaders =
+      mailerOptions.headers || payloadHeaders
+        ? {
+            ...mailerOptions.headers,
+            ...payloadHeaders,
           }
-        }
-      )
-    ).catch((e) =>
-      console.error(
-        "sendEmail",
-        `from: ${"from" in payloadWithUnEscapedSubject ? payloadWithUnEscapedSubject.from : ""}`,
-        `subject: ${"subject" in payloadWithUnEscapedSubject ? payloadWithUnEscapedSubject.subject : ""}`,
-        e
-      )
-    );
+        : undefined;
+
+    const replyTo =
+      typeof payload.replyTo === "string" || Array.isArray(payload.replyTo)
+        ? (payload.replyTo as string | string[])
+        : undefined;
+    const cc =
+      typeof payload.cc === "string" || Array.isArray(payload.cc)
+        ? (payload.cc as string | string[])
+        : undefined;
+    const bcc =
+      typeof payload.bcc === "string" || Array.isArray(payload.bcc)
+        ? (payload.bcc as string | string[])
+        : undefined;
+    const html = typeof payload.html === "string" ? payload.html : undefined;
+    const text = typeof payload.text === "string" ? payload.text : undefined;
+    const icalEvent =
+      typeof payload.icalEvent === "object" && payload.icalEvent !== null
+        ? (payload.icalEvent as EmailIcalEvent)
+        : null;
+    const attachments = Array.isArray(payload.attachments)
+      ? (payload.attachments as EmailAttachment[])
+      : undefined;
+
+    await sendEmailWithResend({
+      from: sanitizedFrom,
+      to: sanitizedTo,
+      subject: decodedSubject,
+      html,
+      text,
+      replyTo,
+      cc,
+      bcc,
+      headers: mergedHeaders,
+      icalEvent,
+      attachments,
+    }).catch((_err) => {
+      const err = getServerErrorFromUnknown(_err);
+      this.printNodeMailerError(err);
+      console.error("sendEmail", `from: ${sanitizedFrom}`, `subject: ${decodedSubject}`, err);
+    });
     return new Promise((resolve) => resolve("send mail async"));
   }
   protected getMailerOptions() {
     return {
-      transport: serverConfig.transport,
       from: serverConfig.from,
       headers: serverConfig.headers,
     };

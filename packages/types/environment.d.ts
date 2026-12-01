@@ -20,9 +20,14 @@ declare namespace NodeJS {
     readonly ZOOM_CLIENT_SECRET: string | undefined;
     readonly EMAIL_FROM: string | undefined;
     readonly EMAIL_FROM_NAME: string | undefined;
+    readonly RESEND_API_KEY: string | undefined;
+    /** @deprecated Legacy SMTP setting; transactional emails now use Resend (`RESEND_API_KEY`). */
     readonly EMAIL_SERVER_HOST: string | undefined;
+    /** @deprecated Legacy SMTP setting; transactional emails now use Resend (`RESEND_API_KEY`). */
     readonly EMAIL_SERVER_PORT: string | undefined;
+    /** @deprecated Legacy SMTP setting; transactional emails now use Resend (`RESEND_API_KEY`). */
     readonly EMAIL_SERVER_USER: string | undefined;
+    /** @deprecated Legacy SMTP setting; transactional emails now use Resend (`RESEND_API_KEY`). */
     readonly EMAIL_SERVER_PASSWORD: string | undefined;
     readonly CRON_API_KEY: string | undefined;
     readonly CRON_ENABLE_APP_SYNC: string | undefined;

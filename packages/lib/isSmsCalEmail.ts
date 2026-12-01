@@ -1,3 +1,8 @@
 export default function isSmsCalEmail(email: string) {
-  return email.endsWith("@sms.rondevu.org") || email.endsWith("@sms.rondevu.org");
+  const normalized = email
+    .trim()
+    .replace(/^.*<([^>]+)>$/, "$1")
+    .trim()
+    .toLowerCase();
+  return normalized.endsWith("@sms.rondevu.org");
 }
