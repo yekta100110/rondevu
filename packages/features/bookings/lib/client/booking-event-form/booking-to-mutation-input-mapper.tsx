@@ -88,8 +88,20 @@ export const mapBookingToMutationInput = ({
     }
   }
 
+  const whatsappConsent = Boolean(values.whatsappConsent);
+  const rawWhatsappPhone = whatsappConsent
+    ? isPhoneOnly
+      ? phone || ((values.whatsappPhoneNumber as string | undefined)?.trim() ?? "")
+      : ((values.whatsappPhoneNumber as string | undefined)?.trim() ?? "")
+    : "";
+  const normalizedWhatsappPhone = rawWhatsappPhone
+    ? normalizePhoneNumber(rawWhatsappPhone, "general")
+    : undefined;
+
   return {
     ...values,
+    whatsappConsent,
+    whatsappPhoneNumber: whatsappConsent ? normalizedWhatsappPhone : undefined,
     responses,
     user: username,
     start: dayjs(date).format(),

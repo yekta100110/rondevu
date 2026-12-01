@@ -205,6 +205,8 @@ const _eventTypeMetaDataSchemaWithoutApps = z.object({
   bookerLayouts: bookerLayouts.optional(),
   /** Price shown on the public booking page. Display only: payment happens at the business. */
   displayPrice: displayPriceSchema.optional(),
+  /** Organizer-chosen booker confirmation/verification channel ("email" or "phone"). */
+  confirmationOption: z.enum(["email", "phone"]).optional(),
 });
 
 export const eventTypeMetaDataSchemaWithUntypedApps = _eventTypeMetaDataSchemaWithoutApps.merge(
@@ -415,6 +417,7 @@ export const userMetadata = z
     stripeCustomerId: z.string().optional(),
     vitalSettings: vitalSettingsUpdateSchema.optional(),
     isPremium: z.boolean().optional(),
+    accountType: z.enum(["personal", "team"]).optional(),
     sessionTimeout: z.number().optional(), // Minutes
     defaultConferencingApp: schemaDefaultConferencingApp.optional(),
     defaultBookerLayouts: bookerLayouts.optional(),

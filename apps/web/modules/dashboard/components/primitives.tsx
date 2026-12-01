@@ -11,9 +11,9 @@ import {
   triggerHaptic,
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
-import { animate, motion, useInView, useMotionValue, useTransform } from "framer-motion";
+import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import type { ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 export function fmtClock(minute: number): string {
   const m = ((Math.round(minute) % 1440) + 1440) % 1440;
@@ -39,25 +39,18 @@ export function CountUp({
   format?: (v: number) => string;
   className?: string;
 }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true });
   const { reducedMotion } = useAccessibilityPrefs();
   const mv = useMotionValue(reducedMotion ? to : 0);
   const text = useTransform(mv, (v) => format(Math.round(v)));
   useEffect(() => {
-    if (!inView) return;
     if (reducedMotion) {
       mv.set(to);
       return;
     }
     const controls = animate(mv, to, SPRINGS.reposition);
     return () => controls.stop();
-  }, [inView, mv, reducedMotion, to]);
-  return (
-    <motion.span ref={ref} className={className}>
-      {text}
-    </motion.span>
-  );
+  }, [mv, reducedMotion, to]);
+  return <motion.span className={className}>{text}</motion.span>;
 }
 
 export function StatCard({

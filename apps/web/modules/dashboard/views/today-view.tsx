@@ -2,7 +2,7 @@
 
 import { Button } from "@coss/ui/components/button";
 import { Card } from "@coss/ui/components/card";
-import { CopyIcon, PlusIcon } from "@coss/ui/icons";
+import { CopyIcon, PlusIcon, RefreshCwIcon } from "@coss/ui/icons";
 import type { DashboardTodayDto } from "@rondevu/features/dashboard/types";
 import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { formatLira } from "@rondevu/lib/displayPrice";
@@ -20,7 +20,15 @@ function publicPageUrl(username: string | null) {
   return username ? `${WEBAPP_URL}/${username}` : WEBAPP_URL;
 }
 
-function TodayHeader({ data }: { data: DashboardTodayDto | undefined }) {
+function TodayHeader({
+  data,
+  onRefresh,
+  isRefreshing,
+}: {
+  data: DashboardTodayDto | undefined;
+  onRefresh: () => void;
+  isRefreshing: boolean;
+}) {
   const { t, i18n } = useLocale();
   const date = data
     ? new Intl.DateTimeFormat(i18n.language, {
@@ -29,19 +37,30 @@ function TodayHeader({ data }: { data: DashboardTodayDto | undefined }) {
         month: "long",
         timeZone: data.timeZone,
       }).format(new Date(data.now))
-    : " ";
+    : " ";
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 className="type-title-2">{t("today")}</h1>
         <p className="text-muted-foreground text-sm">{date}</p>
       </div>
-      {data?.username && (
-        <Button render={<a href={publicPageUrl(data.username)} target="_blank" rel="noreferrer" />}>
-          <PlusIcon />
-          {t("dash_new_booking")}
+      <div className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onRefresh}
+          disabled={isRefreshing}
+          aria-label={t("dash_refresh")}>
+          <RefreshCwIcon className={isRefreshing ? "animate-spin" : undefined} />
+          {t("dash_refresh")}
         </Button>
-      )}
+        {data?.username && (
+          <Button render={<a href={publicPageUrl(data.username)} target="_blank" rel="noreferrer" />}>
+            <PlusIcon />
+            {t("dash_new_booking")}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
@@ -61,10 +80,14 @@ function EmptyState({ username }: { username: string | null }) {
         <Button
           size="sm"
           variant="outline"
-          onClick={() => {
-            navigator.clipboard.writeText(url);
-            triggerHaptic("success");
-            showToast(t("link_copied"), "success");
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(url);
+              triggerHaptic("success");
+              showToast(t("link_copied"), "success");
+            } catch {
+              showToast(t("something_went_wrong"), "error");
+            }
           }}>
           <CopyIcon />
           {t("dash_copy_link")}
@@ -131,7 +154,7 @@ function TodayStats({ data }: { data: DashboardTodayDto }) {
 
 export function TodayView() {
   const { t } = useLocale();
-  const { data, isPending, isError } = trpc.viewer.dashboard.today.useQuery(undefined, {
+  const { data, isPending, isError, isFetching, refetch } = trpc.viewer.dashboard.today.useQuery(undefined, {
     refetchInterval: 60_000,
   });
   const [selected, setSelected] = useState<number | null>(null);
@@ -139,13 +162,21 @@ export function TodayView() {
 
   if (isPending) return <TodaySkeleton />;
   if (isError || !data) {
-    return <p className="py-12 text-center text-muted-foreground text-sm">{t("something_went_wrong")}</p>;
+    return (
+      <Card className="mx-auto my-8 max-w-md items-center gap-3 px-6 py-10 text-center">
+        <p className="text-muted-foreground text-sm">{t("something_went_wrong")}</p>
+        <Button variant="outline" size="sm" onClick={() => void refetch()}>
+          <RefreshCwIcon />
+          {t("try_again")}
+        </Button>
+      </Card>
+    );
   }
 
   if (!data.hasAnyBooking) {
     return (
       <div className="mx-auto grid w-full max-w-6xl gap-4">
-        <TodayHeader data={data} />
+        <TodayHeader data={data} onRefresh={() => void refetch()} isRefreshing={isFetching} />
         <EmptyState username={data.username} />
       </div>
     );
@@ -164,7 +195,7 @@ export function TodayView() {
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-4">
-      <TodayHeader data={data} />
+      <TodayHeader data={data} onRefresh={() => void refetch()} isRefreshing={isFetching} />
       <TodayStats data={data} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <SectionCard

@@ -2,7 +2,7 @@
 
 import { Button } from "@coss/ui/components/button";
 import { Card } from "@coss/ui/components/card";
-import { DownloadIcon } from "@coss/ui/icons";
+import { DownloadIcon, RefreshCwIcon } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
 import { toCsv } from "@rondevu/features/dashboard/lib/viewUtils";
 import type {
@@ -508,7 +508,7 @@ export function StatsView() {
   const { t } = useLocale();
   const [range, setRange] = useState<StatsRange>("30");
 
-  const { data, isPending, isError, isFetching } = trpc.viewer.dashboard.stats.useQuery(
+  const { data, isPending, isError, isFetching, refetch } = trpc.viewer.dashboard.stats.useQuery(
     { range },
     { placeholderData: (prev) => prev }
   );
@@ -521,7 +521,15 @@ export function StatsView() {
 
   if (isPending && !data) return <StatsSkeleton />;
   if (isError && !data) {
-    return <p className="py-12 text-center text-muted-foreground text-sm">{t("something_went_wrong")}</p>;
+    return (
+      <Card className="mx-auto my-8 max-w-md items-center gap-3 px-6 py-10 text-center">
+        <p className="text-muted-foreground text-sm">{t("something_went_wrong")}</p>
+        <Button variant="outline" size="sm" onClick={() => void refetch()}>
+          <RefreshCwIcon />
+          {t("try_again")}
+        </Button>
+      </Card>
+    );
   }
   if (!data) return null;
 

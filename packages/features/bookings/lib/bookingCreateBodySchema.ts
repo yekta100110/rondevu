@@ -1,6 +1,7 @@
 // `responses` is merged with it during handleNewBooking call because `responses` schema is dynamic and depends on eventType
 
 import { timeZoneSchema } from "@rondevu/lib/dayjs/timeZone.schema";
+import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
 import { CreationSource } from "@rondevu/prisma/enums";
 import z from "zod";
 
@@ -30,10 +31,18 @@ export const bookingCreateBodySchema = z.object({
   crmAppSlug: z.string().nullish().optional(),
   cfToken: z.string().nullish().optional(),
   whatsappConsent: z.boolean().optional(),
-  whatsappPhoneNumber: z
-    .string()
-    .regex(/^\+[1-9]\d{7,14}$/)
-    .optional(),
+  whatsappPhoneNumber: z.preprocess(
+    (val) => {
+      if (typeof val !== "string") return val;
+      const trimmed = val.trim();
+      if (!trimmed) return undefined;
+      return normalizePhoneNumber(trimmed, "general");
+    },
+    z
+      .string()
+      .regex(/^\+[1-9]\d{7,14}$/)
+      .optional()
+  ),
 
   /**
    * Used to identify if the booking is a dry run.

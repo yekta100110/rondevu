@@ -1,3 +1,5 @@
+import { ArrowDownIcon, ArrowUpIcon, MailIcon, PhoneIcon } from "@coss/ui/icons";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useIsPlatform } from "@rondevu/atoms/hooks/useIsPlatform";
 import { Dialog } from "@rondevu/features/components/controlled-dialog";
 import { LearnMoreLink } from "@rondevu/features/eventtypes/components/LearnMoreLink";
@@ -28,8 +30,6 @@ import {
   ToggleGroup,
 } from "@rondevu/ui/components/form";
 import { showToast } from "@rondevu/ui/components/toast";
-import { ArrowDownIcon, ArrowUpIcon, MailIcon, PhoneIcon } from "@coss/ui/icons";
-import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useEffect, useState } from "react";
 import type { SubmitHandler, UseFormReturn } from "react-hook-form";
 import { Controller, useFieldArray, useForm, useFormContext } from "react-hook-form";
@@ -191,12 +191,12 @@ export const FormBuilder = function FormBuilder({
               options={[
                 {
                   value: "email",
-                  label: "Email",
+                  label: t("email"),
                   iconLeft: <MailIcon className="h-4 w-4" />,
                 },
                 {
                   value: "phone",
-                  label: "Phone",
+                  label: t("phone"),
                   iconLeft: <PhoneIcon className="h-4 w-4" />,
                 },
               ]}
@@ -207,30 +207,38 @@ export const FormBuilder = function FormBuilder({
                   fieldsForm.setValue("metadata.confirmationOption" as keyof RhfForm, "email" as never, {
                     shouldDirty: true,
                   });
-                  update(emailFieldIndex, {
-                    ...fields[emailFieldIndex],
-                    hidden: false,
-                    required: true,
-                  });
-                  update(phoneFieldIndex, {
-                    ...fields[phoneFieldIndex],
-                    hidden: true,
-                    required: false,
-                  });
+                  if (emailFieldIndex >= 0) {
+                    update(emailFieldIndex, {
+                      ...fields[emailFieldIndex],
+                      hidden: false,
+                      required: true,
+                    });
+                  }
+                  if (phoneFieldIndex >= 0) {
+                    update(phoneFieldIndex, {
+                      ...fields[phoneFieldIndex],
+                      hidden: true,
+                      required: false,
+                    });
+                  }
                 } else if (value === "phone") {
                   fieldsForm.setValue("metadata.confirmationOption" as keyof RhfForm, "phone" as never, {
                     shouldDirty: true,
                   });
-                  update(emailFieldIndex, {
-                    ...fields[emailFieldIndex],
-                    hidden: true,
-                    required: false,
-                  });
-                  update(phoneFieldIndex, {
-                    ...fields[phoneFieldIndex],
-                    hidden: false,
-                    required: true,
-                  });
+                  if (emailFieldIndex >= 0) {
+                    update(emailFieldIndex, {
+                      ...fields[emailFieldIndex],
+                      hidden: true,
+                      required: false,
+                    });
+                  }
+                  if (phoneFieldIndex >= 0) {
+                    update(phoneFieldIndex, {
+                      ...fields[phoneFieldIndex],
+                      hidden: false,
+                      required: true,
+                    });
+                  }
                   fieldsForm.setValue("requiresBookerEmailVerification" as keyof RhfForm, true as never, {
                     shouldDirty: true,
                   });

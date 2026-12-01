@@ -627,9 +627,16 @@ async function handler(
   }
 
   const isPhoneConfirmation = isPhoneConfirmationEvent(
-    eventType.bookingFields as any,
-    eventType.metadata as any
+    eventType.bookingFields as Parameters<typeof isPhoneConfirmationEvent>[0],
+    eventType.metadata as Record<string, unknown> | null
   );
+
+  if (isPhoneConfirmation && !rawBookingData.rescheduleUid && !bookerPhoneNumber) {
+    throw new HttpError({
+      statusCode: 400,
+      message: "phone_number_required",
+    });
+  }
 
   const isPhoneBooking = Boolean(
     isPhoneConfirmation || (bookerPhoneNumber && (!bookerEmail || isSmsCalEmail(effectiveBookerEmail)))

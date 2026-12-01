@@ -1,3 +1,4 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import type { EventLocationType } from "@rondevu/app-store/locations";
 import { useBookerStore } from "@rondevu/features/bookings/Booker/store";
 import getBookingResponsesSchema from "@rondevu/features/bookings/lib/getBookingResponsesSchema";
@@ -5,14 +6,16 @@ import type { BookerEvent } from "@rondevu/features/bookings/types";
 import { contructEmailFromPhoneNumber } from "@rondevu/lib/contructEmailFromPhoneNumber";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { isPhoneConfirmationEvent } from "@rondevu/lib/isPhoneConfirmationEvent";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
 import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useInitialFormValues } from "./useInitialFormValues";
 
+const E164_PHONE_REGEX = /^\+[1-9]\d{7,14}$/;
+
 export interface IUseBookingForm {
-  event?: Pick<BookerEvent, "bookingFields" | "team" | "owner"> | null;
+  event?: Pick<BookerEvent, "bookingFields" | "team" | "owner" | "metadata"> | null;
   sessionEmail?: string | null;
   sessionName?: string | null;
   sessionUsername?: string | null;
@@ -42,6 +45,11 @@ export const useBookingForm = ({
   const { t } = useLocale();
   const bookerFormErrorRef = useRef<HTMLDivElement>(null);
 
+  const isPhoneConfirmation = isPhoneConfirmationEvent(
+    event?.bookingFields,
+    (event?.metadata ?? null) as Record<string, unknown> | null
+  );
+
   const bookingFormSchema = z
     .object({
       whatsappConsent: z.boolean().optional(),
@@ -55,7 +63,19 @@ export const useBookingForm = ({
         : // Fallback until event is loaded.
           z.object({}),
     })
-    .passthrough();
+    .passthrough()
+    .superRefine((data, ctx) => {
+      if (!data.whatsappConsent || isPhoneConfirmation) return;
+      const rawPhone = (data.whatsappPhoneNumber ?? "").trim();
+      const normalized = rawPhone ? normalizePhoneNumber(rawPhone, "general") : "";
+      if (!normalized || !E164_PHONE_REGEX.test(normalized)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["whatsappPhoneNumber"],
+          message: t("whatsapp_phone_invalid"),
+        });
+      }
+    });
 
   type BookingFormValues = {
     locationType?: EventLocationType["type"];
@@ -102,10 +122,6 @@ export const useBookingForm = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  const isPhoneConfirmation = isPhoneConfirmationEvent(
-    event?.bookingFields,
-    (event?.metadata ?? null) as Record<string, unknown> | null
-  );
   const email = bookingForm.watch("responses.email");
   const name = bookingForm.watch("responses.name");
   const attendeePhoneNumber = bookingForm.watch("responses.attendeePhoneNumber");

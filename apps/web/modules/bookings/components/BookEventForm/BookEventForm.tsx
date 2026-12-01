@@ -214,17 +214,26 @@ export const BookEventForm = ({
               />
               <span>{t("whatsapp_guest_notice")}</span>
             </label>
-            {bookingForm.watch("whatsappConsent") && (
-              <input
-                type="tel"
-                autoComplete="tel"
-                required
-                pattern="\+[1-9][0-9]{7,14}"
-                placeholder={t("whatsapp_phone_hint")}
-                className="border-default bg-default text-emphasis placeholder:text-muted focus:border-emphasis mt-3 h-9 w-full rounded-md border px-3 font-mono text-sm tabular-nums outline-none transition-colors"
-                {...bookingForm.register("whatsappPhoneNumber")}
-              />
-            )}
+            {bookingForm.watch("whatsappConsent") &&
+              (isPhoneConfirmation ? (
+                <p className="text-subtle mt-2 text-xs">{t("whatsapp_uses_booking_phone")}</p>
+              ) : (
+                <div className="mt-3">
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder={t("whatsapp_phone_hint")}
+                    className="border-default bg-default text-emphasis placeholder:text-muted focus:border-emphasis h-9 w-full rounded-md border px-3 font-mono text-sm tabular-nums outline-none transition-colors"
+                    {...bookingForm.register("whatsappPhoneNumber")}
+                  />
+                  {bookingForm.formState.errors.whatsappPhoneNumber?.message && (
+                    <p className="mt-1.5 text-xs text-red-500">
+                      {String(bookingForm.formState.errors.whatsappPhoneNumber.message)}
+                    </p>
+                  )}
+                </div>
+              ))}
           </div>
         )}
 

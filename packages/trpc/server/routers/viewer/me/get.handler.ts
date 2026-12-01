@@ -108,12 +108,45 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
       };
 
   const permissionCheckService = new PermissionCheckService();
-  const teamsWithWritePermission = await permissionCheckService.getTeamIdsWithPermission({
-    userId: user.id,
-    permission: "team.update",
-    fallbackRoles: [MembershipRole.ADMIN, MembershipRole.OWNER],
-  });
+  const [teamsWithWritePermission, teamMemberships] = await Promise.all([
+    permissionCheckService.getTeamIdsWithPermission({
+      userId: user.id,
+      permission: "team.update",
+      fallbackRoles: [MembershipRole.ADMIN, MembershipRole.OWNER],
+    }),
+    prisma.membership.findMany({
+      where: {
+        userId: user.id,
+        team: { isOrganization: false },
+      },
+      select: {
+        accepted: true,
+        role: true,
+        team: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+          },
+        },
+      },
+      orderBy: { id: "asc" },
+    }),
+  ]);
   const canUpdateTeams = teamsWithWritePermission.length > 0;
+  const acceptedTeamMembership = teamMemberships.find((m) => m.accepted) ?? null;
+  const hasTeam = acceptedTeamMembership !== null;
+  const hasPendingTeamInvites = teamMemberships.some((m) => !m.accepted);
+  const accountMode: "team" | "personal" =
+    hasTeam || userMetadataPrased?.accountType === "team" ? "team" : "personal";
+  const teamRole = acceptedTeamMembership?.role ?? null;
+  const teamSummary = acceptedTeamMembership
+    ? {
+        id: acceptedTeamMembership.team.id,
+        name: acceptedTeamMembership.team.name,
+        slug: acceptedTeamMembership.team.slug,
+      }
+    : null;
 
   return {
     id: user.id,
@@ -152,5 +185,10 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
     isPremium: userMetadataPrased?.isPremium,
     ...(passwordAdded ? { passwordAdded } : {}),
     canUpdateTeams,
+    hasTeam,
+    hasPendingTeamInvites,
+    accountMode,
+    teamRole,
+    teamSummary,
   };
 };

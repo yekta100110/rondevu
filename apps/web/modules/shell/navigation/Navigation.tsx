@@ -3,6 +3,7 @@
 import { useIsEmbed } from "@rondevu/embed-core/embed-iframe";
 import { useIsStandalone } from "@rondevu/lib/hooks/useIsStandalone";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import { trpc } from "@rondevu/trpc/react";
 import classNames from "@rondevu/ui/classNames";
 import { FluidSheet, triggerHaptic } from "@rondevu/ui/components/fluid";
 import { useSession } from "next-auth/react";
@@ -14,7 +15,7 @@ import { useMobileMoreItems } from "./useMobileMoreItems";
 
 export const MORE_SEPARATOR_NAME = "more";
 
-const getNavigationItems = (): NavigationItemType[] => [
+const getNavigationItems = ({ showTeam }: { showTeam: boolean }): NavigationItemType[] => [
   {
     name: "today",
     href: "/bugun",
@@ -48,13 +49,17 @@ const getNavigationItems = (): NavigationItemType[] => [
     group: "setup",
     moreOnMobile: true,
   },
-  {
-    name: "team",
-    href: "/ekip",
-    icon: "users",
-    group: "setup",
-    moreOnMobile: true,
-  },
+  ...(showTeam
+    ? [
+        {
+          name: "team",
+          href: "/ekip",
+          icon: "users" as const,
+          group: "setup" as const,
+          moreOnMobile: true,
+        },
+      ]
+    : []),
   {
     name: MORE_SEPARATOR_NAME,
     href: "/more",
@@ -68,8 +73,15 @@ const NAVIGATION_GROUPS = [
 ] as const;
 
 const useNavigationItems = () => {
+  const { status } = useSession();
+  const { data: user } = trpc.viewer.me.get.useQuery(undefined, {
+    enabled: status === "authenticated",
+    staleTime: 60_000,
+  });
+  const showTeam = Boolean(user?.accountMode === "team" || user?.hasTeam || user?.hasPendingTeamInvites);
+
   return useMemo(() => {
-    const items = getNavigationItems();
+    const items = getNavigationItems({ showTeam });
 
     const desktopNavigationItems = items.filter((item) => item.name !== MORE_SEPARATOR_NAME);
     const mobileNavigationBottomItems = items.filter(
@@ -84,7 +96,7 @@ const useNavigationItems = () => {
       mobileNavigationBottomItems,
       mobileNavigationMoreItems,
     };
-  }, []);
+  }, [showTeam]);
 };
 
 export const Navigation = () => {

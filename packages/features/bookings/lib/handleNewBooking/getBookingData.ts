@@ -2,6 +2,7 @@ import { OrganizerDefaultConferencingAppType } from "@rondevu/app-store/location
 import dayjs from "@rondevu/dayjs";
 import { getCalEventResponses } from "@rondevu/features/bookings/lib/getCalEventResponses";
 import { ErrorCode } from "@rondevu/lib/errorCodes";
+import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
 import { withReporting } from "@rondevu/lib/sentryWrapper";
 import type { EventTypeCustomInput } from "@rondevu/prisma/client";
 import type z from "zod";
@@ -24,7 +25,18 @@ const _getBookingData = async <T extends z.ZodType>({
 }) => {
   const parsedBody = await schema.parseAsync(reqBody);
   if (parsedBody.whatsappConsent && !parsedBody.whatsappPhoneNumber) {
-    throw new Error("Phone number is required for WhatsApp notifications");
+    const fallbackPhone =
+      typeof parsedBody.responses?.attendeePhoneNumber === "string"
+        ? parsedBody.responses.attendeePhoneNumber
+        : typeof parsedBody.responses?.phone === "string"
+          ? parsedBody.responses.phone
+          : "";
+    const normalizedFallback = fallbackPhone ? normalizePhoneNumber(fallbackPhone, "general") : "";
+    if (normalizedFallback && /^\+[1-9]\d{7,14}$/.test(normalizedFallback)) {
+      parsedBody.whatsappPhoneNumber = normalizedFallback;
+    } else {
+      throw new Error("Phone number is required for WhatsApp notifications");
+    }
   }
   const parsedBodyWithEnd = (body: TgetBookingDataSchema): body is ReqBodyWithEnd => {
     // Use the event length to auto-set the event end time.

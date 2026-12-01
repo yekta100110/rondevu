@@ -1,7 +1,7 @@
 "use client";
 
-import { useSession } from "next-auth/react";
-
+import { Kbd } from "@coss/ui/components/kbd";
+import { CalendarIcon, ClockIcon, LayersIcon, SearchIcon, SettingsIcon, UsersIcon } from "@coss/ui/icons";
 import { appStoreMetadata } from "@rondevu/app-store/appStoreMetaData";
 import dayjs from "@rondevu/dayjs";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
@@ -11,16 +11,8 @@ import classNames from "@rondevu/ui/classNames";
 import type { CommandPaletteItem } from "@rondevu/ui/components/fluid";
 import { CommandPalette, triggerHaptic } from "@rondevu/ui/components/fluid";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
-import { Kbd } from "@coss/ui/components/kbd";
-import {
-  CalendarIcon,
-  ClockIcon,
-  LayersIcon,
-  SearchIcon,
-  SettingsIcon,
-  UsersIcon,
-} from "@coss/ui/icons";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 
@@ -166,6 +158,11 @@ const KBarContent = (): JSX.Element | null => {
   const session = useSession();
   const userId = session.data?.user.id;
   const isOpen = ctx?.open ?? false;
+  const { data: me } = trpc.viewer.me.get.useQuery(undefined, {
+    enabled: !!userId,
+    staleTime: 60_000,
+  });
+  const showTeam = Boolean(me?.accountMode === "team" || me?.hasTeam || me?.hasPendingTeamInvites);
 
   const { data: eventTypesData } = trpc.viewer.eventTypes.getEventTypesFromGroup.useInfiniteQuery(
     {
@@ -199,7 +196,9 @@ const KBarContent = (): JSX.Element | null => {
   const items = useMemo<CommandPaletteItem[]>(() => {
     const navigate = (href: string) => router.push(href);
 
-    const staticItems: CommandPaletteItem[] = STATIC_ACTIONS.map((action) => ({
+    const staticItems: CommandPaletteItem[] = STATIC_ACTIONS.filter(
+      (action) => action.id !== "team" || showTeam
+    ).map((action) => ({
       id: action.id,
       group: t(action.groupKey),
       label: t(action.name),
@@ -255,7 +254,7 @@ const KBarContent = (): JSX.Element | null => {
     }));
 
     return [...bookingItems, ...staticItems, ...eventTypeItems, ...appItems];
-  }, [bookingsData?.bookings, eventTypesData?.pages, router, t]);
+  }, [bookingsData?.bookings, eventTypesData?.pages, router, showTeam, t]);
 
   if (!ctx) return null;
 

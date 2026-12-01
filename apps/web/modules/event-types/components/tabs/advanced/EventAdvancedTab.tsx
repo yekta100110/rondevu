@@ -1,3 +1,4 @@
+import { InfoIcon, PencilIcon } from "@coss/ui/icons";
 import { getPaymentAppData } from "@rondevu/app-store/_utils/payments/getPaymentAppData";
 import { useAtomsContext } from "@rondevu/atoms/hooks/useAtomsContext";
 import { useIsPlatform } from "@rondevu/atoms/hooks/useIsPlatform";
@@ -52,7 +53,6 @@ import { MultiplePrivateLinksController } from "@rondevu/web/modules/event-types
 import AddVerifiedEmail from "@rondevu/web/modules/event-types/components/AddVerifiedEmail";
 import { BookerLayoutSelector } from "@rondevu/web/modules/settings/components/BookerLayoutSelector";
 import { TimezoneSelect as WebTimezoneSelect } from "@rondevu/web/modules/timezone/components/TimezoneSelect";
-import { InfoIcon, PencilIcon } from "@coss/ui/icons";
 import type { Dispatch, SetStateAction } from "react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
@@ -641,11 +641,7 @@ export const EventAdvancedTab = ({
             {t("booking_questions_title")}
           </div>
           <p className="wrap-break-word mt-1 max-w-[280px] text-sm text-subtle sm:max-w-[500px]">
-            <LearnMoreLink
-              t={t}
-              i18nKey="booking_questions_description"
-              href="https://rondevu.org/docs"
-            />
+            <LearnMoreLink t={t} i18nKey="booking_questions_description" href="https://rondevu.org/docs" />
           </p>
         </div>
         <div className="rounded-lg border border-subtle bg-default p-5">
@@ -858,14 +854,14 @@ export const EventAdvancedTab = ({
             )}
             title={
               isPhoneConfirmation
-                ? "Rezervasyonu yapan kişinin telefon (SMS) doğrulaması gereklidir"
+                ? t("requires_booker_phone_verification")
                 : t("requires_booker_email_verification")
             }
             data-testid="requires-booker-email-verification"
             {...requiresBookerEmailVerificationProps}
             description={
               isPhoneConfirmation
-                ? "Kullanıcı randevuyu onaylamadan önce telefonuna iletilen SMS doğrulama kodunu girmek zorundadır."
+                ? t("description_requires_booker_phone_verification")
                 : t("description_requires_booker_email_verification")
             }
             descriptionClassName={customClassNames?.bookerEmailVerification?.description}
@@ -893,11 +889,7 @@ export const EventAdvancedTab = ({
             title={t("disable_notes")}
             {...hideCalendarNotesLocked}
             description={
-              <LearnMoreLink
-                t={t}
-                i18nKey="disable_notes_description"
-                href="https://rondevu.org/docs"
-              />
+              <LearnMoreLink t={t} i18nKey="disable_notes_description" href="https://rondevu.org/docs" />
             }
             checked={value}
             onCheckedChange={(e) => onChange(e)}
@@ -1069,11 +1061,7 @@ export const EventAdvancedTab = ({
               title={t("offer_seats")}
               {...seatsLocked}
               description={
-                <LearnMoreLink
-                  t={t}
-                  i18nKey="offer_seats_description"
-                  href="https://rondevu.org/docs"
-                />
+                <LearnMoreLink t={t} i18nKey="offer_seats_description" href="https://rondevu.org/docs" />
               }
               checked={value}
               disabled={noShowFeeEnabled || multiLocation || (!seatsEnabled && isRecurringEvent)}

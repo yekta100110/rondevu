@@ -47,6 +47,7 @@ function PendingInvitesList({ invites }: { invites: PendingInviteDto[] }) {
       await Promise.all([
         utils.viewer.teams.pendingInvites.invalidate(),
         utils.viewer.teams.get.invalidate(),
+        utils.viewer.me.invalidate(),
       ]);
       showToast(t("team_toast_invite_accepted"), "success");
     },
@@ -97,7 +98,7 @@ function CreateTeamEmptyState() {
 
   const createMutation = trpc.viewer.teams.create.useMutation({
     onSuccess: async () => {
-      await utils.viewer.teams.get.invalidate();
+      await Promise.all([utils.viewer.teams.get.invalidate(), utils.viewer.me.invalidate()]);
       showToast(t("team_toast_created"), "success");
     },
     onError: (err) => {
@@ -232,6 +233,7 @@ export function TeamView() {
   const { reducedMotion } = useAccessibilityPrefs();
   const utils = trpc.useUtils();
 
+  const { data: me } = trpc.viewer.me.get.useQuery();
   const { data: invites = [] } = trpc.viewer.teams.pendingInvites.useQuery();
   const { data: overview, isPending, isError } = trpc.viewer.teams.get.useQuery();
 
@@ -265,6 +267,42 @@ export function TeamView() {
   }
 
   if (!overview) {
+    if (me?.hasTeam && me.teamSummary) {
+      const memberTeamUrl = me.teamSummary.slug ? `${WEBAPP_URL}/team/${me.teamSummary.slug}` : null;
+      return (
+        <div className="mx-auto grid min-w-0 grid-cols-1 w-full max-w-6xl gap-4">
+          <div className="min-w-0">
+            <h1 className="type-title-2">{t("team")}</h1>
+            <p className="text-muted-foreground text-sm">{t("team_meta_description")}</p>
+          </div>
+          <PendingInvitesList invites={invites} />
+          <Card className="mx-auto min-w-0 w-full max-w-xl">
+            <CardHeader>
+              <CardTitle>{me.teamSummary.name}</CardTitle>
+              <CardDescription>{t("team_member_overview_desc")}</CardDescription>
+            </CardHeader>
+            <CardPanel className="flex flex-wrap items-center gap-2">
+              {memberTeamUrl && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  render={<a href={memberTeamUrl} target="_blank" rel="noreferrer" />}>
+                  <ExternalLinkIcon />
+                  {t("team_open_public_page")}
+                </Button>
+              )}
+              <Button variant="outline" size="sm" render={<Link href="/bookings/upcoming" />}>
+                {t("bookings")}
+              </Button>
+              <Button variant="ghost" size="sm" render={<Link href="/availability" />}>
+                {t("availability")}
+              </Button>
+            </CardPanel>
+          </Card>
+        </div>
+      );
+    }
+
     return (
       <div className="mx-auto grid min-w-0 grid-cols-1 w-full max-w-6xl gap-4">
         <div className="min-w-0">

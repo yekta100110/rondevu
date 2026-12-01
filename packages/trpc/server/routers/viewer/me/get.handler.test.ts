@@ -7,6 +7,7 @@ const {
   mockEnrichUserWithTheProfile,
   mockFindUnique,
   mockFindMany,
+  mockMembershipFindMany,
   mockGetTeamIdsWithPermission,
   MockUserRepository,
   MockPermissionCheckService,
@@ -15,6 +16,7 @@ const {
   const mockEnrichUserWithTheProfile = vi.fn();
   const mockFindUnique = vi.fn();
   const mockFindMany = vi.fn();
+  const mockMembershipFindMany = vi.fn();
   const mockGetTeamIdsWithPermission = vi.fn();
 
   class MockUserRepository {
@@ -30,6 +32,7 @@ const {
     mockEnrichUserWithTheProfile,
     mockFindUnique,
     mockFindMany,
+    mockMembershipFindMany,
     mockGetTeamIdsWithPermission,
     MockUserRepository,
     MockPermissionCheckService,
@@ -60,6 +63,9 @@ vi.mock("@rondevu/prisma", () => ({
   default: {
     secondaryEmail: {
       findMany: (...args: unknown[]) => mockFindMany(...args),
+    },
+    membership: {
+      findMany: (...args: unknown[]) => mockMembershipFindMany(...args),
     },
     account: {
       findUnique: (...args: unknown[]) => mockFindUnique(...args),
@@ -124,6 +130,7 @@ describe("getHandler - identity provider email lookup", () => {
       profile: null,
     }));
     mockFindMany.mockResolvedValue([]);
+    mockMembershipFindMany.mockResolvedValue([]);
     mockGetTeamIdsWithPermission.mockResolvedValue([]);
     mockFindUnique.mockResolvedValue(null);
   });
@@ -228,5 +235,53 @@ describe("getHandler - identity provider email lookup", () => {
     const result = await getHandler({ ctx, input: {} });
 
     expect(result.identityProviderEmail).toBe("");
+  });
+
+  it("returns personal accountMode when user has no team memberships", async () => {
+    const ctx = createCtx();
+    mockMembershipFindMany.mockResolvedValue([]);
+
+    const result = await getHandler({ ctx, input: {} });
+
+    expect(result.accountMode).toBe("personal");
+    expect(result.hasTeam).toBe(false);
+    expect(result.hasPendingTeamInvites).toBe(false);
+    expect(result.teamSummary).toBeNull();
+  });
+
+  it("returns team accountMode and teamSummary when user has an accepted team membership", async () => {
+    const ctx = createCtx();
+    mockMembershipFindMany.mockResolvedValue([
+      {
+        accepted: true,
+        role: "OWNER",
+        team: { id: 42, name: "Klinik Ekibi", slug: "klinik-ekibi" },
+      },
+    ]);
+
+    const result = await getHandler({ ctx, input: {} });
+
+    expect(result.accountMode).toBe("team");
+    expect(result.hasTeam).toBe(true);
+    expect(result.hasPendingTeamInvites).toBe(false);
+    expect(result.teamRole).toBe("OWNER");
+    expect(result.teamSummary).toEqual({ id: 42, name: "Klinik Ekibi", slug: "klinik-ekibi" });
+  });
+
+  it("marks hasPendingTeamInvites when user has an unaccepted invite", async () => {
+    const ctx = createCtx();
+    mockMembershipFindMany.mockResolvedValue([
+      {
+        accepted: false,
+        role: "MEMBER",
+        team: { id: 99, name: "Salon Ekibi", slug: "salon-ekibi" },
+      },
+    ]);
+
+    const result = await getHandler({ ctx, input: {} });
+
+    expect(result.accountMode).toBe("personal");
+    expect(result.hasTeam).toBe(false);
+    expect(result.hasPendingTeamInvites).toBe(true);
   });
 });

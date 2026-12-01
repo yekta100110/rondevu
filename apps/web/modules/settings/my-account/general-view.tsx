@@ -1,5 +1,6 @@
 "use client";
 
+import TravelScheduleModal from "@components/settings/TravelScheduleModal";
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
 import SectionBottomActions from "@rondevu/features/settings/SectionBottomActions";
 import { formatLocalizedDateTime } from "@rondevu/lib/dayjs";
@@ -15,8 +16,8 @@ import { Icon } from "@rondevu/ui/components/icon";
 import { showToast } from "@rondevu/ui/components/toast";
 import { revalidateTravelSchedules } from "@rondevu/web/app/cache/travelSchedule";
 import { TimezoneSelect } from "@rondevu/web/modules/timezone/components/TimezoneSelect";
-import TravelScheduleModal from "@components/settings/TravelScheduleModal";
 import { revalidateSettingsGeneral } from "app/(use-page-wrapper)/settings/(settings-layout)/my-account/general/actions";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -244,7 +245,9 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
                                 )}`
                               : ``
                           }`}</div>
-                          <div className="text-muted-foreground text-xs">{schedule.timeZone.replace(/_/g, " ")}</div>
+                          <div className="text-muted-foreground text-xs">
+                            {schedule.timeZone.replace(/_/g, " ")}
+                          </div>
                         </div>
                         <Button
                           color="destructive"
@@ -281,7 +284,11 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
                     <>{t("time_format")}</>
                   </Label>
                   <Select
-                    value={timeFormatOptions.find((option) => option.value === (typeof value === "object" ? value?.value : value)) || value}
+                    value={
+                      timeFormatOptions.find(
+                        (option) => option.value === (typeof value === "object" ? value?.value : value)
+                      ) || value
+                    }
                     options={timeFormatOptions}
                     onChange={(event) => {
                       if (event) formMethods.setValue("timeFormat", { ...event }, { shouldDirty: true });
@@ -303,7 +310,11 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
                     <>{t("start_of_week")}</>
                   </Label>
                   <Select
-                    value={weekStartOptions.find((option) => option.value === (typeof value === "object" ? value?.value : value)) || value}
+                    value={
+                      weekStartOptions.find(
+                        (option) => option.value === (typeof value === "object" ? value?.value : value)
+                      ) || value
+                    }
                     options={weekStartOptions}
                     onChange={(event) => {
                       if (event) formMethods.setValue("weekStart", { ...event }, { shouldDirty: true });
@@ -382,6 +393,34 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
           switchContainerClassName="mt-3 rounded-xl bg-default py-5"
           labelClassName="text-sm"
         />
+
+        <div className="border-subtle mt-3 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-default px-4 py-5 sm:px-6">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <p className="text-emphasis text-sm font-semibold">{t("account_mode_title")}</p>
+              <span className="border-subtle text-default rounded-md border px-2 py-0.5 text-xs font-medium">
+                {user.accountMode === "team" || user.hasTeam
+                  ? t("account_mode_team_badge")
+                  : t("account_mode_personal_badge")}
+              </span>
+            </div>
+            <p className="text-subtle mt-1 text-sm">
+              {user.accountMode === "team" || user.hasTeam
+                ? t("account_mode_team_description", {
+                    teamName: user.teamSummary?.name ?? t("team"),
+                  })
+                : t("account_mode_personal_description")}
+            </p>
+          </div>
+          <Link href="/ekip">
+            <Button color="secondary" type="button">
+              {user.accountMode === "team" || user.hasTeam
+                ? t("account_mode_manage_team")
+                : t("account_mode_create_team")}
+            </Button>
+          </Link>
+        </div>
+
         <TravelScheduleModal
           open={isTZScheduleOpen}
           onOpenChange={setIsTZScheduleOpen}

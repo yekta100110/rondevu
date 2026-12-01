@@ -229,12 +229,21 @@ export function AppointmentDetail({ booking }: { booking: DashboardBookingDto | 
         )}
         <div className="flex flex-wrap gap-2">
           {booking.displayStatus === "pending" && (
-            <Button
-              size="sm"
-              disabled={confirm.isPending}
-              onClick={() => confirm.mutate({ bookingId: booking.id, confirmed: true })}>
-              {t("confirm")}
-            </Button>
+            <>
+              <Button
+                size="sm"
+                disabled={confirm.isPending}
+                onClick={() => confirm.mutate({ bookingId: booking.id, confirmed: true })}>
+                {t("confirm")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={confirm.isPending}
+                onClick={() => confirm.mutate({ bookingId: booking.id, confirmed: false })}>
+                {t("reject")}
+              </Button>
+            </>
           )}
           {isActive && (
             <Button size="sm" variant="outline" onClick={() => setRescheduleOpen(true)}>

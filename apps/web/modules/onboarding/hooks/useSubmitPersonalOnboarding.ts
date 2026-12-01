@@ -1,10 +1,9 @@
-import { useRouter } from "next/navigation";
-
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { sessionStorage } from "@rondevu/lib/webstorage";
 import { trpc } from "@rondevu/trpc/react";
 import { showToast } from "@rondevu/ui/components/toast";
 import { setShowWelcomeToRondevuModalFlag } from "@rondevu/web/modules/shell/hooks/useWelcomeToRondevuModal";
+import { useRouter } from "next/navigation";
 
 const ONBOARDING_REDIRECT_KEY = "onBoardingRedirect";
 const ORG_MODAL_STORAGE_KEY = "showNewOrgModal";
@@ -89,6 +88,9 @@ export const useSubmitPersonalOnboarding = () => {
     // telemetry.event(telemetryEventTypes.onboardingFinished);
     mutation.mutate({
       completedOnboarding: true,
+      metadata: {
+        accountType: "personal",
+      },
     });
   };
 
