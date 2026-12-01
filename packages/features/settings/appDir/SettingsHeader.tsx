@@ -45,7 +45,7 @@ export default function Header({
       <header
         className={classNames(
           "mx-auto flex justify-between",
-          borderInShellHeader && "rounded-t-xl border border-subtle border-b-0 bg-default px-4 pt-6 pb-2 sm:px-6",
+          borderInShellHeader && "rounded-t-2xl border border-[var(--hairline)] border-b-0 bg-card px-4 pt-6 pb-2 sm:px-6",
           borderInShellHeader === undefined && "mb-6"
         )}>
         <div className="flex w-full items-start justify-between gap-3">
@@ -56,7 +56,7 @@ export default function Header({
                 size="sm"
                 color="minimal"
                 onClick={onBackButtonClick}
-                className="rounded-md ltr:mr-2 rtl:ml-2"
+                className="tactile rounded-xl ltr:mr-2 rtl:ml-2"
                 StartIcon="arrow-left"
                 aria-label={t("go_back")}
               />
@@ -65,8 +65,8 @@ export default function Header({
               {title ? (
                 <h2
                   className={classNames(
-                    "text-balance font-semibold text-foreground tracking-[-0.02em]",
-                    borderInShellHeader ? "text-base" : "text-lg"
+                    "text-balance text-foreground",
+                    borderInShellHeader ? "type-title-3" : "type-title-2"
                   )}>
                   {title}
                 </h2>
@@ -74,7 +74,7 @@ export default function Header({
                 <div className="mb-1 h-5 w-24 animate-pulse rounded-md bg-muted" />
               )}
               {description ? (
-                <p className="mt-0.5 text-muted-foreground text-sm">{description}</p>
+                <p className="type-footnote mt-0.5 text-muted-foreground">{description}</p>
               ) : (
                 <div className="h-5 w-32 animate-pulse rounded-md bg-muted" />
               )}

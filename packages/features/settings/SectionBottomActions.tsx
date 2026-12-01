@@ -1,13 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import classNames from "@rondevu/ui/classNames";
 import { Button } from "@rondevu/ui/components/button";
+import { REDUCED_TRANSITION, SPRINGS, triggerHaptic, useAccessibilityPrefs } from "@rondevu/ui/components/fluid";
+import { motion } from "framer-motion";
 
 // The form's own submit button decides the bar's state: while it is disabled there is nothing to save,
-// so the bar steps back and the status line/reset button hide (docs/design-system.md §7).
+// so the translucent save bar retreats with a critically damped spring and rises when dirty (docs/design-system.md §12, §18.4).
 const SectionBottomActions = ({
   align = "start",
   children,
@@ -20,19 +23,46 @@ const SectionBottomActions = ({
   onReset?: () => void;
 }) => {
   const { t } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
+  const barRef = useRef<HTMLDivElement>(null);
+  const [hasDisabledSubmit, setHasDisabledSubmit] = useState(false);
   const withStatus = !!onReset;
 
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const sync = () => {
+      const submitBtn = el.querySelector<HTMLButtonElement>('button[type="submit"]');
+      setHasDisabledSubmit(Boolean(submitBtn?.disabled));
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(el, { subtree: true, attributes: true, attributeFilter: ["disabled"] });
+    return () => observer.disconnect();
+  }, [children]);
+
   return (
-    <div
+    <motion.div
+      ref={barRef}
+      initial={false}
+      animate={
+        hasDisabledSubmit
+          ? reducedMotion
+            ? { opacity: 0.58 }
+            : { opacity: 0.58, y: 6, scale: 0.99 }
+          : reducedMotion
+            ? { opacity: 1 }
+            : { opacity: 1, y: 0, scale: 1 }
+      }
+      transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}
       className={classNames(
-        "sticky bottom-4 z-10 mt-4 flex items-center gap-2 rounded-xl border border-subtle bg-default/90 px-4 py-3 shadow-lg backdrop-blur-xl transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] [&:has(button[type=submit]:disabled)]:translate-y-1 [&:has(button[type=submit]:disabled)]:opacity-60",
-        withStatus && "[&:has(button[type=submit]:disabled)_[data-save-dirty]]:hidden",
+        "material-regular sticky bottom-4 z-10 mt-4 flex items-center gap-2 rounded-2xl border border-[var(--hairline)] px-4 py-3 shadow-[var(--elev-md)]",
         align === "end" && "justify-end",
         className
       )}>
-      {withStatus && (
+      {withStatus && !hasDisabledSubmit && (
         <>
-          <span data-save-dirty className="mr-auto text-foreground text-sm" role="status">
+          <span data-save-dirty className="vibrant-text type-footnote mr-auto" role="status">
             {t("set_unsaved_changes")}
           </span>
           <Button
@@ -40,14 +70,17 @@ const SectionBottomActions = ({
             type="button"
             color="minimal"
             size="sm"
-            onClick={onReset}
+            onClick={() => {
+              triggerHaptic("light");
+              onReset();
+            }}
             data-testid="section-bottom-actions-reset">
             {t("set_discard_changes")}
           </Button>
         </>
       )}
       {children}
-    </div>
+    </motion.div>
   );
 };
 

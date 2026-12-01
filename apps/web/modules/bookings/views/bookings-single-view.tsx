@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LazyMotion, domAnimation, m } from "framer-motion";
+import { SPRINGS } from "@rondevu/ui/components/fluid";
 import { Fragment, useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { z } from "zod";
@@ -1187,7 +1188,7 @@ const ConfirmedRing = () => (
         strokeWidth="1.5"
         initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
-        transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+        transition={SPRINGS.reposition}
         style={{ rotate: -90, transformOrigin: "center" }}
       />
       <m.path
@@ -1199,7 +1200,7 @@ const ConfirmedRing = () => (
         strokeLinejoin="round"
         initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
-        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1], delay: 0.6 }}
+        transition={{ ...SPRINGS.default, delay: 0.25 }}
       />
     </svg>
   </LazyMotion>

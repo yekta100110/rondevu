@@ -6,6 +6,7 @@ import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { useRouterQuery } from "@rondevu/lib/hooks/useRouterQuery";
 import classNames from "@rondevu/ui/classNames";
 import { Button } from "@rondevu/ui/components/button";
+import { SPRINGS } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
 import { MailOpenIcon, TriangleAlertIcon } from "@coss/ui/icons";
 import { motion } from "framer-motion";
@@ -73,7 +74,7 @@ const PaymentSuccess = () => (
       strokeWidth="1.5"
       initial={{ pathLength: 0 }}
       animate={{ pathLength: 1 }}
-      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+      transition={SPRINGS.reposition}
       style={{ rotate: -90, transformOrigin: "center" }}
     />
     <motion.path
@@ -85,7 +86,7 @@ const PaymentSuccess = () => (
       strokeLinejoin="round"
       initial={{ pathLength: 0 }}
       animate={{ pathLength: 1 }}
-      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1], delay: 0.6 }}
+      transition={{ ...SPRINGS.default, delay: 0.25 }}
     />
   </svg>
 );

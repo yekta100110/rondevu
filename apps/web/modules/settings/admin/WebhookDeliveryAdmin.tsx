@@ -2,6 +2,7 @@
 
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { Button } from "@rondevu/ui/components/button";
+import { triggerHaptic } from "@rondevu/ui/components/fluid";
 import { useCallback, useEffect, useState } from "react";
 
 type Delivery = {
@@ -40,8 +41,10 @@ export function WebhookDeliveryAdmin() {
         body: JSON.stringify({ id }),
       });
       if (!response.ok) throw new Error("Retry failed");
+      triggerHaptic("success");
       await refresh();
     } catch {
+      triggerHaptic("error");
       setError(t("webhook_retry_failed"));
     } finally {
       setBusy(null);
@@ -51,20 +54,20 @@ export function WebhookDeliveryAdmin() {
   return (
     <div className="space-y-3 p-6">
       {error && (
-        <p role="alert" className="text-error">
+        <p role="alert" className="type-footnote text-error">
           {error}
         </p>
       )}
       {deliveries.map((delivery) => (
         <div
           key={delivery.id}
-          className="flex items-center justify-between gap-4 rounded-lg border border-subtle p-3 text-sm">
-          <div>
-            <div>
+          className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--hairline)] bg-card px-4 py-3.5 shadow-[var(--elev-xs)]">
+          <div className="min-w-0">
+            <div className="type-callout tnum font-medium text-foreground">
               {delivery.status} · HTTP {delivery.lastHttpCode ?? "—"} · {delivery.attempts}{" "}
               {t("webhook_attempts")}
             </div>
-            <div className="text-subtle">
+            <div className="type-footnote tnum text-muted-foreground">
               {new Date(delivery.createdAt).toLocaleString()} · {delivery.eventId.slice(0, 12)}
             </div>
           </div>

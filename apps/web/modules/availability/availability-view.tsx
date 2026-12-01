@@ -134,8 +134,8 @@ export function AvailabilityList({ availabilities }: AvailabilityListProps) {
         </div>
       ) : (
         <>
-          <div className="overflow-hidden rounded-xl border border-subtle bg-background">
-            <ul className="divide-subtle divide-y" data-testid="schedules" ref={animationParentRef}>
+          <div className="overflow-hidden rounded-2xl border border-[var(--hairline)] bg-card">
+            <ul className="divide-[var(--hairline)] divide-y" data-testid="schedules" ref={animationParentRef}>
               {availabilities.schedules.map((schedule) => (
                 <ScheduleListItem
                   redirectUrl={`/availability/${schedule.id}`}

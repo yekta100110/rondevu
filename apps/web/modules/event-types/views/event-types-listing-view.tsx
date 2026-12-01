@@ -547,8 +547,8 @@ export const InfiniteEventTypeList = ({
   });
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border border-subtle bg-background">
-      <ul ref={parent} className="static! w-full divide-y divide-subtle" data-testid="event-types">
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-[var(--hairline)] bg-card">
+      <ul ref={parent} className="static! w-full divide-y divide-[var(--hairline)]" data-testid="event-types">
         {pages.map((page, pageIdx) => {
           return page?.eventTypes?.map((type, index) => {
             const embedLink = `${group.profile.slug}/${type.slug}`;

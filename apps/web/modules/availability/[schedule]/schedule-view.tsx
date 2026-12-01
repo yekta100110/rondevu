@@ -22,11 +22,11 @@ type PageProps = {
 
 // Card styling for the editor that lives in @rondevu/atoms; the atom only exposes class hooks.
 const SCHEDULE_CLASS_NAMES = {
-  scheduleClassNames: { scheduleContainer: "rounded-xl bg-default" },
+  scheduleClassNames: { scheduleContainer: "rounded-2xl border border-[var(--hairline)] bg-card" },
   dateOverrideClassNames: {
-    container: "rounded-xl bg-default px-4 py-5 sm:px-6",
-    title: "font-semibold text-base text-foreground tracking-[-0.02em]",
-    description: "text-muted-foreground",
+    container: "rounded-2xl border border-[var(--hairline)] bg-card px-4 py-5 sm:px-6",
+    title: "type-title-3 text-foreground",
+    description: "type-footnote text-muted-foreground",
   },
 };
 

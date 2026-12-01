@@ -310,7 +310,7 @@ function BookingDetailsSheetInner({
         <SheetBody className="-mt-3">
           <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-1">
-              <SheetTitle className="flex items-center gap-3 font-semibold text-emphasis text-xl">
+              <SheetTitle className="type-title-3 flex items-center gap-3 text-foreground">
                 <div className="w-0.5 shrink-0 self-stretch rounded-lg bg-emphasis"></div>
                 <span data-testid="booking-sheet-title">{booking.title}</span>
               </SheetTitle>
@@ -356,7 +356,7 @@ function BookingDetailsSheetInner({
           </div>
         </SheetBody>
 
-        <SheetFooter className="bg-muted border-subtle -mx-4 border-t pt-0 sm:-mx-6">
+        <SheetFooter className="material-regular border-[var(--hairline)] -mx-4 border-t pt-0 sm:-mx-6">
           <div className="flex w-full min-w-0 flex-row flex-wrap items-center justify-end gap-2 px-4 pb-4 pt-4">
             {isPending ? (
               <>

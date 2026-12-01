@@ -7,7 +7,7 @@ import { getSafeRedirectUrl } from "@rondevu/lib/getSafeRedirectUrl";
 import { useCompatSearchParams } from "@rondevu/lib/hooks/useCompatSearchParams";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { Alert } from "@rondevu/ui/components/alert";
-import { triggerHaptic } from "@rondevu/ui/components/fluid";
+import { SPRINGS, triggerHaptic } from "@rondevu/ui/components/fluid";
 import { Icon } from "@rondevu/ui/components/icon";
 import { LastUsed, useLastUsed } from "@rondevu/web/modules/auth/hooks/useLastUsed";
 import AddToHomescreen from "@components/AddToHomescreen";
@@ -271,7 +271,7 @@ export default function Login({
               <motion.div
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                transition={SPRINGS.snappy}
                 className="space-y-4">
                 {!twoFactorLostAccess ? <TwoFactor center /> : <BackupCode center />}
               </motion.div>

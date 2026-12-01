@@ -23,7 +23,7 @@ export default function MeetingUnavailable(props: PageProps) {
                 &#8203;
               </span>
               <div
-                className="bg-default inline-block transform overflow-hidden rounded-lg px-4 pb-4 pt-5 text-left align-bottom shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-sm sm:p-6 sm:align-middle"
+                className="material-thick inline-block transform overflow-hidden rounded-2xl border border-[var(--hairline)] px-5 pb-5 pt-6 text-left align-bottom shadow-[var(--elev-xl)] sm:my-8 sm:w-full sm:max-w-sm sm:p-6 sm:align-middle"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-headline">
@@ -32,16 +32,16 @@ export default function MeetingUnavailable(props: PageProps) {
                     <XIcon className="h-6 w-6 text-error" />
                   </div>
                   <div className="mt-3 text-center sm:mt-5">
-                    <h3 className="text-emphasis text-lg font-medium leading-6" id="modal-headline">
+                    <h3 className="type-title-3 text-foreground" id="modal-headline">
                       {t("meeting_is_in_the_past")}
                     </h3>
                   </div>
-                  <div className="mt-4 border-b border-t py-4">
-                    <h2 className="font-display text-default mb-2 text-center text-lg font-medium">
+                  <div className="mt-4 border-[var(--hairline)] border-b border-t py-4">
+                    <h2 className="type-callout mb-1.5 text-center font-medium text-foreground">
                       {props.booking.title}
                     </h2>
-                    <p className="text-subtle text-center">
-                      <CalendarIcon className="-mt-1 mr-1 inline-block h-4 w-4" />
+                    <p className="type-footnote tnum text-center text-muted-foreground">
+                      <CalendarIcon className="-mt-0.5 mr-1.5 inline-block h-4 w-4" />
                       {dayjs(props.booking.startTime).format(`${detectBrowserTimeFormat}, dddd DD MMMM YYYY`)}
                     </p>
                   </div>

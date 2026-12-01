@@ -97,19 +97,19 @@ export function AppCard({ app, credentials, searchText, userAdminTeams }: AppCar
   };
 
   return (
-    <div className="border-subtle relative flex h-64 flex-col rounded-md border p-5">
+    <div className="relative flex h-64 flex-col rounded-2xl border border-[var(--hairline)] bg-card p-5 shadow-[var(--elev-xs)] transition-shadow hover:shadow-[var(--elev-sm)]">
       <div className="flex">
         <img
           src={app.logo}
           alt={`${app.name} Logo`}
           className={classNames(
             app.logo.includes("-dark") && "dark:invert",
-            "mb-4 h-12 w-12 rounded-sm" // TODO: Maybe find a better way to handle this @Hariom?
+            "mb-4 h-12 w-12 rounded-xl"
           )}
         />
       </div>
       <div className="flex items-center">
-        <h3 className="text-emphasis font-medium">
+        <h3 className="type-callout font-medium text-foreground">
           {searchTextIndex != undefined && searchText ? (
             <>
               {app.name.substring(0, searchTextIndex)}
@@ -123,11 +123,7 @@ export function AppCard({ app, credentials, searchText, userAdminTeams }: AppCar
           )}
         </h3>
       </div>
-      {/* TODO: add reviews <div className="flex text-sm text-default">
-            <span>{props.rating} stars</span> <Icon name="star" className="ml-1 mt-0.5 h-4 w-4 text-default" />
-            <span className="pl-1 text-subtle">{props.reviews} reviews</span>
-          </div> */}
-      <p className="text-default mt-2 text-sm line-clamp-3">
+      <p className="type-footnote mt-2 line-clamp-3 text-muted-foreground">
         {markdownToSafeHTML(app.description).replace(/<[^>]+>/g, "")}
       </p>
 
