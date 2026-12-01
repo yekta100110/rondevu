@@ -1,3 +1,6 @@
+"use client";
+
+import { ChevronUpIcon } from "@coss/ui/icons";
 import { getLocationByType, getTranslatedLocation } from "@rondevu/app-store/locations";
 import { useBookerStoreContext } from "@rondevu/features/bookings/Booker/BookerStoreProvider";
 import { useBookerTime } from "@rondevu/features/bookings/Booker/hooks/useBookerTime";
@@ -7,7 +10,9 @@ import { DiscountChip, PriceTag, usePriceText } from "@rondevu/features/eventtyp
 import { formatDateTime } from "@rondevu/lib/dateTimeFormatter";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { EventTypeAutoTranslatedField, SchedulingType } from "@rondevu/prisma/enums";
+import { FluidSheet, triggerHaptic } from "@rondevu/ui/components/fluid";
 import type { TFunction } from "i18next";
+import { useState } from "react";
 import i18nConfiguration from "../../../../../i18n.json";
 import { getDurationFormatted } from "./event-meta/Duration";
 
@@ -62,6 +67,81 @@ function resolveLocationLabel(event: SummaryEvent, t: TFunction) {
   return t("location_options", { locationCount: resolved.length });
 }
 
+function SummaryDetailsContent({
+  hostLabel,
+  serviceTitle,
+  durationLabel,
+  formattedWhen,
+  locationLabel,
+  timezone,
+  displayPrice,
+  requiresConfirmation,
+  t,
+}: {
+  hostLabel: string | null;
+  serviceTitle: string;
+  durationLabel: string;
+  formattedWhen: string | null;
+  locationLabel: string | null;
+  timezone: string;
+  displayPrice: SummaryEvent["metadata"] extends infer M
+    ? M extends { displayPrice?: infer P }
+      ? P
+      : never
+    : never;
+  requiresConfirmation: boolean | null | undefined;
+  t: TFunction;
+}) {
+  return (
+    <>
+      <dl className="type-callout grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5">
+        {hostLabel && (
+          <>
+            <dt className="text-muted-foreground">{t("book_summary_host")}</dt>
+            <dd className="truncate text-foreground">{hostLabel}</dd>
+          </>
+        )}
+        <dt className="text-muted-foreground">{t("booker_step_service")}</dt>
+        <dd className="min-w-0 text-foreground">
+          <span className="block truncate font-medium">{serviceTitle}</span>
+          {durationLabel && (
+            <span className="type-caption tnum font-mono text-muted-foreground">{durationLabel}</span>
+          )}
+        </dd>
+        <dt className="text-muted-foreground">{t("booker_step_time")}</dt>
+        <dd className="tnum text-foreground">{formattedWhen ?? "—"}</dd>
+        {locationLabel && (
+          <>
+            <dt className="text-muted-foreground">{t("book_summary_location")}</dt>
+            <dd className="truncate text-foreground">{locationLabel}</dd>
+          </>
+        )}
+        <dt className="text-muted-foreground">{t("timezone")}</dt>
+        <dd className="type-caption truncate font-mono text-muted-foreground">{timezone}</dd>
+      </dl>
+
+      {displayPrice ? (
+        <div
+          data-testid="booker-summary-price"
+          className="mt-4 grid gap-3 rounded-xl border border-border bg-[color-mix(in_oklab,var(--brand)_6%,transparent)] p-4">
+          <div className="flex items-end justify-between gap-3">
+            <span className="type-callout text-muted-foreground">{t("book_summary_fee")}</span>
+            <span className="grid justify-items-end gap-1.5">
+              <PriceTag price={displayPrice} className="text-base" />
+              <DiscountChip price={displayPrice} brand />
+            </span>
+          </div>
+          <p className="type-caption text-muted-foreground">{t("book_pay_at_venue")}</p>
+        </div>
+      ) : requiresConfirmation ? (
+        <div className="mt-4 rounded-xl border border-border bg-muted/40 p-3.5">
+          <p className="type-caption text-muted-foreground">{t("requires_confirmation")}</p>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 export function BookerSummaryCard({
   event,
   selectedTimeslot,
@@ -107,10 +187,10 @@ export function BookerSummaryCard({
   return (
     <aside
       data-testid="booker-summary-card"
-      className="hidden flex-col overflow-hidden rounded-xl border border-border bg-card lg:flex">
+      className="hidden flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-xs)] lg:flex">
       <div className="grid gap-4 p-5">
-        <p className="font-medium text-foreground text-sm">{t("book_summary")}</p>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
+        <p className="type-callout font-medium text-foreground">{t("book_summary")}</p>
+        <dl className="type-callout grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5">
           {hostLabel && (
             <>
               <dt className="text-muted-foreground">{t("book_summary_host")}</dt>
@@ -121,11 +201,11 @@ export function BookerSummaryCard({
           <dd className="min-w-0 text-foreground">
             <span className="block truncate font-medium">{serviceTitle}</span>
             {durationLabel && (
-              <span className="font-mono text-muted-foreground text-xs tabular-nums">{durationLabel}</span>
+              <span className="type-caption tnum font-mono text-muted-foreground">{durationLabel}</span>
             )}
           </dd>
           <dt className="text-muted-foreground">{t("booker_step_time")}</dt>
-          <dd className="text-foreground tabular-nums">{formattedWhen ?? "—"}</dd>
+          <dd className="tnum text-foreground">{formattedWhen ?? "—"}</dd>
           {locationLabel && (
             <>
               <dt className="text-muted-foreground">{t("book_summary_location")}</dt>
@@ -133,7 +213,7 @@ export function BookerSummaryCard({
             </>
           )}
           <dt className="text-muted-foreground">{t("timezone")}</dt>
-          <dd className="truncate font-mono text-muted-foreground text-xs">{timezone}</dd>
+          <dd className="type-caption truncate font-mono text-muted-foreground">{timezone}</dd>
         </dl>
       </div>
 
@@ -142,41 +222,51 @@ export function BookerSummaryCard({
           data-testid="booker-summary-price"
           className="mt-auto grid gap-3 border-border border-t bg-[color-mix(in_oklab,var(--brand)_5%,transparent)] p-5">
           <div className="flex items-end justify-between gap-3">
-            <span className="text-muted-foreground text-sm">{t("book_summary_fee")}</span>
+            <span className="type-callout text-muted-foreground">{t("book_summary_fee")}</span>
             <span className="grid justify-items-end gap-1.5">
               <PriceTag price={displayPrice} className="text-base" />
               <DiscountChip price={displayPrice} brand />
             </span>
           </div>
-          <p className="text-muted-foreground text-xs">{t("book_pay_at_venue")}</p>
+          <p className="type-caption text-muted-foreground">{t("book_pay_at_venue")}</p>
         </div>
       ) : event.requiresConfirmation ? (
         <div className="mt-auto border-border border-t p-5">
-          <p className="text-muted-foreground text-xs">{t("requires_confirmation")}</p>
+          <p className="type-caption text-muted-foreground">{t("requires_confirmation")}</p>
         </div>
       ) : null}
     </aside>
   );
 }
 
+/**
+ * Translucent mobile summary bar backed by a 1:1 draggable, momentum-projected FluidSheet (§2, §6, §9, §12).
+ */
 export function BookerMobileSummaryBar({
   event,
   selectedTimeslot,
+  selectedDate,
+  roundRobinHideOrgAndTeam,
   userLocale,
 }: {
   event: SummaryEvent;
   selectedTimeslot: string | null;
+  selectedDate?: string | null;
+  roundRobinHideOrgAndTeam?: boolean;
   userLocale?: string | null;
 }) {
   const { t, i18n } = useLocale();
   const { timeFormat, timezone } = useBookerTime();
   const selectedDuration = useBookerStoreContext((state) => state.selectedDuration);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const locale = userLocale ?? (typeof navigator !== "undefined" ? navigator.language : i18n.language);
   const serviceTitle = getTranslatedTitle(event, locale);
   const displayPrice = event.metadata?.displayPrice;
   const priceText = usePriceText(displayPrice);
   const durationLabel = getDurationFormatted(selectedDuration || event.length, t);
+  const hostLabel = resolveHostLabel(event, roundRobinHideOrgAndTeam);
+  const locationLabel = resolveLocationLabel(event, t);
 
   const slotTime = selectedTimeslot
     ? formatEventFromToTime({
@@ -188,19 +278,65 @@ export function BookerMobileSummaryBar({
       }).time
     : null;
 
+  const formattedWhen = selectedTimeslot
+    ? (() => {
+        const formatted = formatEventFromToTime({
+          date: selectedTimeslot,
+          duration: selectedDuration || event.length,
+          timeFormat,
+          timeZone: timezone,
+          language: i18n.language,
+        });
+        return `${formatted.date} · ${formatted.time}`;
+      })()
+    : selectedDate
+      ? formatDateTime(new Date(`${selectedDate}T12:00:00`), {
+          locale: i18n.language,
+          dateStyle: "medium",
+        })
+      : null;
+
   return (
-    <div
-      data-testid="booker-mobile-summary"
-      className="sticky bottom-3 z-20 flex items-center justify-between gap-3 rounded-lg border border-border bg-background/90 px-4 py-3 text-sm backdrop-blur-xl lg:hidden">
-      <span className="min-w-0 truncate">
-        <span className="font-medium text-foreground">{serviceTitle}</span>
-        {slotTime && (
-          <span className="font-mono text-muted-foreground tabular-nums">{` · ${slotTime}`}</span>
-        )}
-      </span>
-      <span className="shrink-0 font-mono font-medium text-foreground tabular-nums">
-        {priceText ?? durationLabel}
-      </span>
-    </div>
+    <>
+      <button
+        type="button"
+        data-testid="booker-mobile-summary"
+        aria-expanded={sheetOpen}
+        onClick={() => {
+          triggerHaptic("light");
+          setSheetOpen(true);
+        }}
+        className="tactile material-regular type-callout sticky bottom-3 z-20 flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left shadow-[var(--elev-md)] lg:hidden">
+        <span className="min-w-0 truncate">
+          <span className="vibrant-text font-medium text-foreground">{serviceTitle}</span>
+          {slotTime && (
+            <span className="vibrant-muted tnum font-mono text-muted-foreground">{` · ${slotTime}`}</span>
+          )}
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5 font-mono font-medium text-foreground tnum">
+          <span>{priceText ?? durationLabel}</span>
+          <ChevronUpIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+        </span>
+      </button>
+
+      <FluidSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        side="bottom"
+        title={t("book_summary")}
+        description={serviceTitle}>
+        <SummaryDetailsContent
+          hostLabel={hostLabel}
+          serviceTitle={serviceTitle}
+          durationLabel={durationLabel}
+          formattedWhen={formattedWhen}
+          locationLabel={locationLabel}
+          timezone={timezone}
+          displayPrice={displayPrice}
+          requiresConfirmation={event.requiresConfirmation}
+          t={t}
+        />
+      </FluidSheet>
+    </>
   );
 }

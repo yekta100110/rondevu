@@ -1,13 +1,13 @@
-import { cubicBezier, useAnimate } from "framer-motion";
+import { useAnimate } from "framer-motion";
 import { useReducedMotion } from "framer-motion";
 import { useEffect } from "react";
 
 import { BookerLayouts } from "@rondevu/prisma/zod-utils";
 
 import type { BookerLayout, BookerState } from "./types";
-import { bookerEase } from "./utils/motion";
+import { bookerRepositionSpring, bookerStepSpring } from "./utils/motion";
 
-// Steps slide horizontally and unblur when they settle.
+// Steps slide horizontally and unblur when they settle using critically damped springs.
 export const fadeInLeft = {
   variants: {
     visible: { opacity: 1, x: 0, filter: "blur(0px)" },
@@ -16,28 +16,28 @@ export const fadeInLeft = {
   initial: "hidden",
   exit: "hidden",
   animate: "visible",
-  transition: { duration: 0.35, ease: [...bookerEase] },
+  transition: bookerStepSpring,
 };
 export const fadeInUp = {
   variants: {
     visible: { opacity: 1, y: 0 },
-    hidden: { opacity: 0, y: 20 },
+    hidden: { opacity: 0, y: 16 },
   },
   initial: "hidden",
   exit: "hidden",
   animate: "visible",
-  transition: { ease: "easeInOut", delay: 0.1 },
+  transition: bookerStepSpring,
 };
 
 export const fadeInRight = {
   variants: {
-    visible: { opacity: 1, x: 0 },
-    hidden: { opacity: 0, x: -20 },
+    visible: { opacity: 1, x: 0, filter: "blur(0px)" },
+    hidden: { opacity: 0, x: -16, filter: "blur(4px)" },
   },
   initial: "hidden",
   exit: "hidden",
   animate: "visible",
-  transition: { ease: "easeInOut", delay: 0.1 },
+  transition: bookerStepSpring,
 };
 
 type ResizeAnimationConfig = {
@@ -205,10 +205,7 @@ export const useBookerResizeAnimation = (layout: BookerLayout, state: BookerStat
         animationScope.current.style[property] =
           nonAnimatedProperties[property as keyof typeof nonAnimatedProperties];
       });
-      animate(animationScope.current, animatedProperties, {
-        duration: 0.5,
-        ease: cubicBezier(...bookerEase),
-      });
+      animate(animationScope.current, animatedProperties, bookerRepositionSpring);
     }
   }, [animate, isEmbed, animationScope, layout, prefersReducedMotion, state]);
 

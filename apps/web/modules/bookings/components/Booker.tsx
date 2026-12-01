@@ -806,6 +806,8 @@ const BookerComponent = ({
               <BookerMobileSummaryBar
                 event={event.data}
                 selectedTimeslot={selectedTimeslot}
+                selectedDate={selectedDate}
+                roundRobinHideOrgAndTeam={roundRobinHideOrgAndTeam}
                 userLocale={userLocale}
               />
             )}

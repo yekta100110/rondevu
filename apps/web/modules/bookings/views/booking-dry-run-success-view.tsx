@@ -1,78 +1,59 @@
 "use client";
 
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
-import { CheckIcon } from "@coss/ui/icons";
+import {
+  REDUCED_TRANSITION,
+  Reveal,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
+import { motion } from "framer-motion";
+import { useEffect } from "react";
 
 export default function DryRunSuccessful() {
   const { t } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
 
-  const sampleBookingInfo = {
-    startTime: "2024-01-20T10:00:00Z",
-    endTime: "2024-01-20T11:00:00Z",
-    title: "Sample Meeting",
-    description: "This is a sample dry run booking",
-    attendees: [
-      {
-        email: "attendee@example.com",
-        name: "Sample Attendee",
-        timeZone: "America/New_York",
-      },
-    ],
-    user: {
-      name: "Sample Host",
-      email: "host@example.com",
-    },
-    location: "Zoom Meeting",
-    status: "ACCEPTED",
-    uid: "sample-uid",
-  };
-
-  const sampleEventType = {
-    title: "Sample Event Type",
-    length: 60,
-    eventName: "Sample Meeting",
-    description: "This is a sample event type for dry run",
-    requiresConfirmation: false,
-    recurringEvent: null,
-  };
+  useEffect(() => {
+    triggerHaptic("success");
+  }, []);
 
   return (
-    <div className="flex h-screen">
-      <div className="bg-default m-auto rounded-md p-10 text-center">
-        <div className="bg-rondevu-success mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full">
-          <CheckIcon className="h-6 w-6 text-default dark:text-subtle" />
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12 text-foreground">
+      <Reveal className="w-full max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-[var(--elev-md)] sm:p-10">
+        <div className="mb-5 flex justify-center">
+          <svg viewBox="0 0 48 48" className="size-12 text-foreground" aria-hidden="true">
+            <motion.circle
+              cx="24"
+              cy="24"
+              r="20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              initial={reducedMotion ? { pathLength: 1 } : { pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}
+              style={{ rotate: -90, transformOrigin: "center" }}
+            />
+            <motion.path
+              d="M15.5 24.5 L21.5 30.5 L33 18.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              initial={reducedMotion ? { pathLength: 1 } : { pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.snappy, delay: 0.25 }}
+            />
+          </svg>
         </div>
-        <h1 className="text-emphasis mb-4 text-2xl font-medium" data-testid="dry-run-success-msg">
+        <h1 className="type-title-2 mb-3 text-foreground" data-testid="dry-run-success-msg">
           {t("booking_dry_run_successful")}
         </h1>
-        <p className="text-default mb-8 max-w-2xl text-sm">{t("booking_dry_run_successful_description")}</p>
-
-        {/* <div className="border-subtle text-default mt-8 grid grid-cols-3 border-t pt-8 text-left">
-          <div className="font-medium">{t("what")}</div>
-          <div className="col-span-2 mb-6">{sampleBookingInfo.title}</div>
-
-          <div className="font-medium">{t("when")}</div>
-          <div className="col-span-2 mb-6">{new Date(sampleBookingInfo.startTime).toLocaleString()}</div>
-
-          <div className="font-medium">{t("who")}</div>
-          <div className="col-span-2 mb-6">
-            <div className="mb-3">
-              <div>
-                <span className="mr-2">{sampleBookingInfo.user.name}</span>
-                <Badge variant="blue">{t("Host")}</Badge>
-              </div>
-              <p className="text-default">{sampleBookingInfo.user.email}</p>
-            </div>
-            <div>
-              <p>{sampleBookingInfo.attendees[0].name}</p>
-              <p>{sampleBookingInfo.attendees[0].email}</p>
-            </div>
-          </div>
-
-          <div className="font-medium">{t("where")}</div>
-          <div className="col-span-2 mb-6">{sampleBookingInfo.location}</div>
-        </div> */}
-      </div>
+        <p className="type-body text-muted-foreground">{t("booking_dry_run_successful_description")}</p>
+      </Reveal>
     </div>
   );
 }

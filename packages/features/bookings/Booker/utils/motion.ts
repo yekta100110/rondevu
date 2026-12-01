@@ -1,5 +1,8 @@
-// rOndevu design system: single easing curve and the spring used by every sliding "pill"
-// (selected day, selected slot, active step). See docs/design-system.md §5.
-export const bookerEase = [0.16, 1, 0.3, 1] as const;
+import { SPRINGS } from "@rondevu/ui/lib/fluid-motion";
 
-export const bookerPillSpring = { type: "spring", stiffness: 500, damping: 38 } as const;
+// Apple Design critically damped springs for booking step transitions and sliding pills.
+// See docs/design-system.md §4.
+export const bookerPillSpring = SPRINGS.default;
+export const bookerStepSpring = SPRINGS.default;
+export const bookerRepositionSpring = SPRINGS.reposition;
+export const bookerSnappySpring = SPRINGS.snappy;

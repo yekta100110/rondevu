@@ -14,6 +14,7 @@ import type { PublicLocation } from "@rondevu/features/eventtypes/lib/getEventTy
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { useRouterQuery } from "@rondevu/lib/hooks/useRouterQuery";
 import { UserAvatar } from "@rondevu/ui/components/avatar";
+import { Reveal, triggerHaptic } from "@rondevu/ui/components/fluid";
 import { Icon } from "@rondevu/ui/components/icon";
 import { OrgBanner } from "@rondevu/ui/components/organization-banner";
 import { UnpublishedEntity } from "@rondevu/ui/components/unpublished-entity";
@@ -78,7 +79,8 @@ export function UserPage(props: PageProps) {
             isEmbed ? "border-booker border-booker-width rounded-md bg-background" : "",
             "grid max-w-3xl gap-6 px-4 py-10 sm:py-12"
           )}>
-          <header className="overflow-hidden rounded-xl border bg-card">
+          <Reveal>
+            <header className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-sm)]">
             {hasBanner && user.profile.organization?.bannerUrl ? (
               <OrgBanner
                 alt={user.profile.organization.name ?? "Organization banner"}
@@ -102,14 +104,14 @@ export function UserPage(props: PageProps) {
                 className="-mt-8 size-16 shrink-0 ring-4 ring-card sm:-mt-10 sm:size-20"
               />
               <div className="min-w-0 flex-1 sm:pb-1">
-                <h1 className="font-semibold text-2xl tracking-tight" data-testid="name-title">
+                <h1 className="type-title-2 text-foreground" data-testid="name-title">
                   {profile.name}
                   {(isOrg || user.verified) && (
                     <Icon name="badge-check" className="mx-1 -mt-1 inline h-5 w-5 text-[var(--brand-ink)]" />
                   )}
                 </h1>
                 {profile.username && (
-                  <p className="font-mono text-muted-foreground text-xs">{`rondevu.org/${profile.username}`}</p>
+                  <p className="type-caption font-mono text-muted-foreground">{`rondevu.org/${profile.username}`}</p>
                 )}
               </div>
             </div>
@@ -123,58 +125,64 @@ export function UserPage(props: PageProps) {
               </>
             )}
           </header>
+          </Reveal>
 
           {!isEventListEmpty && (
-            <section className="grid gap-2 rounded-xl border bg-card p-4 sm:p-6" data-testid="event-types">
-              <h2 className="pb-1 font-medium text-sm">{t("book_pick_service")}</h2>
-              {eventTypes.map((type) => {
-                const displayPrice = type.metadata?.displayPrice;
-                const location: PublicLocation | null =
-                  "publicLocation" in type ? (type.publicLocation as PublicLocation | null) : null;
-                const durations = type.metadata?.multipleDuration?.length
-                  ? type.metadata.multipleDuration
-                  : [type.length];
-                return (
-                  <Link
-                    key={type.id}
-                    style={{ display: "flex", ...eventTypeListItemEmbedStyles }}
-                    prefetch={false}
-                    href={{
-                      pathname: `/${user.profile.username}/${type.slug}`,
-                      query,
-                    }}
-                    passHref
-                    onClick={async () => {
-                      sdkActionManager?.fire("eventTypeSelected", {
-                        eventType: type,
-                      });
-                    }}
-                    className="group relative flex w-full items-center gap-4 rounded-lg border px-4 py-4 text-left transition-[border-color,background-color,box-shadow] duration-200 hover:border-[var(--brand)] hover:bg-[color-mix(in_oklab,var(--brand)_6%,transparent)] hover:shadow-[0_0_0_1px_var(--brand)]"
-                    data-testid="event-type-link">
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium">{type.title}</span>
-                      <span className="flex flex-wrap gap-x-4 text-muted-foreground text-sm">
-                        <span className="inline-flex items-center gap-1 tabular-nums">
-                          <ClockIcon className="size-3.5" />
-                          {durations.join(" / ")} {t("minute_timeUnit")}
-                        </span>
-                        {location && (
-                          <span className="inline-flex min-w-0 items-center gap-1">
-                            <MapPinIcon className="size-3.5 shrink-0" />
-                            <span className="truncate">
-                              {location.address || getHumanReadableLocationValue(location.type, t)}
-                            </span>
+            <Reveal delay={0.06}>
+              <section
+                className="grid gap-2.5 rounded-2xl border border-border bg-card p-4 shadow-[var(--elev-sm)] sm:p-6"
+                data-testid="event-types">
+                <h2 className="type-callout pb-1 font-medium text-foreground">{t("book_pick_service")}</h2>
+                {eventTypes.map((type) => {
+                  const displayPrice = type.metadata?.displayPrice;
+                  const location: PublicLocation | null =
+                    "publicLocation" in type ? (type.publicLocation as PublicLocation | null) : null;
+                  const durations = type.metadata?.multipleDuration?.length
+                    ? type.metadata.multipleDuration
+                    : [type.length];
+                  return (
+                    <Link
+                      key={type.id}
+                      style={{ display: "flex", ...eventTypeListItemEmbedStyles }}
+                      prefetch={false}
+                      href={{
+                        pathname: `/${user.profile.username}/${type.slug}`,
+                        query,
+                      }}
+                      passHref
+                      onClick={async () => {
+                        triggerHaptic("selection");
+                        sdkActionManager?.fire("eventTypeSelected", {
+                          eventType: type,
+                        });
+                      }}
+                      className="tactile group relative flex w-full items-center gap-4 rounded-xl border border-border px-4 py-4 text-left transition-[border-color,background-color,box-shadow] duration-200 hover:border-[var(--brand)] hover:bg-[color-mix(in_oklab,var(--brand)_6%,transparent)] hover:shadow-[0_0_0_1px_var(--brand)]"
+                      data-testid="event-type-link">
+                      <span className="min-w-0 flex-1">
+                        <span className="type-callout block font-medium text-foreground">{type.title}</span>
+                        <span className="type-footnote flex flex-wrap gap-x-4 text-muted-foreground">
+                          <span className="tnum inline-flex items-center gap-1">
+                            <ClockIcon className="size-3.5" />
+                            {durations.join(" / ")} {t("minute_timeUnit")}
                           </span>
-                        )}
+                          {location && (
+                            <span className="inline-flex min-w-0 items-center gap-1">
+                              <MapPinIcon className="size-3.5 shrink-0" />
+                              <span className="truncate">
+                                {location.address || getHumanReadableLocationValue(location.type, t)}
+                              </span>
+                            </span>
+                          )}
+                        </span>
+                        <DiscountChip price={displayPrice} brand className="mt-2" />
                       </span>
-                      <DiscountChip price={displayPrice} brand className="mt-2" />
-                    </span>
-                    <PriceTag price={displayPrice} />
-                    <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5" />
-                  </Link>
-                );
-              })}
-            </section>
+                      <PriceTag price={displayPrice} />
+                      <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5" />
+                    </Link>
+                  );
+                })}
+              </section>
+            </Reveal>
           )}
 
           {isEventListEmpty && <EmptyPage name={profile.name || "User"} />}
