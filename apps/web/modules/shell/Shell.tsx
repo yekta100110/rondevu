@@ -132,8 +132,8 @@ export function ShellMain(props: LayoutProps) {
       {(props.heading || !!props.backPath) && (
         <div
           className={classNames(
-            "mb-4 flex items-center bg-background md:mb-6",
-            !props.disableSticky && "sticky top-0 z-10 md:top-14"
+            "mb-4 flex items-center md:mb-6",
+            !props.disableSticky && "sticky top-0 z-10 bg-background/85 backdrop-blur-md md:top-14"
           )}>
           {!!props.backPath && (
             <Button
@@ -145,7 +145,7 @@ export function ShellMain(props: LayoutProps) {
               }
               StartIcon="arrow-left"
               aria-label="Go Back"
-              className="rounded-md text-muted-foreground hover:bg-accent hover:text-foreground ltr:mr-2 rtl:ml-2"
+              className="tactile rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground ltr:mr-2 rtl:ml-2"
               data-testid="go-back-button"
             />
           )}
@@ -161,14 +161,14 @@ export function ShellMain(props: LayoutProps) {
                 {props.heading && (
                   <h1
                     className={classNames(
-                      "truncate font-semibold text-foreground tracking-tight",
-                      props.smallHeading ? "text-lg" : "text-xl sm:text-2xl"
+                      "truncate text-foreground",
+                      props.smallHeading ? "type-title-3" : "type-title-2"
                     )}>
                     {!isLocaleReady ? <SkeletonText invisible /> : props.heading}
                   </h1>
                 )}
                 {props.subtitle && (
-                  <p className="truncate text-muted-foreground text-sm" data-testid="subtitle">
+                  <p className="type-footnote truncate text-muted-foreground" data-testid="subtitle">
                     {!isLocaleReady ? <SkeletonText invisible /> : props.subtitle}
                   </p>
                 )}

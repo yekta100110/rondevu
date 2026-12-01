@@ -3,6 +3,7 @@ import useMediaQuery from "@rondevu/lib/hooks/useMediaQuery";
 import { sessionStorage } from "@rondevu/lib/webstorage";
 import classNames from "@rondevu/ui/classNames";
 import { Badge } from "@rondevu/ui/components/badge";
+import { SPRINGS, triggerHaptic } from "@rondevu/ui/components/fluid";
 import type { IconName } from "@rondevu/ui/components/icon";
 import { Icon } from "@rondevu/ui/components/icon";
 import { SkeletonText } from "@rondevu/ui/components/skeleton";
@@ -66,8 +67,8 @@ export type NavigationItemType = {
 };
 
 export const NAV_ITEM_BASE =
-  "group relative flex h-8 items-center gap-2 rounded-md px-2 text-sm text-sidebar-foreground transition-colors duration-150 md:justify-center lg:justify-start";
-export const NAV_ITEM_HOVER = "hover:bg-accent hover:text-foreground";
+  "tactile group relative flex h-9 items-center gap-2 rounded-xl px-2.5 type-callout text-sidebar-foreground transition-colors md:justify-center lg:justify-start";
+export const NAV_ITEM_HOVER = "hover:bg-accent/80 hover:text-foreground";
 export const NAV_ITEM_ACTIVE =
   "[&[aria-current='page']]:bg-accent [&[aria-current='page']]:font-medium [&[aria-current='page']]:text-foreground";
 
@@ -273,13 +274,17 @@ export const MobileNavigationItem: React.FC<{
       key={item.name}
       href={item.href}
       target={item.target}
-      className="relative my-1.5 min-w-0 flex-1 rounded-md px-1 py-1.5 text-center text-[11px] text-muted-foreground transition-colors duration-150 hover:text-foreground focus:z-10 [&[aria-current='page']]:font-medium [&[aria-current='page']]:text-foreground"
+      onClick={(e) => {
+        triggerHaptic("selection");
+        item.onClick?.(e);
+      }}
+      className="tactile relative my-1.5 min-w-0 flex-1 rounded-xl px-1 py-1.5 text-center type-micro text-muted-foreground transition-colors hover:text-foreground focus:z-10 [&[aria-current='page']]:font-medium [&[aria-current='page']]:text-foreground"
       aria-current={current ? "page" : undefined}>
       {current && (
         <motion.span
           layoutId="mobile-nav-active"
-          className="absolute inset-0 rounded-md bg-accent"
-          transition={{ type: "spring", stiffness: 500, damping: 38 }}
+          className="absolute inset-0 rounded-xl bg-accent"
+          transition={SPRINGS.default}
           aria-hidden="true"
         />
       )}

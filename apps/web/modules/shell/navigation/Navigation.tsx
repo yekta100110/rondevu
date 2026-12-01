@@ -1,9 +1,12 @@
+"use client";
+
 import { useIsEmbed } from "@rondevu/embed-core/embed-iframe";
 import { useIsStandalone } from "@rondevu/lib/hooks/useIsStandalone";
-import classNames from "@rondevu/ui/classNames";
-import { useSession } from "next-auth/react";
-import { useMemo } from "react";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import classNames from "@rondevu/ui/classNames";
+import { FluidSheet, triggerHaptic } from "@rondevu/ui/components/fluid";
+import { useSession } from "next-auth/react";
+import { useMemo, useState } from "react";
 import { UnconfirmedCountBadge } from "./NavCountBadge";
 import type { NavigationItemType } from "./NavigationItem";
 import { MobileNavigationItem, MobileNavigationMoreItem, NavigationItem } from "./NavigationItem";
@@ -92,7 +95,7 @@ export const Navigation = () => {
     <div className="flex flex-col gap-4">
       {NAVIGATION_GROUPS.map((group) => (
         <nav key={group.id} className="flex flex-col gap-0.5" aria-label={t(group.label)}>
-          <p className="hidden h-8 items-center px-2 font-medium text-muted-foreground text-xs lg:flex">
+          <p className="type-micro hidden h-8 items-center px-2 uppercase text-muted-foreground/85 lg:flex">
             {t(group.label)}
           </p>
           {desktopNavigationItems
@@ -115,33 +118,63 @@ export function MobileNavigationContainer() {
 
 const MobileNavigation = () => {
   const isEmbed = useIsEmbed();
+  const { t } = useLocale();
   const { mobileNavigationBottomItems } = useNavigationItems();
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
 
   return (
     <>
       <nav
+        aria-label={t("navigation")}
         className={classNames(
-          "fixed bottom-0 left-0 z-30 pwa:-mx-2 flex w-full gap-1 border-subtle border-t bg-background/80 px-2 pwa:pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-xl md:hidden",
+          "material-regular fixed bottom-0 left-0 z-30 pwa:-mx-2 flex w-full gap-1 border-t border-[var(--hairline)] px-2 pwa:pb-[max(0.25rem,env(safe-area-inset-bottom))] md:hidden",
           isEmbed && "hidden"
         )}>
-        {mobileNavigationBottomItems.map((item) => (
-          <MobileNavigationItem key={item.name} item={item} />
-        ))}
+        {mobileNavigationBottomItems.map((item) =>
+          item.name === MORE_SEPARATOR_NAME ? (
+            <MobileNavigationItem
+              key={item.name}
+              item={{
+                ...item,
+                onClick: (e) => {
+                  e.preventDefault();
+                  triggerHaptic("light");
+                  setMoreSheetOpen(true);
+                },
+              }}
+            />
+          ) : (
+            <MobileNavigationItem key={item.name} item={item} />
+          )
+        )}
       </nav>
       {/* add padding to content for mobile navigation*/}
       <div className="block pt-16 md:hidden" />
+
+      <FluidSheet
+        open={moreSheetOpen}
+        onOpenChange={setMoreSheetOpen}
+        side="bottom"
+        title={t("more")}
+        closeLabel={t("close")}>
+        <div onClick={() => setMoreSheetOpen(false)}>
+          <MobileNavigationMoreItems />
+        </div>
+      </FluidSheet>
     </>
   );
 };
 
-export const MobileNavigationMoreItems = () => {
-  const { mobileNavigationMoreItems } = useNavigationItems();
+export const MobileNavigationMoreItems = ({ includePrimary = false }: { includePrimary?: boolean }) => {
+  const { desktopNavigationItems, mobileNavigationMoreItems } = useNavigationItems();
   const bottomItems = useMobileMoreItems();
 
-  const allItems = [...mobileNavigationMoreItems, ...bottomItems];
+  const allItems = includePrimary
+    ? [...desktopNavigationItems, ...bottomItems]
+    : [...mobileNavigationMoreItems, ...bottomItems];
 
   return (
-    <ul className="mt-2 overflow-hidden rounded-xl border border-subtle bg-background">
+    <ul className="mt-1 overflow-hidden rounded-2xl border border-[var(--hairline)] bg-card">
       {allItems.map((item) => (
         <MobileNavigationMoreItem key={item.name} item={item} />
       ))}

@@ -28,16 +28,16 @@ export function ShellMainAppDir(props: LayoutProps) {
                   props.headerClassName
                 )}>
                 {props.heading && (
-                  <h3
+                  <h1
                     className={classNames(
-                      "font-display text-emphasis max-w-28 sm:max-w-72 md:max-w-80 inline truncate text-lg font-semibold tracking-wide sm:text-xl md:block xl:max-w-full",
-                      props.smallHeading ? "text-base" : "text-xl"
+                      "inline max-w-28 truncate text-foreground sm:max-w-72 md:block md:max-w-80 xl:max-w-full",
+                      props.smallHeading ? "type-title-3" : "type-title-2"
                     )}>
                     {props.heading}
-                  </h3>
+                  </h1>
                 )}
                 {props.subtitle && (
-                  <p className="text-default hidden text-sm md:block" data-testid="subtitle">
+                  <p className="type-footnote hidden text-muted-foreground md:block" data-testid="subtitle">
                     {props.subtitle}
                   </p>
                 )}

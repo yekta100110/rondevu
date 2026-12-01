@@ -60,15 +60,15 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
       <aside
         style={sidebarStylingAttributes}
         className={classNames(
-          "fixed left-0 hidden h-full w-14 flex-col overflow-y-auto overflow-x-hidden bg-sidebar text-sidebar-foreground md:sticky md:flex lg:w-60",
+          "material-thick fixed left-0 hidden h-full w-14 flex-col overflow-y-auto overflow-x-hidden border-r border-[var(--hairline)] text-sidebar-foreground md:sticky md:flex lg:w-60",
           "max-h-screen"
         )}>
-        <div className="relative flex h-16 shrink-0 items-center justify-center border-sidebar-border/60 px-2 todesktop:[-webkit-app-region:drag] lg:border-b lg:px-4">
+        <div className="relative flex h-16 shrink-0 items-center justify-center px-2 todesktop:[-webkit-app-region:drag] lg:px-4">
           <Link
             href="/bugun"
             aria-label="rOndevu"
-            className="flex h-10 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Wordmark className="hidden text-[26px] leading-none lg:inline" />
+            className="tactile flex h-10 items-center justify-center rounded-xl px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Wordmark className="hidden text-[1.5rem] leading-none lg:inline" />
             <span aria-hidden="true" className="font-semibold text-foreground text-xl leading-none tracking-[-0.04em] lg:hidden">
               r
             </span>
@@ -93,7 +93,7 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
           <Navigation />
 
           <div className="flex flex-col gap-0.5">
-            <p className="hidden h-8 items-center px-2 font-medium text-muted-foreground text-xs lg:flex">
+            <p className="type-micro hidden h-8 items-center px-2 uppercase text-muted-foreground/85 lg:flex">
               {t("shell_group_your_page")}
             </p>
             {bottomNavItems.map((item) => (
