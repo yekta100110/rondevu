@@ -64,7 +64,7 @@ export function Hero({
           selected={selected}
           pulse={pulse}
           booked={content.preview.appointments}
-          className="pointer-events-none absolute top-[300px] left-1/2 size-[640px] max-w-none -translate-x-1/2 -translate-y-1/2 text-foreground opacity-90 sm:top-[360px] sm:size-[1040px]"
+          className="pointer-events-none absolute top-[380px] left-1/2 size-[880px] max-w-none -translate-x-1/2 -translate-y-1/2 text-foreground opacity-90 sm:top-[360px] sm:size-[1040px]"
         />
         <div className="relative mx-auto grid max-w-3xl justify-items-center gap-7 text-center">
           <h1 id="hero-title" className="type-display">

@@ -79,8 +79,8 @@ export function UserPage(props: PageProps) {
             isEmbed ? "border-booker border-booker-width rounded-md bg-background" : "",
             "grid max-w-3xl gap-6 px-4 py-10 sm:py-12"
           )}>
-          <Reveal>
-            <header className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-sm)]">
+          <Reveal className="min-w-0">
+            <header className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-sm)]">
             {hasBanner && user.profile.organization?.bannerUrl ? (
               <OrgBanner
                 alt={user.profile.organization.name ?? "Organization banner"}
@@ -92,7 +92,7 @@ export function UserPage(props: PageProps) {
                 <div className="absolute inset-0 opacity-[0.14] [background-image:radial-gradient(var(--brand-fg)_1px,transparent_1px)] [background-size:14px_14px]" />
               </div>
             )}
-            <div className="flex flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6">
+            <div className="flex min-w-0 flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6">
               <UserAvatar
                 size="lg"
                 user={{
@@ -104,14 +104,14 @@ export function UserPage(props: PageProps) {
                 className="-mt-8 size-16 shrink-0 ring-4 ring-card sm:-mt-10 sm:size-20"
               />
               <div className="min-w-0 flex-1 sm:pb-1">
-                <h1 className="type-title-2 text-foreground" data-testid="name-title">
+                <h1 className="type-title-2 break-words text-foreground" data-testid="name-title">
                   {profile.name}
                   {(isOrg || user.verified) && (
                     <Icon name="badge-check" className="mx-1 -mt-1 inline h-5 w-5 text-[var(--brand-ink)]" />
                   )}
                 </h1>
                 {profile.username && (
-                  <p className="type-caption font-mono text-muted-foreground">{`rondevu.org/${profile.username}`}</p>
+                  <p className="type-caption break-all font-mono text-muted-foreground">{`rondevu.org/${profile.username}`}</p>
                 )}
               </div>
             </div>
@@ -128,9 +128,9 @@ export function UserPage(props: PageProps) {
           </Reveal>
 
           {!isEventListEmpty && (
-            <Reveal delay={0.06}>
+            <Reveal delay={0.06} className="min-w-0">
               <section
-                className="grid gap-2.5 rounded-2xl border border-border bg-card p-4 shadow-[var(--elev-sm)] sm:p-6"
+                className="grid min-w-0 gap-2.5 rounded-2xl border border-border bg-card p-4 shadow-[var(--elev-sm)] sm:p-6"
                 data-testid="event-types">
                 <h2 className="type-callout pb-1 font-medium text-foreground">{t("book_pick_service")}</h2>
                 {eventTypes.map((type) => {

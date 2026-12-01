@@ -490,7 +490,10 @@ const BookerComponent = ({
         )}>
         {isHeaderLayout ? (
           <div
-            className={classNames("mx-auto grid w-full max-w-5xl gap-6", !isEmbed && "px-4 py-8 sm:py-12")}>
+            className={classNames(
+              "mx-auto grid w-full max-w-5xl gap-6",
+              !isEmbed && "px-4 pt-8 pb-20 sm:pt-12 lg:pb-12"
+            )}>
             {!hideEventTypeDetails && event.data && (
               <header
                 data-testid="event-meta"
