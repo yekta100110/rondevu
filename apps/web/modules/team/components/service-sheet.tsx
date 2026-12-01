@@ -19,6 +19,7 @@ import { cn } from "@coss/ui/lib/utils";
 import type { TeamServiceDto, TeamStaffDto } from "@rondevu/features/teams/services/TeamService";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
+import { triggerHaptic } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
 import { useEffect, useState } from "react";
 import { translateTeamError } from "./team-utils";
@@ -200,9 +201,12 @@ export function ServiceSheet({
                         <button
                           key={preset}
                           type="button"
-                          onClick={() => setLengthInput(String(preset))}
+                          onClick={() => {
+                            triggerHaptic("selection");
+                            setLengthInput(String(preset));
+                          }}
                           className={cn(
-                            "rounded-md border px-2.5 py-1 font-mono text-xs tabular-nums transition-colors",
+                            "tactile rounded-md border px-2.5 py-1 font-mono text-xs tabular-nums transition-colors",
                             active
                               ? "border-foreground bg-foreground text-background"
                               : "border-border hover:border-foreground/40"

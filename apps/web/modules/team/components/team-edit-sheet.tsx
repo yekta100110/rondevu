@@ -16,8 +16,8 @@ import {
 } from "@coss/ui/components/sheet";
 import { Textarea } from "@coss/ui/components/textarea";
 import { PencilIcon } from "@coss/ui/icons";
-import type { TeamOverviewDto } from "@rondevu/features/teams/services/TeamService";
 import { toTeamSlug } from "@rondevu/features/teams/lib/slug";
+import type { TeamOverviewDto } from "@rondevu/features/teams/services/TeamService";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
 import { showToast } from "@rondevu/ui/components/toast";
@@ -102,7 +102,11 @@ export function TeamEditSheet({ team }: { team: TeamOverviewDto["team"] }) {
           <SheetDescription>{t("team_edit_info_desc")}</SheetDescription>
         </SheetHeader>
         <SheetPanel>
-          <form id="team-edit-form" onSubmit={handleSave} className="grid min-w-0 grid-cols-1 gap-4" noValidate>
+          <form
+            id="team-edit-form"
+            onSubmit={handleSave}
+            className="grid min-w-0 grid-cols-1 gap-4"
+            noValidate>
             <Field className="min-w-0">
               <FieldLabel htmlFor="team-edit-name">{t("team_name_label")}</FieldLabel>
               <Input

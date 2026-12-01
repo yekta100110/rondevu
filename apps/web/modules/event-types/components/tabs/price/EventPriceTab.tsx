@@ -1,5 +1,6 @@
 "use client";
 
+import { ClockIcon, MapPinIcon } from "@coss/ui/icons";
 import { getHumanReadableLocationValue } from "@rondevu/app-store/locations";
 import { DiscountChip, PriceTag } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
 import type { FormValues } from "@rondevu/features/eventtypes/lib/types";
@@ -9,20 +10,17 @@ import { useGetTheme } from "@rondevu/lib/hooks/useTheme";
 import type { DisplayPrice } from "@rondevu/prisma/zod-utils";
 import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
 import classNames from "@rondevu/ui/classNames";
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
 import { Input, Label, Switch, ToggleGroup } from "@rondevu/ui/components/form";
-import { ClockIcon, MapPinIcon } from "@coss/ui/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
-
-const ease = [0.16, 1, 0.3, 1] as const;
-const reveal = {
-  initial: { height: 0, opacity: 0 },
-  animate: { height: "auto", opacity: 1 },
-  exit: { height: 0, opacity: 0 },
-  transition: { duration: 0.3, ease: [...ease] },
-};
 
 type Kind = "percent" | "fixed";
 
@@ -60,10 +58,18 @@ function Row({
 
 export const EventPriceTab = () => {
   const { t, i18n } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const { resolvedTheme } = useGetTheme();
   const { data: me } = useMeQuery();
   const form = useFormContext<FormValues>();
   const saved = form.getValues("metadata")?.displayPrice;
+
+  const reveal = {
+    initial: { height: 0, opacity: 0 },
+    animate: { height: "auto", opacity: 1 },
+    exit: { height: 0, opacity: 0 },
+    transition: reducedMotion ? REDUCED_TRANSITION : SPRINGS.default,
+  };
 
   const [showPrice, setShowPrice] = useState(!!saved);
   const [price, setPrice] = useState(String(saved?.amount ?? ""));
@@ -84,7 +90,8 @@ export const EventPriceTab = () => {
   const discountValue = Number(value) || 0;
   const discountOn = hasDiscount && amount > 0;
   const valueBad =
-    discountOn && (discountValue <= 0 || (kind === "percent" ? discountValue >= 100 : discountValue >= amount));
+    discountOn &&
+    (discountValue <= 0 || (kind === "percent" ? discountValue >= 100 : discountValue >= amount));
   const untilBad = discountOn && hasUntil && !/^\d{4}-\d{2}-\d{2}$/.test(until);
 
   const build = (next: {
@@ -157,6 +164,7 @@ export const EventPriceTab = () => {
             id="price-show"
             checked={showPrice}
             onCheckedChange={(on) => {
+              triggerHaptic("light");
               setShowPrice(on);
               commit({ showPrice: on });
             }}
@@ -198,6 +206,7 @@ export const EventPriceTab = () => {
                     checked={discountOn}
                     disabled={amount === 0}
                     onCheckedChange={(on) => {
+                      triggerHaptic("light");
                       setHasDiscount(on);
                       commit({ hasDiscount: on });
                     }}
@@ -212,6 +221,7 @@ export const EventPriceTab = () => {
                           value={kind}
                           onValueChange={(next) => {
                             const nextKind: Kind = next === "fixed" ? "fixed" : "percent";
+                            triggerHaptic("selection");
                             setKind(nextKind);
                             commit({ kind: nextKind });
                           }}
@@ -251,14 +261,20 @@ export const EventPriceTab = () => {
                       </div>
                       {valueBad && (
                         <p id="price-discount-error" className="text-destructive text-sm">
-                          {kind === "percent" ? t("book_discount_error_percent") : t("book_discount_error_fixed")}
+                          {kind === "percent"
+                            ? t("book_discount_error_percent")
+                            : t("book_discount_error_fixed")}
                         </p>
                       )}
-                      <Row id="price-until" label={t("book_discount_end")} description={t("book_discount_end_hint")}>
+                      <Row
+                        id="price-until"
+                        label={t("book_discount_end")}
+                        description={t("book_discount_end_hint")}>
                         <Switch
                           id="price-until"
                           checked={hasUntil}
                           onCheckedChange={(on) => {
+                            triggerHaptic("light");
                             setHasUntil(on);
                             commit({ hasUntil: on });
                           }}
@@ -289,7 +305,7 @@ export const EventPriceTab = () => {
       <div className="grid content-start gap-2 lg:sticky lg:top-20 lg:self-start">
         <p className="text-muted-foreground text-xs">{t("book_price_preview")}</p>
         <div
-          className="grid gap-3 rounded-lg border border-[var(--brand)] bg-card p-4 shadow-[0_0_0_1px_var(--brand)] [--brand-ink:var(--brand)] dark:[--brand-ink:color-mix(in_oklab,var(--brand)_55%,white)]"
+          className="material-regular grid gap-3 rounded-2xl border border-[var(--brand)] p-4 shadow-[0_0_0_1px_var(--brand)] [--brand-ink:var(--brand)] dark:[--brand-ink:color-mix(in_oklab,var(--brand)_55%,white)]"
           style={{ "--brand": brand } as CSSProperties}>
           <div className="flex items-start justify-between gap-4">
             <span className="font-medium">{title || t("book_price_untitled")}</span>

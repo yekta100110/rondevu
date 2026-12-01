@@ -23,6 +23,12 @@ import { DEFAULT_WORKING_HOURS } from "@rondevu/features/teams/lib/workingHours"
 import type { TeamServiceDto, TeamStaffDto } from "@rondevu/features/teams/services/TeamService";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
 import { LayoutGroup, motion } from "framer-motion";
 import { useEffect, useState } from "react";
@@ -41,6 +47,7 @@ export function AddStaffSheet({
   services: TeamServiceDto[];
 }) {
   const { t } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const utils = trpc.useUtils();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"managed" | "invited">("managed");
@@ -174,12 +181,13 @@ export function AddStaffSheet({
                       role="radio"
                       aria-checked={active}
                       onClick={() => {
+                        if (!active) triggerHaptic("selection");
                         setMode(m.id);
                         setTried(false);
                         setFormError(null);
                       }}
                       className={cn(
-                        "relative flex gap-3 rounded-lg border p-3 text-left transition-colors",
+                        "tactile relative flex gap-3 rounded-lg border p-3 text-left transition-colors",
                         active ? "border-foreground bg-accent/30" : "hover:border-foreground/30"
                       )}>
                       <m.Icon className="mt-0.5 size-4 shrink-0" />
@@ -191,7 +199,7 @@ export function AddStaffSheet({
                         <motion.span
                           layoutId="add-staff-mode-check"
                           className="absolute top-3 right-3 grid size-4 place-items-center rounded-full bg-foreground text-background"
-                          transition={{ type: "spring", stiffness: 500, damping: 36 }}>
+                          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
                           <CheckIcon className="size-3" />
                         </motion.span>
                       )}

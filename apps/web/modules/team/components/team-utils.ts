@@ -1,5 +1,3 @@
-export const ease = [0.16, 1, 0.3, 1] as const;
-
 export function getInitials(name: string): string {
   const cleaned = name.trim();
   if (!cleaned) return "R";

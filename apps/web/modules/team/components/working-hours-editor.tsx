@@ -5,6 +5,7 @@ import { Input } from "@coss/ui/components/input";
 import { cn } from "@coss/ui/lib/utils";
 import type { WorkingHours } from "@rondevu/features/teams/lib/workingHours";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import { triggerHaptic } from "@rondevu/ui/components/fluid";
 
 const ORDERED_DAYS = [1, 2, 3, 4, 5, 6, 0] as const;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -114,9 +115,12 @@ export function WorkingHoursEditor({
               <button
                 type="button"
                 aria-pressed={entry.enabled}
-                onClick={() => updateDay(day, { enabled: !entry.enabled })}
+                onClick={() => {
+                  triggerHaptic("selection");
+                  updateDay(day, { enabled: !entry.enabled });
+                }}
                 className={cn(
-                  "inline-flex h-7 w-14 shrink-0 items-center justify-center rounded-md border font-medium text-xs transition-colors",
+                  "tactile inline-flex h-7 w-14 shrink-0 items-center justify-center rounded-md border font-medium text-xs transition-colors",
                   entry.enabled
                     ? "border-foreground bg-foreground text-background"
                     : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"

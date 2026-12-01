@@ -5,11 +5,15 @@ import { Card, CardDescription, CardHeader, CardPanel } from "@coss/ui/component
 import { cn } from "@coss/ui/lib/utils";
 import type { BookingDisplayStatus } from "@rondevu/features/dashboard/types";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
 import { animate, motion, useInView, useMotionValue, useTransform } from "framer-motion";
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
-
-export const ease = [0.16, 1, 0.3, 1] as const;
 
 export function fmtClock(minute: number): string {
   const m = ((Math.round(minute) % 1440) + 1440) % 1440;
@@ -37,13 +41,18 @@ export function CountUp({
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
-  const mv = useMotionValue(0);
+  const { reducedMotion } = useAccessibilityPrefs();
+  const mv = useMotionValue(reducedMotion ? to : 0);
   const text = useTransform(mv, (v) => format(Math.round(v)));
   useEffect(() => {
     if (!inView) return;
-    const controls = animate(mv, to, { duration: 1.1, ease: [...ease] });
+    if (reducedMotion) {
+      mv.set(to);
+      return;
+    }
+    const controls = animate(mv, to, SPRINGS.reposition);
     return () => controls.stop();
-  }, [inView, mv, to]);
+  }, [inView, mv, reducedMotion, to]);
   return (
     <motion.span ref={ref} className={className}>
       {text}
@@ -62,17 +71,18 @@ export function StatCard({
   sub?: ReactNode;
   index?: number;
 }) {
+  const { reducedMotion } = useAccessibilityPrefs();
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease, delay: index * 0.05 }}>
+      transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.default, delay: index * 0.04 }}>
       <Card className="h-full gap-1">
         <CardHeader className="p-4 pb-1">
           <CardDescription>{label}</CardDescription>
         </CardHeader>
         <CardPanel className="grid gap-1 p-4 pt-0">
-          <span className="font-medium text-xl tabular-nums tracking-tight sm:text-2xl">{value}</span>
+          <span className="font-medium text-xl tabular-nums tracking-[-0.02em] sm:text-2xl">{value}</span>
           {sub && <span className="text-muted-foreground text-xs">{sub}</span>}
         </CardPanel>
       </Card>
@@ -116,7 +126,7 @@ export function StatusBadge({ status, className }: { status: BookingDisplayStatu
   );
 }
 
-/** Segmented control with a sliding pill; `layoutId` must be unique per page. */
+/** Segmented control with a sliding critically-damped spring pill; `layoutId` must be unique per page. */
 export function Segmented<T extends string>({
   value,
   options,
@@ -130,8 +140,29 @@ export function Segmented<T extends string>({
   label: string;
   layoutId: string;
 }) {
+  const { reducedMotion } = useAccessibilityPrefs();
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (options.length === 0) return;
+    const idx = options.findIndex((o) => o.value === value);
+    let nextIdx = -1;
+    if (e.key === "ArrowRight") nextIdx = (idx + 1) % options.length;
+    else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + options.length) % options.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = options.length - 1;
+    if (nextIdx >= 0 && options[nextIdx]) {
+      e.preventDefault();
+      triggerHaptic("selection");
+      onChange(options[nextIdx].value);
+    }
+  };
+
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex h-8 items-center gap-0.5 rounded-lg border p-0.5">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={handleKeyDown}
+      className="inline-flex h-8 items-center gap-0.5 rounded-xl bg-foreground/[0.06] p-0.5 dark:bg-foreground/[0.08]">
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -140,16 +171,21 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={on}
-            onClick={() => onChange(o.value)}
+            onClick={() => {
+              if (!on) {
+                triggerHaptic("selection");
+                onChange(o.value);
+              }
+            }}
             className={cn(
-              "relative h-full rounded-md px-2.5 font-mono text-xs transition-colors duration-150",
-              on ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+              "tactile relative h-full rounded-[9px] px-2.5 font-mono text-xs transition-colors duration-150",
+              on ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"
             )}>
             {on && (
               <motion.span
                 layoutId={layoutId}
-                className="absolute inset-0 rounded-md bg-accent"
-                transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                className="absolute inset-0 rounded-[9px] bg-card shadow-xs"
+                transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
                 aria-hidden="true"
               />
             )}
@@ -162,6 +198,7 @@ export function Segmented<T extends string>({
 }
 
 export function Bars({ rows }: { rows: { key: string; label: string; value: number; right: string }[] }) {
+  const { reducedMotion } = useAccessibilityPrefs();
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <ul className="grid gap-3">
@@ -174,9 +211,9 @@ export function Bars({ rows }: { rows: { key: string; label: string; value: numb
           <span className="relative h-1.5 overflow-hidden rounded-full bg-muted">
             <motion.span
               className="absolute inset-y-0 left-0 rounded-full bg-foreground"
-              initial={{ width: 0 }}
+              initial={reducedMotion ? false : { width: 0 }}
               animate={{ width: `${(r.value / max) * 100}%` }}
-              transition={{ duration: 0.8, ease, delay: i * 0.06 }}
+              transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.reposition, delay: i * 0.04 }}
             />
           </span>
         </li>
@@ -202,9 +239,9 @@ export function SectionCard({
 }) {
   return (
     <Card className={cn("gap-0", className)}>
-      <div className="flex items-start justify-between gap-3 border-b px-4 py-3">
+      <div className="flex items-start justify-between gap-3 border-b border-border/60 px-4 py-3">
         <div className="grid gap-0.5">
-          <h2 className="font-medium text-sm">{title}</h2>
+          <h2 className="font-medium text-sm tracking-[-0.008em]">{title}</h2>
           {description && <p className="text-muted-foreground text-xs">{description}</p>}
         </div>
         {action}

@@ -43,12 +43,18 @@ import { contructEmailFromPhoneNumber } from "@rondevu/lib/contructEmailFromPhon
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
 import { trpc } from "@rondevu/trpc/react";
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
 import { AnimatePresence, domMax, LayoutGroup, LazyMotion, motion } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { InputOTP } from "../components/input-otp";
-import { ease, getInitials } from "../components/team-utils";
+import { getInitials } from "../components/team-utils";
 
 type StepKey = "staff" | "service" | "time" | "details";
 type StaffSelection = "any" | PublicTeamStaffDto;
@@ -61,12 +67,22 @@ type LocationItemLike = {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const paneMotion = {
-  initial: { opacity: 0, x: 16, filter: "blur(4px)" },
-  animate: { opacity: 1, x: 0, filter: "blur(0px)" },
-  exit: { opacity: 0, x: -16, filter: "blur(4px)" },
-  transition: { duration: 0.32, ease },
-};
+function buildPaneMotion(direction: 1 | -1, reducedMotion: boolean) {
+  if (reducedMotion) {
+    return {
+      initial: { opacity: 0 },
+      animate: { opacity: 1 },
+      exit: { opacity: 0 },
+      transition: REDUCED_TRANSITION,
+    };
+  }
+  return {
+    initial: { opacity: 0, x: direction * 18, filter: "blur(5px)" },
+    animate: { opacity: 1, x: 0, filter: "blur(0px)" },
+    exit: { opacity: 0, x: -direction * 18, filter: "blur(5px)" },
+    transition: SPRINGS.default,
+  };
+}
 
 function extractLocations(locations: unknown): LocationItemLike[] {
   if (!Array.isArray(locations)) return [];
@@ -135,6 +151,7 @@ function BrandButton({ className, ...props }: React.ComponentProps<typeof Button
 }
 
 function BrandRadioDot({ active, layoutId }: { active: boolean; layoutId: string }) {
+  const { reducedMotion } = useAccessibilityPrefs();
   return (
     <span
       className={cn(
@@ -145,7 +162,7 @@ function BrandRadioDot({ active, layoutId }: { active: boolean; layoutId: string
         <motion.span
           layoutId={layoutId}
           className="size-2 rounded-full bg-[var(--brand)]"
-          transition={{ type: "spring", stiffness: 500, damping: 36 }}
+          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
         />
       )}
     </span>
@@ -163,6 +180,7 @@ function Stepper({
   labels: Record<StepKey, string>;
   ariaLabel: string;
 }) {
+  const { reducedMotion } = useAccessibilityPrefs();
   return (
     <ol className="flex items-center gap-2 text-sm" aria-label={ariaLabel}>
       {steps.map((step, idx) => {
@@ -172,7 +190,7 @@ function Stepper({
           <li key={step} className="flex items-center gap-2" aria-current={isCurrent ? "step" : undefined}>
             <span
               className={cn(
-                "relative grid size-6 place-items-center rounded-full border font-mono text-[11px] transition-colors duration-300",
+                "relative grid size-6 place-items-center rounded-full border font-mono text-[11px] transition-colors duration-200",
                 idx <= activeIndex ? "border-[var(--brand)]" : "text-muted-foreground",
                 isCurrent && "text-[var(--brand-fg)]",
                 isDone && "text-[var(--brand-ink)]"
@@ -181,7 +199,7 @@ function Stepper({
                 <motion.span
                   layoutId="team-book-step-pill"
                   className="absolute inset-0 rounded-full bg-[var(--brand)]"
-                  transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                  transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
                 />
               )}
               <span className="relative">{isDone ? <CheckIcon className="size-3" /> : idx + 1}</span>
@@ -198,7 +216,7 @@ function Stepper({
                 <motion.span
                   className="absolute inset-0 origin-left bg-[var(--brand)]"
                   animate={{ scaleX: isDone ? 1 : 0 }}
-                  transition={{ duration: 0.45, ease }}
+                  transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
                 />
               </span>
             )}
@@ -244,6 +262,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t, i18n } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const locale = i18n.language || "tr";
 
   useBrandColors({
@@ -263,6 +282,11 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   );
 
   const [stepIndex, setStepIndex] = useState(0);
+  const [stepDirection, setStepDirection] = useState<1 | -1>(1);
+  const paneMotion = useMemo(
+    () => buildPaneMotion(stepDirection, reducedMotion),
+    [stepDirection, reducedMotion]
+  );
   const [selectedStaff, setSelectedStaff] = useState<StaffSelection | null>(order === "staff" ? "any" : null);
   const [selectedService, setSelectedService] = useState<PublicTeamServiceDto | null>(
     order === "service" ? (team.services[0] ?? null) : null
@@ -431,14 +455,20 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
           ? selectedSlotIso !== null
           : true;
 
-  const goNext = () => setStepIndex((prev) => Math.min(prev + 1, steps.length - 1));
+  const goNext = () => {
+    triggerHaptic("selection");
+    setStepDirection(1);
+    setStepIndex((prev) => Math.min(prev + 1, steps.length - 1));
+  };
   const goBack = () => {
+    triggerHaptic("selection");
     if (currentStep === "details" && codeSent) {
       setCodeSent(false);
       setCode("");
       setOtpError(null);
       return;
     }
+    setStepDirection(-1);
     setStepIndex((prev) => Math.max(prev - 1, 0));
   };
 
@@ -557,9 +587,9 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
       <main className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-8 sm:py-12">
         <motion.header
           className="overflow-hidden rounded-xl border bg-card"
-          initial={{ opacity: 0, y: 10 }}
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, ease }}>
+          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
           <div className="relative h-20 bg-[var(--brand)] sm:h-24" aria-hidden="true">
             <div className="absolute inset-0 opacity-[0.14] [background-image:radial-gradient(var(--brand-fg)_1px,transparent_1px)] [background-size:14px_14px]" />
           </div>
@@ -571,7 +601,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1 sm:pb-1">
-              <h1 className="font-semibold text-2xl tracking-[-0.04em]">{team.name}</h1>
+              <h1 className="type-title-2">{team.name}</h1>
               <p className="text-muted-foreground text-sm">
                 {t("team_public_subtitle", { count: team.staff.length })} ·{" "}
                 <span className="font-mono text-xs">rondevu.org/team/{team.slug}</span>
@@ -813,17 +843,20 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                     <motion.button
                                       key={slot.time}
                                       type="button"
-                                      initial={{ opacity: 0, y: 6 }}
+                                      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
                                       animate={{ opacity: 1, y: 0 }}
-                                      transition={{
-                                        duration: 0.25,
-                                        ease,
-                                        delay: Math.min(idx * 0.015, 0.2),
-                                      }}
+                                      transition={
+                                        reducedMotion
+                                          ? REDUCED_TRANSITION
+                                          : { ...SPRINGS.snappy, delay: Math.min(idx * 0.012, 0.16) }
+                                      }
                                       aria-pressed={active}
-                                      onClick={() => setSelectedSlotIso(slot.time)}
+                                      onClick={() => {
+                                        triggerHaptic("selection");
+                                        setSelectedSlotIso(slot.time);
+                                      }}
                                       className={cn(
-                                        "relative h-10 rounded-md border font-mono text-sm tabular-nums transition-colors",
+                                        "tactile relative h-10 rounded-md border font-mono text-sm tabular-nums transition-colors",
                                         active
                                           ? "border-[var(--brand)] text-[var(--brand-fg)]"
                                           : "hover:border-[var(--brand)]/60"
@@ -832,11 +865,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                         <motion.span
                                           layoutId="team-slot-pill"
                                           className="absolute inset-0 rounded-[5px] bg-[var(--brand)]"
-                                          transition={{
-                                            type: "spring",
-                                            stiffness: 500,
-                                            damping: 38,
-                                          }}
+                                          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
                                         />
                                       )}
                                       <span className="relative">
@@ -923,7 +952,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                             initial={{ height: 0, opacity: 0 }}
                             animate={{ height: "auto", opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.3, ease }}
+                            transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
                             className="overflow-hidden">
                             <div className="grid gap-3 rounded-lg border border-[var(--brand)]/40 bg-[color-mix(in_oklab,var(--brand)_5%,transparent)] p-4">
                               <p className="flex items-center gap-2 text-sm">
@@ -1059,10 +1088,10 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                         <motion.span
                           key={selectedService.id}
                           className="grid justify-items-end gap-1.5"
-                          initial={{ opacity: 0, y: 6 }}
+                          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
                           animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -6 }}
-                          transition={{ duration: 0.25, ease }}>
+                          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
                           <PriceTag price={selectedService.price} className="text-base" />
                           <DiscountChip price={selectedService.price} brand />
                         </motion.span>

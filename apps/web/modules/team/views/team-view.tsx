@@ -17,12 +17,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { CheckIcon, CopyIcon, ExternalLinkIcon, PencilIcon, PlusIcon } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
 import { PriceTag } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
+import { toTeamSlug } from "@rondevu/features/teams/lib/slug";
 import type { BookingOrder } from "@rondevu/features/teams/lib/teamSettings";
 import type { PendingInviteDto, TeamStaffDto } from "@rondevu/features/teams/services/TeamService";
-import { toTeamSlug } from "@rondevu/features/teams/lib/slug";
 import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
 import { LayoutGroup, motion } from "framer-motion";
 import Link from "next/link";
@@ -31,7 +37,7 @@ import { ServiceSheet, type ServiceSheetState } from "../components/service-shee
 import { AddStaffSheet, EditStaffSheet } from "../components/staff-sheets";
 import { TeamEditSheet } from "../components/team-edit-sheet";
 import { TeamSkeleton } from "../components/team-skeleton";
-import { ease, getInitials, translateTeamError } from "../components/team-utils";
+import { getInitials, translateTeamError } from "../components/team-utils";
 
 function PendingInvitesList({ invites }: { invites: PendingInviteDto[] }) {
   const { t } = useLocale();
@@ -223,6 +229,7 @@ function CreateTeamEmptyState() {
 
 export function TeamView() {
   const { t } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const utils = trpc.useUtils();
 
   const { data: invites = [] } = trpc.viewer.teams.pendingInvites.useQuery();
@@ -261,7 +268,7 @@ export function TeamView() {
     return (
       <div className="mx-auto grid min-w-0 grid-cols-1 w-full max-w-6xl gap-4">
         <div className="min-w-0">
-          <h1 className="font-semibold text-2xl tracking-[-0.04em]">{t("team")}</h1>
+          <h1 className="type-title-2">{t("team")}</h1>
           <p className="text-muted-foreground text-sm">{t("team_meta_description")}</p>
         </div>
         <PendingInvitesList invites={invites} />
@@ -278,6 +285,7 @@ export function TeamView() {
   const toggleMatrixCell = (person: TeamStaffDto, serviceId: number) => {
     const key = `${person.id}:${serviceId}`;
     if (busyCellKey === key) return;
+    triggerHaptic("selection");
     setBusyCellKey(key);
     const hasService = person.serviceIds.includes(serviceId);
     const nextIds = hasService
@@ -317,7 +325,7 @@ export function TeamView() {
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-semibold text-2xl tracking-[-0.04em]">{t("team")}</h1>
+          <h1 className="type-title-2">{t("team")}</h1>
           <p className="truncate text-muted-foreground text-sm">
             {team.name} · <span className="font-mono text-xs">rondevu.org/team/{team.slug}</span>
           </p>
@@ -329,6 +337,7 @@ export function TeamView() {
             size="sm"
             onClick={() => {
               navigator.clipboard.writeText(publicUrl);
+              triggerHaptic("success");
               showToast(t("link_copied"), "success");
             }}>
             <CopyIcon />
@@ -360,12 +369,20 @@ export function TeamView() {
           return (
             <motion.div
               key={person.id}
-              initial={{ opacity: 0, y: 8 }}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease, delay: idx * 0.04 }}>
+              transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.default, delay: idx * 0.035 }}>
               <Card
-                render={<button type="button" onClick={() => setEditingStaff(person)} />}
-                className="h-full w-full cursor-pointer gap-3 p-4 text-left transition-colors hover:border-foreground/40">
+                render={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic("selection");
+                      setEditingStaff(person);
+                    }}
+                  />
+                }
+                className="tactile h-full w-full cursor-pointer gap-3 p-4 text-left transition-colors hover:border-foreground/40">
                 <div className="flex w-full items-center gap-3">
                   <Avatar className="size-9">
                     {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt={person.name} />}
@@ -487,16 +504,16 @@ export function TeamView() {
                             disabled={cellBusy}
                             onClick={() => toggleMatrixCell(person, svc.id)}
                             className={cn(
-                              "mx-auto grid size-6 place-items-center rounded-md border transition-colors disabled:opacity-50",
+                              "tactile mx-auto grid size-6 place-items-center rounded-md border transition-colors disabled:opacity-50",
                               on
                                 ? "border-foreground bg-foreground text-background"
                                 : "hover:border-foreground/40"
                             )}>
                             {on && (
                               <motion.span
-                                initial={{ scale: 0.4, opacity: 0 }}
+                                initial={reducedMotion ? false : { scale: 0.4, opacity: 0 }}
                                 animate={{ scale: 1, opacity: 1 }}
-                                transition={{ type: "spring", stiffness: 600, damping: 30 }}>
+                                transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
                                 <CheckIcon className="size-3.5" />
                               </motion.span>
                             )}
@@ -537,17 +554,18 @@ export function TeamView() {
                     disabled={updateOrderMutation.isPending}
                     onClick={() => {
                       if (on) return;
+                      triggerHaptic("selection");
                       updateOrderMutation.mutate({ teamId: team.id, bookingOrder: opt.id });
                     }}
                     className={cn(
-                      "relative grid gap-3 rounded-lg border p-4 text-left transition-colors disabled:opacity-60",
+                      "tactile relative grid gap-3 rounded-lg border p-4 text-left transition-colors disabled:opacity-60",
                       on ? "border-foreground" : "hover:border-foreground/30"
                     )}>
                     {on && (
                       <motion.span
                         layoutId="team-order-ring"
                         className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-foreground"
-                        transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                        transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
                       />
                     )}
                     <span className="grid gap-0.5">
@@ -563,7 +581,7 @@ export function TeamView() {
                               "rounded px-2 py-1 font-mono text-[11px]",
                               on ? "bg-foreground text-background" : "bg-muted text-foreground"
                             )}
-                            transition={{ duration: 0.3, ease }}>
+                            transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
                             {f}
                           </motion.span>
                           {i < opt.flow.length - 1 && <span className="h-px w-3 bg-border" />}

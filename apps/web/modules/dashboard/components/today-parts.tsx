@@ -1,19 +1,25 @@
 "use client";
 
+import { RescheduleDialog } from "@components/dialog/RescheduleDialog";
 import { Button } from "@coss/ui/components/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@coss/ui/components/table";
 import { cn } from "@coss/ui/lib/utils";
-import { RescheduleDialog } from "@components/dialog/RescheduleDialog";
-import type { DashboardBookingDto, DashboardTodayDto } from "@rondevu/features/dashboard/types";
 import { assignLanes, localMinuteOfDay } from "@rondevu/features/dashboard/lib/viewUtils";
+import type { DashboardBookingDto, DashboardTodayDto } from "@rondevu/features/dashboard/types";
 import { formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ease, fmtClock, StatusBadge, useFormatDuration } from "./primitives";
+import { fmtClock, StatusBadge, useFormatDuration } from "./primitives";
 
 const PX = 72 / 60;
 const PAD = 12;
@@ -39,6 +45,7 @@ export function DayTimeline({
   onSelect: (id: number) => void;
 }) {
   const { t } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const now = useNowMinute(data.timeZone, data.nowMinute);
   const { start, end } = data.window;
   const height = PAD + (end - start) * PX + PAD;
@@ -85,13 +92,16 @@ export function DayTimeline({
           <motion.button
             key={b.id}
             type="button"
-            onClick={() => onSelect(b.id)}
+            onClick={() => {
+              triggerHaptic("selection");
+              onSelect(b.id);
+            }}
             aria-pressed={on}
-            initial={{ opacity: 0, x: -8 }}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.45, ease, delay: 0.05 + i * 0.05 }}
+            transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.default, delay: 0.03 + i * 0.035 }}
             className={cn(
-              "group/ev absolute z-[1] flex items-center gap-3 overflow-hidden rounded-lg border bg-card pr-3 pl-4 text-left transition-[border-color,background-color] duration-200 hover:border-foreground/30 hover:bg-accent",
+              "tactile group/ev absolute z-[1] flex items-center gap-3 overflow-hidden rounded-lg border bg-card pr-3 pl-4 text-left transition-[border-color,background-color] duration-150 hover:border-foreground/30 hover:bg-accent",
               on && "border-foreground bg-accent",
               b.displayStatus === "cancelled" && "text-muted-foreground line-through"
             )}
@@ -129,7 +139,7 @@ export function DayTimeline({
           className="pointer-events-none absolute right-3 left-14 z-[2] h-0 border-foreground border-t"
           initial={false}
           animate={{ top: top(now) }}
-          transition={{ duration: 1, ease: "linear" }}>
+          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}>
           <span className="-top-[3.5px] -left-[3px] absolute size-1.5 rounded-full bg-foreground" />
           <span className="-top-2 -left-[54px] absolute bg-background px-1 font-medium font-mono text-[11px] tabular-nums">
             {fmtClock(now)}
@@ -142,17 +152,22 @@ export function DayTimeline({
 
 export function AppointmentDetail({ booking }: { booking: DashboardBookingDto | null }) {
   const { t } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const formatDuration = useFormatDuration();
   const utils = trpc.useUtils();
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
 
   const confirm = trpc.viewer.bookings.confirm.useMutation({
     onSuccess: () => {
+      triggerHaptic("success");
       showToast(t("booking_confirmation_success"), "success");
       utils.viewer.dashboard.invalidate();
       utils.viewer.bookings.invalidate();
     },
-    onError: (error) => showToast(error.message || t("booking_confirmation_failed"), "error"),
+    onError: (error) => {
+      triggerHaptic("error");
+      showToast(error.message || t("booking_confirmation_failed"), "error");
+    },
   });
 
   if (!booking) {
@@ -172,10 +187,10 @@ export function AppointmentDetail({ booking }: { booking: DashboardBookingDto | 
       <motion.div
         key={booking.id}
         className="grid gap-4"
-        initial={{ opacity: 0, y: 6, filter: "blur(4px)" }}
+        initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(6px)" }}
         animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-        exit={{ opacity: 0, y: -6, filter: "blur(4px)" }}
-        transition={{ duration: 0.25, ease }}>
+        exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, filter: "blur(6px)" }}
+        transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
         <StatusBadge status={booking.displayStatus} className="justify-self-start" />
         <div className="min-w-0">
           <p className="truncate font-medium text-lg tracking-tight">
@@ -208,7 +223,9 @@ export function AppointmentDetail({ booking }: { booking: DashboardBookingDto | 
           )}
         </dl>
         {booking.note && (
-          <p className="whitespace-pre-wrap rounded-md border bg-muted/50 px-3 py-2.5 text-sm">{booking.note}</p>
+          <p className="whitespace-pre-wrap rounded-md border bg-muted/50 px-3 py-2.5 text-sm">
+            {booking.note}
+          </p>
         )}
         <div className="flex flex-wrap gap-2">
           {booking.displayStatus === "pending" && (
@@ -233,7 +250,11 @@ export function AppointmentDetail({ booking }: { booking: DashboardBookingDto | 
               {t("cancel")}
             </Button>
           )}
-          <Button size="sm" variant="link" className="px-0" render={<Link href={`/booking/${booking.uid}`} />}>
+          <Button
+            size="sm"
+            variant="link"
+            className="px-0"
+            render={<Link href={`/booking/${booking.uid}`} />}>
             {t("dash_open_booking")}
           </Button>
         </div>
@@ -252,6 +273,7 @@ export function AppointmentDetail({ booking }: { booking: DashboardBookingDto | 
 
 export function WeekChart({ data }: { data: DashboardTodayDto }) {
   const { t, i18n } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const formatDuration = useFormatDuration();
   const weekday = new Intl.DateTimeFormat(i18n.language, { weekday: "short", timeZone: "UTC" });
   return (
@@ -270,15 +292,17 @@ export function WeekChart({ data }: { data: DashboardTodayDto }) {
             }>
             <div className="relative flex items-end justify-center border-b border-dashed">
               {d.percent !== null && (
-                <span className="-translate-x-1/2 absolute left-1/2 font-mono text-[10px] text-muted-foreground tabular-nums" style={{ bottom: `calc(${pct}% + 4px)` }}>
+                <span
+                  className="-translate-x-1/2 absolute left-1/2 font-mono text-[10px] text-muted-foreground tabular-nums"
+                  style={{ bottom: `calc(${pct}% + 4px)` }}>
                   %{d.percent}
                 </span>
               )}
               <motion.span
                 className={cn("w-full max-w-8 rounded-t-[4px]", today ? "bg-foreground" : "bg-foreground/35")}
-                initial={{ height: 0 }}
+                initial={reducedMotion ? false : { height: 0 }}
                 animate={{ height: `${pct}%` }}
-                transition={{ duration: 0.8, ease, delay: i * 0.05 }}
+                transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.reposition, delay: i * 0.04 }}
               />
             </div>
             <span
@@ -324,11 +348,15 @@ export function UpcomingTable({ data }: { data: DashboardTodayDto }) {
               {fmtClock(u.startMinute)}
             </TableCell>
             <TableCell className="max-w-40 truncate font-medium">
-              <Link href={`/booking/${u.uid}`} className="after:absolute after:inset-0 focus-visible:underline">
+              <Link
+                href={`/booking/${u.uid}`}
+                className="after:absolute after:inset-0 focus-visible:underline">
                 {u.clientName ?? t("dash_unknown_client")}
               </Link>
             </TableCell>
-            <TableCell className="hidden max-w-48 truncate text-muted-foreground sm:table-cell">{u.service}</TableCell>
+            <TableCell className="hidden max-w-48 truncate text-muted-foreground sm:table-cell">
+              {u.service}
+            </TableCell>
             <TableCell className="hidden text-right font-mono text-xs tabular-nums md:table-cell">
               {u.price === null ? "—" : u.price === 0 ? t("dash_free") : formatLira(u.price)}
             </TableCell>

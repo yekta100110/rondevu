@@ -5,14 +5,25 @@ import { Card } from "@coss/ui/components/card";
 import { DownloadIcon } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
 import { toCsv } from "@rondevu/features/dashboard/lib/viewUtils";
-import type { BucketUnit, DashboardStatsDto, StatsRange, TrendPoint } from "@rondevu/features/dashboard/types";
+import type {
+  BucketUnit,
+  DashboardStatsDto,
+  StatsRange,
+  TrendPoint,
+} from "@rondevu/features/dashboard/types";
 import { formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import { Bars, CountUp, ease, SectionCard, Segmented, StatCard } from "../components/primitives";
+import { Bars, CountUp, SectionCard, Segmented, StatCard } from "../components/primitives";
 import { StatsSkeleton } from "../components/skeletons";
 
 const RANGE_OPTIONS: { value: StatsRange; labelKey: string }[] = [
@@ -57,19 +68,12 @@ function formatBucketLabel(dateKey: string, unit: BucketUnit, language: string):
   return new Intl.DateTimeFormat(language, { day: "numeric", month: "short", timeZone: "UTC" }).format(date);
 }
 
-function Delta({
-  value,
-  text,
-  invert = false,
-}: {
-  value: number;
-  text: string;
-  invert?: boolean;
-}) {
+function Delta({ value, text, invert = false }: { value: number; text: string; invert?: boolean }) {
   const { t } = useLocale();
   const good = invert ? value < 0 : value > 0;
   return (
-    <span className={cn("font-mono text-xs tabular-nums", good ? "text-foreground" : "text-muted-foreground")}>
+    <span
+      className={cn("font-mono text-xs tabular-nums", good ? "text-foreground" : "text-muted-foreground")}>
       {text} <span className="font-sans text-muted-foreground">{t("dash_stats_vs_prev")}</span>
     </span>
   );
@@ -115,7 +119,9 @@ function StatsKpis({ data }: { data: DashboardStatsDto }) {
       <StatCard
         index={1}
         label={t("dash_stats_estimated_revenue")}
-        value={<CountUp key={`r-${data.range}-${revenueVal}`} to={revenueVal} format={(v) => formatLira(v)} />}
+        value={
+          <CountUp key={`r-${data.range}-${revenueVal}`} to={revenueVal} format={(v) => formatLira(v)} />
+        }
         sub={
           revenuePctDelta !== null ? (
             <Delta
@@ -173,7 +179,10 @@ function StatsKpis({ data }: { data: DashboardStatsDto }) {
         }
         sub={
           repeatDelta !== null ? (
-            <Delta value={repeatDelta} text={t("dash_stats_delta_pts", { delta: formatSigned(repeatDelta, 1) })} />
+            <Delta
+              value={repeatDelta}
+              text={t("dash_stats_delta_pts", { delta: formatSigned(repeatDelta, 1) })}
+            />
           ) : (
             t("dash_stats_no_prev")
           )
@@ -192,6 +201,7 @@ const PAD_B = 28;
 
 function TrendChart({ points, unit }: { points: TrendPoint[]; unit: BucketUnit }) {
   const { t, i18n } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const gradientId = useId();
   const [hovered, setHovered] = useState<number | null>(null);
 
@@ -300,9 +310,9 @@ function TrendChart({ points, unit }: { points: TrendPoint[]; unit: BucketUnit }
           <motion.path
             d={areaPath}
             fill={`url(#${gradientId})`}
-            initial={{ opacity: 0 }}
+            initial={reducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, ease }}
+            transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}
           />
         )}
         {linePath && (
@@ -311,21 +321,15 @@ function TrendChart({ points, unit }: { points: TrendPoint[]; unit: BucketUnit }
             fill="none"
             stroke="var(--foreground)"
             strokeWidth={1.5}
-            initial={{ pathLength: 0 }}
+            initial={reducedMotion ? false : { pathLength: 0 }}
             animate={{ pathLength: 1 }}
-            transition={{ duration: 0.85, ease }}
+            transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}
           />
         )}
 
         {active && (
           <g className="pointer-events-none">
-            <line
-              x1={active.x}
-              x2={active.x}
-              y1={PAD_T}
-              y2={PAD_T + plotH}
-              stroke="var(--border)"
-            />
+            <line x1={active.x} x2={active.x} y1={PAD_T} y2={PAD_T + plotH} stroke="var(--border)" />
             <circle cx={active.x} cy={active.y} r={3.5} fill="var(--foreground)" />
           </g>
         )}
@@ -362,6 +366,7 @@ function TrendChart({ points, unit }: { points: TrendPoint[]; unit: BucketUnit }
 
 function OutcomeChart({ outcome }: { outcome: DashboardStatsDto["outcome"] }) {
   const { t, i18n } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const total = outcome.completed + outcome.noShow + outcome.cancelled;
   if (total === 0) {
     return <p className="py-8 text-center text-muted-foreground text-sm">{t("dash_stats_outcome_empty")}</p>;
@@ -370,7 +375,12 @@ function OutcomeChart({ outcome }: { outcome: DashboardStatsDto["outcome"] }) {
   const parts = [
     { key: "completed", label: t("dash_status_completed"), value: outcome.completed, cls: "bg-foreground" },
     { key: "no_show", label: t("dash_status_no_show"), value: outcome.noShow, cls: "bg-foreground/45" },
-    { key: "cancelled", label: t("dash_status_cancelled"), value: outcome.cancelled, cls: "bg-foreground/15" },
+    {
+      key: "cancelled",
+      label: t("dash_status_cancelled"),
+      value: outcome.cancelled,
+      cls: "bg-foreground/15",
+    },
   ];
 
   return (
@@ -382,9 +392,9 @@ function OutcomeChart({ outcome }: { outcome: DashboardStatsDto["outcome"] }) {
             <motion.span
               key={p.key}
               className={p.cls}
-              initial={{ flexGrow: 0 }}
+              initial={reducedMotion ? false : { flexGrow: 0 }}
               animate={{ flexGrow: p.value }}
-              transition={{ duration: 0.85, ease, delay: i * 0.08 }}
+              transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.reposition, delay: i * 0.05 }}
               style={{ flexBasis: 0 }}
             />
           ))}
@@ -413,6 +423,7 @@ function OutcomeChart({ outcome }: { outcome: DashboardStatsDto["outcome"] }) {
 
 function Heatmap({ grid }: { grid: number[][] }) {
   const { t, i18n } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const weekdayFmt = useMemo(
     () => new Intl.DateTimeFormat(i18n.language, { weekday: "short", timeZone: "UTC" }),
     [i18n.language]
@@ -456,7 +467,10 @@ function Heatmap({ grid }: { grid: number[][] }) {
           ))}
         </div>
         {grid.map((row, d) => (
-          <div key={WEEKDAY_ANCHORS[d]} className="grid items-center gap-1.5" style={{ gridTemplateColumns: colTemplate }}>
+          <div
+            key={WEEKDAY_ANCHORS[d]}
+            className="grid items-center gap-1.5"
+            style={{ gridTemplateColumns: colTemplate }}>
             <span className="truncate font-mono text-[11px] text-muted-foreground">{dayLabels[d]}</span>
             {hours.map((h, colIdx) => {
               const v = row[h] ?? 0;
@@ -466,9 +480,13 @@ function Heatmap({ grid }: { grid: number[][] }) {
                   key={h}
                   title={`${dayLabels[d]} ${String(h).padStart(2, "0")}:00 · ${t("dash_bookings_count", { count: v })}`}
                   className="aspect-square rounded-[3px] bg-foreground sm:aspect-[4/3]"
-                  initial={{ opacity: 0 }}
+                  initial={reducedMotion ? false : { opacity: 0 }}
                   animate={{ opacity }}
-                  transition={{ duration: 0.4, ease, delay: (d * hours.length + colIdx) * 0.004 }}
+                  transition={
+                    reducedMotion
+                      ? REDUCED_TRANSITION
+                      : { ...SPRINGS.default, delay: (d * hours.length + colIdx) * 0.003 }
+                  }
                 />
               );
             })}
@@ -527,6 +545,7 @@ export function StatsView() {
     link.download = `rondevu-istatistik-${data.range}.csv`;
     link.click();
     URL.revokeObjectURL(url);
+    triggerHaptic("success");
   };
 
   const serviceRows = data.services.map((s) => {
@@ -541,10 +560,14 @@ export function StatsView() {
   });
 
   return (
-    <div className={cn("mx-auto grid w-full max-w-6xl gap-4 transition-opacity duration-200", isFetching && "opacity-75")}>
+    <div
+      className={cn(
+        "mx-auto grid w-full max-w-6xl gap-4 transition-opacity duration-200",
+        isFetching && "opacity-75"
+      )}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-semibold text-2xl tracking-[-0.04em]">{t("dash_stats_title")}</h1>
+          <h1 className="type-title-2">{t("dash_stats_title")}</h1>
           <p className="text-muted-foreground text-sm">
             {t("dash_stats_subtitle", { range: currentRangeLabel })}
           </p>
@@ -567,7 +590,7 @@ export function StatsView() {
       {isEmpty ? (
         <Card className="items-center gap-4 px-6 py-14 text-center">
           <div className="grid max-w-md gap-1.5">
-            <h2 className="font-semibold text-xl tracking-[-0.04em]">{t("dash_stats_empty_title")}</h2>
+            <h2 className="type-title-2">{t("dash_stats_empty_title")}</h2>
             <p className="text-muted-foreground text-sm">{t("dash_stats_empty_description")}</p>
           </div>
           <div className="flex flex-wrap justify-center gap-2">
@@ -586,27 +609,19 @@ export function StatsView() {
           <StatsKpis data={data} />
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <SectionCard
-              title={t("dash_stats_trend_title")}
-              description={t(UNIT_DESCRIPTION_KEY[data.unit])}>
+            <SectionCard title={t("dash_stats_trend_title")} description={t(UNIT_DESCRIPTION_KEY[data.unit])}>
               <TrendChart points={data.trend} unit={data.unit} />
             </SectionCard>
-            <SectionCard
-              title={t("dash_stats_outcome_title")}
-              description={t("dash_stats_outcome_desc")}>
+            <SectionCard title={t("dash_stats_outcome_title")} description={t("dash_stats_outcome_desc")}>
               <OutcomeChart outcome={data.outcome} />
             </SectionCard>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <SectionCard
-              title={t("dash_stats_heatmap_title")}
-              description={t("dash_stats_heatmap_desc")}>
+            <SectionCard title={t("dash_stats_heatmap_title")} description={t("dash_stats_heatmap_desc")}>
               <Heatmap grid={data.heatmap} />
             </SectionCard>
-            <SectionCard
-              title={t("dash_stats_services_title")}
-              description={t("dash_stats_services_desc")}>
+            <SectionCard title={t("dash_stats_services_title")} description={t("dash_stats_services_desc")}>
               {serviceRows.length > 0 ? (
                 <Bars rows={serviceRows} />
               ) : (
@@ -618,9 +633,7 @@ export function StatsView() {
           </div>
 
           {data.staff !== null && (
-            <SectionCard
-              title={t("dash_stats_team_title")}
-              description={t("dash_stats_team_desc")}>
+            <SectionCard title={t("dash_stats_team_title")} description={t("dash_stats_team_desc")}>
               {data.staff.length > 0 ? (
                 <Bars
                   rows={data.staff.map((member) => ({
@@ -631,9 +644,7 @@ export function StatsView() {
                   }))}
                 />
               ) : (
-                <p className="py-6 text-center text-muted-foreground text-sm">
-                  {t("dash_stats_team_empty")}
-                </p>
+                <p className="py-6 text-center text-muted-foreground text-sm">{t("dash_stats_team_empty")}</p>
               )}
             </SectionCard>
           )}

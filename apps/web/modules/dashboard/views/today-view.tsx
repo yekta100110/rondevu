@@ -8,12 +8,13 @@ import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
+import { FluidSheet, triggerHaptic } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
 import Link from "next/link";
 import { useState } from "react";
 import { CountUp, fmtClock, SectionCard, StatCard, useFormatDuration } from "../components/primitives";
-import { AppointmentDetail, DayTimeline, UpcomingTable, WeekChart } from "../components/today-parts";
 import { TodaySkeleton } from "../components/skeletons";
+import { AppointmentDetail, DayTimeline, UpcomingTable, WeekChart } from "../components/today-parts";
 
 function publicPageUrl(username: string | null) {
   return username ? `${WEBAPP_URL}/${username}` : WEBAPP_URL;
@@ -32,7 +33,7 @@ function TodayHeader({ data }: { data: DashboardTodayDto | undefined }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="font-semibold text-2xl tracking-[-0.04em]">{t("today")}</h1>
+        <h1 className="type-title-2">{t("today")}</h1>
         <p className="text-muted-foreground text-sm">{date}</p>
       </div>
       {data?.username && (
@@ -52,7 +53,7 @@ function EmptyState({ username }: { username: string | null }) {
   return (
     <Card className="items-center gap-5 px-6 py-14 text-center">
       <div className="grid max-w-md gap-2">
-        <h2 className="font-semibold text-xl tracking-[-0.04em]">{t("dash_empty_title")}</h2>
+        <h2 className="type-title-2">{t("dash_empty_title")}</h2>
         <p className="text-muted-foreground text-sm">{t("dash_empty_description")}</p>
       </div>
       <div className="flex w-full max-w-md items-center gap-2 rounded-lg border bg-background p-1 pl-3">
@@ -62,6 +63,7 @@ function EmptyState({ username }: { username: string | null }) {
           variant="outline"
           onClick={() => {
             navigator.clipboard.writeText(url);
+            triggerHaptic("success");
             showToast(t("link_copied"), "success");
           }}>
           <CopyIcon />
@@ -108,9 +110,7 @@ function TodayStats({ data }: { data: DashboardTodayDto }) {
       <StatCard
         index={2}
         label={t("dash_weekly_occupancy")}
-        value={
-          data.week.percent === null ? "—" : <CountUp to={data.week.percent} format={(v) => `%${v}`} />
-        }
+        value={data.week.percent === null ? "—" : <CountUp to={data.week.percent} format={(v) => `%${v}`} />}
         sub={
           weekDelta === null
             ? t("dash_this_week")
@@ -135,6 +135,7 @@ export function TodayView() {
     refetchInterval: 60_000,
   });
   const [selected, setSelected] = useState<number | null>(null);
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
 
   if (isPending) return <TodaySkeleton />;
   if (isError || !data) {
@@ -154,6 +155,13 @@ export function TodayView() {
     data.bookings.find((b) => b.startMinute + b.durationMinutes > data.nowMinute) ?? data.bookings[0] ?? null;
   const current = data.bookings.find((b) => b.id === selected) ?? fallback;
 
+  const handleSelectBooking = (id: number) => {
+    setSelected(id);
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches) {
+      setMobileDetailOpen(true);
+    }
+  };
+
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-4">
       <TodayHeader data={data} />
@@ -167,11 +175,22 @@ export function TodayView() {
             </span>
           }
           bodyClassName="max-h-[480px] overflow-auto px-0 py-3">
-          <DayTimeline data={data} selected={current?.id ?? null} onSelect={setSelected} />
+          <DayTimeline data={data} selected={current?.id ?? null} onSelect={handleSelectBooking} />
         </SectionCard>
-        <Card className="p-4">
+        <aside className="material-regular hidden rounded-2xl border border-border/60 p-4 lg:block">
           <AppointmentDetail booking={current} />
-        </Card>
+        </aside>
+      </div>
+      <div className="lg:hidden">
+        <FluidSheet
+          open={mobileDetailOpen && current !== null}
+          onOpenChange={setMobileDetailOpen}
+          side="bottom"
+          modal
+          title={current?.clientName ?? t("dash_unknown_client")}
+          description={current?.service}>
+          <AppointmentDetail booking={current} />
+        </FluidSheet>
       </div>
       <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
         <SectionCard title={t("dash_this_week")} description={t("dash_daily_occupancy")}>
@@ -180,7 +199,11 @@ export function TodayView() {
         <SectionCard
           title={t("dash_upcoming")}
           action={
-            <Button variant="link" size="sm" className="h-auto px-0" render={<Link href="/bookings/upcoming" />}>
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto px-0"
+              render={<Link href="/bookings/upcoming" />}>
               {t("dash_see_all")}
             </Button>
           }
