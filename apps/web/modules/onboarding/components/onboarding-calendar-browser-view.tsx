@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import dayjs from "@rondevu/dayjs";
 import { Calendar } from "@rondevu/web/modules/calendars/weeklyview/components/Calendar";
@@ -20,6 +20,12 @@ const toHours = (value: number): Hours => {
 
 export const OnboardingCalendarBrowserView = () => {
   const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const { startDate, endDate } = useMemo(() => {
     return weekdayDates(0, new Date(), 6);
   }, []);
@@ -94,14 +100,20 @@ export const OnboardingCalendarBrowserView = () => {
         }}>
         <div className="flex items-center gap-2 px-4 py-3">
           <span className="text-default text-sm font-semibold">
-            {dayjs(startDate).format("MMM D")}
-            <span className="mx-1">–</span>
-            {dayjs(endDate).format("MMM D, YYYY")}
+            {mounted ? (
+              <>
+                {dayjs(startDate).format("MMM D")}
+                <span className="mx-1">–</span>
+                {dayjs(endDate).format("MMM D, YYYY")}
+              </>
+            ) : (
+              "\u00A0"
+            )}
           </span>
         </div>
         {/* Calendar View */}
         <div className="flex h-full flex-col overflow-hidden">
-          <Calendar {...calendarProps} />
+          {mounted ? <Calendar {...calendarProps} /> : null}
         </div>
       </motion.div>
     </AnimatePresence>

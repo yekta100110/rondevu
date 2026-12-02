@@ -6,7 +6,7 @@ import type { TRPCClientErrorLike } from "@trpc/client";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode, RefCallback } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 interface UsernameAvailabilityFieldProps {
@@ -47,11 +47,11 @@ export const UsernameAvailabilityField = ({
   disabled,
 }: UsernameAvailabilityFieldProps) => {
   const searchParams = useSearchParams();
-  const [user] = trpc.viewer.me.get.useSuspenseQuery();
-  const [currentUsernameState, setCurrentUsernameState] = useState(user.username || "");
+  const { data: user } = trpc.viewer.me.get.useQuery();
+  const [currentUsernameState, setCurrentUsernameState] = useState(user?.username || "");
   const { username: usernameFromQuery, setQuery: setUsernameFromQuery } = useRouterQuery("username");
   const { username: currentUsername, setQuery: setCurrentUsername } =
-    searchParams?.get("username") && user.username === null
+    searchParams?.get("username") && user?.username === null
       ? { username: usernameFromQuery, setQuery: setUsernameFromQuery }
       : { username: currentUsernameState || "", setQuery: setCurrentUsernameState };
   const formMethods = useForm({
@@ -60,13 +60,20 @@ export const UsernameAvailabilityField = ({
     },
   });
 
+  useEffect(() => {
+    if (user?.username && !currentUsernameState) {
+      setCurrentUsernameState(user.username);
+      formMethods.setValue("username", user.username);
+    }
+  }, [user?.username, currentUsernameState, formMethods]);
+
   const orgBranding = null;
 
   const usernamePrefix = orgBranding
     ? "".replace(/^(https?:|)\/\//, "")
     : `${WEBSITE_URL?.replace(/^(https?:|)\/\//, "")}`;
 
-  const isPremium = !IS_SELF_HOSTED && !user.organization?.id;
+  const isPremium = !IS_SELF_HOSTED && !user?.organization?.id;
 
   return (
     <Controller
@@ -81,7 +88,7 @@ export const UsernameAvailabilityField = ({
           setInputUsernameValue={onChange}
           onSuccessMutation={onSuccessMutation}
           onErrorMutation={onErrorMutation}
-          disabled={disabled ?? !!user.organization?.id}
+          disabled={disabled ?? !!user?.organization?.id}
           addOnLeading={`${usernamePrefix}/`}
           isPremium={isPremium}
         />
