@@ -18,12 +18,14 @@ import { deploymentSetupRouter } from "./deploymentSetup/_router";
 import { eventTypesRouter } from "./eventTypes/_router";
 import { eventTypesRouter as heavyEventTypesRouter } from "./eventTypes/heavy/_router";
 import { feedbackRouter } from "./feedback/_router";
+import { filterSegmentsRouter } from "./filterSegments/_router";
 import { googleWorkspaceRouter } from "./googleWorkspace/_router";
 import { holidaysRouter } from "./holidays/_router";
 import { i18nRouter } from "./i18n/_router";
 import { meRouter } from "./me/_router";
 import { oAuthRouter } from "./oAuth/_router";
 import { oooRouter } from "./ooo/_router";
+import { paymentsRouter } from "./payments/_router";
 import { slotsRouter } from "./slots/_router";
 import { teamsRouter } from "./teams/_router";
 import { travelSchedulesRouter } from "./travelSchedules/_router";
@@ -53,12 +55,14 @@ export const viewerRouter = router({
   i18n: i18nRouter,
   features: featureFlagRouter,
   feedback: feedbackRouter,
+  filterSegments: filterSegmentsRouter,
   users: userAdminRouter,
   oAuth: oAuthRouter,
   googleWorkspace: googleWorkspaceRouter,
   admin: adminRouter,
   apiKeys: apiKeysRouter,
   ooo: oooRouter,
+  payments: paymentsRouter,
   holidays: holidaysRouter,
   travelSchedules: travelSchedulesRouter,
 });
