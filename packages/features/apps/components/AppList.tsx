@@ -77,14 +77,18 @@ export const AppList = ({
   }, []);
 
   const ChildAppCard = ({ item }: { item: AppCardApp }) => {
+    const { t } = useLocale();
     const appSlug = item?.slug;
     const appIsDefault =
       appSlug === defaultConferencingApp?.appSlug ||
       (appSlug === "daily-video" && !defaultConferencingApp?.appSlug);
+    const localizedDescription = appSlug
+      ? t(`app_description_${appSlug}`, { defaultValue: item.description })
+      : item.description;
     return (
       <AppListCardComponent
         key={item.name}
-        description={item.description}
+        description={localizedDescription}
         title={item.name}
         logo={item.logo}
         isDefault={appIsDefault}

@@ -8,7 +8,7 @@ import classNames from "@rondevu/ui/classNames";
 import { Avatar } from "@rondevu/ui/components/avatar";
 import { OriginMenuSeparator, OriginPopover, triggerHaptic } from "@rondevu/ui/components/fluid";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 function getInitials(label?: string | null) {
   if (!label) return "R";
@@ -25,11 +25,19 @@ function stripProtocol(url: string) {
 export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
   const { t } = useLocale();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { data: user, isPending } = useMeQuery();
 
+  const teamIdParam = searchParams?.get("teamId");
+  const selectedTeamIdParam = teamIdParam ? Number(teamIdParam) : null;
   const isTeamMode = user?.accountMode === "team" && Boolean(user?.teamSummary);
-  const activeTeam = user?.teamSummary ?? null;
   const teams = user?.teams ?? [];
+  const activeTeam =
+    (selectedTeamIdParam && Number.isInteger(selectedTeamIdParam)
+      ? teams.find((team) => team.id === selectedTeamIdParam)
+      : null) ??
+    user?.teamSummary ??
+    null;
 
   const displayName = isTeamMode
     ? (activeTeam?.name ?? user?.name ?? "rOndevu")
@@ -125,7 +133,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
             onClick={() => {
               triggerHaptic("selection");
               close();
-              router.push(isTeamMode ? "/settings/my-account/general" : "/bugun");
+              router.push("/bugun");
             }}
             className="tactile flex w-full items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
             <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-foreground/[0.07] font-medium text-[10px] text-foreground">
@@ -159,7 +167,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
                     onClick={() => {
                       triggerHaptic("selection");
                       close();
-                      router.push("/ekip");
+                      router.push(`/ekip?teamId=${team.id}`);
                     }}
                     className="tactile flex w-full items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
                     <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-foreground font-semibold text-[10px] text-background">

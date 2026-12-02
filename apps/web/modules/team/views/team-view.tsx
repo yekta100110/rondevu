@@ -32,6 +32,7 @@ import {
 import { showToast } from "@rondevu/ui/components/toast";
 import { LayoutGroup, motion } from "framer-motion";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Fragment, useState } from "react";
 import { ServiceSheet, type ServiceSheetState } from "../components/service-sheet";
 import { AddStaffSheet, EditStaffSheet } from "../components/staff-sheets";
@@ -231,11 +232,21 @@ function CreateTeamEmptyState() {
 export function TeamView() {
   const { t } = useLocale();
   const { reducedMotion } = useAccessibilityPrefs();
+  const searchParams = useSearchParams();
   const utils = trpc.useUtils();
+
+  const rawTeamId = searchParams?.get("teamId");
+  const parsedTeamId = rawTeamId ? Number(rawTeamId) : undefined;
+  const selectedTeamId =
+    parsedTeamId !== undefined && Number.isInteger(parsedTeamId) && parsedTeamId > 0
+      ? parsedTeamId
+      : undefined;
 
   const { data: me } = trpc.viewer.me.get.useQuery();
   const { data: invites = [] } = trpc.viewer.teams.pendingInvites.useQuery();
-  const { data: overview, isPending, isError } = trpc.viewer.teams.get.useQuery();
+  const { data: overview, isPending, isError } = trpc.viewer.teams.get.useQuery(
+    selectedTeamId ? { teamId: selectedTeamId } : undefined
+  );
 
   const [editingStaff, setEditingStaff] = useState<TeamStaffDto | null>(null);
   const [serviceSheet, setServiceSheet] = useState<ServiceSheetState>({ open: false });

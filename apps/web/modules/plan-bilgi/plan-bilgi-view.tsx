@@ -70,39 +70,39 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
     : `rOndevu Hesap Aktivasyonu (${isYearly ? "Yıllık Plan" : "Aylık Plan"})`;
 
   return (
-    <div className="relative min-h-screen bg-background text-foreground">
+    <div className="relative min-h-screen overflow-x-clip bg-background text-foreground">
       {/* Header / Navbar */}
       <div className="sticky top-0 z-20">
         <ScrollEdgeBar as="header">
-          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
             <Link
               href={homeHref}
               aria-label={isEn ? "rOndevu Home" : "rOndevu Ana Sayfa"}
-              className="tactile flex items-center gap-2 transition-opacity hover:opacity-85">
+              className="tactile flex shrink-0 items-center gap-2 transition-opacity hover:opacity-85">
               <Logo />
             </Link>
 
-            <nav aria-label={isEn ? "Page Menu" : "Sayfa Menüsü"} className="flex items-center gap-1.5 sm:gap-3">
+            <nav aria-label={isEn ? "Page Menu" : "Sayfa Menüsü"} className="flex shrink-0 items-center gap-1.5 sm:gap-3">
               <Link
                 href={switchLocaleHref}
                 hrefLang={isEn ? "tr" : "en"}
                 lang={isEn ? "tr" : "en"}
                 onClick={() => triggerHaptic("selection")}
-                className="tactile type-callout inline-flex items-center gap-1 rounded-xl px-2.5 py-2 font-medium text-subtle transition-colors hover:bg-foreground/[0.06] hover:text-emphasis">
-                <Globe className="size-3.5" aria-hidden="true" />
+                className="tactile type-callout inline-flex items-center gap-1 whitespace-nowrap rounded-xl px-2 py-2 font-medium text-subtle transition-colors hover:bg-foreground/[0.06] hover:text-emphasis sm:px-2.5">
+                <Globe className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{isEn ? "Türkçe" : "English"}</span>
               </Link>
               <Button
                 href={homeHref}
                 color="minimal"
-                className="rounded-xl px-2.5 sm:px-3.5 py-2 font-medium text-xs sm:text-sm text-subtle hover:text-emphasis">
+                className="hidden whitespace-nowrap rounded-xl px-2.5 py-2 font-medium text-xs text-subtle hover:text-emphasis sm:inline-flex sm:px-3.5 sm:text-sm">
                 <ArrowLeft className="mr-1.5 size-4" aria-hidden="true" />
                 {isEn ? "Home" : "Ana Sayfa"}
               </Button>
               <Button
                 href="/auth/login"
                 color="primary"
-                className="rounded-xl px-3 sm:px-4 py-2 font-medium text-xs sm:text-sm shadow-[var(--elev-sm)]">
+                className="whitespace-nowrap rounded-xl px-3 py-2 font-medium text-xs shadow-[var(--elev-sm)] sm:px-4 sm:text-sm">
                 {isEn ? "Sign In" : "Giriş Yap"}
               </Button>
             </nav>

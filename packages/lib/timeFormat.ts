@@ -41,6 +41,16 @@ export const isBrowserLocale24h = () => {
   } else if (localStorageTimeFormat === false) {
     return false;
   }
+  if (typeof document !== "undefined") {
+    const docLang = document.documentElement.lang?.toLowerCase();
+    if (docLang?.startsWith("tr")) {
+      setIs24hClockInLocalStorage(true);
+      return true;
+    }
+  } else {
+    // SSR defaults to rOndevu's primary Turkish (24h) locale.
+    return true;
+  }
   // Intl.DateTimeFormat with value=undefined uses local browser settings.
   if (!!new Intl.DateTimeFormat(undefined, { hour: "numeric" }).format(0).match(/M/i)) {
     setIs24hClockInLocalStorage(false);

@@ -1991,6 +1991,7 @@
   "calendars_description": "Configure how your event types interact with your calendars",
   "appearance_description": "Manage settings for your booking appearance",
   "conferencing_description": "Add your favourite video conferencing apps for your meetings",
+  "app_description_daily-video": "rOndevu Video is the built-in browser-based video conferencing tool with no extra setup required.",
   "add_conferencing_app": "Add conferencing app",
   "password_description": "Manage settings for your account passwords",
   "set_up_two_factor_authentication": "Set up your two-factor authentication",
