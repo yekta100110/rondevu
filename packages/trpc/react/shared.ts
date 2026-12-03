@@ -14,6 +14,7 @@ export const ENDPOINTS = [
   "calVideo",
   "credentials",
   "dashboard",
+  "dashboardHome",
   "deploymentSetup",
   "eventTypes",
   "eventTypesHeavy",

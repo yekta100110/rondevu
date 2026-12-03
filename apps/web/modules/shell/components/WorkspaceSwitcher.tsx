@@ -23,7 +23,7 @@ import {
 import { Tooltip } from "@rondevu/ui/components/tooltip";
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 function writeWorkspaceCookie(pref: WorkspacePreference) {
   if (typeof document === "undefined") return;
@@ -72,6 +72,7 @@ export function WorkspaceSwitcher({
   const { data: user, isPending } = useMeQuery();
   const { reducedMotion } = useAccessibilityPrefs();
   const [inlineExpanded, setInlineExpanded] = useState(false);
+  const switchingWorkspaceRef = useRef(false);
 
   const teamIdParam = searchParams?.get("teamId");
   const selectedTeamIdParam = teamIdParam ? Number(teamIdParam) : null;
@@ -83,49 +84,55 @@ export function WorkspaceSwitcher({
       : null) ??
     user?.teamSummary ??
     null;
+  const activeTeamId = activeTeam?.id ?? null;
 
   // Keep workspace cookie synchronized when landing on /ekip?teamId=<id> or entering team mode for the first time.
+  // Never overwrite an in-flight explicit workspace switch.
   useEffect(() => {
-    if (!activeTeam) return;
+    if (switchingWorkspaceRef.current || activeTeamId === null) return;
     const currentCookie = readWorkspaceCookieFromDocument();
-    if (pathname === "/ekip" && selectedTeamIdParam && activeTeam.id === selectedTeamIdParam) {
-      const target = serializeWorkspaceCookie({ mode: "team", teamId: activeTeam.id });
+    if (pathname === "/ekip" && selectedTeamIdParam && activeTeamId === selectedTeamIdParam) {
+      const target = serializeWorkspaceCookie({ mode: "team", teamId: activeTeamId });
       if (currentCookie !== target) {
-        writeWorkspaceCookie({ mode: "team", teamId: activeTeam.id });
+        writeWorkspaceCookie({ mode: "team", teamId: activeTeamId });
       }
       return;
     }
     if (!currentCookie && isTeamMode) {
-      writeWorkspaceCookie({ mode: "team", teamId: activeTeam.id });
+      writeWorkspaceCookie({ mode: "team", teamId: activeTeamId });
     }
-  }, [activeTeam, isTeamMode, pathname, selectedTeamIdParam]);
+  }, [activeTeamId, isTeamMode, pathname, selectedTeamIdParam]);
 
   const switchToPersonal = useCallback(
     (close: () => void) => {
       triggerHaptic("selection");
+      switchingWorkspaceRef.current = true;
       writeWorkspaceCookie({ mode: "personal" });
       close();
       onNavigate?.();
-      void utils.viewer.me.get.invalidate();
-      if (pathname === "/bugun") {
-        router.refresh();
-      } else {
-        router.push("/bugun");
-        router.refresh();
+      if (typeof window !== "undefined") {
+        window.location.assign("/bugun");
+        return;
       }
+      void utils.viewer.me.get.invalidate();
+      router.push("/bugun");
     },
-    [onNavigate, pathname, router, utils.viewer.me.get]
+    [onNavigate, router, utils.viewer.me.get]
   );
 
   const switchToTeam = useCallback(
     (teamId: number, close: () => void) => {
       triggerHaptic("selection");
+      switchingWorkspaceRef.current = true;
       writeWorkspaceCookie({ mode: "team", teamId });
       close();
       onNavigate?.();
+      if (typeof window !== "undefined") {
+        window.location.assign(`/ekip?teamId=${teamId}`);
+        return;
+      }
       void utils.viewer.me.get.invalidate();
       router.push(`/ekip?teamId=${teamId}`);
-      router.refresh();
     },
     [onNavigate, router, utils.viewer.me.get]
   );
@@ -217,6 +224,7 @@ export function WorkspaceSwitcher({
           type="button"
           disabled={isPending}
           aria-expanded={inlineExpanded}
+          aria-haspopup="menu"
           aria-label={`${displayName} — ${displaySub}`}
           data-testid="workspace-switcher-trigger"
           onClick={() => {
@@ -256,12 +264,16 @@ export function WorkspaceSwitcher({
               exit={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
               transition={reducedMotion ? REDUCED_TRANSITION : { duration: 0.2, ease: DRAWER_EASE }}
               className="overflow-hidden">
-              <div className="flex flex-col gap-0.5 rounded-xl border border-[var(--hairline)] bg-card p-1.5">
+              <div
+                role="menu"
+                aria-label={t("shell_workspaces_teams")}
+                className="flex flex-col gap-0.5 rounded-xl border border-[var(--hairline)] bg-card p-1.5">
                 <div className="px-2.5 pt-1 pb-0.5 text-[11px] font-medium tracking-[0.015em] text-muted-foreground">
                   {t("shell_account_personal")}
                 </div>
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => switchToPersonal(closeInline)}
                   className="tactile flex min-h-[44px] w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
                   <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-foreground/[0.07] font-medium text-[11px] text-foreground">
@@ -275,7 +287,9 @@ export function WorkspaceSwitcher({
                       {personalPath}
                     </span>
                   </span>
-                  {!isTeamMode && <CheckIcon className="size-4 shrink-0 text-foreground" aria-hidden="true" />}
+                  {!isTeamMode && (
+                    <CheckIcon className="size-4 shrink-0 text-foreground" aria-hidden="true" />
+                  )}
                 </button>
 
                 {teams.length > 0 && (
@@ -291,6 +305,7 @@ export function WorkspaceSwitcher({
                         <button
                           key={team.id}
                           type="button"
+                          role="menuitem"
                           onClick={() => switchToTeam(team.id, closeInline)}
                           className="tactile flex min-h-[44px] w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
                           <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-foreground font-semibold text-[11px] text-background">
@@ -308,7 +323,9 @@ export function WorkspaceSwitcher({
                               {teamPath}
                             </span>
                           </span>
-                          <span className="tnum shrink-0 text-xs text-muted-foreground">{team.memberCount}</span>
+                          <span className="tnum shrink-0 text-xs text-muted-foreground">
+                            {team.memberCount}
+                          </span>
                           {isSelected && (
                             <CheckIcon className="size-4 shrink-0 text-foreground" aria-hidden="true" />
                           )}
@@ -321,6 +338,7 @@ export function WorkspaceSwitcher({
                 <div className="my-1 border-t border-[var(--hairline)]" />
                 <button
                   type="button"
+                  role="menuitem"
                   data-testid="mobile-create-team-action"
                   onClick={() => navigateCreateTeam(closeInline)}
                   className="tactile flex min-h-[44px] w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left font-medium text-sm text-foreground transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
