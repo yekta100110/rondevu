@@ -110,7 +110,8 @@ const useNavigationItems = () => {
   });
   const isTeamMode = user?.accountMode === "team";
   const permissions = user?.teamPermissions ?? null;
-  const canManageTeam = !isTeamMode || !permissions || permissions.canManageTeam;
+  const isTeamAdmin = user?.teamRole === "OWNER" || user?.teamRole === "ADMIN";
+  const canManageTeam = !isTeamMode || isTeamAdmin;
   const showFinance = !isTeamMode || !permissions || permissions.canViewFinance;
   const showAvailability = !isTeamMode || !permissions || permissions.canManageOwnAvailability;
   const showTeam = Boolean(user?.hasPendingTeamInvites || ((isTeamMode || user?.hasTeam) && canManageTeam));

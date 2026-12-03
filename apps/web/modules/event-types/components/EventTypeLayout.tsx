@@ -1,3 +1,4 @@
+import { LoaderIcon } from "@coss/ui/icons";
 import type { EventTypeSetupProps, FormValues } from "@rondevu/features/eventtypes/lib/types";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { SchedulingType } from "@rondevu/prisma/enums";
@@ -23,7 +24,6 @@ import {
   EventTypeEmbedDialog,
 } from "@rondevu/web/modules/embed/components/EventTypeEmbed";
 import WebShell from "@rondevu/web/modules/shell/Shell";
-import { LoaderIcon } from "@coss/ui/icons";
 import { Suspense, useMemo, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Shell as PlatformShell } from "../../../../../packages/platform/atoms/src/components/ui/shell";
@@ -79,11 +79,13 @@ function EventTypeSingleLayout({
   const isChildrenManagedEventType = false;
   const EventTypeTabs = tabsNavigation;
   const permalink = `${bookerUrl}/${
-    team ? `${!team.parentId ? "team/" : ""}${team.slug}` : formMethods.getValues("users")[0].username
+    team
+      ? `${!team.parentId ? "team/" : ""}${team.slug}`
+      : (formMethods.getValues("users")?.[0]?.username ?? "")
   }/${eventType.slug}`;
 
   const embedLink = `${
-    team ? `team/${team.slug}` : formMethods.getValues("users")[0].username
+    team ? `team/${team.slug}` : (formMethods.getValues("users")?.[0]?.username ?? "")
   }/${formMethods.getValues("slug")}`;
   const isManagedEvent = formMethods.getValues("schedulingType") === SchedulingType.MANAGED ? "_managed" : "";
 

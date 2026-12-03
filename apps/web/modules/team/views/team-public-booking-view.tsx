@@ -343,12 +343,17 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
 
   const currentStep = steps[stepIndex] ?? steps[0];
 
+  const bookableServices = useMemo(
+    () => team.services.filter((svc) => team.staff.some((person) => person.serviceIds.includes(svc.id))),
+    [team.services, team.staff]
+  );
+
   const availableServices = useMemo(() => {
     if (order === "staff" && selectedStaff && selectedStaff !== "any") {
-      return team.services.filter((svc) => selectedStaff.serviceIds.includes(svc.id));
+      return bookableServices.filter((svc) => selectedStaff.serviceIds.includes(svc.id));
     }
-    return team.services;
-  }, [order, selectedStaff, team.services]);
+    return bookableServices;
+  }, [order, selectedStaff, bookableServices]);
 
   const availableStaff = useMemo(() => {
     if (order === "service" && selectedService) {
@@ -413,6 +418,14 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
     () => Object.keys(slots).filter((dateKey) => (slots[dateKey] ?? []).some((slot) => !slot.away)),
     [slots]
   );
+
+  useEffect(() => {
+    if (includedDates.length === 0) return;
+    if (!selectedDateStr || !includedDates.includes(selectedDateStr)) {
+      setSelectedDateStr(includedDates[0] ?? null);
+      setSelectedSlotIso(null);
+    }
+  }, [includedDates, selectedDateStr]);
 
   const daySlots = useMemo(() => {
     if (!selectedDateStr) return [];
@@ -592,12 +605,14 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
       setIsCreatingBooking(false);
     } catch (err) {
       setIsCreatingBooking(false);
-      const message = err instanceof Error && err.message ? err.message : t("something_went_wrong");
-      if (message.includes("verification")) {
+      const rawMessage = err instanceof Error && err.message ? err.message.trim() : "";
+      if (rawMessage.includes("verification")) {
         setOtpError(t("code_provided_invalid"));
         return;
       }
-      toast.error(t("team_booking_failed"));
+      const translated = rawMessage ? t(rawMessage) : "";
+      const hasTranslation = Boolean(translated && translated !== rawMessage);
+      toast.error(hasTranslation ? translated : t("team_booking_failed"));
     }
   };
 
@@ -610,7 +625,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
     ? `${selectedService.title} · ${selectedService.length} ${t("minute_timeUnit")}`
     : "—";
 
-  const isEmptyCatalog = team.services.length === 0 || team.staff.length === 0;
+  const isEmptyCatalog = bookableServices.length === 0 || team.staff.length === 0;
 
   return (
     <div className={cn("min-h-[calc(100dvh)] bg-background", BRAND_SCOPE_CLASS)}>

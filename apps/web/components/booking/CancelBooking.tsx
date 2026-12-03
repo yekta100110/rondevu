@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoIcon, XIcon } from "@coss/ui/icons";
 import { sdkActionManager } from "@rondevu/embed-core/embed-iframe";
 import { isCancellationReasonRequired } from "@rondevu/features/bookings/lib/cancellationReason";
 import { shouldChargeNoShowCancellationFee } from "@rondevu/features/bookings/lib/payment/shouldChargeNoShowCancellationFee";
@@ -11,7 +12,6 @@ import classNames from "@rondevu/ui/classNames";
 import { Button } from "@rondevu/ui/components/button";
 import { CheckboxField, Input, Label, Select, TextArea } from "@rondevu/ui/components/form";
 import { showToast } from "@rondevu/ui/components/toast";
-import { InfoIcon, XIcon } from "@coss/ui/icons";
 import { useCallback, useState } from "react";
 
 interface InternalNotePresetsSelectProps {
@@ -343,11 +343,11 @@ export default function CancelBooking(props: Props) {
                   } else {
                     const data = await res.json();
                     setLoading(false);
-                    const errorMessage =
-                      data.message ||
-                      `${t("error_with_status_code_occured", { status: res.status })} ${t(
-                        "please_try_again"
-                      )}`;
+                    const errorMessage = data.message
+                      ? t(data.message)
+                      : `${t("error_with_status_code_occured", { status: res.status })} ${t(
+                          "please_try_again"
+                        )}`;
 
                     if (props.showErrorAsToast) {
                       showToast(errorMessage, "error");

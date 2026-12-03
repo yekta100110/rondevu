@@ -1,16 +1,7 @@
 "use client";
 
+import { CalendarIcon, ChevronLeftIcon, ExternalLinkIcon, XIcon } from "@coss/ui/icons";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@radix-ui/react-collapsible";
-import classNames from "classnames";
-import { useSession } from "next-auth/react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { LazyMotion, domAnimation, m } from "framer-motion";
-import { SPRINGS } from "@rondevu/ui/components/fluid";
-import { Fragment, useEffect, useState } from "react";
-import { Toaster } from "sonner";
-import { z } from "zod";
-
 import BookingPageTagManager from "@rondevu/app-store/BookingPageTagManager";
 import type { getEventLocationValue } from "@rondevu/app-store/locations";
 import { getSuccessPageLocationMessage, guessEventLocationType } from "@rondevu/app-store/locations";
@@ -25,11 +16,11 @@ import {
 } from "@rondevu/embed-core/embed-iframe";
 import { BRAND_SCOPE_CLASS } from "@rondevu/features/bookings/components/brandScope";
 import { Price } from "@rondevu/features/bookings/components/event-meta/Price";
-import { getCalendarLinks, CalendarLinkType } from "@rondevu/features/bookings/lib/getCalendarLinks";
+import { CalendarLinkType, getCalendarLinks } from "@rondevu/features/bookings/lib/getCalendarLinks";
 import { RATING_OPTIONS, validateRating } from "@rondevu/features/bookings/lib/rating";
 import { isWithinMinimumRescheduleNotice as isWithinMinimumRescheduleNoticeUtil } from "@rondevu/features/bookings/lib/reschedule/isWithinMinimumRescheduleNotice";
-import type { nameObjectSchema } from "@rondevu/features/eventtypes/lib/eventNaming";
 import { DiscountChip, PriceTag } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
+import type { nameObjectSchema } from "@rondevu/features/eventtypes/lib/eventNaming";
 import { getEventName } from "@rondevu/features/eventtypes/lib/eventNaming";
 import { shouldShowFieldInCustomResponses } from "@rondevu/lib/bookings/SystemField";
 import { APP_NAME } from "@rondevu/lib/constants";
@@ -43,12 +34,10 @@ import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import { markdownToSafeHTML } from "@rondevu/lib/markdownToSafeHTML";
 import { getEveryFreqFor } from "@rondevu/lib/recurringStrings";
 import { getIs24hClockFromLocalStorage, isBrowserLocale24h } from "@rondevu/lib/timeFormat";
-import { getTimeShiftFlags, getFirstShiftFlags } from "@rondevu/lib/timeShift";
+import { getFirstShiftFlags, getTimeShiftFlags } from "@rondevu/lib/timeShift";
 import { CURRENT_TIMEZONE } from "@rondevu/lib/timezoneConstants";
 import { localStorage } from "@rondevu/lib/webstorage";
-import { AssignmentReasonEnum, BookingStatus, SchedulingType } from "@rondevu/prisma/enums";
-
-import assignmentReasonBadgeTitleMap from "@rondevu/web/lib/booking/assignmentReasonBadgeTitleMap";
+import { type AssignmentReasonEnum, BookingStatus, SchedulingType } from "@rondevu/prisma/enums";
 import { bookingMetadataSchema } from "@rondevu/prisma/zod-utils";
 import { trpc } from "@rondevu/trpc/react";
 import { Alert } from "@rondevu/ui/components/alert";
@@ -56,20 +45,23 @@ import { Avatar } from "@rondevu/ui/components/avatar";
 import { Badge } from "@rondevu/ui/components/badge";
 import { Button } from "@rondevu/ui/components/button";
 import { EmptyScreen } from "@rondevu/ui/components/empty-screen";
+import { SPRINGS } from "@rondevu/ui/components/fluid";
 import { EmailInput, TextArea } from "@rondevu/ui/components/form";
 import { Icon } from "@rondevu/ui/components/icon";
-import {
-  CalendarIcon,
-  ChevronLeftIcon,
-  ExternalLinkIcon,
-  XIcon,
-} from "@coss/ui/icons";
 import { showToast } from "@rondevu/ui/components/toast";
 import { useRondevuTheme } from "@rondevu/ui/styles";
 import CancelBooking from "@rondevu/web/components/booking/CancelBooking";
 import EventReservationSchema from "@rondevu/web/components/schemas/EventReservationSchema";
+import assignmentReasonBadgeTitleMap from "@rondevu/web/lib/booking/assignmentReasonBadgeTitleMap";
 import { timeZone } from "@rondevu/web/lib/clock";
-
+import classNames from "classnames";
+import { domAnimation, LazyMotion, m } from "framer-motion";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { Fragment, useEffect, useState } from "react";
+import { Toaster } from "sonner";
+import { z } from "zod";
 import { usePaymentStatus } from "../hooks/usePaymentStatus";
 import type { PageProps } from "./bookings-single-view.getServerSideProps";
 
@@ -217,7 +209,7 @@ export default function Success(props: PageProps) {
   const mutation = trpc.viewer.public.submitRating.useMutation({
     onSuccess: async () => {
       setIsFeedbackSubmitted(true);
-      showToast("Thank you, feedback submitted", "success");
+      showToast(t("feedback_submitted_thank_you"), "success");
     },
     onError: (err) => {
       showToast(err.message, "error");
@@ -226,7 +218,7 @@ export default function Success(props: PageProps) {
 
   const hostNoShowMutation = trpc.viewer.public.markHostAsNoShow.useMutation({
     onSuccess: async () => {
-      showToast("Thank you, feedback submitted", "success");
+      showToast(t("feedback_submitted_thank_you"), "success");
     },
     onError: (err) => {
       showToast(err.message, "error");
@@ -458,7 +450,9 @@ export default function Success(props: PageProps) {
   })();
 
   return (
-    <div className={classNames(isEmbed ? "" : "min-h-screen bg-background", BRAND_SCOPE_CLASS)} data-testid="success-page">
+    <div
+      className={classNames(isEmbed ? "" : "min-h-screen bg-background", BRAND_SCOPE_CLASS)}
+      data-testid="success-page">
       {!isEmbed && !isFeedbackMode && (
         <EventReservationSchema
           reservationId={bookingInfo.uid}
@@ -792,10 +786,7 @@ export default function Success(props: PageProps) {
                             <>
                               <dt className="text-subtle mt-9">{t("assignment_reason")}</dt>
                               <dd className="col-span-2 mb-2 mt-9">
-                                <Badge
-                                  variant="gray"
-                                  className="mb-2 cursor-pointer hover:opacity-80"
->
+                                <Badge variant="gray" className="mb-2 cursor-pointer hover:opacity-80">
                                   {t(
                                     assignmentReasonBadgeTitleMap(
                                       bookingInfo.assignmentReason[0].reasonEnum as AssignmentReasonEnum
@@ -968,7 +959,7 @@ export default function Success(props: PageProps) {
                             window.opener.focus();
                             window.close();
                           }}>
-                          Go Back
+                          {t("go_back")}
                         </Button>
                       </div>
                     )}
@@ -1125,7 +1116,7 @@ export default function Success(props: PageProps) {
                       <TextArea
                         id="comment"
                         name="comment"
-                        placeholder="Next time I would like to ..."
+                        placeholder={t("feedback_comment_placeholder")}
                         rows={3}
                         disabled={isFeedbackSubmitted}
                         onChange={(event) => setComment(event.target.value)}

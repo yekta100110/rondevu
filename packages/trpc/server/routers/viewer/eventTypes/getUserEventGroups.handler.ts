@@ -1,5 +1,6 @@
 import { MembershipRepository } from "@rondevu/features/membership/repositories/MembershipRepository";
 import { ProfileRepository } from "@rondevu/features/profile/repositories/ProfileRepository";
+import { PermissionCheckService } from "@rondevu/features/team-rbac/services/PermissionCheckService";
 import { checkRateLimitAndThrowError } from "@rondevu/lib/checkRateLimitAndThrowError";
 import type { PrismaClient } from "@rondevu/prisma";
 import { MembershipRole } from "@rondevu/prisma/enums";
@@ -10,13 +11,6 @@ import { TeamAccessUseCase } from "./teamAccessUseCase";
 import { EventGroupBuilder } from "./usecases/EventGroupBuilder";
 import { ProfilePermissionProcessor } from "./usecases/ProfilePermissionProcessor";
 import { EventTypeGroupFilter } from "./utils/EventTypeGroupFilter";
-
-class PermissionCheckService {
-  constructor(_prisma?: unknown) {}
-  async checkPermission(..._args: unknown[]) { return true; }
-  async hasPermission(..._args: unknown[]) { return true; }
-  async getTeamIdsWithPermission(..._args: unknown[]): Promise<number[]> { return []; }
-}
 
 type GetByViewerOptions = {
   ctx: {
@@ -64,7 +58,7 @@ export const getUserEventGroups = async ({ ctx, input }: GetByViewerOptions) => 
   const profileProcessor = new ProfilePermissionProcessor();
   const profiles = profileProcessor.processProfiles(eventTypeGroups, teamPermissionsMap);
 
-  const permissionCheckService = new PermissionCheckService();
+  const permissionCheckService = new PermissionCheckService(ctx.prisma);
 
   const teamIdsToCheck = filteredEventTypeGroups
     .map((group) => group.teamId)

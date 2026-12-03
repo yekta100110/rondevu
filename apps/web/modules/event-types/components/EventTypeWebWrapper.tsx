@@ -154,23 +154,16 @@ const EventTypeWeb = ({
     onError: (err) => {
       let message = "";
       if (err instanceof HttpError) {
-        const message = `${err.statusCode}: ${err.message}`;
-        showToast(message, "error");
-      }
-
-      if (err.data?.code === "UNAUTHORIZED") {
-        message = `${err.data.code}: ${t("error_event_type_unauthorized_update")}`;
-      }
-
-      if (err.data?.code === "PARSE_ERROR" || err.data?.code === "BAD_REQUEST") {
-        message = `${err.data.code}: ${t(err.message)}`;
-      }
-
-      if (err.data?.code === "INTERNAL_SERVER_ERROR") {
+        message = `${err.statusCode}: ${err.message}`;
+      } else if (err.data?.code === "UNAUTHORIZED" || err.data?.code === "FORBIDDEN") {
+        message = t("error_event_type_unauthorized_update");
+      } else if (err.data?.code === "PARSE_ERROR" || err.data?.code === "BAD_REQUEST") {
+        message = t(err.message);
+      } else if (err.data?.code === "INTERNAL_SERVER_ERROR") {
         message = t("unexpected_error_try_again");
       }
 
-      showToast(message ? t(message) : t(err.message), "error");
+      showToast(message || err.message || t("something_went_wrong"), "error");
     },
   });
 
@@ -180,7 +173,7 @@ const EventTypeWeb = ({
   const orgBranding = null as { id: number; [key: string]: unknown } | null;
 
   const bookerUrl = orgBranding ? "" : WEBSITE_URL;
-  const permalink = `${bookerUrl}/${team ? `team/${team.slug}` : eventType.users[0].username}/${
+  const permalink = `${bookerUrl}/${team ? `team/${team.slug}` : (eventType.users[0]?.username ?? "")}/${
     eventType.slug
   }`;
 

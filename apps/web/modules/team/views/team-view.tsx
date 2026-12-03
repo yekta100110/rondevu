@@ -249,13 +249,20 @@ export function TeamView() {
       ? parsedTeamId
       : undefined;
 
-  const { data: me } = trpc.viewer.me.get.useQuery();
+  const { data: me, isPending: isMePending } = trpc.viewer.me.get.useQuery();
   const { data: invites = [] } = trpc.viewer.teams.pendingInvites.useQuery();
+  const matchedTeam = selectedTeamId ? me?.teams?.find((team) => team.id === selectedTeamId) : me?.teams?.[0];
+  const canQueryOverview =
+    !isMePending &&
+    (!selectedTeamId || !matchedTeam || matchedTeam.role === "OWNER" || matchedTeam.role === "ADMIN");
   const {
     data: overview,
-    isPending,
+    isPending: isOverviewPending,
     isError,
-  } = trpc.viewer.teams.get.useQuery(selectedTeamId ? { teamId: selectedTeamId } : undefined);
+  } = trpc.viewer.teams.get.useQuery(selectedTeamId ? { teamId: selectedTeamId } : undefined, {
+    enabled: canQueryOverview,
+  });
+  const isPending = isMePending || (canQueryOverview && isOverviewPending);
 
   const [editingStaff, setEditingStaff] = useState<TeamStaffWithRbacDto | null>(null);
   const [serviceSheet, setServiceSheet] = useState<ServiceSheetState>({ open: false });

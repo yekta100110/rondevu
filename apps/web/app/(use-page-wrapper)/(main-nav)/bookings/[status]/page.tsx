@@ -2,6 +2,8 @@ import { requirePaidAccess } from "@lib/billing/requirePaidAccess";
 import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
 import { FeaturesRepository } from "@rondevu/features/flags/features.repository";
+import { TeamPermissionService } from "@rondevu/features/team-rbac/services/TeamPermissionService";
+import { parseWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
 import { prisma } from "@rondevu/prisma";
 import type { PageProps } from "app/_types";
 import { _generateMetadata, getTranslate } from "app/_utils";
@@ -32,7 +34,9 @@ const Page = async ({ params }: PageProps) => {
     redirect("/bookings/upcoming");
   }
   const t = await getTranslate();
-  const session = await getServerSession({ req: buildLegacyRequest(await headers(), await cookies()) });
+  const _headers = await headers();
+  const _cookies = await cookies();
+  const session = await getServerSession({ req: buildLegacyRequest(_headers, _cookies) });
 
   if (!session?.user?.id) {
     return redirect("/auth/login");
@@ -40,9 +44,13 @@ const Page = async ({ params }: PageProps) => {
 
   const userId = session.user.id;
   const featuresRepository = new FeaturesRepository(prisma);
-
-  // No teams in rondevu, so canReadOthersBookings is always false.
-  const canReadOthersBookings = false;
+  const workspacePref = parseWorkspaceCookie(_cookies.get(WORKSPACE_COOKIE_NAME)?.value);
+  const workspaceAccess = await new TeamPermissionService(prisma).resolveActiveWorkspaceAccess(
+    userId,
+    workspacePref
+  );
+  const canReadOthersBookings =
+    workspaceAccess.mode === "team" && workspaceAccess.permissions.canViewAllBookings;
 
   const bookingsV3Enabled = await featuresRepository.checkIfUserHasFeature(userId, "bookings-v3");
 

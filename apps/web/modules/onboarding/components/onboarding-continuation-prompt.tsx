@@ -1,12 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-
+import { XIcon } from "@coss/ui/icons";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { Button } from "@rondevu/ui/components/button";
-import { XIcon } from "@coss/ui/icons";
-
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useOnboardingStore } from "../store/onboarding-store";
 
 export const OnboardingContinuationPrompt = () => {
@@ -48,12 +46,8 @@ export const OnboardingContinuationPrompt = () => {
 
   const handleContinue = () => {
     // Navigate to the next step based on plan type
-    if (entityType === "organization") {
-      // Organization flow: details -> brand -> teams -> invite
-      router.push("/onboarding/organization/brand");
-    } else if (entityType === "team") {
-      // Team flow: details -> invite
-      router.push("/onboarding/teams/invite");
+    if (entityType === "organization" || entityType === "team") {
+      router.push("/onboarding/team");
     }
   };
 

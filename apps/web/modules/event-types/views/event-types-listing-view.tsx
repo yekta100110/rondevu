@@ -309,8 +309,8 @@ export const InfiniteEventTypeList = ({
   const mutation = trpc.viewer.loggedInViewerRouter.eventTypeOrder.useMutation({
     onError: async (err) => {
       console.error(err.message);
-      // REVIEW: Should we invalidate the entire router or just the `getByViewer` query?
-      await utils.viewer.eventTypes.getEventTypesFromGroup.cancel();
+      showToast(err.message || t("something_went_wrong"), "error");
+      await utils.viewer.eventTypes.getEventTypesFromGroup.invalidate();
     },
   });
 
@@ -364,6 +364,7 @@ export const InfiniteEventTypeList = ({
         );
       }
       console.error(err.message);
+      showToast(err.message || t("something_went_wrong"), "error");
     },
   });
 

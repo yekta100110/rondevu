@@ -74,9 +74,7 @@ export const OnboardingView = ({ userEmail }: OnboardingViewProps) => {
       plan_type: selectedPlan,
     });
     startTransition(() => {
-      if (selectedPlan === "organization") {
-        router.push("/onboarding/organization/details");
-      } else if (selectedPlan === "team") {
+      if (selectedPlan === "organization" || selectedPlan === "team") {
         router.push("/onboarding/team");
       } else if (selectedPlan === "personal") {
         router.push("/onboarding/personal/settings");

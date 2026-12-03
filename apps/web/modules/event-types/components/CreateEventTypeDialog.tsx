@@ -1,3 +1,4 @@
+import process from "node:process";
 import { Dialog } from "@rondevu/features/components/controlled-dialog";
 import CreateEventTypeForm from "@rondevu/features/eventtypes/components/CreateEventTypeForm";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
@@ -11,6 +12,7 @@ import { DialogClose, DialogContent, DialogFooter } from "@rondevu/ui/components
 import { showToast } from "@rondevu/ui/components/toast";
 import { isValidPhoneNumber } from "libphonenumber-js/max";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { z } from "zod";
 import { useCreateEventType } from "~/event-types/hooks/useCreateEventType";
 
@@ -103,7 +105,20 @@ export function CreateEventTypeDialog({ profileOptions }: { profileOptions: Prof
 
   const { form, createMutation, isManagedEventType } = useCreateEventType(onSuccessMutation, onErrorMutation);
 
+  useEffect(() => {
+    if (teamId) {
+      form.setValue("teamId", teamId);
+      if (!form.getValues("schedulingType")) {
+        form.setValue("schedulingType", SchedulingType.ROUND_ROBIN);
+      }
+    } else {
+      form.setValue("teamId", undefined);
+      form.setValue("schedulingType", undefined);
+    }
+  }, [form, teamId]);
+
   const urlPrefix = WEBSITE_URL;
+  const canCreate = !teamId || permissions.canCreateEventType;
 
   return (
     <Dialog
@@ -114,14 +129,29 @@ export function CreateEventTypeDialog({ profileOptions }: { profileOptions: Prof
         enableOverflow
         title={teamId ? t("add_new_team_event_type") : t("add_new_event_type")}
         description={t("new_event_type_to_book_description")}>
-        {teamId ? null : (
+        {!canCreate ? (
+          <div className="space-y-4 py-2">
+            <p className="text-subtle text-sm">{t("error_event_type_unauthorized_create")}</p>
+            <DialogFooter showDivider>
+              <DialogClose />
+            </DialogFooter>
+          </div>
+        ) : (
           <CreateEventTypeForm
             urlPrefix={urlPrefix}
             isPending={createMutation.isPending}
             form={form}
             isManagedEventType={isManagedEventType}
             handleSubmit={(values) => {
-              createMutation.mutate(values);
+              createMutation.mutate(
+                teamId
+                  ? {
+                      ...values,
+                      teamId,
+                      schedulingType: values.schedulingType ?? SchedulingType.ROUND_ROBIN,
+                    }
+                  : values
+              );
             }}
             SubmitButton={SubmitButton}
             pageSlug={pageSlug}

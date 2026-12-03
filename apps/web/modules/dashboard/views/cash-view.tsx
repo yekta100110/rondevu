@@ -67,11 +67,15 @@ export function CashView() {
     setStatusFilter(nextStatus);
   }, [searchParams]);
 
-  const { data: me } = trpc.viewer.me.get.useQuery();
+  const { data: me, isPending: isMePending } = trpc.viewer.me.get.useQuery();
   const canViewFinance =
-    me?.accountMode !== "team" || !me?.teamPermissions || me.teamPermissions.canViewFinance;
+    !isMePending &&
+    Boolean(me) &&
+    (me?.accountMode !== "team" || !me?.teamPermissions || me.teamPermissions.canViewFinance);
   const canManageFinance =
-    me?.accountMode !== "team" || !me?.teamPermissions || me.teamPermissions.canManageFinance;
+    !isMePending &&
+    Boolean(me) &&
+    (me?.accountMode !== "team" || !me?.teamPermissions || me.teamPermissions.canManageFinance);
 
   const queryInput = useMemo(
     () => ({

@@ -1,12 +1,14 @@
 import { requirePaidAccess } from "@lib/billing/requirePaidAccess";
 import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
+import { PermissionCheckService } from "@rondevu/features/team-rbac/services/PermissionCheckService";
+import { prisma } from "@rondevu/prisma";
+import { MembershipRole } from "@rondevu/prisma/enums";
 import { eventTypesRouter } from "@rondevu/trpc/server/routers/viewer/eventTypes/_router";
 import { EventTypeWebWrapper } from "@rondevu/web/modules/event-types/components/EventTypeWebWrapper";
 import { createRouterCaller, getTRPCContext } from "app/_trpc/context";
 import type { PageProps, ReadonlyHeaders, ReadonlyRequestCookies } from "app/_types";
 import { _generateMetadata } from "app/_utils";
-import { unstable_cache } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -30,18 +32,20 @@ export const generateMetadata = async () => {
   );
 };
 
-const getCachedEventType = unstable_cache(
-  async (eventTypeId: number, headers: ReadonlyHeaders, cookies: ReadonlyRequestCookies) => {
-    const caller = await createRouterCaller(eventTypesRouter, await getTRPCContext(headers, cookies));
-    return await caller.get({ id: eventTypeId });
-  },
-  ["viewer.eventTypes.get"],
-  { revalidate: 3600 } // Cache for 1 hour
-);
+const getEventType = async (
+  eventTypeId: number,
+  reqHeaders: ReadonlyHeaders,
+  reqCookies: ReadonlyRequestCookies
+) => {
+  const caller = await createRouterCaller(eventTypesRouter, await getTRPCContext(reqHeaders, reqCookies));
+  return await caller.get({ id: eventTypeId });
+};
 
 const ServerPage = async ({ params }: PageProps) => {
   await requirePaidAccess();
-  const session = await getServerSession({ req: buildLegacyRequest(await headers(), await cookies()) });
+  const _headers = await headers();
+  const _cookies = await cookies();
+  const session = await getServerSession({ req: buildLegacyRequest(_headers, _cookies) });
   if (!session?.user?.id) {
     return redirect("/auth/login");
   }
@@ -51,17 +55,30 @@ const ServerPage = async ({ params }: PageProps) => {
     throw new Error("Invalid Event Type id");
   }
   const eventTypeId = parsed.data.type;
-  const _headers = await headers();
-  const _cookies = await cookies();
 
-  const data = await getCachedEventType(eventTypeId, _headers, _cookies);
+  const data = await getEventType(eventTypeId, _headers, _cookies);
   if (!data?.eventType) {
     throw new Error("This event type does not exist");
   }
 
-  // Fetch permissions for the event type's team
+  let canManage = true;
+  if (data.eventType.teamId) {
+    const permissionCheckService = new PermissionCheckService(prisma);
+    canManage = await permissionCheckService.checkPermission({
+      userId: session.user.id,
+      teamId: data.eventType.teamId,
+      permission: "eventType.update",
+      fallbackRoles: [MembershipRole.ADMIN, MembershipRole.OWNER],
+    });
+  }
+
   const permissions = {
-    eventTypes: { canRead: true, canCreate: true, canUpdate: true, canDelete: true },
+    eventTypes: {
+      canRead: true,
+      canCreate: canManage,
+      canUpdate: canManage,
+      canDelete: canManage,
+    },
   };
 
   return <EventTypeWebWrapper data={data} id={eventTypeId} permissions={permissions} />;

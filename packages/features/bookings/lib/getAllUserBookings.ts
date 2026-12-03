@@ -1,9 +1,9 @@
-import type { Kysely } from "kysely";
-
 import type { TextFilterValue } from "@rondevu/features/data-table/lib/types";
 import type { DB } from "@rondevu/kysely";
+import type { WorkspacePreference } from "@rondevu/lib/workspace";
 import type { PrismaClient } from "@rondevu/prisma";
 import { getBookings } from "@rondevu/trpc/server/routers/viewer/bookings/get.handler";
+import type { Kysely } from "kysely";
 
 type InputByStatus = "upcoming" | "recurring" | "past" | "cancelled" | "unconfirmed";
 export type SortOptions = {
@@ -17,6 +17,7 @@ type GetOptions = {
     user: { id: number; email: string; orgId?: number | null };
     prisma: PrismaClient;
     kysely: Kysely<DB>;
+    workspacePref?: WorkspacePreference | null;
   };
   bookingListingByStatus: InputByStatus[];
   take: number;
@@ -48,6 +49,7 @@ const getAllUserBookings = async ({ ctx, filters, bookingListingByStatus, take, 
     user,
     prisma,
     kysely,
+    workspacePref: ctx.workspacePref,
     bookingListingByStatus,
     filters: {
       ...filters,

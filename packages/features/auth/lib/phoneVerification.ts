@@ -132,7 +132,7 @@ export async function sendPhoneVerification(phoneNumber: string): Promise<PhoneV
       if (!res.ok) {
         return {
           success: false,
-          error: data.message || `Twilio Verify HTTP Error ${res.status}`,
+          error: data.message || "SMS doğrulama kodu gönderilemedi. Lütfen tekrar deneyin.",
         };
       }
 
@@ -160,7 +160,10 @@ export async function sendPhoneVerification(phoneNumber: string): Promise<PhoneV
     });
 
     if (!res.success) {
-      return { success: false, error: res.error || "SMS dispatch failed" };
+      return {
+        success: false,
+        error: res.error || "SMS doğrulama kodu gönderilemedi. Lütfen tekrar deneyin.",
+      };
     }
     return { success: true };
   } catch (err) {
@@ -222,7 +225,7 @@ export async function checkPhoneVerification(
       if (!res.ok) {
         return {
           success: false,
-          error: data.message || "Twilio verification check failed",
+          error: data.message || "Doğrulama kodu kontrol edilemedi. Lütfen tekrar deneyin.",
         };
       }
 
@@ -257,7 +260,7 @@ export async function checkPhoneVerification(
   const isValidToken = totpRawCheck(trimmedCode, secret, { step: 900 });
 
   if (!isValidToken) {
-    return { success: false, error: "Invalid verification code" };
+    return { success: false, error: "Geçersiz doğrulama kodu." };
   }
 
   // Cache fallback verification as well

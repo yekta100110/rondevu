@@ -1,10 +1,5 @@
 "use client";
 
-import { revalidateAvailabilityList } from "app/(use-page-wrapper)/(main-nav)/availability/actions";
-import { revalidateSchedulePage } from "app/(use-page-wrapper)/availability/[schedule]/actions";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
-
 import { AvailabilitySettings } from "@rondevu/atoms/availability/AvailabilitySettings";
 import type { BulkUpdatParams } from "@rondevu/features/eventtypes/components/BulkEditDefaultForEventsModal";
 import { withErrorFromUnknown } from "@rondevu/lib/getClientErrorFromUnknown";
@@ -14,6 +9,10 @@ import type { RouterOutputs } from "@rondevu/trpc/react";
 import { trpc } from "@rondevu/trpc/react";
 import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
 import { showToast } from "@rondevu/ui/components/toast";
+import { revalidateAvailabilityList } from "app/(use-page-wrapper)/(main-nav)/availability/actions";
+import { revalidateSchedulePage } from "app/(use-page-wrapper)/availability/[schedule]/actions";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 
 type PageProps = {
   scheduleData: RouterOutputs["viewer"]["availability"]["schedule"]["get"];
@@ -62,6 +61,9 @@ export const AvailabilitySettingsWebWrapper = ({
           callback();
           showToast(t("success"), "success");
         },
+        onError: (err) => {
+          showToast(err.message || t("something_went_wrong"), "error");
+        },
       }
     );
   };
@@ -94,10 +96,11 @@ export const AvailabilitySettingsWebWrapper = ({
       );
     },
     onError: (err) => {
-      if (err instanceof HttpError) {
-        const message = `${err.statusCode}: ${err.message}`;
-        showToast(message, "error");
-      }
+      const message =
+        err instanceof HttpError
+          ? `${err.statusCode}: ${err.message}`
+          : err.message || t("something_went_wrong");
+      showToast(message, "error");
     },
   });
 

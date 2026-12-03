@@ -83,6 +83,13 @@ const STATIC_ACTIONS: ActionConfig[] = [
     meta: "/ekip",
     href: "/ekip",
   },
+  {
+    id: "cash",
+    name: "dash_nav_cash",
+    groupKey: "dash_nav_group_setup",
+    meta: "/kasa",
+    href: "/kasa",
+  },
   { id: "app-store", name: "app_store", groupKey: "apps", meta: "A S", href: "/apps" },
   { id: "profile", name: "profile", groupKey: "settings", meta: "P S", href: "/settings/my-account/profile" },
   { id: "general", name: "general", groupKey: "settings", meta: "C T", href: "/settings/my-account/general" },
@@ -162,7 +169,12 @@ const KBarContent = (): JSX.Element | null => {
     enabled: !!userId,
     staleTime: 60_000,
   });
-  const showTeam = Boolean(me?.accountMode === "team" || me?.hasTeam || me?.hasPendingTeamInvites);
+  const isTeamMode = me?.accountMode === "team";
+  const permissions = me?.teamPermissions ?? null;
+  const isTeamAdmin = me?.teamRole === "OWNER" || me?.teamRole === "ADMIN";
+  const canManageTeam = !isTeamMode || isTeamAdmin;
+  const showTeam = Boolean(me?.hasPendingTeamInvites || ((isTeamMode || me?.hasTeam) && canManageTeam));
+  const showFinance = !isTeamMode || !permissions || permissions.canViewFinance;
 
   const { data: eventTypesData } = trpc.viewer.eventTypes.getEventTypesFromGroup.useInfiniteQuery(
     {
@@ -196,9 +208,11 @@ const KBarContent = (): JSX.Element | null => {
   const items = useMemo<CommandPaletteItem[]>(() => {
     const navigate = (href: string) => router.push(href);
 
-    const staticItems: CommandPaletteItem[] = STATIC_ACTIONS.filter(
-      (action) => action.id !== "team" || showTeam
-    ).map((action) => ({
+    const staticItems: CommandPaletteItem[] = STATIC_ACTIONS.filter((action) => {
+      if (action.id === "team") return showTeam;
+      if (action.id === "cash") return showFinance;
+      return true;
+    }).map((action) => ({
       id: action.id,
       group: t(action.groupKey),
       label: t(action.name),
@@ -254,7 +268,7 @@ const KBarContent = (): JSX.Element | null => {
     }));
 
     return [...bookingItems, ...staticItems, ...eventTypeItems, ...appItems];
-  }, [bookingsData?.bookings, eventTypesData?.pages, router, showTeam, t]);
+  }, [bookingsData?.bookings, eventTypesData?.pages, router, showFinance, showTeam, t]);
 
   if (!ctx) return null;
 

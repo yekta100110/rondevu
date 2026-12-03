@@ -1,6 +1,7 @@
 import { getDefaultLocations } from "@rondevu/app-store/_utils/getDefaultLocations";
 import { DailyLocationType } from "@rondevu/app-store/constants";
 import { EventTypeRepository } from "@rondevu/features/eventtypes/repositories/eventTypeRepository";
+import { PermissionCheckService } from "@rondevu/features/team-rbac/services/PermissionCheckService";
 import type { PrismaClient } from "@rondevu/prisma";
 import { Prisma } from "@rondevu/prisma/client";
 import { MembershipRole, SchedulingType } from "@rondevu/prisma/enums";
@@ -9,13 +10,6 @@ import { TRPCError } from "@trpc/server";
 import type { z } from "zod";
 import type { TrpcSessionUser } from "../../../../types";
 import type { TCreateInputSchema } from "./create.schema";
-
-class PermissionCheckService {
-  constructor(_prisma?: unknown) {}
-  async checkPermission(..._args: unknown[]) { return true; }
-  async hasPermission(..._args: unknown[]) { return true; }
-  async getTeamIdsWithPermission(..._args: unknown[]): Promise<number[]> { return []; }
-}
 
 type EventTypeLocation = z.infer<typeof eventTypeLocations>[number];
 
@@ -57,7 +51,7 @@ export const createHandler = async ({ ctx, input }: CreateOptions) => {
   const isManagedEventType = schedulingType === SchedulingType.MANAGED;
   const isOrgAdmin = !!ctx.user?.organization?.isOrgAdmin;
 
-  const permissionService = new PermissionCheckService();
+  const permissionService = new PermissionCheckService(ctx.prisma);
   // Check if user has organization-level eventType.create permission (equivalent to org admin for event types)
   let hasOrgEventTypeCreatePermission = isOrgAdmin; // Default fallback
 
@@ -100,7 +94,7 @@ export const createHandler = async ({ ctx, input }: CreateOptions) => {
     };
   }
 
-  if (teamId && schedulingType) {
+  if (teamId) {
     const isSystemAdmin = ctx.user.role === "ADMIN";
 
     // Only check for team-level permissions - this will also check for membership
@@ -123,7 +117,7 @@ export const createHandler = async ({ ctx, input }: CreateOptions) => {
         id: teamId,
       },
     };
-    data.schedulingType = schedulingType;
+    data.schedulingType = schedulingType ?? SchedulingType.ROUND_ROBIN;
   }
 
   // If we are in an organization & they don't have org-level eventType.create permission & they are not creating an event on a teamID

@@ -37,7 +37,12 @@ export async function requirePaidAccess(options?: { isTeamLanding?: boolean }): 
     return;
   }
 
-  const isTeamLanding = options?.isTeamLanding ?? (pathname === "/ekip" || pathname.startsWith("/ekip/"));
+  const isTeamLanding =
+    options?.isTeamLanding ??
+    (pathname === "/ekip" ||
+      pathname.startsWith("/ekip/") ||
+      pathname === "/bugun" ||
+      pathname.startsWith("/bugun/"));
 
   // Explicit personal workspace: strictly requires personal paid access.
   if (workspacePref?.mode === "personal") {
@@ -53,16 +58,16 @@ export async function requirePaidAccess(options?: { isTeamLanding?: boolean }): 
     if (await billing.hasTeamAccess(userId, workspacePref.teamId)) return;
     const fallbackTeamId = await billing.findFirstCoveredTeamId(userId);
     if (fallbackTeamId !== null) {
-      if (!isTeamLanding) redirect(`/ekip?teamId=${fallbackTeamId}`);
+      if (!isTeamLanding) redirect("/bugun");
       return;
     }
     redirect(BILLING_LOCKED_PATH);
   }
 
-  // Fresh login (no workspace cookie yet): send covered team members directly to their active team.
+  // Fresh login (no workspace cookie yet): send covered team members directly to their active team workspace.
   const coveredTeamId = await billing.findFirstCoveredTeamId(userId);
   if (coveredTeamId !== null) {
-    if (!isTeamLanding) redirect(`/ekip?teamId=${coveredTeamId}`);
+    if (!isTeamLanding) redirect("/bugun");
     return;
   }
 

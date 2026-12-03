@@ -1,5 +1,6 @@
 "use client";
 
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 import type { BulkUpdatParams } from "@rondevu/features/eventtypes/components/BulkEditDefaultForEventsModal";
 import { BulkEditDefaultForEventsModal } from "@rondevu/features/eventtypes/components/BulkEditDefaultForEventsModal";
 import { ScheduleListItem } from "@rondevu/features/schedules/components/ScheduleListItem";
@@ -11,7 +12,6 @@ import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
 import { EmptyScreen } from "@rondevu/ui/components/empty-screen";
 import { showToast } from "@rondevu/ui/components/toast";
 import { NewScheduleButton } from "@rondevu/web/modules/schedules/components/NewScheduleButton";
-import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { revalidateAvailabilityList } from "app/(use-page-wrapper)/(main-nav)/availability/actions";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -43,10 +43,11 @@ export function AvailabilityList({ availabilities }: AvailabilityListProps) {
       if (context?.previousValue) {
         utils.viewer.availability.list.setData(undefined, context.previousValue);
       }
-      if (err instanceof HttpError) {
-        const message = `${err.statusCode}: ${err.message}`;
-        showToast(message, "error");
-      }
+      const message =
+        err instanceof HttpError
+          ? `${err.statusCode}: ${err.message}`
+          : err.message || t("something_went_wrong");
+      showToast(message, "error");
     },
     onSettled: () => {
       utils.viewer.availability.list.invalidate();
@@ -70,10 +71,11 @@ export function AvailabilityList({ availabilities }: AvailabilityListProps) {
       setBulkUpdateModal(true);
     },
     onError: (err) => {
-      if (err instanceof HttpError) {
-        const message = `${err.statusCode}: ${err.message}`;
-        showToast(message, "error");
-      }
+      const message =
+        err instanceof HttpError
+          ? `${err.statusCode}: ${err.message}`
+          : err.message || t("something_went_wrong");
+      showToast(message, "error");
     },
   });
 
@@ -95,6 +97,9 @@ export function AvailabilityList({ availabilities }: AvailabilityListProps) {
           showToast(t("bulk_updated_schedule_successfully"), "success");
           callback();
         },
+        onError: (err) => {
+          showToast(err.message || t("something_went_wrong"), "error");
+        },
       }
     );
   };
@@ -109,10 +114,11 @@ export function AvailabilityList({ availabilities }: AvailabilityListProps) {
       showToast(t("schedule_created_successfully", { scheduleName: schedule.name }), "success");
     },
     onError: (err) => {
-      if (err instanceof HttpError) {
-        const message = `${err.statusCode}: ${err.message}`;
-        showToast(message, "error");
-      }
+      const message =
+        err instanceof HttpError
+          ? `${err.statusCode}: ${err.message}`
+          : err.message || t("something_went_wrong");
+      showToast(message, "error");
     },
   });
 
@@ -135,7 +141,10 @@ export function AvailabilityList({ availabilities }: AvailabilityListProps) {
       ) : (
         <>
           <div className="overflow-hidden rounded-2xl border border-[var(--hairline)] bg-card">
-            <ul className="divide-[var(--hairline)] divide-y" data-testid="schedules" ref={animationParentRef}>
+            <ul
+              className="divide-[var(--hairline)] divide-y"
+              data-testid="schedules"
+              ref={animationParentRef}>
               {availabilities.schedules.map((schedule) => (
                 <ScheduleListItem
                   redirectUrl={`/availability/${schedule.id}`}

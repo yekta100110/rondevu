@@ -9,39 +9,26 @@ import { eventTypesRouter } from "@rondevu/trpc/server/routers/viewer/eventTypes
 import { createRouterCaller, getTRPCContext } from "app/_trpc/context";
 import type { PageProps, ReadonlyHeaders, ReadonlyRequestCookies } from "app/_types";
 import { _generateMetadata } from "app/_utils";
-import { unstable_cache } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactElement } from "react";
 import { EventTypesWrapper } from "./EventTypesWrapper";
 
-const getCachedEventGroups: (
-  headers: ReadonlyHeaders,
-  cookies: ReadonlyRequestCookies,
+const getEventGroups = async (
+  reqHeaders: ReadonlyHeaders,
+  reqCookies: ReadonlyRequestCookies,
   filters?: {
     teamIds?: number[] | undefined;
     userIds?: number[] | undefined;
     upIds?: string[] | undefined;
   }
-) => Promise<RouterOutputs["viewer"]["eventTypes"]["getUserEventGroups"]> = unstable_cache(
-  async (
-    headers: ReadonlyHeaders,
-    cookies: ReadonlyRequestCookies,
-    filters?: {
-      teamIds?: number[] | undefined;
-      userIds?: number[] | undefined;
-      upIds?: string[] | undefined;
-    }
-  ): Promise<RouterOutputs["viewer"]["eventTypes"]["getUserEventGroups"]> => {
-    const eventTypesCaller = await createRouterCaller(
-      eventTypesRouter,
-      await getTRPCContext(headers, cookies)
-    );
-    return await eventTypesCaller.getUserEventGroups({ filters });
-  },
-  ["viewer.eventTypes.getUserEventGroups"],
-  { revalidate: 3600 } // seconds
-);
+): Promise<RouterOutputs["viewer"]["eventTypes"]["getUserEventGroups"]> => {
+  const eventTypesCaller = await createRouterCaller(
+    eventTypesRouter,
+    await getTRPCContext(reqHeaders, reqCookies)
+  );
+  return await eventTypesCaller.getUserEventGroups({ filters });
+};
 
 const Page = async ({ searchParams }: PageProps): Promise<ReactElement> => {
   await requirePaidAccess();
@@ -68,7 +55,7 @@ const Page = async ({ searchParams }: PageProps): Promise<ReactElement> => {
   }
 
   const filters = getTeamsFiltersFromQuery(_searchParams);
-  const userEventGroupsData = await getCachedEventGroups(_headers, _cookies, filters);
+  const userEventGroupsData = await getEventGroups(_headers, _cookies, filters);
 
   const hasExplicitTeamId =
     typeof _searchParams?.teamId === "string" && _searchParams.teamId.trim().length > 0;

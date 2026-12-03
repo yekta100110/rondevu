@@ -1,11 +1,5 @@
+import { PermissionCheckService } from "@rondevu/features/team-rbac/services/PermissionCheckService";
 import type { Membership, Team } from "@rondevu/prisma/client";
-
-class PermissionCheckService {
-  constructor(_prisma?: unknown) {}
-  async checkPermission(..._args: unknown[]) { return true; }
-  async hasPermission(..._args: unknown[]) { return true; }
-  async getTeamIdsWithPermission(..._args: unknown[]): Promise<number[]> { return []; }
-}
 
 type TeamMembershipWithTeam = Membership & {
   team: Team & {

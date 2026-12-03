@@ -1,4 +1,5 @@
 import type { EventTypeRepository } from "@rondevu/features/eventtypes/repositories/eventTypeRepository";
+import { PermissionCheckService } from "@rondevu/features/team-rbac/services/PermissionCheckService";
 import { UserRepository } from "@rondevu/features/users/repositories/UserRepository";
 import { markdownToSafeHTML } from "@rondevu/lib/markdownToSafeHTML";
 import prisma from "@rondevu/prisma";
@@ -12,12 +13,6 @@ import authedProcedure from "../../../procedures/authedProcedure";
 import type { TUpdateInputSchema } from "./types";
 
 type PermissionString = string;
-class PermissionCheckService {
-  constructor(_prisma?: unknown) {}
-  async checkPermission(..._args: unknown[]) { return true; }
-  async hasPermission(..._args: unknown[]) { return true; }
-  async getTeamIdsWithPermission(..._args: unknown[]): Promise<number[]> { return []; }
-}
 
 type EventType = Awaited<ReturnType<EventTypeRepository["findAllByUpId"]>>[number];
 
@@ -39,7 +34,10 @@ export const eventOwnerProcedure = authedProcedure
     // Prevent non-owners to update/delete a team event
     const event = await ctx.prisma.eventType.findUnique({
       where: { id },
-      include: {
+      select: {
+        id: true,
+        userId: true,
+        teamId: true,
         users: {
           select: {
             id: true,
@@ -62,14 +60,17 @@ export const eventOwnerProcedure = authedProcedure
       throw new TRPCError({ code: "NOT_FOUND" });
     }
 
-    const isAuthorized = (() => {
-      if (event.team) {
-        const teamMember = event.team.members.find((member) => member.userId === ctx.user.id);
-        const isOwnerOrAdmin = teamMember?.role === "ADMIN" || teamMember?.role === "OWNER";
-
-        return isOwnerOrAdmin;
+    const isAuthorized = await (async () => {
+      if (event.teamId) {
+        const permissionCheckService = new PermissionCheckService(ctx.prisma);
+        return permissionCheckService.checkPermission({
+          userId: ctx.user.id,
+          teamId: event.teamId,
+          permission: "eventType.manage",
+          fallbackRoles: ["ADMIN", "OWNER"],
+        });
       }
-      return event.userId === ctx.user.id || event.users.find((user) => user.id === ctx.user.id);
+      return event.userId === ctx.user.id || Boolean(event.users.find((user) => user.id === ctx.user.id));
     })();
 
     if (!isAuthorized) {
@@ -158,7 +159,7 @@ export const createEventPbacProcedure = (
         }
       } else {
         // Team event - check PBAC/fallback permissions
-        const permissionCheckService = new PermissionCheckService();
+        const permissionCheckService = new PermissionCheckService(ctx.prisma);
         const hasPermission = await permissionCheckService.checkPermission({
           userId: ctx.user.id,
           teamId: event.teamId,

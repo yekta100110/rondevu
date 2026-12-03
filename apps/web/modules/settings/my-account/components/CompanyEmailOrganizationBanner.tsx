@@ -1,12 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import posthog from "posthog-js";
-
 import { useFlagMap } from "@rondevu/features/flags/context/provider";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { Button } from "@rondevu/ui/components/button";
-
+import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { MailIcon } from "./MailIcon";
 
 type CompanyEmailOrganizationBannerProps = {
@@ -19,13 +17,9 @@ export const CompanyEmailOrganizationBanner = ({ onDismissAction }: CompanyEmail
   const flags = useFlagMap();
 
   const handleLearnMore = () => {
-    const redirectPath = flags["onboarding-v3"]
-      ? "/onboarding/organization/details?migrate=true"
-      : "/settings/organizations/new";
-
     posthog.capture("company_email_banner_upgrade_clicked");
 
-    router.push(redirectPath);
+    router.push("/onboarding/team");
   };
 
   const handleDismiss = () => {

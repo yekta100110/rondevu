@@ -9,6 +9,11 @@ import { parseEventTypeColor } from "@rondevu/lib/isEventTypeColor";
 import { parseRecurringEvent } from "@rondevu/lib/isRecurringEvent";
 import logger from "@rondevu/lib/logger";
 import { safeStringify } from "@rondevu/lib/safeStringify";
+import {
+  parseWorkspaceCookie,
+  WORKSPACE_COOKIE_NAME,
+  type WorkspacePreference,
+} from "@rondevu/lib/workspace";
 import type { PrismaClient } from "@rondevu/prisma";
 import type { Booking } from "@rondevu/prisma/client";
 import { Prisma } from "@rondevu/prisma/client";
@@ -33,6 +38,7 @@ type GetOptions = {
   ctx: {
     user: NonNullable<TrpcSessionUser>;
     prisma: PrismaClient;
+    req?: { cookies?: Partial<Record<string, string>> };
   };
   input: TGetInputSchema;
 };
@@ -62,11 +68,14 @@ export const getHandler = async ({ ctx, input }: GetOptions) => {
     ? input.filters.statuses
     : [input.filters.status || defaultStatus];
 
+  const workspacePref = parseWorkspaceCookie(ctx.req?.cookies?.[WORKSPACE_COOKIE_NAME]);
+
   const { bookings, recurringInfo, totalCount } = await getAllUserBookings({
     ctx: {
       user: { id: user.id, email: user.email, orgId: user?.profile?.organizationId },
       prisma: prisma,
       kysely: kysely,
+      workspacePref,
     },
     bookingListingByStatus: bookingListingByStatus,
     take,
@@ -98,6 +107,7 @@ export async function getBookings({
   user,
   prisma,
   kysely,
+  workspacePref,
   bookingListingByStatus,
   sort,
   filters,
@@ -108,6 +118,7 @@ export async function getBookings({
   filters: TGetInputSchema["filters"];
   prisma: PrismaClient;
   kysely: Kysely<DB>;
+  workspacePref?: WorkspacePreference | null;
   bookingListingByStatus: InputByStatus[];
   sort?: {
     sortStart?: "asc" | "desc";
@@ -119,10 +130,17 @@ export async function getBookings({
   skip: number;
 }) {
   const permissionCheckService = new PermissionCheckService(prisma);
-  const teamIdsWithBookingPermission = await permissionCheckService.getTeamIdsWithPermission({
-    userId: user.id,
-    permission: "booking.read",
-  });
+  const allTeamIdsWithBookingPermission =
+    workspacePref?.mode === "personal"
+      ? []
+      : await permissionCheckService.getTeamIdsWithPermission({
+          userId: user.id,
+          permission: "booking.read",
+        });
+  const teamIdsWithBookingPermission =
+    workspacePref?.mode === "team"
+      ? allTeamIdsWithBookingPermission.filter((id) => id === workspacePref.teamId)
+      : allTeamIdsWithBookingPermission;
 
   // Only fetch user IDs from teams if we need to validate userIds filter
   // PERFORMANCE: We no longer need to fetch all emails/IDs for the main query since we use subqueries

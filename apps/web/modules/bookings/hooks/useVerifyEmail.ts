@@ -33,17 +33,25 @@ export const useVerifyEmail = ({
 
   const { t, i18n } = useLocale();
   const sendEmailVerificationByCodeMutation = trpc.viewer.auth.sendVerifyEmailCode.useMutation({
-    onSuccess: () => {
+    onSuccess: (data) => {
+      if (data && "ok" in data && data.ok === false) {
+        if (email && isSmsCalEmail(email)) {
+          showToast(t("sms_verification_code_not_sent"), "error");
+        } else {
+          showToast(t("email_not_sent"), "error");
+        }
+        return;
+      }
       setEmailVerificationModalVisible(true);
       if (email && isSmsCalEmail(email)) {
-        showToast("Doğrulama kodu SMS ile telefonunuza gönderildi", "success");
+        showToast(t("sms_verification_code_sent"), "success");
       } else {
         showToast(t("email_sent"), "success");
       }
     },
     onError: () => {
       if (email && isSmsCalEmail(email)) {
-        showToast("SMS doğrulama kodu gönderilemedi. Lütfen numarayı kontrol edin.", "error");
+        showToast(t("sms_verification_code_not_sent"), "error");
       } else {
         showToast(t("email_not_sent"), "error");
       }

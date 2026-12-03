@@ -223,7 +223,7 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
               !ENABLE_PROFILE_SWITCHER ? (
                 <div className="flex items-center gap-1">
                   <Link
-                    href="/settings/organizations/profile"
+                    href="/settings/my-account/profile"
                     className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] p-2 text-sm hover:bg-foreground/[0.045] dark:hover:bg-white/[0.05]">
                     <Avatar
                       alt={`${user.org.name} logo`}

@@ -143,14 +143,17 @@ export function WorkspaceSwitcher({
       writeWorkspaceCookie({ mode: "team", teamId });
       close();
       onNavigate?.();
+      const targetTeam = user?.teams?.find((team) => team.id === teamId);
+      const canManageSelectedTeam = targetTeam?.permissions?.canManageTeam ?? false;
+      const targetPath = canManageSelectedTeam ? `/ekip?teamId=${teamId}` : "/bugun";
       if (typeof window !== "undefined") {
-        window.location.assign(`/ekip?teamId=${teamId}`);
+        window.location.assign(targetPath);
         return;
       }
       void utils.viewer.me.get.invalidate();
-      router.push(`/ekip?teamId=${teamId}`);
+      router.push(targetPath);
     },
-    [onNavigate, router, utils.viewer.me.get]
+    [onNavigate, router, user?.teams, utils.viewer.me.get]
   );
 
   const navigateCreateTeam = useCallback(

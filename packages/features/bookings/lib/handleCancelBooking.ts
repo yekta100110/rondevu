@@ -207,7 +207,7 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
     if (!isHostEmail && !isAttendee) {
       throw new HttpError({
         statusCode: 401,
-        message: "Unauthorized: Unauthenticated cancellations require valid attendee or organizer email.",
+        message: "cancel_booking_unauthorized",
       });
     }
   }
@@ -228,14 +228,14 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
   ) {
     throw new HttpError({
       statusCode: 400,
-      message: "Cancellation reason is required",
+      message: "cancellation_reason_required",
     });
   }
 
   if (bookingToDelete.endTime && new Date() > new Date(bookingToDelete.endTime)) {
     throw new HttpError({
       statusCode: 400,
-      message: "Cannot cancel a booking that has already ended",
+      message: "cannot_cancel_ended_booking",
     });
   }
 

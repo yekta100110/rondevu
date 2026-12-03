@@ -76,9 +76,9 @@ function formatPeriodSubtitle(data: DashboardHomeDto, language: string): string 
   }).format(nowDate);
 }
 
-function EmptyState({ username }: { username: string | null }) {
+function EmptyState({ username, teamSlug }: { username: string | null; teamSlug?: string | null }) {
   const { t } = useLocale();
-  const url = publicPageUrl(username);
+  const url = teamSlug ? `${WEBAPP_URL}/team/${teamSlug}` : publicPageUrl(username);
   const display = url.replace(/^https?:\/\//, "");
   return (
     <Card className="items-center gap-5 px-4 py-12 text-center sm:px-6">
@@ -376,7 +376,7 @@ function HomeAppointmentDetail({
   const hasPrice = booking.price !== null && booking.price > 0;
   const canShowNoShowAction = canMarkNoShowOrDebt && booking.displayStatus !== "cancelled";
   const canShowCreditActions =
-    canMarkNoShowOrDebt && booking.displayStatus !== "cancelled" && !booking.noShow;
+    canMarkNoShowOrDebt && canViewFinance && booking.displayStatus !== "cancelled" && !booking.noShow;
   const hasOverflowActions = canShowNoShowAction || canShowCreditActions || isActive;
 
   return (
@@ -655,6 +655,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
   const searchParams = useSearchParams();
   const utils = trpc.useUtils();
   const cashSectionRef = useRef<HTMLDivElement>(null);
+  const { data: me } = trpc.viewer.me.get.useQuery(undefined, { staleTime: 60_000 });
 
   const urlPeriod = parsePeriodParam(searchParams?.get("period") ?? initialPeriod ?? null);
   const [period, setPeriod] = useState<DashboardPeriod>(urlPeriod);
@@ -936,7 +937,10 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
       </AnimatePresence>
 
       {!data.hasAnyBooking ? (
-        <EmptyState username={data.username} />
+        <EmptyState
+          username={data.username}
+          teamSlug={data.workspaceMode === "team" ? (me?.teamSummary?.slug ?? null) : null}
+        />
       ) : (
         <>
           {/* B. 4 KPI Strip (RBAC-aware + drill-down links) */}

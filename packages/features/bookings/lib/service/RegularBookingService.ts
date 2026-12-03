@@ -661,7 +661,16 @@ async function handler(
           ? contructEmailFromPhoneNumber(bookerPhoneNumber)
           : effectiveBookerEmail
         : effectiveBookerEmail;
-      await verifyCodeUnAuthenticated(emailOrPhoneToVerify, verificationCode);
+      try {
+        await verifyCodeUnAuthenticated(emailOrPhoneToVerify, verificationCode);
+      } catch (primaryErr) {
+        // Team booking flow verifies SMS OTP against <digits>@sms.rondevu.org even when guest enters an optional email.
+        if (!isPhoneBooking && bookerPhoneNumber) {
+          await verifyCodeUnAuthenticated(contructEmailFromPhoneNumber(bookerPhoneNumber), verificationCode);
+        } else {
+          throw primaryErr;
+        }
+      }
     } catch {
       throw new HttpError({
         statusCode: 400,

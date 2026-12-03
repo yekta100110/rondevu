@@ -1,14 +1,8 @@
+import { PermissionCheckService } from "@rondevu/features/team-rbac/services/PermissionCheckService";
 import { UserRepository } from "@rondevu/features/users/repositories/UserRepository";
 import type { PrismaClient } from "@rondevu/prisma";
 import { MembershipRole } from "@rondevu/prisma/enums";
 import { BookingRepository } from "../repositories/BookingRepository";
-
-class PermissionCheckService {
-  constructor(_prisma?: unknown) {}
-  async checkPermission(..._args: unknown[]) { return true; }
-  async hasPermission(..._args: unknown[]) { return true; }
-  async getTeamIdsWithPermission(..._args: unknown[]): Promise<number[]> { return []; }
-}
 
 type BookingForAccessCheck = NonNullable<Awaited<ReturnType<BookingRepository["findByUidIncludeEventType"]>>>;
 
@@ -16,7 +10,7 @@ export class BookingAccessService {
   private permissionCheckService: PermissionCheckService;
 
   constructor(private prismaClient: PrismaClient) {
-    this.permissionCheckService = new PermissionCheckService();
+    this.permissionCheckService = new PermissionCheckService(prismaClient);
   }
 
   private isUserAHost(userId: number, booking: BookingForAccessCheck): boolean {

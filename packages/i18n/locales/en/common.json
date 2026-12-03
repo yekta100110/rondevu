@@ -5398,5 +5398,17 @@
   "team_allow_any_staff_desc": "When turned off, customers must pick a specific staff member when booking.",
   "team_book_email_hint": "Booking confirmation and details will be sent to this email.",
   "team_otp_sent_to_email": "We sent a 6-digit verification code to {{email}}.",
-  "team_change_email": "Change email"
+  "team_change_email": "Change email",
+  "Host": "Host",
+  "confirmed": "Confirmed",
+  "email_or_phone": "Email or phone",
+  "email_or_phone_placeholder": "you@example.com or +1 555 000 0000",
+  "Delete": "Delete",
+  "cancellation_reason_host": "Reason for cancellation",
+  "sms_verification_code_sent": "Verification code sent to your phone via SMS.",
+  "sms_verification_code_not_sent": "Could not send SMS verification code. Please check your phone number.",
+  "cancel_booking_unauthorized": "You are not authorized to cancel this booking.",
+  "cancellation_reason_required": "Cancellation reason is required.",
+  "cannot_cancel_ended_booking": "Cannot cancel a booking that has already ended.",
+  "feedback_submitted_thank_you": "Thank you, feedback submitted."
 }
