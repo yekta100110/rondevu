@@ -1,3 +1,5 @@
+import { GlobeIcon, UserIcon } from "@coss/ui/icons";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useIsPlatform } from "@rondevu/atoms/hooks/useIsPlatform";
 import dayjs from "@rondevu/dayjs";
 import { SelectSkeletonLoader } from "@rondevu/features/availability/components/SkeletonLoader";
@@ -23,8 +25,6 @@ import { Label, Select, SettingsToggle } from "@rondevu/ui/components/form";
 import { Spinner } from "@rondevu/ui/components/icon";
 import { SkeletonText } from "@rondevu/ui/components/skeleton";
 import type { TeamMembers } from "@rondevu/web/modules/event-types/components/EventType";
-import { GlobeIcon, UserIcon } from "@coss/ui/icons";
-import { useAutoAnimate } from "@formkit/auto-animate/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { memo, useEffect, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
@@ -445,7 +445,11 @@ const EventTypeSchedule = ({
   const formMethods = useFormContext<FormValues>();
   const isManagedEventType = false;
   const isChildrenManagedEventType = false;
-  const shouldLockDisableProps = (_field: string) => ({ disabled: false, LockedIcon: false as const, isLocked: false });
+  const shouldLockDisableProps = (_field: string) => ({
+    disabled: false,
+    LockedIcon: false as const,
+    isLocked: false,
+  });
   const shouldLockIndicator = (_field: string) => false;
   const { watch, setValue } = formMethods;
 
@@ -691,6 +695,11 @@ const TeamMemberSchedule = ({
       <div className="flex w-full flex-col pt-2">
         {isPending ? (
           <Spinner className="mt-2 h-6 w-6" />
+        ) : !options || options.length === 0 ? (
+          <div className="rounded-md border border-dashed border-subtle bg-subtle/40 px-3 py-2.5 text-xs text-subtle">
+            <p className="font-medium text-default">{t("host_no_availability_schedule_title")}</p>
+            <p className="mt-0.5 leading-relaxed">{t("host_no_availability_schedule_description")}</p>
+          </div>
         ) : (
           <Controller
             name={`hosts.${index}.scheduleId`}

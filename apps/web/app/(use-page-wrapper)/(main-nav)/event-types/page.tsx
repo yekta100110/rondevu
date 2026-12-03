@@ -3,6 +3,7 @@ import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
 import { checkOnboardingRedirect } from "@rondevu/features/auth/lib/onboardingUtils";
 import { getTeamsFiltersFromQuery } from "@rondevu/features/filters/lib/getTeamsFiltersFromQuery";
+import { parseWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
 import type { RouterOutputs } from "@rondevu/trpc/react";
 import { eventTypesRouter } from "@rondevu/trpc/server/routers/viewer/eventTypes/_router";
 import { createRouterCaller, getTRPCContext } from "app/_trpc/context";
@@ -68,6 +69,27 @@ const Page = async ({ searchParams }: PageProps): Promise<ReactElement> => {
 
   const filters = getTeamsFiltersFromQuery(_searchParams);
   const userEventGroupsData = await getCachedEventGroups(_headers, _cookies, filters);
+
+  const hasExplicitTeamId =
+    typeof _searchParams?.teamId === "string" && _searchParams.teamId.trim().length > 0;
+  const isExplicitPersonalScope = _searchParams?.scope === "personal";
+
+  if (!hasExplicitTeamId && !isExplicitPersonalScope) {
+    const workspacePref = parseWorkspaceCookie(_cookies.get(WORKSPACE_COOKIE_NAME)?.value);
+    const groups = userEventGroupsData.eventTypeGroups ?? [];
+
+    if (workspacePref?.mode === "team") {
+      const matchingTeamGroup = groups.find((group) => group.teamId === workspacePref.teamId);
+      if (matchingTeamGroup?.teamId) {
+        return redirect(`/event-types?teamId=${matchingTeamGroup.teamId}`);
+      }
+    } else if (!workspacePref) {
+      const firstTeamGroup = groups.find((group) => group.teamId !== null);
+      if (firstTeamGroup?.teamId) {
+        return redirect(`/event-types?teamId=${firstTeamGroup.teamId}`);
+      }
+    }
+  }
 
   return <EventTypesWrapper userEventGroupsData={userEventGroupsData} user={session.user} />;
 };

@@ -1,7 +1,10 @@
 "use client";
 
+import { ClockIcon, MapPinIcon, RepeatIcon, SearchIcon, UserCheckIcon, UsersIcon } from "@coss/ui/icons";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { getHumanReadableLocationValue } from "@rondevu/app-store/locations";
 import { Dialog } from "@rondevu/features/components/controlled-dialog";
+import { DiscountChip, PriceTag } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
 import { APP_NAME } from "@rondevu/lib/constants";
 import { extractHostTimezone, filterActiveLinks } from "@rondevu/lib/hashedLinksUtils";
 import { useCopy } from "@rondevu/lib/hooks/useCopy";
@@ -39,29 +42,19 @@ import {
   EventTypeEmbedButton,
   EventTypeEmbedDialog,
 } from "@rondevu/web/modules/embed/components/EventTypeEmbed";
-import { DiscountChip, PriceTag } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
 import {
   CreateEventTypeDialog,
   type ProfileOption,
 } from "@rondevu/web/modules/event-types/components/CreateEventTypeDialog";
 import { DuplicateDialog } from "@rondevu/web/modules/event-types/components/DuplicateDialog";
 import { InfiniteSkeletonLoader } from "@rondevu/web/modules/event-types/components/SkeletonLoader";
-import {
-  ClockIcon,
-  MapPinIcon,
-  RepeatIcon,
-  SearchIcon,
-  UserCheckIcon,
-  UsersIcon,
-} from "@coss/ui/icons";
-import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { TRPCClientError } from "@trpc/client";
+import type { TFunction } from "i18next";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type React from "react";
 import type { FC } from "react";
 import { createContext, memo, useContext, useEffect, useState } from "react";
-import type { TFunction } from "i18next";
 import { z } from "zod";
 
 type GetUserEventGroupsResponse = RouterOutputs["viewer"]["eventTypes"]["getUserEventGroups"];
@@ -604,11 +597,14 @@ export const InfiniteEventTypeList = ({
                         />
                       )}
                       {!isManagedEventType && (
-                        <Tooltip content={type.hidden ? t("show_eventtype_on_profile") : t("hide_from_profile")}>
+                        <Tooltip
+                          content={type.hidden ? t("show_eventtype_on_profile") : t("hide_from_profile")}>
                           <div className="self-center p-2">
                             <Switch
                               name="Hidden"
-                              aria-label={type.hidden ? t("show_eventtype_on_profile") : t("hide_from_profile")}
+                              aria-label={
+                                type.hidden ? t("show_eventtype_on_profile") : t("hide_from_profile")
+                              }
                               disabled={lockedByOrg}
                               checked={!type.hidden}
                               onCheckedChange={() => {
@@ -908,8 +904,19 @@ const CreateFirstEventTypeView = ({ slug, searchTerm }: { slug: string; searchTe
 const CTA = ({ profileOptions }: { profileOptions: ProfileOption[] }) => {
   const { t } = useLocale();
   const { searchTerm, setSearchTerm } = useSearchContext();
+  const searchParams = useSearchParams();
 
   if (!profileOptions.length) return null;
+
+  const teamIdParam = searchParams?.get("teamId");
+  const activeTeamId = teamIdParam ? Number(teamIdParam) : null;
+  const activeProfile =
+    (activeTeamId && Number.isInteger(activeTeamId)
+      ? profileOptions.find((profile) => profile.teamId === activeTeamId)
+      : profileOptions.find((profile) => !profile.teamId)) ?? profileOptions[0];
+  const newHref = activeProfile?.teamId
+    ? `?dialog=new&eventPage=${activeProfile.slug ?? ""}&teamId=${activeProfile.teamId}`
+    : `?dialog=new&eventPage=${activeProfile?.slug ?? ""}`;
 
   return (
     <div className="flex items-center gap-4">
@@ -925,9 +932,7 @@ const CTA = ({ profileOptions }: { profileOptions: ProfileOption[] }) => {
         }}
         placeholder={t("search")}
       />
-      <Button
-        data-testid="new-event-type"
-        href={`?dialog=new&eventPage=${profileOptions[0]?.slug ?? ""}`}>
+      <Button data-testid="new-event-type" href={newHref}>
         {t("new")}
       </Button>
       <CreateEventTypeDialog profileOptions={profileOptions} />
@@ -969,19 +974,22 @@ const InfiniteScrollMain = ({
   const { data } = useTypedQuery(querySchema);
   const tabs = eventTypeGroups.map((item) => ({
     name: item.profile.name ?? "",
-    href: item.teamId ? `/event-types?teamId=${item.teamId}` : "/event-types",
+    href: item.teamId ? `/event-types?teamId=${item.teamId}` : "/event-types?scope=personal",
     avatar: item.profile.image,
     "data-testid": item.profile.name ?? "",
     matchFullPath: true,
+    isActive: item.teamId === data.teamId,
   }));
 
   const activeEventTypeGroup =
-    eventTypeGroups.filter((item) => item.teamId === data.teamId) ?? eventTypeGroups[0];
+    eventTypeGroups.find((item) => item.teamId === data.teamId) ?? eventTypeGroups[0];
 
   return (
     <>
       {eventTypeGroups.length > 1 && <HorizontalTabs tabs={tabs} />}
-      {eventTypeGroups.length >= 1 && <InfiniteTeamsTab activeEventTypeGroup={activeEventTypeGroup[0]} />}
+      {eventTypeGroups.length >= 1 && activeEventTypeGroup && (
+        <InfiniteTeamsTab activeEventTypeGroup={activeEventTypeGroup} />
+      )}
       {eventTypeGroups.length === 0 && <CreateFirstEventTypeView slug={profiles[0].slug ?? ""} />}
       <EventTypeEmbedDialog />
       {searchParams?.get("dialog") === "duplicate" && <DuplicateDialog />}

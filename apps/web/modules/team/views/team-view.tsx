@@ -13,8 +13,9 @@ import {
 } from "@coss/ui/components/card";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@coss/ui/components/field";
 import { Input } from "@coss/ui/components/input";
+import { Switch } from "@coss/ui/components/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@coss/ui/components/table";
-import { CheckIcon, CopyIcon, ExternalLinkIcon, PencilIcon, PlusIcon } from "@coss/ui/icons";
+import { CheckIcon, ChevronDownIcon, CopyIcon, ExternalLinkIcon, PencilIcon, PlusIcon } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
 import { PriceTag } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
 import { toTeamSlug } from "@rondevu/features/teams/lib/slug";
@@ -188,35 +189,41 @@ function CreateTeamEmptyState() {
             )}
           </Field>
 
-          <div className="grid gap-2">
-            <span className="font-medium text-foreground text-sm">{t("team_order_title")}</span>
-            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("team_order_title")}>
-              {(["staff", "service"] as const).map((ord) => {
-                const active = bookingOrder === ord;
-                return (
-                  <button
-                    key={ord}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => setBookingOrder(ord)}
-                    className={cn(
-                      "grid gap-1 rounded-lg border p-3 text-left transition-colors",
-                      active ? "border-foreground bg-accent/30" : "hover:border-foreground/30"
-                    )}>
-                    <span className="font-medium text-sm">
-                      {ord === "staff" ? t("team_order_staff_first") : t("team_order_service_first")}
-                    </span>
-                    <span className="text-muted-foreground text-xs">
-                      {ord === "staff"
-                        ? t("team_order_staff_first_desc")
-                        : t("team_order_service_first_desc")}
-                    </span>
-                  </button>
-                );
-              })}
+          <details className="rounded-lg border border-border/70 bg-muted/20 px-3.5 py-2.5">
+            <summary className="flex cursor-pointer list-none items-center justify-between text-muted-foreground text-xs font-medium hover:text-foreground">
+              <span>{t("team_advanced_settings_toggle")}</span>
+              <ChevronDownIcon className="size-3.5" />
+            </summary>
+            <div className="mt-3 grid gap-2 border-t pt-3">
+              <span className="font-medium text-foreground text-xs">{t("team_order_title")}</span>
+              <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("team_order_title")}>
+                {(["staff", "service"] as const).map((ord) => {
+                  const active = bookingOrder === ord;
+                  return (
+                    <button
+                      key={ord}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setBookingOrder(ord)}
+                      className={cn(
+                        "grid gap-1 rounded-lg border p-2.5 text-left transition-colors",
+                        active ? "border-foreground bg-accent/30" : "hover:border-foreground/30"
+                      )}>
+                      <span className="font-medium text-xs">
+                        {ord === "staff" ? t("team_order_staff_first") : t("team_order_service_first")}
+                      </span>
+                      <span className="text-muted-foreground text-[11px]">
+                        {ord === "staff"
+                          ? t("team_order_staff_first_desc")
+                          : t("team_order_service_first_desc")}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          </details>
 
           <div className="flex justify-end pt-1">
             <Button type="submit" disabled={createMutation.isPending}>
@@ -253,6 +260,7 @@ export function TeamView() {
   const [editingStaff, setEditingStaff] = useState<TeamStaffWithRbacDto | null>(null);
   const [serviceSheet, setServiceSheet] = useState<ServiceSheetState>({ open: false });
   const [busyCellKey, setBusyCellKey] = useState<string | null>(null);
+  const [showAdvancedSettings, setShowAdvancedSettings] = useState(false);
 
   const setStaffServicesMutation = trpc.viewer.teams.setStaffServices.useMutation({
     onSettled: async () => {
@@ -268,6 +276,16 @@ export function TeamView() {
     onSuccess: async () => {
       await utils.viewer.teams.get.invalidate();
       showToast(t("team_toast_order_updated"), "success");
+    },
+    onError: (err) => {
+      showToast(translateTeamError(t, err), "error");
+    },
+  });
+
+  const updateAllowAnyStaffMutation = trpc.viewer.teams.update.useMutation({
+    onSuccess: async () => {
+      await utils.viewer.teams.get.invalidate();
+      showToast(t("team_toast_any_staff_updated"), "success");
     },
     onError: (err) => {
       showToast(translateTeamError(t, err), "error");
@@ -586,112 +604,165 @@ export function TeamView() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {activeStaff.map((person) => (
-                  <TableRow key={person.id}>
-                    <TableCell className="font-medium">{person.name}</TableCell>
-                    {services.map((svc) => {
-                      const on = person.serviceIds.includes(svc.id);
-                      const cellBusy = busyCellKey === `${person.id}:${svc.id}`;
-                      return (
-                        <TableCell key={svc.id} className="text-center">
-                          <button
-                            type="button"
-                            aria-pressed={on}
-                            aria-label={`${person.name}: ${svc.title}`}
-                            disabled={cellBusy}
-                            onClick={() => toggleMatrixCell(person, svc.id)}
-                            className={cn(
-                              "tactile mx-auto grid size-6 place-items-center rounded-md border transition-colors disabled:opacity-50",
-                              on
-                                ? "border-foreground bg-foreground text-background"
-                                : "hover:border-foreground/40"
-                            )}>
-                            {on && (
-                              <motion.span
-                                initial={reducedMotion ? false : { scale: 0.4, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
-                                <CheckIcon className="size-3.5" />
-                              </motion.span>
-                            )}
-                          </button>
-                        </TableCell>
-                      );
-                    })}
-                  </TableRow>
-                ))}
+                {activeStaff.map((person) => {
+                  const assignedServiceIds = new Set(person.serviceIds);
+                  return (
+                    <TableRow key={person.id}>
+                      <TableCell className="font-medium">{person.name}</TableCell>
+                      {services.map((svc) => {
+                        const on = assignedServiceIds.has(svc.id);
+                        const cellBusy = busyCellKey === `${person.id}:${svc.id}`;
+                        return (
+                          <TableCell key={svc.id} className="text-center">
+                            <button
+                              type="button"
+                              aria-pressed={on}
+                              aria-label={`${person.name}: ${svc.title}`}
+                              disabled={cellBusy}
+                              onClick={() => toggleMatrixCell(person, svc.id)}
+                              className={cn(
+                                "tactile mx-auto grid size-6 place-items-center rounded-md border transition-colors disabled:opacity-50",
+                                on
+                                  ? "border-foreground bg-foreground text-background"
+                                  : "hover:border-foreground/40"
+                              )}>
+                              {on && (
+                                <motion.span
+                                  initial={reducedMotion ? false : { scale: 0.4, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
+                                  <CheckIcon className="size-3.5" />
+                                </motion.span>
+                              )}
+                            </button>
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           )}
         </CardPanel>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-medium text-sm">{t("team_order_title")}</CardTitle>
-          <CardDescription>{t("team_order_desc")}</CardDescription>
-          <CardAction>
-            <Button variant="outline" size="sm" render={<Link href={previewHref} target="_blank" />}>
-              <ExternalLinkIcon />
-              {t("team_preview")}
-            </Button>
-          </CardAction>
-        </CardHeader>
-        <CardPanel>
-          <LayoutGroup id="panel-booking-order">
-            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t("team_order_title")}>
-              {orderOptions.map((opt) => {
-                const on = opt.id === team.bookingOrder;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    disabled={updateOrderMutation.isPending}
-                    onClick={() => {
-                      if (on) return;
-                      triggerHaptic("selection");
-                      updateOrderMutation.mutate({ teamId: team.id, bookingOrder: opt.id });
-                    }}
-                    className={cn(
-                      "tactile relative grid gap-3 rounded-lg border p-4 text-left transition-colors disabled:opacity-60",
-                      on ? "border-foreground" : "hover:border-foreground/30"
-                    )}>
-                    {on && (
-                      <motion.span
-                        layoutId="team-order-ring"
-                        className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-foreground"
-                        transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
-                      />
-                    )}
-                    <span className="grid gap-0.5">
-                      <span className="font-medium text-sm">{opt.title}</span>
-                      <span className="text-muted-foreground text-xs">{opt.description}</span>
-                    </span>
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      {opt.flow.map((f, i) => (
-                        <Fragment key={f}>
-                          <motion.span
-                            layout
-                            className={cn(
-                              "rounded px-2 py-1 font-mono text-[11px]",
-                              on ? "bg-foreground text-background" : "bg-muted text-foreground"
-                            )}
-                            transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
-                            {f}
-                          </motion.span>
-                          {i < opt.flow.length - 1 && <span className="h-px w-3 bg-border" />}
-                        </Fragment>
-                      ))}
-                    </span>
-                  </button>
-                );
-              })}
+      <div className="rounded-xl border border-border/70 bg-card/50">
+        <button
+          type="button"
+          aria-expanded={showAdvancedSettings}
+          onClick={() => setShowAdvancedSettings((prev) => !prev)}
+          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/30">
+          <div className="min-w-0">
+            <p className="font-medium text-muted-foreground text-xs">
+              {t("team_booking_page_settings_title")}
+            </p>
+            <p className="truncate text-muted-foreground/80 text-xs">
+              {t("team_booking_page_settings_subtitle")}
+            </p>
+          </div>
+          <ChevronDownIcon
+            className={cn(
+              "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
+              showAdvancedSettings && "rotate-180"
+            )}
+          />
+        </button>
+
+        {showAdvancedSettings && (
+          <div className="grid gap-5 border-t px-4 py-4">
+            <div className="flex items-start justify-between gap-4">
+              <div className="grid gap-0.5">
+                <label htmlFor="team-allow-any-staff" className="font-medium text-foreground text-sm">
+                  {t("team_allow_any_staff_title")}
+                </label>
+                <p className="text-muted-foreground text-xs">{t("team_allow_any_staff_desc")}</p>
+              </div>
+              <Switch
+                id="team-allow-any-staff"
+                checked={team.allowAnyStaff !== false}
+                disabled={updateAllowAnyStaffMutation.isPending}
+                onCheckedChange={(checked) => {
+                  triggerHaptic("selection");
+                  updateAllowAnyStaffMutation.mutate({
+                    teamId: team.id,
+                    allowAnyStaff: checked,
+                  });
+                }}
+              />
             </div>
-          </LayoutGroup>
-        </CardPanel>
-      </Card>
+
+            <div className="grid gap-2.5 border-t pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="grid gap-0.5">
+                  <span className="font-medium text-foreground text-sm">{t("team_order_title")}</span>
+                  <span className="text-muted-foreground text-xs">{t("team_order_desc")}</span>
+                </div>
+                <Button variant="ghost" size="xs" render={<Link href={previewHref} target="_blank" />}>
+                  <ExternalLinkIcon />
+                  {t("team_preview")}
+                </Button>
+              </div>
+
+              <LayoutGroup id="panel-booking-order">
+                <div
+                  className="grid gap-2 sm:grid-cols-2"
+                  role="radiogroup"
+                  aria-label={t("team_order_title")}>
+                  {orderOptions.map((opt) => {
+                    const on = opt.id === team.bookingOrder;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        disabled={updateOrderMutation.isPending}
+                        onClick={() => {
+                          if (on) return;
+                          triggerHaptic("selection");
+                          updateOrderMutation.mutate({ teamId: team.id, bookingOrder: opt.id });
+                        }}
+                        className={cn(
+                          "tactile relative grid gap-2 rounded-lg border p-3 text-left transition-colors disabled:opacity-60",
+                          on ? "border-foreground bg-accent/25" : "hover:border-foreground/30"
+                        )}>
+                        {on && (
+                          <motion.span
+                            layoutId="team-order-ring"
+                            className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-foreground"
+                            transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                          />
+                        )}
+                        <span className="grid gap-0.5">
+                          <span className="font-medium text-xs">{opt.title}</span>
+                          <span className="text-muted-foreground text-[11px]">{opt.description}</span>
+                        </span>
+                        <span className="flex flex-wrap items-center gap-1">
+                          {opt.flow.map((f, i) => (
+                            <Fragment key={f}>
+                              <motion.span
+                                layout
+                                className={cn(
+                                  "rounded px-1.5 py-0.5 font-mono text-[10px]",
+                                  on ? "bg-foreground text-background" : "bg-muted text-foreground"
+                                )}
+                                transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
+                                {f}
+                              </motion.span>
+                              {i < opt.flow.length - 1 && <span className="h-px w-2 bg-border" />}
+                            </Fragment>
+                          ))}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </LayoutGroup>
+            </div>
+          </div>
+        )}
+      </div>
 
       <EditStaffSheet
         teamId={team.id}

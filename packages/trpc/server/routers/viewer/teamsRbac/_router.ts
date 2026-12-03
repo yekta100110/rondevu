@@ -5,9 +5,11 @@ import {
   teamPermissionOverridesSchema,
   toMembershipRole,
 } from "@rondevu/features/team-rbac/lib/permissions";
+import { getTeamBookingConfigService } from "@rondevu/features/team-rbac/services/TeamBookingConfigService";
 import { parseWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
 import { z } from "zod";
 import authedProcedure, { authedProcedureWithoutPaywall } from "../../../procedures/authedProcedure";
+import publicProcedure from "../../../procedures/publicProcedure";
 import { router } from "../../../trpc";
 import {
   ZAcceptInviteSchema,
@@ -52,6 +54,14 @@ const ZUpdateStaffPermissionsSchema = z.object({
   permissionOverrides: teamPermissionOverridesSchema.nullable().optional(),
 });
 
+const ZTeamUpdateRbacSchema = ZTeamUpdateSchema.extend({
+  allowAnyStaff: z.boolean().optional(),
+});
+
+const ZPublicTeamBookingConfigSchema = z.object({
+  teamId: z.number().int().positive(),
+});
+
 export const teamsRbacRouter = router({
   get: authedProcedure.input(ZTeamGetSchema).query(async ({ ctx, input }) => {
     const teamService = await loadTeamService();
@@ -59,13 +69,19 @@ export const teamsRbacRouter = router({
     if (!overview) return null;
 
     const permService = getTeamPermissionService();
-    const [rbacMap, viewerAccess] = await Promise.all([
+    const bookingConfigService = getTeamBookingConfigService();
+    const [rbacMap, viewerAccess, allowAnyStaff] = await Promise.all([
       permService.getTeamMembersRbacMap(overview.team.id),
       permService.resolveTeamAccessForUser(ctx.user.id, overview.team.id),
+      bookingConfigService.getAllowAnyStaff(overview.team.id),
     ]);
 
     return {
       ...overview,
+      team: {
+        ...overview.team,
+        allowAnyStaff,
+      },
       viewerStaffRole: viewerAccess?.staffRole ?? overview.viewerRole,
       viewerPermissions: viewerAccess?.permissions ?? null,
       staff: overview.staff.map((member) => {
@@ -79,6 +95,10 @@ export const teamsRbacRouter = router({
       }),
     };
   }),
+
+  publicBookingConfig: publicProcedure
+    .input(ZPublicTeamBookingConfigSchema)
+    .query(async ({ input }) => getTeamBookingConfigService().getPublicBookingConfig(input.teamId)),
 
   myPermissions: authedProcedureWithoutPaywall.query(async ({ ctx }) => {
     const workspacePref = parseWorkspaceCookie(ctx.req?.cookies?.[WORKSPACE_COOKIE_NAME]);
@@ -104,9 +124,28 @@ export const teamsRbacRouter = router({
     return (await loadTeamService()).create(ctx.user.id, input);
   }),
 
-  update: authedProcedure
-    .input(ZTeamUpdateSchema)
-    .mutation(async ({ ctx, input }) => (await loadTeamService()).update(ctx.user.id, input)),
+  update: authedProcedure.input(ZTeamUpdateRbacSchema).mutation(async ({ ctx, input }) => {
+    const { allowAnyStaff, ...baseInput } = input;
+    const hasBaseUpdate =
+      baseInput.name !== undefined ||
+      baseInput.slug !== undefined ||
+      baseInput.bio !== undefined ||
+      baseInput.logo !== undefined ||
+      baseInput.bookingOrder !== undefined;
+
+    let result: { id: number; slug: string | null } | null = null;
+    if (hasBaseUpdate) {
+      result = await (await loadTeamService()).update(ctx.user.id, baseInput);
+    }
+    if (allowAnyStaff !== undefined) {
+      result = await getTeamBookingConfigService().updateAllowAnyStaff(
+        ctx.user.id,
+        input.teamId,
+        allowAnyStaff
+      );
+    }
+    return result ?? { id: input.teamId, slug: null };
+  }),
 
   addManagedStaff: authedProcedure.input(ZAddManagedStaffRbacSchema).mutation(async ({ ctx, input }) => {
     const { staffRole, permissionOverrides, ...baseInput } = input;

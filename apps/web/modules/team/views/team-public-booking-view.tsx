@@ -10,6 +10,7 @@ import {
   ArrowRightIcon,
   CheckIcon,
   ClockIcon,
+  MailIcon,
   MapPinIcon,
   ShuffleIcon,
   SmartphoneIcon,
@@ -271,6 +272,12 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
     theme: team.theme,
   });
 
+  const { data: bookingConfig } = trpc.viewer.teams.publicBookingConfig.useQuery(
+    { teamId: team.id },
+    { staleTime: 60_000 }
+  );
+  const allowAnyStaff = bookingConfig?.allowAnyStaff ?? true;
+
   const siraParam = searchParams?.get("sira");
   const order: BookingOrder =
     siraParam === "personel" ? "staff" : siraParam === "hizmet" ? "service" : team.bookingOrder;
@@ -318,13 +325,13 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
     setStepIndex(0);
     setSelectedSlotIso(null);
     if (order === "staff") {
-      setSelectedStaff("any");
+      setSelectedStaff(allowAnyStaff ? "any" : (team.staff[0] ?? null));
       setSelectedService(null);
     } else {
       setSelectedService(team.services[0] ?? null);
       setSelectedStaff(null);
     }
-  }, [order, team.services]);
+  }, [order, team.services, team.staff, allowAnyStaff]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -335,12 +342,6 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   }, [cooldown]);
 
   const currentStep = steps[stepIndex] ?? steps[0];
-
-  useEffect(() => {
-    if (currentStep === "staff" && selectedStaff === null) {
-      setSelectedStaff("any");
-    }
-  }, [currentStep, selectedStaff]);
 
   const availableServices = useMemo(() => {
     if (order === "staff" && selectedStaff && selectedStaff !== "any") {
@@ -355,6 +356,23 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
     }
     return team.staff;
   }, [order, selectedService, team.staff]);
+
+  useEffect(() => {
+    if (!allowAnyStaff && selectedStaff === "any") {
+      setSelectedStaff(availableStaff[0] ?? null);
+      return;
+    }
+    if (currentStep === "staff" && selectedStaff === null) {
+      setSelectedStaff(allowAnyStaff ? "any" : (availableStaff[0] ?? null));
+    }
+  }, [allowAnyStaff, availableStaff, currentStep, selectedStaff]);
+
+  useEffect(() => {
+    setCodeSent(false);
+    setCode("");
+    setOtpError(null);
+    setTriedDetails(false);
+  }, [selectedService?.id]);
 
   const routedTeamMemberIds = useMemo(
     () => (selectedStaff && selectedStaff !== "any" ? [selectedStaff.id] : null),
@@ -429,15 +447,25 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const sendCodeMutation = trpc.viewer.auth.sendVerifyEmailCode.useMutation();
   const verifyCodeMutation = trpc.viewer.auth.verifyCodeUnAuthenticated.useMutation();
 
+  const selectedServiceConfig = selectedService ? bookingConfig?.services?.[selectedService.id] : undefined;
+  const confirmationChannel = selectedServiceConfig?.confirmationChannel ?? "email";
+  const isPhoneConfirmation = confirmationChannel === "phone";
+  const requiresVerification = selectedServiceConfig?.requiresVerification ?? isPhoneConfirmation;
+
   const phoneDigits = phoneInput.replace(/\D/g, "");
-  const phoneInvalid = !/^5\d{9}$/.test(phoneDigits);
+  const hasPhoneInput = phoneDigits.length > 0;
+  const phoneFormatInvalid = !/^5\d{9}$/.test(phoneDigits);
+  const phoneInvalid = isPhoneConfirmation ? phoneFormatInvalid : hasPhoneInput && phoneFormatInvalid;
   const nameInvalid = name.trim().length < 2;
   const trimmedEmail = emailInput.trim();
-  const emailInvalid = trimmedEmail.length > 0 && !EMAIL_RE.test(trimmedEmail);
+  const emailInvalid = isPhoneConfirmation
+    ? trimmedEmail.length > 0 && !EMAIL_RE.test(trimmedEmail)
+    : !EMAIL_RE.test(trimmedEmail);
 
-  const normalizedPhone = phoneInvalid ? "" : normalizePhoneNumber(phoneDigits, "twilio");
+  const normalizedPhone = !phoneFormatInvalid ? normalizePhoneNumber(phoneDigits, "twilio") : "";
   const smsVerificationEmail = normalizedPhone ? contructEmailFromPhoneNumber(normalizedPhone) : "";
-  const effectiveEmail = trimmedEmail || smsVerificationEmail;
+  const verificationTarget = isPhoneConfirmation ? smsVerificationEmail : trimmedEmail;
+  const effectiveEmail = isPhoneConfirmation ? trimmedEmail || smsVerificationEmail : trimmedEmail;
 
   const stepLabels: Record<StepKey, string> = {
     staff: t("team_step_staff"),
@@ -473,11 +501,11 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   };
 
   const dispatchOtpCode = async () => {
-    if (!selectedService || !smsVerificationEmail) return;
+    if (!selectedService || !verificationTarget) return;
     setOtpError(null);
     try {
       const result = await sendCodeMutation.mutateAsync({
-        email: smsVerificationEmail,
+        email: verificationTarget,
         username: name.trim(),
         language: locale,
         eventTypeId: selectedService.id,
@@ -502,21 +530,23 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
     if (!selectedService || !selectedSlotIso) return;
     if (nameInvalid || phoneInvalid || emailInvalid) return;
 
-    if (!codeSent) {
-      await dispatchOtpCode();
-      return;
-    }
+    if (requiresVerification) {
+      if (!codeSent) {
+        await dispatchOtpCode();
+        return;
+      }
 
-    if (code.length < 6) return;
+      if (code.length < 6) return;
 
-    try {
-      await verifyCodeMutation.mutateAsync({
-        email: smsVerificationEmail,
-        code,
-      });
-    } catch {
-      setOtpError(t("code_provided_invalid"));
-      return;
+      try {
+        await verifyCodeMutation.mutateAsync({
+          email: verificationTarget,
+          code,
+        });
+      } catch {
+        setOtpError(t("code_provided_invalid"));
+        return;
+      }
     }
 
     setIsCreatingBooking(true);
@@ -528,7 +558,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
         responses: {
           name: string;
           email: string;
-          attendeePhoneNumber: string;
+          attendeePhoneNumber?: string;
           notes?: string;
           location: { value: string; optionValue: string };
         };
@@ -543,11 +573,11 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
         metadata: {},
         routedTeamMemberIds,
         rrHostSubsetIds,
-        verificationCode: code,
+        ...(requiresVerification ? { verificationCode: code } : {}),
         responses: {
           name: name.trim(),
           email: effectiveEmail,
-          attendeePhoneNumber: normalizedPhone,
+          ...(normalizedPhone ? { attendeePhoneNumber: normalizedPhone } : {}),
           ...(trimmedNotes ? { notes: trimmedNotes } : {}),
           location: resolvedLocation,
         },
@@ -631,32 +661,34 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                   {currentStep === "staff" ? (
                     <motion.div key="step-staff" {...paneMotion} className="grid gap-2 p-4 sm:p-6">
                       <LayoutGroup id="public-staff-choices">
-                        <button
-                          type="button"
-                          aria-pressed={selectedStaff === "any"}
-                          onClick={() => {
-                            setSelectedStaff("any");
-                            setSelectedSlotIso(null);
-                          }}
-                          className={cn(
-                            "relative flex w-full items-center gap-4 rounded-lg border px-4 py-4 text-left transition-[border-color,background-color,box-shadow] duration-200",
-                            selectedStaff === "any"
-                              ? BRAND_CHOICE_ON_CLASS
-                              : "hover:border-foreground/30 hover:bg-accent/40"
-                          )}>
-                          <BrandRadioDot active={selectedStaff === "any"} layoutId="staff-radio" />
-                          <Avatar className="size-10">
-                            <AvatarFallback className="bg-muted text-foreground">
-                              <ShuffleIcon className="size-4" />
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="min-w-0 flex-1">
-                            <span className="block font-medium">{t("team_any_staff")}</span>
-                            <span className="block text-muted-foreground text-sm">
-                              {t("team_any_staff_desc")}
+                        {allowAnyStaff && (
+                          <button
+                            type="button"
+                            aria-pressed={selectedStaff === "any"}
+                            onClick={() => {
+                              setSelectedStaff("any");
+                              setSelectedSlotIso(null);
+                            }}
+                            className={cn(
+                              "relative flex w-full items-center gap-4 rounded-lg border px-4 py-4 text-left transition-[border-color,background-color,box-shadow] duration-200",
+                              selectedStaff === "any"
+                                ? BRAND_CHOICE_ON_CLASS
+                                : "hover:border-foreground/30 hover:bg-accent/40"
+                            )}>
+                            <BrandRadioDot active={selectedStaff === "any"} layoutId="staff-radio" />
+                            <Avatar className="size-10">
+                              <AvatarFallback className="bg-muted text-foreground">
+                                <ShuffleIcon className="size-4" />
+                              </AvatarFallback>
+                            </Avatar>
+                            <span className="min-w-0 flex-1">
+                              <span className="block font-medium">{t("team_any_staff")}</span>
+                              <span className="block text-muted-foreground text-sm">
+                                {t("team_any_staff_desc")}
+                              </span>
                             </span>
-                          </span>
-                        </button>
+                          </button>
+                        )}
 
                         {availableStaff.map((person) => {
                           const isSelected =
@@ -743,7 +775,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                   selectedStaff !== "any" &&
                                   !selectedStaff.serviceIds.includes(svc.id)
                                 ) {
-                                  setSelectedStaff("any");
+                                  setSelectedStaff(allowAnyStaff ? "any" : null);
                                 }
                               }}
                               className={cn(
@@ -918,35 +950,56 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                           )}
                         </Field>
 
-                        <Field>
-                          <FieldLabel htmlFor="book-phone">{t("team_book_phone_label")}</FieldLabel>
-                          <div className="relative flex w-full items-center">
-                            <span className="pointer-events-none absolute inset-y-0 left-3 z-10 grid place-items-center font-mono text-muted-foreground text-sm">
-                              +90
-                            </span>
+                        {isPhoneConfirmation ? (
+                          <Field>
+                            <FieldLabel htmlFor="book-phone">{t("team_book_phone_label")}</FieldLabel>
+                            <div className="relative flex w-full items-center">
+                              <span className="pointer-events-none absolute inset-y-0 left-3 z-10 grid place-items-center font-mono text-muted-foreground text-sm">
+                                +90
+                              </span>
+                              <Input
+                                id="book-phone"
+                                type="tel"
+                                inputMode="numeric"
+                                autoComplete="tel-national"
+                                placeholder="5xx xxx xx xx"
+                                value={phoneInput}
+                                disabled={codeSent || isSubmittingDetails}
+                                onChange={(e) => setPhoneInput(formatNationalTrPhone(e.target.value))}
+                                className="[&_input]:pl-11 font-mono tabular-nums"
+                                aria-invalid={(triedDetails && phoneInvalid) || undefined}
+                              />
+                            </div>
+                            {triedDetails && phoneInvalid ? (
+                              <FieldError>{t("team_error_book_phone")}</FieldError>
+                            ) : (
+                              <FieldDescription>{t("team_book_phone_hint")}</FieldDescription>
+                            )}
+                          </Field>
+                        ) : (
+                          <Field>
+                            <FieldLabel htmlFor="book-email">{t("team_book_email_label")}</FieldLabel>
                             <Input
-                              id="book-phone"
-                              type="tel"
-                              inputMode="numeric"
-                              autoComplete="tel-national"
-                              placeholder="5xx xxx xx xx"
-                              value={phoneInput}
+                              id="book-email"
+                              type="email"
+                              autoComplete="email"
+                              placeholder="ad@ornek.com"
+                              value={emailInput}
                               disabled={codeSent || isSubmittingDetails}
-                              onChange={(e) => setPhoneInput(formatNationalTrPhone(e.target.value))}
-                              className="[&_input]:pl-11 font-mono tabular-nums"
-                              aria-invalid={(triedDetails && phoneInvalid) || undefined}
+                              onChange={(e) => setEmailInput(e.target.value)}
+                              aria-invalid={(triedDetails && emailInvalid) || undefined}
                             />
-                          </div>
-                          {triedDetails && phoneInvalid ? (
-                            <FieldError>{t("team_error_book_phone")}</FieldError>
-                          ) : (
-                            <FieldDescription>{t("team_book_phone_hint")}</FieldDescription>
-                          )}
-                        </Field>
+                            {triedDetails && emailInvalid ? (
+                              <FieldError>{t("team_error_email_invalid")}</FieldError>
+                            ) : (
+                              <FieldDescription>{t("team_book_email_hint")}</FieldDescription>
+                            )}
+                          </Field>
+                        )}
                       </div>
 
                       <AnimatePresence initial={false}>
-                        {codeSent ? (
+                        {requiresVerification && codeSent ? (
                           <motion.div
                             key="otp-box"
                             initial={{ height: 0, opacity: 0 }}
@@ -956,11 +1009,19 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                             className="overflow-hidden">
                             <div className="grid gap-3 rounded-lg border border-[var(--brand)]/40 bg-[color-mix(in_oklab,var(--brand)_5%,transparent)] p-4">
                               <p className="flex items-center gap-2 text-sm">
-                                <SmartphoneIcon className="size-4 shrink-0 text-[var(--brand-ink)]" />
+                                {isPhoneConfirmation ? (
+                                  <SmartphoneIcon className="size-4 shrink-0 text-[var(--brand-ink)]" />
+                                ) : (
+                                  <MailIcon className="size-4 shrink-0 text-[var(--brand-ink)]" />
+                                )}
                                 <span>
-                                  {t("team_otp_sent_to", {
-                                    phone: `0${phoneDigits}`,
-                                  })}
+                                  {isPhoneConfirmation
+                                    ? t("team_otp_sent_to", {
+                                        phone: `0${phoneDigits}`,
+                                      })
+                                    : t("team_otp_sent_to_email", {
+                                        email: trimmedEmail,
+                                      })}
                                 </span>
                               </p>
                               <InputOTP
@@ -993,34 +1054,65 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                     setOtpError(null);
                                   }}
                                   className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-                                  {t("team_change_phone")}
+                                  {isPhoneConfirmation ? t("team_change_phone") : t("team_change_email")}
                                 </button>
                               </div>
                             </div>
                           </motion.div>
                         ) : (
                           <motion.div key="extra-fields" className="grid gap-4">
-                            <Field>
-                              <FieldLabel htmlFor="book-email">
-                                {t("team_book_email_label")}
-                                <span className="font-normal text-muted-foreground text-xs">
-                                  ({t("team_optional")})
-                                </span>
-                              </FieldLabel>
-                              <Input
-                                id="book-email"
-                                type="email"
-                                autoComplete="email"
-                                placeholder="ad@ornek.com"
-                                value={emailInput}
-                                disabled={isSubmittingDetails}
-                                onChange={(e) => setEmailInput(e.target.value)}
-                                aria-invalid={(triedDetails && emailInvalid) || undefined}
-                              />
-                              {triedDetails && emailInvalid && (
-                                <FieldError>{t("team_error_email_invalid")}</FieldError>
-                              )}
-                            </Field>
+                            {isPhoneConfirmation ? (
+                              <Field>
+                                <FieldLabel htmlFor="book-email">
+                                  {t("team_book_email_label")}
+                                  <span className="font-normal text-muted-foreground text-xs">
+                                    ({t("team_optional")})
+                                  </span>
+                                </FieldLabel>
+                                <Input
+                                  id="book-email"
+                                  type="email"
+                                  autoComplete="email"
+                                  placeholder="ad@ornek.com"
+                                  value={emailInput}
+                                  disabled={isSubmittingDetails}
+                                  onChange={(e) => setEmailInput(e.target.value)}
+                                  aria-invalid={(triedDetails && emailInvalid) || undefined}
+                                />
+                                {triedDetails && emailInvalid && (
+                                  <FieldError>{t("team_error_email_invalid")}</FieldError>
+                                )}
+                              </Field>
+                            ) : (
+                              <Field>
+                                <FieldLabel htmlFor="book-phone">
+                                  {t("team_book_phone_label")}
+                                  <span className="font-normal text-muted-foreground text-xs">
+                                    ({t("team_optional")})
+                                  </span>
+                                </FieldLabel>
+                                <div className="relative flex w-full items-center">
+                                  <span className="pointer-events-none absolute inset-y-0 left-3 z-10 grid place-items-center font-mono text-muted-foreground text-sm">
+                                    +90
+                                  </span>
+                                  <Input
+                                    id="book-phone"
+                                    type="tel"
+                                    inputMode="numeric"
+                                    autoComplete="tel-national"
+                                    placeholder="5xx xxx xx xx"
+                                    value={phoneInput}
+                                    disabled={isSubmittingDetails}
+                                    onChange={(e) => setPhoneInput(formatNationalTrPhone(e.target.value))}
+                                    className="[&_input]:pl-11 font-mono tabular-nums"
+                                    aria-invalid={(triedDetails && phoneInvalid) || undefined}
+                                  />
+                                </div>
+                                {triedDetails && phoneInvalid && (
+                                  <FieldError>{t("team_error_book_phone")}</FieldError>
+                                )}
+                              </Field>
+                            )}
 
                             <Field>
                               <FieldLabel htmlFor="book-notes">
@@ -1049,10 +1141,12 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                         </Button>
                         <BrandButton
                           type="submit"
-                          disabled={isSubmittingDetails || (codeSent && code.length < 6)}>
+                          disabled={
+                            isSubmittingDetails || (requiresVerification && codeSent && code.length < 6)
+                          }>
                           {isSubmittingDetails
                             ? t("loading")
-                            : codeSent
+                            : !requiresVerification || codeSent
                               ? t("team_confirm_booking_btn")
                               : t("team_send_code_btn")}
                         </BrandButton>
