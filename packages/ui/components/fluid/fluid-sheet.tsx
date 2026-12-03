@@ -9,6 +9,7 @@ import {
   capturePointerSafely,
   computeGrabOffset,
   DRAG_HYSTERESIS_PX,
+  DRAWER_EASE,
   nearestSnapPoint,
   projectMomentum,
   REDUCED_TRANSITION,
@@ -88,6 +89,7 @@ export function FluidSheet({
   const resolvedSide = useResolvedSide(side);
   const isBottom = resolvedSide === "bottom";
   const isLeft = resolvedSide === "left";
+  const isHorizontalDrawer = resolvedSide === "left" || resolvedSide === "right";
   const { reducedMotion } = useAccessibilityPrefs();
   const stage = useStage();
   const tracker = useVelocityTracker(100);
@@ -108,11 +110,15 @@ export function FluidSheet({
     dimension: number;
   } | null>(null);
 
-  // Normalized travel coordinate: 0 = fully open, +dimension = dismissed, <0 = rubber-banded past open.
-  const offset = useMotionValue(560);
-  const signedX = useTransform(offset, (v) => (isLeft ? -v : v));
+  // Normalized travel coordinate: 0 = fully open, +dimension = dismissed.
+  // Horizontal drawers clamp at 0 so the left edge never detaches or overshoots past the screen border.
+  const offset = useMotionValue(isHorizontalDrawer ? 320 : 560);
+  const signedX = useTransform(offset, (v) => {
+    const clamped = Math.max(0, v);
+    return isLeft ? -clamped : clamped;
+  });
   const opacity = useMotionValue(0);
-  const dimensionRef = React.useRef(480);
+  const dimensionRef = React.useRef(isHorizontalDrawer ? 320 : 480);
 
   const scrimOpacity = useTransform(offset, (val) => {
     if (reducedMotion) return open ? 1 : 0;
@@ -147,8 +153,10 @@ export function FluidSheet({
     const dim = el
       ? isBottom
         ? Math.max(el.getBoundingClientRect().height, 340)
-        : Math.max(el.getBoundingClientRect().width, 340)
-      : 480;
+        : Math.max(el.getBoundingClientRect().width, 280)
+      : isHorizontalDrawer
+        ? 320
+        : 480;
     dimensionRef.current = dim;
 
     animRef.current?.stop();
@@ -169,12 +177,30 @@ export function FluidSheet({
     }
 
     if (open) {
-      if (offset.get() > dim * 0.98) {
+      if (isHorizontalDrawer) {
         offset.set(dim);
+        opacity.set(1);
+        animRef.current = animate(offset, 0, {
+          duration: 0.24,
+          ease: DRAWER_EASE,
+        });
+      } else {
+        if (offset.get() > dim * 0.98) {
+          offset.set(dim);
+        }
+        opacity.set(1);
+        animRef.current = animate(offset, 0, SPRINGS.sheet);
       }
-      opacity.set(1);
-      animRef.current = animate(offset, 0, SPRINGS.sheet);
       triggerHaptic("light");
+    } else if (isHorizontalDrawer) {
+      animRef.current = animate(offset, dim, {
+        duration: 0.2,
+        ease: DRAWER_EASE,
+        onComplete: () => {
+          setRendered(false);
+          stage?.setDepth(0);
+        },
+      });
     } else {
       animRef.current = animate(offset, dim + 24, {
         ...SPRINGS.default,
@@ -184,7 +210,7 @@ export function FluidSheet({
         },
       });
     }
-  }, [open, rendered, isBottom, reducedMotion, offset, opacity, stage]);
+  }, [open, rendered, isBottom, isHorizontalDrawer, reducedMotion, offset, opacity, stage]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -290,19 +316,33 @@ export function FluidSheet({
 
     if (snap >= d.dimension * 0.5 && releaseVelocity > -120) {
       triggerHaptic("light");
-      animRef.current = animate(offset, d.dimension + 24, {
-        ...SPRINGS.momentum,
-        velocity: releaseVelocity,
-        onComplete: () => {
-          setRendered(false);
-          stage?.setDepth(0);
-          onOpenChange(false);
-        },
-      });
+      animRef.current = animate(
+        offset,
+        isHorizontalDrawer ? d.dimension : d.dimension + 24,
+        isHorizontalDrawer
+          ? {
+              ...SPRINGS.drawer,
+              velocity: releaseVelocity,
+              onComplete: () => {
+                setRendered(false);
+                stage?.setDepth(0);
+                onOpenChange(false);
+              },
+            }
+          : {
+              ...SPRINGS.momentum,
+              velocity: releaseVelocity,
+              onComplete: () => {
+                setRendered(false);
+                stage?.setDepth(0);
+                onOpenChange(false);
+              },
+            }
+      );
     } else {
-      animRef.current = animate(offset, snap, {
-        ...SPRINGS.sheet,
-        velocity: releaseVelocity,
+      animRef.current = animate(offset, Math.max(0, snap), {
+        ...(isHorizontalDrawer ? SPRINGS.drawer : SPRINGS.sheet),
+        velocity: isHorizontalDrawer ? Math.max(0, releaseVelocity) : releaseVelocity,
       });
       if (!open) onOpenChange(true);
     }
@@ -358,7 +398,7 @@ export function FluidSheet({
           isBottom
             ? "max-h-[90svh] w-full max-w-xl rounded-t-[1.75rem] border-x border-t"
             : isLeft
-              ? "h-full w-full max-w-[27.5rem] rounded-r-[1.5rem] border-r"
+              ? "h-full w-[min(84vw,320px)] rounded-r-2xl border-r"
               : "h-full w-full max-w-[27.5rem] rounded-l-[1.5rem] border-l",
           dragging && "select-none",
           className

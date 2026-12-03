@@ -14,6 +14,7 @@ import { calendarsRouter } from "./calendars/_router";
 import { calVideoRouter } from "./calVideo/_router";
 import { credentialsRouter } from "./credentials/_router";
 import { dashboardRouter } from "./dashboard/_router";
+import { dashboardHomeRouter } from "./dashboardHome/_router";
 import { deploymentSetupRouter } from "./deploymentSetup/_router";
 import { eventTypesRouter } from "./eventTypes/_router";
 import { eventTypesRouter as heavyEventTypesRouter } from "./eventTypes/heavy/_router";
@@ -44,6 +45,7 @@ export const viewerRouter = router({
   calVideo: calVideoRouter,
   credentials: credentialsRouter,
   dashboard: dashboardRouter,
+  dashboardHome: dashboardHomeRouter,
   eventTypes: eventTypesRouter,
   eventTypesHeavy: heavyEventTypesRouter,
   availability: availabilityRouter,

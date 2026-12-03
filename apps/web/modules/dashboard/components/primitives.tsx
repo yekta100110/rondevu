@@ -126,12 +126,14 @@ export function Segmented<T extends string>({
   onChange,
   label,
   layoutId,
+  className,
 }: {
   value: T;
   options: { value: T; label: string }[];
   onChange: (v: T) => void;
   label: string;
   layoutId: string;
+  className?: string;
 }) {
   const { reducedMotion } = useAccessibilityPrefs();
 
@@ -155,7 +157,10 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       onKeyDown={handleKeyDown}
-      className="inline-flex h-8 items-center gap-0.5 rounded-xl bg-foreground/[0.06] p-0.5 dark:bg-foreground/[0.08]">
+      className={cn(
+        "inline-flex h-8 items-center gap-0.5 rounded-xl bg-foreground/[0.06] p-0.5 dark:bg-foreground/[0.08]",
+        className
+      )}>
       {options.map((o) => {
         const on = o.value === value;
         return (

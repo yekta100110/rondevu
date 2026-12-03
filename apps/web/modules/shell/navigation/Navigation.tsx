@@ -25,10 +25,11 @@ const getNavigationItems = ({
   teamMemberCount?: number;
 }): NavigationItemType[] => [
   {
-    name: "today",
+    name: "dash_nav_home",
     href: "/bugun",
-    icon: "calendar-days",
+    icon: "layout-dashboard",
     group: "workspace",
+    isCurrent: ({ pathname }) => pathname === "/bugun" || pathname === "/istatistik",
   },
   {
     name: "bookings",
@@ -37,12 +38,6 @@ const getNavigationItems = ({
     group: "workspace",
     badge: <UnconfirmedCountBadge />,
     isCurrent: ({ pathname }) => pathname?.startsWith("/bookings") ?? false,
-  },
-  {
-    name: "dash_nav_stats",
-    href: "/istatistik",
-    icon: "chart-bar",
-    group: "workspace",
   },
   {
     name: isTeamMode ? "shell_team_services" : "event_types_page_title",
@@ -193,15 +188,19 @@ const MobileNavigation = () => {
         side="bottom"
         title={t("more")}
         closeLabel={t("close")}>
-        <div onClick={() => setMoreSheetOpen(false)}>
-          <MobileNavigationMoreItems />
-        </div>
+        <MobileNavigationMoreItems onNavigate={() => setMoreSheetOpen(false)} />
       </FluidSheet>
     </>
   );
 };
 
-export const MobileNavigationMoreItems = ({ includePrimary = false }: { includePrimary?: boolean }) => {
+export const MobileNavigationMoreItems = ({
+  includePrimary = false,
+  onNavigate,
+}: {
+  includePrimary?: boolean;
+  onNavigate?: () => void;
+}) => {
   const { desktopNavigationItems, mobileNavigationMoreItems } = useNavigationItems();
   const bottomItems = useMobileMoreItems();
 
@@ -212,7 +211,20 @@ export const MobileNavigationMoreItems = ({ includePrimary = false }: { includeP
   return (
     <ul className="mt-1 overflow-hidden rounded-2xl border border-[var(--hairline)] bg-card">
       {allItems.map((item) => (
-        <MobileNavigationMoreItem key={item.name} item={item} />
+        <MobileNavigationMoreItem
+          key={item.name}
+          item={
+            onNavigate
+              ? {
+                  ...item,
+                  onClick: (e) => {
+                    item.onClick?.(e);
+                    onNavigate();
+                  },
+                }
+              : item
+          }
+        />
       ))}
     </ul>
   );

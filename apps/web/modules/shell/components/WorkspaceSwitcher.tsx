@@ -12,10 +12,18 @@ import { trpc } from "@rondevu/trpc/react";
 import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
 import classNames from "@rondevu/ui/classNames";
 import { Avatar } from "@rondevu/ui/components/avatar";
-import { OriginMenuSeparator, OriginPopover, triggerHaptic } from "@rondevu/ui/components/fluid";
+import {
+  DRAWER_EASE,
+  OriginMenuSeparator,
+  OriginPopover,
+  REDUCED_TRANSITION,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
+import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 function writeWorkspaceCookie(pref: WorkspacePreference) {
   if (typeof document === "undefined") return;
@@ -47,13 +55,23 @@ function stripProtocol(url: string) {
   return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 }
 
-export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
+export function WorkspaceSwitcher({
+  collapsed = false,
+  variant = "popover",
+  onNavigate,
+}: {
+  collapsed?: boolean;
+  variant?: "popover" | "inline";
+  onNavigate?: () => void;
+}) {
   const { t } = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const utils = trpc.useUtils();
   const { data: user, isPending } = useMeQuery();
+  const { reducedMotion } = useAccessibilityPrefs();
+  const [inlineExpanded, setInlineExpanded] = useState(false);
 
   const teamIdParam = searchParams?.get("teamId");
   const selectedTeamIdParam = teamIdParam ? Number(teamIdParam) : null;
@@ -87,6 +105,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
       triggerHaptic("selection");
       writeWorkspaceCookie({ mode: "personal" });
       close();
+      onNavigate?.();
       void utils.viewer.me.get.invalidate();
       if (pathname === "/bugun") {
         router.refresh();
@@ -95,7 +114,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
         router.refresh();
       }
     },
-    [pathname, router, utils.viewer.me.get]
+    [onNavigate, pathname, router, utils.viewer.me.get]
   );
 
   const switchToTeam = useCallback(
@@ -103,11 +122,22 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
       triggerHaptic("selection");
       writeWorkspaceCookie({ mode: "team", teamId });
       close();
+      onNavigate?.();
       void utils.viewer.me.get.invalidate();
       router.push(`/ekip?teamId=${teamId}`);
       router.refresh();
     },
-    [router, utils.viewer.me.get]
+    [onNavigate, router, utils.viewer.me.get]
+  );
+
+  const navigateCreateTeam = useCallback(
+    (close: () => void) => {
+      triggerHaptic("selection");
+      close();
+      onNavigate?.();
+      router.push(teams.length > 0 ? "/ekip" : "/onboarding/team");
+    },
+    [onNavigate, router, teams.length]
   );
 
   const displayName = isTeamMode
@@ -178,6 +208,143 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
       )}
     </button>
   );
+
+  if (variant === "inline") {
+    const closeInline = () => setInlineExpanded(false);
+    return (
+      <div className="mb-3 flex flex-col gap-2" data-testid="workspace-switcher-inline">
+        <button
+          type="button"
+          disabled={isPending}
+          aria-expanded={inlineExpanded}
+          aria-label={`${displayName} — ${displaySub}`}
+          data-testid="workspace-switcher-trigger"
+          onClick={() => {
+            triggerHaptic("selection");
+            setInlineExpanded((prev) => !prev);
+          }}
+          className={classNames(
+            "tactile flex h-12 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 text-left outline-none transition-colors touch-manipulation",
+            "bg-foreground/[0.04] ring-1 ring-black/[0.08] hover:bg-foreground/[0.06]",
+            "dark:bg-white/[0.04] dark:ring-white/[0.08] dark:hover:bg-white/[0.07]",
+            "focus-visible:ring-2 focus-visible:ring-ring"
+          )}>
+          {badge}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium text-sm leading-tight text-foreground">
+              {displayName}
+            </span>
+            <span className="tnum block truncate text-[11px] leading-tight text-muted-foreground">
+              {displaySub}
+            </span>
+          </span>
+          <ChevronsUpDownIcon
+            className={classNames(
+              "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
+              inlineExpanded && "rotate-180 text-foreground"
+            )}
+            aria-hidden="true"
+          />
+        </button>
+
+        <AnimatePresence initial={false}>
+          {inlineExpanded && (
+            <motion.div
+              key="inline-accordion"
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              animate={reducedMotion ? { opacity: 1 } : { opacity: 1, height: "auto" }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              transition={reducedMotion ? REDUCED_TRANSITION : { duration: 0.2, ease: DRAWER_EASE }}
+              className="overflow-hidden">
+              <div className="flex flex-col gap-0.5 rounded-xl border border-[var(--hairline)] bg-card p-1.5">
+                <div className="px-2.5 pt-1 pb-0.5 text-[11px] font-medium tracking-[0.015em] text-muted-foreground">
+                  {t("shell_account_personal")}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => switchToPersonal(closeInline)}
+                  className="tactile flex min-h-[44px] w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
+                  <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-foreground/[0.07] font-medium text-[11px] text-foreground">
+                    {getInitials(user?.name || user?.username)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-sm leading-tight text-foreground">
+                      {user?.name || user?.username || "rOndevu"}
+                    </span>
+                    <span className="block truncate text-[11px] leading-tight text-muted-foreground">
+                      {personalPath}
+                    </span>
+                  </span>
+                  {!isTeamMode && <CheckIcon className="size-4 shrink-0 text-foreground" aria-hidden="true" />}
+                </button>
+
+                {teams.length > 0 && (
+                  <>
+                    <div className="my-1 border-t border-[var(--hairline)]" />
+                    <div className="px-2.5 pt-1 pb-0.5 text-[11px] font-medium tracking-[0.015em] text-muted-foreground">
+                      {t("shell_workspaces_teams")}
+                    </div>
+                    {teams.map((team) => {
+                      const isSelected = isTeamMode && activeTeam?.id === team.id;
+                      const teamPath = team.slug ? `${baseHost}/${team.slug}` : baseHost;
+                      return (
+                        <button
+                          key={team.id}
+                          type="button"
+                          onClick={() => switchToTeam(team.id, closeInline)}
+                          className="tactile flex min-h-[44px] w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
+                          <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-foreground font-semibold text-[11px] text-background">
+                            {team.logoUrl ? (
+                              <img src={team.logoUrl} alt={team.name} className="size-full object-cover" />
+                            ) : (
+                              getInitials(team.name)
+                            )}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium text-sm leading-tight text-foreground">
+                              {team.name}
+                            </span>
+                            <span className="tnum block truncate text-[11px] leading-tight text-muted-foreground">
+                              {teamPath}
+                            </span>
+                          </span>
+                          <span className="tnum shrink-0 text-xs text-muted-foreground">{team.memberCount}</span>
+                          {isSelected && (
+                            <CheckIcon className="size-4 shrink-0 text-foreground" aria-hidden="true" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </>
+                )}
+
+                <div className="my-1 border-t border-[var(--hairline)]" />
+                <button
+                  type="button"
+                  data-testid="mobile-create-team-action"
+                  onClick={() => navigateCreateTeam(closeInline)}
+                  className="tactile flex min-h-[44px] w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left font-medium text-sm text-foreground transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
+                  <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t("shell_create_team")}</span>
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {teams.length === 0 && !inlineExpanded && (
+          <button
+            type="button"
+            data-testid="mobile-create-team-shortcut"
+            onClick={() => navigateCreateTeam(closeInline)}
+            className="tactile flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-foreground/15 font-medium text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground dark:border-white/[0.12]">
+            <PlusIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>{t("shell_create_team")}</span>
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <OriginPopover
@@ -262,11 +429,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
           <button
             type="button"
             role="menuitem"
-            onClick={() => {
-              triggerHaptic("selection");
-              close();
-              router.push(teams.length > 0 ? "/ekip" : "/onboarding/team");
-            }}
+            onClick={() => navigateCreateTeam(close)}
             className="tactile type-footnote flex w-full items-center gap-2 rounded-[9px] px-2.5 py-1.5 text-left font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground dark:hover:bg-white/[0.07]">
             <PlusIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">{t("shell_create_team")}</span>

@@ -46,13 +46,16 @@ export const SPRINGS = {
   reposition: appleSpring(1.0, 0.4),
   /** Drawer / sheet settle (0.80 / 0.30) per WWDC Fluid Interfaces specification. */
   sheet: appleSpring(0.8, 0.3),
-  /** Alias of sheet preset (0.80 / 0.30) for drawers. */
-  drawer: appleSpring(0.8, 0.3),
+  /** Critically damped drawer snap (1.0 / 0.28) — zero overshoot for horizontal drawers. */
+  drawer: appleSpring(1.0, 0.28),
   /** Momentum / flick spring (0.80 / 0.36) — reserve strictly for gestures carrying release velocity. */
   momentum: appleSpring(0.8, 0.36),
   /** Physical angular rotation spring (0.80 / 0.40). */
   rotation: appleSpring(0.8, 0.4),
 } as const;
+
+/** Smooth, overshoot-free cubic-bezier easing for horizontal drawer open/close transitions. */
+export const DRAWER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 /** Non-vestibular opacity cross-fade transition for prefers-reduced-motion (§14.1). */
 export const REDUCED_TRANSITION = {

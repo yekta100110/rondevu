@@ -4,12 +4,14 @@ import { MenuIcon } from "@coss/ui/icons";
 import { useIsEmbed } from "@rondevu/embed-core/embed-iframe";
 import { useIsStandalone } from "@rondevu/lib/hooks/useIsStandalone";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
 import { FluidDrawer, ScrollEdgeBar, triggerHaptic } from "@rondevu/ui/components/fluid";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useState } from "react";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { Wordmark } from "./components/Wordmark";
+import { WorkspaceSwitcher } from "./components/WorkspaceSwitcher";
 import { KBarSearchField, KBarTrigger } from "./Kbar";
 import { MobileNavigationMoreItems } from "./navigation/Navigation";
 import { UserDropdown } from "./user-dropdown/UserDropdown";
@@ -24,7 +26,11 @@ export function TopNavContainer() {
 function TopNav() {
   const isEmbed = useIsEmbed();
   const { t } = useLocale();
+  const { data: user } = useMeQuery();
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const isTeamMode = user?.accountMode === "team" && Boolean(user?.teamSummary);
+  const activeTeamName = user?.teamSummary?.name;
 
   return (
     <>
@@ -46,6 +52,17 @@ function TopNav() {
             className="tactile flex h-10 items-center rounded-xl px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Wordmark className="h-[23px] w-auto" />
           </Link>
+          {isTeamMode && activeTeamName && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("light");
+                setDrawerOpen(true);
+              }}
+              className="tactile max-w-[104px] truncate rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground dark:bg-white/[0.06]">
+              {activeTeamName}
+            </button>
+          )}
           <div className="ml-auto flex items-center gap-1">
             <KBarTrigger />
             <ThemeToggle />
@@ -60,8 +77,13 @@ function TopNav() {
         side="left"
         title={<Wordmark className="h-[23px] w-auto" />}
         closeLabel={t("close")}>
-        <div className="py-1" onClick={() => setDrawerOpen(false)}>
-          <MobileNavigationMoreItems includePrimary />
+        <div className="py-1">
+          <WorkspaceSwitcher
+            collapsed={false}
+            variant="inline"
+            onNavigate={() => setDrawerOpen(false)}
+          />
+          <MobileNavigationMoreItems includePrimary onNavigate={() => setDrawerOpen(false)} />
         </div>
       </FluidDrawer>
     </>

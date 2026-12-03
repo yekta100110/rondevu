@@ -30,14 +30,20 @@ import {
 describe("Apple Design Fluid Motion & Gesture Core", () => {
   describe("Spring Physics (appleSpring & SPRINGS)", () => {
     it("produces exact critical damping (c^2 = 4km) when dampingRatio = 1.0", () => {
-      for (const preset of [SPRINGS.default, SPRINGS.snappy, SPRINGS.reposition, appleSpring(1.0, 0.35)]) {
+      for (const preset of [
+        SPRINGS.default,
+        SPRINGS.snappy,
+        SPRINGS.reposition,
+        SPRINGS.drawer,
+        appleSpring(1.0, 0.35),
+      ]) {
         const discriminant = preset.damping * preset.damping - 4 * preset.stiffness * preset.mass;
         expect(Math.abs(discriminant)).toBeLessThan(1e-6);
       }
     });
 
-    it("produces under-damped springs (c^2 < 4km) only for sheet/drawer/momentum/rotation", () => {
-      for (const preset of [SPRINGS.sheet, SPRINGS.drawer, SPRINGS.momentum, SPRINGS.rotation]) {
+    it("produces under-damped springs (c^2 < 4km) only for sheet/momentum/rotation", () => {
+      for (const preset of [SPRINGS.sheet, SPRINGS.momentum, SPRINGS.rotation]) {
         const discriminant = preset.damping * preset.damping - 4 * preset.stiffness * preset.mass;
         expect(discriminant).toBeLessThan(0);
       }

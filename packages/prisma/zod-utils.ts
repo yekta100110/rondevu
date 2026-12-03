@@ -411,6 +411,25 @@ const schemaDefaultConferencingApp = z.object({
   appLink: z.string().optional(),
 });
 
+export const dashboardLedgerEntrySchema = z.object({
+  id: z.string(),
+  kind: z.enum(["income", "expense", "credit", "debt"]),
+  status: z.enum(["open", "settled"]),
+  amount: z.number().nonnegative(),
+  title: z.string(),
+  note: z.string().nullable().optional(),
+  dateKey: z.string(),
+  occurredAt: z.string(),
+  settledAt: z.string().nullable().optional(),
+  settledDateKey: z.string().nullable().optional(),
+  bookingId: z.number().int().nullable().optional(),
+  bookingUid: z.string().nullable().optional(),
+  clientName: z.string().nullable().optional(),
+  clientPhone: z.string().nullable().optional(),
+});
+
+export type DashboardLedgerEntry = z.infer<typeof dashboardLedgerEntrySchema>;
+
 export const userMetadata = z
   .object({
     proPaidForByTeamId: z.number().optional(),
@@ -418,6 +437,7 @@ export const userMetadata = z
     vitalSettings: vitalSettingsUpdateSchema.optional(),
     isPremium: z.boolean().optional(),
     accountType: z.enum(["personal", "team"]).optional(),
+    dashboardLedger: z.array(dashboardLedgerEntrySchema).optional(),
     sessionTimeout: z.number().optional(), // Minutes
     defaultConferencingApp: schemaDefaultConferencingApp.optional(),
     defaultBookerLayouts: bookerLayouts.optional(),
