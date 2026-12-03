@@ -127,7 +127,10 @@ export type EnrichedAttendeeWithNoShow<TAttendee> = TAttendee & {
   historicalNoShowCount: number;
 };
 
-export type EnrichedBookingWithNoShow<TBooking, TAttendee> = Omit<TBooking, "attendees"> & {
+export type EnrichedBookingWithNoShow<
+  TBooking extends { attendees: ReadonlyArray<unknown> },
+  TAttendee = TBooking["attendees"][number],
+> = Omit<TBooking, "attendees"> & {
   historicalNoShowCount: number;
   attendees: Array<EnrichedAttendeeWithNoShow<TAttendee>>;
 };
@@ -170,11 +173,10 @@ function contactKeysFor(attendee: { email?: string | null; phoneNumber?: string 
  * batch query and O(n) Map lookups to avoid N+1 and O(n^2) scans.
  */
 export async function enrichBookingsWithHistoricalNoShow<
-  TAttendee extends { id: number; email: string; phoneNumber?: string | null },
   TBooking extends {
     id: number;
     startTime: Date | string;
-    attendees: ReadonlyArray<TAttendee>;
+    attendees: ReadonlyArray<{ id: number; email: string; phoneNumber?: string | null }>;
   },
 >({
   bookings,
@@ -186,7 +188,7 @@ export async function enrichBookingsWithHistoricalNoShow<
   prisma: PrismaClient;
   organizerUserId: number;
   teamEventTypeIds?: number[];
-}): Promise<Array<EnrichedBookingWithNoShow<TBooking, TAttendee>>> {
+}): Promise<Array<EnrichedBookingWithNoShow<TBooking>>> {
   if (!bookings.length) {
     return [];
   }

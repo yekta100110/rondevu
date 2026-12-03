@@ -12,10 +12,9 @@ import type { Tracking } from "../../handleNewBooking/types";
 
 export type BookingOptions = {
   values: Record<string, unknown>;
-  event: Pick<
-    BookerEvent,
-    "id" | "length" | "slug" | "schedulingType" | "recurringEvent" | "bookingFields" | "metadata"
-  >;
+  event: Pick<BookerEvent, "id" | "length" | "slug" | "schedulingType" | "recurringEvent" | "metadata"> & {
+    bookingFields?: BookerEvent["bookingFields"];
+  };
   date: string;
   // @NOTE: duration is not validated in this function
   duration: number | undefined | null;
@@ -60,7 +59,7 @@ export const mapBookingToMutationInput = ({
   isDryRunProp,
   verificationCode,
   rrHostSubsetIds,
-}: BookingOptions): BookingCreateBody => {
+}: BookingOptions): BookingCreateBody & { responses: Record<string, unknown> } => {
   const searchParams = new URLSearchParams(window.location.search);
   const routedTeamMemberIds = getRoutedTeamMemberIdsFromSearchParams(searchParams);
   const skipContactOwner = searchParams.get("cal.skipContactOwner") === "true";
@@ -68,7 +67,7 @@ export const mapBookingToMutationInput = ({
   const dub_id = searchParams?.get("dub_id");
 
   const isPhoneOnly = isPhoneConfirmationEvent(
-    event.bookingFields,
+    event.bookingFields ?? [],
     (event.metadata ?? null) as Record<string, unknown> | null
   );
   const responses = (values.responses ? { ...(values.responses as Record<string, unknown>) } : {}) as Record<

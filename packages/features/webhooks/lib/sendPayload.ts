@@ -88,7 +88,7 @@ export type EventPayloadType = Omit<CalendarEvent, "assignmentReason"> &
     metadata?: { [key: string]: string | number | boolean | null };
     bookingId?: number;
     status?: string;
-    smsReminderNumber?: string;
+    smsReminderNumber?: string | null;
     rescheduleId?: number;
     rescheduleUid?: string;
     rescheduleStartTime?: string;

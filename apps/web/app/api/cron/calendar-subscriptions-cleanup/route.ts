@@ -1,12 +1,11 @@
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
-
 import { CalendarCacheEventRepository } from "@rondevu/features/calendar-subscription/lib/cache/CalendarCacheEventRepository";
 import { CalendarCacheEventService } from "@rondevu/features/calendar-subscription/lib/cache/CalendarCacheEventService";
 import { PrismaSelectedSlotRepository } from "@rondevu/features/selectedSlots/repositories/PrismaSelectedSlotRepository";
 import { validateCronAuth } from "@rondevu/lib/validateCronAuth";
 import { prisma } from "@rondevu/prisma";
 import { defaultResponderForAppDir } from "@rondevu/web/app/api/defaultResponderForAppDir";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 
 /**
  * Cron webhook
@@ -27,7 +26,7 @@ async function getHandler(request: NextRequest) {
   });
   try {
     await calendarCacheEventService.cleanupStaleCache();
-    if (prisma?.selectedSlots?.deleteMany) {
+    if (typeof prisma?.selectedSlots?.deleteMany === "function") {
       const selectedSlotsRepo = new PrismaSelectedSlotRepository(prisma);
       await selectedSlotsRepo.deleteManyExpiredSlotsAcrossAllEvents({
         currentTimeInUtc: new Date().toISOString(),

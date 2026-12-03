@@ -7,15 +7,6 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import CashView from "~/dashboard/views/cash-view";
 
-export const generateMetadata = async () =>
-  await _generateMetadata(
-    (t) => t("dash_cash_page_title"),
-    (t) => t("dash_cash_page_desc"),
-    undefined,
-    undefined,
-    "/kasa"
-  );
-
 const Page = async () => {
   await requirePaidAccess();
   const _headers = await headers();
@@ -34,5 +25,14 @@ const Page = async () => {
     </ShellMainAppDir>
   );
 };
+
+export const generateMetadata = async () =>
+  await _generateMetadata(
+    (t) => t("dash_cash_page_title"),
+    (t) => t("dash_cash_page_desc"),
+    undefined,
+    undefined,
+    "/kasa"
+  );
 
 export default Page;

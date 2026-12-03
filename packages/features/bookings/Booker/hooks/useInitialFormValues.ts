@@ -9,7 +9,9 @@ import type { z } from "zod";
 export type useInitialFormValuesReturnType = ReturnType<typeof useInitialFormValues>;
 
 type UseInitialFormValuesProps = {
-  eventType?: Pick<BookerEvent, "bookingFields" | "team" | "owner"> | null;
+  eventType?:
+    | (Pick<BookerEvent, "bookingFields" | "team" | "owner"> & { metadata?: BookerEvent["metadata"] })
+    | null;
   rescheduleUid: string | null;
   isRescheduling: boolean;
   email?: string | null;

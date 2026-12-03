@@ -1,31 +1,28 @@
-import { cloneDeep, merge } from "lodash";
-import { v5 as uuidv5 } from "uuid";
-import type { z } from "zod";
-
+import process from "node:process";
 import { getCalendar } from "@rondevu/app-store/_utils/getCalendar";
 import { FAKE_DAILY_CREDENTIAL } from "@rondevu/app-store/dailyvideo/lib/VideoApiAdapter";
 import { appKeysSchema as calVideoKeysSchema } from "@rondevu/app-store/dailyvideo/zod";
 import { getLocationFromApp, MeetLocationType, MSTeamsLocationType } from "@rondevu/app-store/locations";
 import getApps from "@rondevu/app-store/utils";
-import { createEvent, updateEvent, deleteEvent } from "@rondevu/features/calendars/lib/CalendarManager";
-import { createMeeting, updateMeeting, deleteMeeting } from "@rondevu/features/conferencing/lib/videoClient";
+import { createEvent, deleteEvent, updateEvent } from "@rondevu/features/calendars/lib/CalendarManager";
+import { createMeeting, deleteMeeting, updateMeeting } from "@rondevu/features/conferencing/lib/videoClient";
 import { CredentialRepository } from "@rondevu/features/credentials/repositories/CredentialRepository";
 import CrmManager from "@rondevu/features/crmManager/crmManager";
 import CRMScheduler from "@rondevu/features/crmManager/crmScheduler";
 import { FeaturesRepository } from "@rondevu/features/flags/features.repository";
-import { getUid } from "@rondevu/lib/RondevuEventParser";
 import { symmetricDecrypt } from "@rondevu/lib/crypto";
 import { isDelegationCredential } from "@rondevu/lib/delegationCredential";
 import logger from "@rondevu/lib/logger";
 import {
+  getPiiFreeCalendarEvent,
+  getPiiFreeCredential,
   getPiiFreeDestinationCalendar,
   getPiiFreeUser,
-  getPiiFreeCredential,
-  getPiiFreeCalendarEvent,
 } from "@rondevu/lib/piiFreeData";
+import { getUid } from "@rondevu/lib/RondevuEventParser";
 import { safeStringify } from "@rondevu/lib/safeStringify";
 import { prisma } from "@rondevu/prisma";
-import type { DestinationCalendar, BookingReference } from "@rondevu/prisma/client";
+import type { BookingReference, DestinationCalendar } from "@rondevu/prisma/client";
 import { createdEventSchema } from "@rondevu/prisma/zod-utils";
 import type { AdditionalInformation, CalendarEvent, NewCalendarEventType } from "@rondevu/types/Calendar";
 import type { CredentialForCalendarService } from "@rondevu/types/Credential";
@@ -36,6 +33,9 @@ import type {
   PartialBooking,
   PartialReference,
 } from "@rondevu/types/EventManager";
+import { cloneDeep, merge } from "lodash";
+import { v5 as uuidv5 } from "uuid";
+import type { z } from "zod";
 
 const log = logger.getSubLogger({ prefix: ["EventManager"] });
 const RONDEVU_ENCRYPTION_KEY = process.env.RONDEVU_ENCRYPTION_KEY || "";
@@ -1142,8 +1142,7 @@ export default class EventManager {
     booking: PartialBooking,
     newBookingId?: number
   ): Promise<Array<EventResult<NewCalendarEventType>>> {
-    let calendarReference: PartialReference[] | undefined = undefined,
-      credential;
+    let calendarReference: PartialReference[] | undefined, credential;
     log.silly("updateAllCalendarEvents", JSON.stringify({ event, booking, newBookingId }));
     try {
       // If a newBookingId is given, update that calendar event

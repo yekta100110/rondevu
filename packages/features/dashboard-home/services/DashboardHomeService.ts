@@ -11,11 +11,15 @@ import {
 import { localMinuteOfDay } from "@rondevu/features/dashboard/lib/viewUtils";
 import type { DashboardScope } from "@rondevu/features/dashboard/types";
 import {
+  DEFAULT_ROLE_PERMISSIONS,
   FULL_TEAM_PERMISSIONS,
   type TeamPermissions,
   type TeamStaffRole,
 } from "@rondevu/features/team-rbac/lib/permissions";
-import type { ActiveWorkspaceAccess } from "@rondevu/features/team-rbac/services/TeamPermissionService";
+import {
+  type ActiveWorkspaceAccess,
+  TeamPermissionService,
+} from "@rondevu/features/team-rbac/services/TeamPermissionService";
 import { ErrorCode } from "@rondevu/lib/errorCodes";
 import { ErrorWithCode } from "@rondevu/lib/errors";
 import type { WorkspacePreference } from "@rondevu/lib/workspace";
@@ -142,7 +146,8 @@ function summarizeLedgerByCategory(entries: LedgerEntryDto[]): LedgerCategorySum
     map.set(key, cur);
   }
   return Array.from(map.values()).sort(
-    (a, b) => b.income + b.expense + b.openCredit + b.openDebt - (a.income + a.expense + a.openCredit + a.openDebt)
+    (a, b) =>
+      b.income + b.expense + b.openCredit + b.openDebt - (a.income + a.expense + a.openCredit + a.openDebt)
   );
 }
 
@@ -155,10 +160,16 @@ interface ResolvedViewerContext {
 }
 
 export class DashboardHomeService {
+  private readonly permissionResolver?: DashboardHomePermissionResolver;
+
   constructor(
     private readonly repo: DashboardHomeRepository,
-    private readonly permissionResolver?: DashboardHomePermissionResolver
-  ) {}
+    permissionResolver?: DashboardHomePermissionResolver
+  ) {
+    const prismaClient = typeof repo.getPrismaClient === "function" ? repo.getPrismaClient() : undefined;
+    this.permissionResolver =
+      permissionResolver ?? (prismaClient ? new TeamPermissionService(prismaClient) : undefined);
+  }
 
   private async resolveContext(viewer: DashboardHomeViewer): Promise<ResolvedViewerContext> {
     if (this.permissionResolver) {
@@ -187,12 +198,22 @@ export class DashboardHomeService {
       };
     }
 
-    const eventTypeIds = await this.repo.findOwnedTeamEventTypeIds(viewer.id);
+    // Fail closed if team workspace is requested without an RBAC resolver.
+    if (viewer.workspacePref?.mode === "team") {
+      return {
+        workspaceMode: "team",
+        staffRole: "STAFF",
+        permissions: { ...DEFAULT_ROLE_PERMISSIONS.STAFF },
+        scope: { userId: viewer.id, eventTypeIds: [] },
+        ledgerOwnerId: viewer.id,
+      };
+    }
+
     return {
-      workspaceMode: eventTypeIds.length > 0 ? "team" : "personal",
-      staffRole: eventTypeIds.length > 0 ? "OWNER" : null,
+      workspaceMode: "personal",
+      staffRole: null,
       permissions: { ...FULL_TEAM_PERMISSIONS },
-      scope: { userId: viewer.id, eventTypeIds },
+      scope: { userId: viewer.id, eventTypeIds: [] },
       ledgerOwnerId: viewer.id,
     };
   }
@@ -271,7 +292,12 @@ export class DashboardHomeService {
     const [rules, periodRows, prevRows, ledgerEntries, hasAnyBooking] = await Promise.all([
       this.loadAvailabilityRules(viewer),
       this.repo.findBookingsInRange({ scope, from: win.from, to: win.to, take: PERIOD_BOOKING_LIMIT }),
-      this.repo.findBookingsInRange({ scope, from: win.prevFrom, to: win.prevTo, take: PERIOD_BOOKING_LIMIT }),
+      this.repo.findBookingsInRange({
+        scope,
+        from: win.prevFrom,
+        to: win.prevTo,
+        take: PERIOD_BOOKING_LIMIT,
+      }),
       permissions.canViewFinance ? this.repo.getUserLedger(ledgerOwnerId) : Promise.resolve([]),
       this.repo.existsInScope(scope),
     ]);
@@ -339,9 +365,7 @@ export class DashboardHomeService {
 
     const workingIntervals = workingIntervalsFor(rules, win.todayDateKey);
     const weekWorkingIntervals =
-      period === "week"
-        ? win.weekKeys.flatMap((k) => workingIntervalsFor(rules, k))
-        : workingIntervals;
+      period === "week" ? win.weekKeys.flatMap((k) => workingIntervalsFor(rules, k)) : workingIntervals;
 
     const bookingsByDate = new Map<string, { count: number; minutes: number }>();
     for (const b of bookings) {
@@ -398,7 +422,11 @@ export class DashboardHomeService {
     input: { bookingId: number; noShow: boolean }
   ): Promise<{ bookingId: number; noShow: boolean; removedCreditEntryId: string | null }> {
     const ctx = await this.resolveContext(viewer);
-    if (ctx.workspaceMode === "team" && !ctx.permissions.canMarkNoShowOrDebt && !ctx.permissions.canManageAllBookings) {
+    if (
+      ctx.workspaceMode === "team" &&
+      !ctx.permissions.canMarkNoShowOrDebt &&
+      !ctx.permissions.canManageAllBookings
+    ) {
       throw new ErrorWithCode(ErrorCode.Forbidden, "no_show_permission_forbidden");
     }
 
@@ -483,9 +511,7 @@ export class DashboardHomeService {
     };
 
     const nextLedger =
-      existingIdx >= 0
-        ? ledger.map((item, idx) => (idx === existingIdx ? entry : item))
-        : [entry, ...ledger];
+      existingIdx >= 0 ? ledger.map((item, idx) => (idx === existingIdx ? entry : item)) : [entry, ...ledger];
 
     await this.repo.saveUserLedger(ctx.ledgerOwnerId, nextLedger);
     return entry;
@@ -726,8 +752,7 @@ export class DashboardHomeService {
         throw new ErrorWithCode(ErrorCode.BadRequest, "Geçersiz tarih aralığı.");
       }
     } else {
-      const days =
-        input.range === "7d" ? 7 : input.range === "30d" ? 30 : input.range === "90d" ? 90 : 365;
+      const days = input.range === "7d" ? 7 : input.range === "30d" ? 30 : input.range === "90d" ? 90 : 365;
       endDayExclusive = localNow.add(1, "day");
       startDay = endDayExclusive.subtract(days, "day");
     }
@@ -854,7 +879,11 @@ export class DashboardHomeService {
     >();
     for (const row of noShowRows) {
       const { emailKey, phoneKey } = extractContactKeys(row);
-      const clientKey = phoneKey ? `p:${phoneKey}` : emailKey ? `e:${emailKey}` : `e:${row.email.toLowerCase()}`;
+      const clientKey = phoneKey
+        ? `p:${phoneKey}`
+        : emailKey
+          ? `e:${emailKey}`
+          : `e:${row.email.toLowerCase()}`;
       const existing = clientNoShowMap.get(clientKey);
       if (existing) {
         existing.bookingIds.add(row.bookingId);

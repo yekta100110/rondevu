@@ -1,5 +1,3 @@
-import type { z } from "zod";
-
 import { enrichUserWithDelegationCredentialsIncludeServiceAccountKey } from "@rondevu/app-store/delegationCredential";
 import { eventTypeAppMetadataOptionalSchema } from "@rondevu/app-store/zod-utils";
 import { UserRepository } from "@rondevu/features/users/repositories/UserRepository";
@@ -7,6 +5,7 @@ import prisma from "@rondevu/prisma";
 import { credentialForCalendarServiceSelect } from "@rondevu/prisma/selects/credential";
 import type { EventTypeMetaDataSchema } from "@rondevu/prisma/zod-utils";
 import type { CredentialPayload } from "@rondevu/types/Credential";
+import type { z } from "zod";
 
 export type EventType = {
   userId?: number | null;

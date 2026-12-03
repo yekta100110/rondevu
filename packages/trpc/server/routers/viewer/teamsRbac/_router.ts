@@ -104,9 +104,9 @@ export const teamsRbacRouter = router({
     return (await loadTeamService()).create(ctx.user.id, input);
   }),
 
-  update: authedProcedure.input(ZTeamUpdateSchema).mutation(async ({ ctx, input }) =>
-    (await loadTeamService()).update(ctx.user.id, input)
-  ),
+  update: authedProcedure
+    .input(ZTeamUpdateSchema)
+    .mutation(async ({ ctx, input }) => (await loadTeamService()).update(ctx.user.id, input)),
 
   addManagedStaff: authedProcedure.input(ZAddManagedStaffRbacSchema).mutation(async ({ ctx, input }) => {
     const { staffRole, permissionOverrides, ...baseInput } = input;
@@ -124,8 +124,7 @@ export const teamsRbacRouter = router({
 
   updateStaff: authedProcedure.input(ZUpdateStaffRbacSchema).mutation(async ({ ctx, input }) => {
     const { staffRole, permissionOverrides, ...baseInput } = input;
-    const mappedRole =
-      staffRole !== undefined ? toMembershipRole(staffRole) : baseInput.role;
+    const mappedRole = staffRole !== undefined ? toMembershipRole(staffRole) : baseInput.role;
 
     const hasProfileOrRoleUpdate =
       baseInput.name !== undefined ||
@@ -159,14 +158,13 @@ export const teamsRbacRouter = router({
       getTeamPermissionService().setMemberRoleAndPermissions(ctx.user.id, input)
     ),
 
-  removeStaff: authedProcedure.input(ZRemoveStaffSchema).mutation(async ({ ctx, input }) =>
-    (await loadTeamService()).removeStaff(ctx.user.id, input)
-  ),
+  removeStaff: authedProcedure
+    .input(ZRemoveStaffSchema)
+    .mutation(async ({ ctx, input }) => (await loadTeamService()).removeStaff(ctx.user.id, input)),
 
   inviteMember: authedProcedure.input(ZInviteMemberRbacSchema).mutation(async ({ ctx, input }) => {
     const { staffRole, permissionOverrides, ...baseInput } = input;
-    const membershipRole =
-      staffRole !== undefined ? toMembershipRole(staffRole) : baseInput.role;
+    const membershipRole = staffRole !== undefined ? toMembershipRole(staffRole) : baseInput.role;
 
     const invited = await (await loadTeamService()).inviteMember(ctx.user.id, {
       ...baseInput,

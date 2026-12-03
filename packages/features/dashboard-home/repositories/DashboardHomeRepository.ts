@@ -1,7 +1,7 @@
 import type { DashboardScope } from "@rondevu/features/dashboard/types";
 import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import type { PrismaClient } from "@rondevu/prisma";
-import { Prisma } from "@rondevu/prisma/client";
+import type { Prisma } from "@rondevu/prisma/client";
 import { BookingStatus, MembershipRole } from "@rondevu/prisma/enums";
 import { dashboardLedgerEntrySchema } from "@rondevu/prisma/zod-utils";
 import { z } from "zod";
@@ -54,10 +54,10 @@ function normalizePhoneKey10(raw?: string | null): string | null {
   return digits.length >= 7 ? digits : null;
 }
 
-export function extractContactKeys(attendee: {
-  email?: string | null;
-  phoneNumber?: string | null;
-}): { emailKey: string | null; phoneKey: string | null } {
+export function extractContactKeys(attendee: { email?: string | null; phoneNumber?: string | null }): {
+  emailKey: string | null;
+  phoneKey: string | null;
+} {
   const emailKey = normalizeEmailKey(attendee.email);
   let phoneKey = normalizePhoneKey10(attendee.phoneNumber);
   if (!phoneKey && attendee.email && isSmsCalEmail(attendee.email)) {
@@ -99,6 +99,10 @@ function normalizeLedgerEntries(raw: unknown): LedgerEntryDto[] {
 
 export class DashboardHomeRepository {
   constructor(private readonly prismaClient: PrismaClient) {}
+
+  getPrismaClient(): PrismaClient {
+    return this.prismaClient;
+  }
 
   async findOwnedTeamEventTypeIds(userId: number): Promise<number[]> {
     const memberships = await this.prismaClient.membership.findMany({

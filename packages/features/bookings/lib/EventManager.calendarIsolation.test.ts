@@ -19,9 +19,7 @@ vi.mock("@rondevu/features/conferencing/lib/videoClient", () => ({
 }));
 
 vi.mock("@rondevu/app-store/utils", () => ({
-  default: vi.fn((credentials: Array<Record<string, unknown>>) => [
-    { name: "Calendar", credentials },
-  ]),
+  default: vi.fn((credentials: Array<Record<string, unknown>>) => [{ name: "Calendar", credentials }]),
 }));
 
 vi.mock("@rondevu/features/credentials/repositories/CredentialRepository", () => ({
@@ -48,7 +46,9 @@ import type { CalendarEvent } from "@rondevu/types/Calendar";
 import type { CredentialForCalendarService } from "@rondevu/types/Credential";
 import EventManager from "./EventManager";
 
-function makeCredential(overrides: Partial<CredentialForCalendarService> & { id: number; type: string; userId: number }): CredentialForCalendarService {
+function makeCredential(
+  overrides: Partial<CredentialForCalendarService> & { id: number; type: string; userId: number }
+): CredentialForCalendarService {
   return {
     key: {},
     teamId: null,

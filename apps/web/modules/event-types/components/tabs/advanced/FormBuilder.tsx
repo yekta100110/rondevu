@@ -173,7 +173,7 @@ export const FormBuilder = function FormBuilder({
           {showPhoneAndEmailToggle && (
             <ToggleGroup
               value={(() => {
-                const currentMetadata = fieldsForm.watch("metadata" as keyof RhfForm) as
+                const currentMetadata = fieldsForm.watch("metadata" as keyof RhfForm) as unknown as
                   | Record<string, unknown>
                   | undefined;
                 if (currentMetadata?.confirmationOption === "phone") return "phone";

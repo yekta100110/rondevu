@@ -1,6 +1,7 @@
 import { DEFAULT_ROLE_PERMISSIONS } from "@rondevu/features/team-rbac/lib/permissions";
+import type { PrismaClient } from "@rondevu/prisma";
 import { describe, expect, it, vi } from "vitest";
-import type { DashboardHomeRepository, HomeBookingRow } from "../repositories/DashboardHomeRepository";
+import { DashboardHomeRepository, type HomeBookingRow } from "../repositories/DashboardHomeRepository";
 import type { LedgerEntryDto } from "../types";
 import { DashboardHomeService } from "./DashboardHomeService";
 
@@ -149,6 +150,9 @@ describe("DashboardHomeService", () => {
     const home = await service.getHome(viewer, "today", new Date("2026-12-03T08:00:00.000Z"));
 
     // Must not query owner's ledger or team eventTypeIds
+    expect(home.workspaceMode).toBe("team");
+    expect(home.staffRole).toBe("STAFF");
+    expect(home.permissions.canViewFinance).toBe(false);
     expect(repo.getUserLedger).not.toHaveBeenCalled();
     expect(repo.findBookingsInRange).toHaveBeenCalledWith(
       expect.objectContaining({ scope: { userId: viewer.id, eventTypeIds: [] } })
@@ -164,9 +168,9 @@ describe("DashboardHomeService", () => {
     await expect(
       service.addLedgerEntry(viewer, { kind: "expense", amount: 100, title: "Test" })
     ).rejects.toThrow("finance_permission_forbidden");
-    await expect(
-      service.markBookingNoShow(viewer, { bookingId: 1, noShow: true })
-    ).rejects.toThrow("no_show_permission_forbidden");
+    await expect(service.markBookingNoShow(viewer, { bookingId: 1, noShow: true })).rejects.toThrow(
+      "no_show_permission_forbidden"
+    );
   });
 
   it("allows ASSISTANT to view team bookings and mark no-show while still hiding finance unless granted", async () => {
@@ -238,5 +242,81 @@ describe("DashboardHomeService", () => {
     expect(stats.ledgerByCategory.length).toBeGreaterThanOrEqual(2);
     expect(stats.topNoShowClients).toHaveLength(1);
     expect(stats.topNoShowClients[0].noShowCount).toBe(1);
+  });
+
+  it("resolves STAFF role and hides finance via Prisma-backed TeamPermissionService even when permissionResolver is omitted", async () => {
+    const fakePrisma = {
+      membership: {
+        findMany: vi.fn(async () => [
+          {
+            teamId: 10,
+            role: "OWNER",
+            team: {
+              id: 10,
+              name: "Kendi İşletmem",
+              metadata: null,
+              eventTypes: [{ id: 200 }],
+              members: [{ userId: 10 }],
+            },
+          },
+          {
+            teamId: 50,
+            role: "MEMBER",
+            team: {
+              id: 50,
+              name: "Örnek Klinik",
+              metadata: { rondevuTeam: { staffRoles: { "10": "STAFF" }, staffPermissionOverrides: {} } },
+              eventTypes: [{ id: 100 }, { id: 101 }],
+              members: [{ userId: 1 }],
+            },
+          },
+        ]),
+      },
+      schedule: { findFirst: vi.fn(async () => null) },
+      booking: {
+        findMany: vi.fn(async () => []),
+        findFirst: vi.fn(async () => null),
+      },
+      attendee: {
+        groupBy: vi.fn(async () => []),
+        findMany: vi.fn(async () => []),
+      },
+      user: {
+        findUnique: vi.fn(async () => ({ metadata: {} })),
+      },
+    } as unknown as PrismaClient;
+
+    const repo = new DashboardHomeRepository(fakePrisma);
+    const service = new DashboardHomeService(repo);
+
+    const home = await service.getHome(
+      { ...viewer, workspacePref: { mode: "team", teamId: 50 } },
+      "today",
+      new Date("2026-12-03T08:00:00.000Z")
+    );
+
+    expect(home.workspaceMode).toBe("team");
+    expect(home.staffRole).toBe("STAFF");
+    expect(home.permissions.canViewFinance).toBe(false);
+    expect(home.permissions.canManageFinance).toBe(false);
+    expect(home.permissions.canViewAllBookings).toBe(false);
+    expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("fails closed to STAFF with canViewFinance=false when team mode is requested without any permissionResolver", async () => {
+    const { repo } = createFakeRepo();
+    const service = new DashboardHomeService(repo);
+
+    const home = await service.getHome(
+      { ...viewer, workspacePref: { mode: "team", teamId: 50 } },
+      "today",
+      new Date("2026-12-03T08:00:00.000Z")
+    );
+
+    expect(home.workspaceMode).toBe("team");
+    expect(home.staffRole).toBe("STAFF");
+    expect(home.permissions.canViewFinance).toBe(false);
+    expect(home.ledgerEntries).toEqual([]);
+    expect(repo.getUserLedger).not.toHaveBeenCalled();
   });
 });

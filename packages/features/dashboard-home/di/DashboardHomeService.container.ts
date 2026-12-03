@@ -7,10 +7,7 @@ let cachedService: DashboardHomeService | null = null;
 
 export function getDashboardHomeService(): DashboardHomeService {
   if (!cachedService) {
-    cachedService = new DashboardHomeService(
-      new DashboardHomeRepository(prisma),
-      getTeamPermissionService()
-    );
+    cachedService = new DashboardHomeService(new DashboardHomeRepository(prisma), getTeamPermissionService());
   }
   return cachedService;
 }

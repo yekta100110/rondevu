@@ -37,8 +37,7 @@ export async function requirePaidAccess(options?: { isTeamLanding?: boolean }): 
     return;
   }
 
-  const isTeamLanding =
-    options?.isTeamLanding ?? (pathname === "/ekip" || pathname.startsWith("/ekip/"));
+  const isTeamLanding = options?.isTeamLanding ?? (pathname === "/ekip" || pathname.startsWith("/ekip/"));
 
   // Explicit personal workspace: strictly requires personal paid access.
   if (workspacePref?.mode === "personal") {
