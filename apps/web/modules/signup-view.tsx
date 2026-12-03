@@ -158,10 +158,19 @@ function UsernameField({
   );
 }
 
-type SignupPlan = "monthly" | "yearly";
+type SignupPlan = "monthly" | "yearly" | "pro-monthly" | "pro-yearly";
 
 const parseSignupPlan = (value: string | null | undefined): SignupPlan | null =>
-  value === "monthly" || value === "yearly" ? value : null;
+  value === "monthly" || value === "yearly" || value === "pro-monthly" || value === "pro-yearly"
+    ? value
+    : null;
+
+const SIGNUP_PLAN_KEY: Record<SignupPlan, string> = {
+  monthly: "land_signup_plan_monthly",
+  yearly: "land_signup_plan_yearly",
+  "pro-monthly": "land_signup_plan_pro_monthly",
+  "pro-yearly": "land_signup_plan_pro_yearly",
+};
 
 function addOrUpdateQueryParam(url: string, key: string, value: string) {
   const separator = url.includes("?") ? "&" : "?";
@@ -415,7 +424,7 @@ export default function Signup({
                   </h1>
                   {selectedPlan && !token ? (
                     <p className="font-mono text-muted-foreground text-xs" data-testid="signup-selected-plan">
-                      {t(selectedPlan === "yearly" ? "land_signup_plan_yearly" : "land_signup_plan_monthly")}
+                      {t(SIGNUP_PLAN_KEY[selectedPlan])}
                     </p>
                   ) : null}
                   {IS_RONDEVU ? (

@@ -154,7 +154,7 @@ function CreateTeamEmptyState() {
             <FieldLabel htmlFor="empty-team-slug">{t("team_slug_label")}</FieldLabel>
             <div className="flex min-w-0 w-full items-center overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
               <span className="shrink-0 select-none border-e bg-muted/60 px-2.5 py-1.5 font-mono text-muted-foreground text-xs">
-                rondevu.org/team/
+                rondevu.org/
               </span>
               <Input
                 id="empty-team-slug"
@@ -279,7 +279,7 @@ export function TeamView() {
 
   if (!overview) {
     if (me?.hasTeam && me.teamSummary) {
-      const memberTeamUrl = me.teamSummary.slug ? `${WEBAPP_URL}/team/${me.teamSummary.slug}` : null;
+      const memberTeamUrl = me.teamSummary.slug ? `${WEBAPP_URL}/${me.teamSummary.slug}` : null;
       return (
         <div className="mx-auto grid min-w-0 grid-cols-1 w-full max-w-6xl gap-4">
           <div className="min-w-0">
@@ -328,8 +328,9 @@ export function TeamView() {
 
   const { team, viewerRole, staff, services } = overview;
   const activeStaff = staff.filter((person) => !person.pending);
-  const publicUrl = `${WEBAPP_URL}${team.publicPath}`;
-  const previewHref = `${team.publicPath}?sira=${team.bookingOrder === "staff" ? "personel" : "hizmet"}`;
+  const shortPublicPath = team.slug ? `/${team.slug}` : team.publicPath.replace(/^\/team\//, "/");
+  const publicUrl = `${WEBAPP_URL}${shortPublicPath}`;
+  const previewHref = `${shortPublicPath}?sira=${team.bookingOrder === "staff" ? "personel" : "hizmet"}`;
 
   const toggleMatrixCell = (person: TeamStaffDto, serviceId: number) => {
     const key = `${person.id}:${serviceId}`;
@@ -376,7 +377,7 @@ export function TeamView() {
         <div className="min-w-0">
           <h1 className="type-title-2">{t("team")}</h1>
           <p className="truncate text-muted-foreground text-sm">
-            {team.name} · <span className="font-mono text-xs">rondevu.org/team/{team.slug}</span>
+            {team.name} · <span className="font-mono text-xs">rondevu.org/{team.slug}</span>
           </p>
         </div>
 

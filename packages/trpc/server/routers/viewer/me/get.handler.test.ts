@@ -306,4 +306,60 @@ describe("getHandler - identity provider email lookup", () => {
     expect(result.hasTeam).toBe(false);
     expect(result.hasPendingTeamInvites).toBe(true);
   });
+
+  it("switches accountMode to personal when rondevu_workspace cookie is personal", async () => {
+    const ctx = {
+      ...createCtx(),
+      req: { cookies: { rondevu_workspace: "personal" } },
+    };
+    mockMembershipFindMany.mockResolvedValue([
+      {
+        accepted: true,
+        role: "OWNER",
+        team: {
+          id: 42,
+          name: "Klinik Ekibi",
+          slug: "klinik-ekibi",
+          logoUrl: null,
+          _count: { members: 4 },
+        },
+      },
+    ]);
+
+    const result = await getHandler({ ctx, input: {} });
+
+    expect(result.accountMode).toBe("personal");
+    expect(result.hasTeam).toBe(true);
+  });
+
+  it("selects the requested team in teamSummary when rondevu_workspace cookie specifies a team", async () => {
+    const ctx = {
+      ...createCtx(),
+      req: { cookies: { rondevu_workspace: "team:77" } },
+    };
+    mockMembershipFindMany.mockResolvedValue([
+      {
+        accepted: true,
+        role: "OWNER",
+        team: { id: 42, name: "Birinci", slug: "birinci", logoUrl: null, _count: { members: 2 } },
+      },
+      {
+        accepted: true,
+        role: "MEMBER",
+        team: { id: 77, name: "İkinci", slug: "ikinci", logoUrl: null, _count: { members: 5 } },
+      },
+    ]);
+
+    const result = await getHandler({ ctx, input: {} });
+
+    expect(result.accountMode).toBe("team");
+    expect(result.teamRole).toBe("MEMBER");
+    expect(result.teamSummary).toEqual({
+      id: 77,
+      name: "İkinci",
+      slug: "ikinci",
+      logoUrl: null,
+      memberCount: 5,
+    });
+  });
 });

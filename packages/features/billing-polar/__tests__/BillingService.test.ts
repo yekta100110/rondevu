@@ -521,4 +521,32 @@ describe("BillingService", () => {
       });
     });
   });
+
+  describe("team owner coverage", () => {
+    it("covers an unpaid team member when the team owner has an active plan, while keeping personal access false", async () => {
+      repo.addUser({ id: 2, email: "staff@example.com" });
+      repo.addTeamMember(2, 50, 1);
+      await service.applySubscriptionSnapshot(subscriptionSnapshot({ externalCustomerId: "1" }));
+
+      expect(await service.hasAccess(2, MID_PERIOD)).toBe(false);
+      expect(await service.hasTeamAccess(2, 50, MID_PERIOD)).toBe(true);
+      expect(await service.findFirstCoveredTeamId(2, MID_PERIOD)).toBe(50);
+    });
+
+    it("denies team access when the team owner has no active plan", async () => {
+      repo.addUser({ id: 2, email: "staff@example.com" });
+      repo.addTeamMember(2, 50, 1);
+
+      expect(await service.hasTeamAccess(2, 50, MID_PERIOD)).toBe(false);
+      expect(await service.findFirstCoveredTeamId(2, MID_PERIOD)).toBeNull();
+    });
+
+    it("denies team access for a team the user does not belong to", async () => {
+      repo.addUser({ id: 2, email: "staff@example.com" });
+      repo.addTeamMember(2, 50, 1);
+      await service.applySubscriptionSnapshot(subscriptionSnapshot({ externalCustomerId: "1" }));
+
+      expect(await service.hasTeamAccess(2, 99, MID_PERIOD)).toBe(false);
+    });
+  });
 });

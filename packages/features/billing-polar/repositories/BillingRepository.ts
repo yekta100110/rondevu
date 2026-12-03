@@ -119,6 +119,37 @@ export class BillingRepository {
     await this.prismaClient.billingManualAccess.deleteMany({ where: { userId } });
   }
 
+  async findAcceptedTeamOwnerIds(userId: number): Promise<{ teamId: number; ownerId: number }[]> {
+    const memberships = await this.prismaClient.membership.findMany({
+      where: {
+        userId,
+        accepted: true,
+        team: { isOrganization: false },
+      },
+      select: {
+        teamId: true,
+        team: {
+          select: {
+            members: {
+              where: { role: "OWNER", accepted: true },
+              select: { userId: true },
+              orderBy: { id: "asc" },
+            },
+          },
+        },
+      },
+      orderBy: { id: "asc" },
+    });
+
+    const result: { teamId: number; ownerId: number }[] = [];
+    for (const membership of memberships) {
+      for (const owner of membership.team.members) {
+        result.push({ teamId: membership.teamId, ownerId: owner.userId });
+      }
+    }
+    return result;
+  }
+
   findSubscriptionById(id: string): Promise<BillingSubscriptionRecord | null> {
     return this.prismaClient.billingSubscription.findUnique({ where: { id }, select: subscriptionSelect });
   }

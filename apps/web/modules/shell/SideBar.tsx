@@ -115,7 +115,7 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
 
   const isTeamMode = me?.accountMode === "team" && Boolean(me?.teamSummary?.slug);
   const publicPageUrl = isTeamMode
-    ? `${WEBAPP_URL}/team/${me?.teamSummary?.slug}`
+    ? `${WEBAPP_URL}/${me?.teamSummary?.slug}`
     : user?.orgAwareUsername
       ? `${WEBAPP_URL}/${user.orgAwareUsername}`
       : me?.username

@@ -38,11 +38,19 @@ export function useRedirectToOnboardingIfNeeded() {
   const needsEmailVerification =
     !user?.emailVerified && user?.identityProvider === "CAL" && flags["email-verification"];
 
-  const shouldRedirectToOnboarding = user && shouldShowOnboarding(user);
-  // Don't redirect if already on an onboarding page (works for both old [[...step]] and v3 flows)
+  const shouldRedirectToOnboarding = user && shouldShowOnboarding(user) && !user.hasTeam;
+  // Don't redirect if already on an onboarding or billing/paywall page (prevents paywall <-> onboarding loop).
   const isOnOnboardingPage = pathname?.startsWith("/onboarding/") || pathname?.startsWith("/getting-started");
+  const isOnBillingPage =
+    pathname?.startsWith("/settings/my-account/billing") ||
+    pathname?.startsWith("/billing/") ||
+    pathname?.startsWith("/plan-bilgi");
   const canRedirect =
-    !isLoading && shouldRedirectToOnboarding && !needsEmailVerification && !isOnOnboardingPage;
+    !isLoading &&
+    shouldRedirectToOnboarding &&
+    !needsEmailVerification &&
+    !isOnOnboardingPage &&
+    !isOnBillingPage;
 
   useEffect(() => {
     if (canRedirect) {

@@ -170,6 +170,7 @@ export interface HomeContent {
     yearlyLabel: string;
     yearlyNote: string;
     included: string[];
+    proIncluded: string[];
     cta: string;
     detailLink: string;
     planNote: string;
@@ -207,7 +208,7 @@ export const homeContent: Record<Locale, HomeContent> = {
         },
         {
           label: "Kurulum",
-          items: [{ label: "Etkinlik türleri" }, { label: "Müsaitlik" }, { label: "Ekip" }],
+          items: [{ label: "Hizmetler" }, { label: "Müsaitlik" }, { label: "Ekip" }],
         },
       ],
       today: "Bugün",
@@ -423,17 +424,22 @@ export const homeContent: Record<Locale, HomeContent> = {
       ],
     },
     pricing: {
-      title: "İki plan, aynı özellikler",
-      subtitle: "Aylık ve yıllık plan arasında tek fark var: yıllıkta 2 ay ücretsiz. İkisinde de ilk 7 gün ücretsiz.",
+      title: "İhtiyacınıza göre iki paket",
+      subtitle: "Bireysel çalışma için Plus, ekip ve işletmeler için Pro. Yıllık ödemede 2 ay ücretsiz, iki pakette de ilk 7 gün ücretsiz.",
       monthlyLabel: "Aylık",
       yearlyLabel: "Yıllık",
       yearlyNote: "2 ay ücretsiz",
       included: [
-        "Randevu sayfası ve müsaitlik yönetimi",
+        "Kişisel randevu sayfası ve müsaitlik yönetimi",
         "SMS ve e-posta hatırlatmaları",
-        "SMS ile numara doğrulama",
+        "SMS koduyla numara doğrulama",
         "Takvim eşitleme ve görüntülü görüşme",
-        "Ekip ve personel seçimi",
+      ],
+      proIncluded: [
+        "Plus paketindeki her şey",
+        "Ekip sayfası ve personel seçimi",
+        "Hesaplı ve hesapsız personel yönetimi",
+        "Otomatik personel dağıtımı (Fark etmez)",
       ],
       cta: "Hemen başla",
       detailLink: "Fiyat sayfası",
@@ -455,8 +461,8 @@ export const homeContent: Record<Locale, HomeContent> = {
           a: "Takviminizi bağladıysanız düşmez. Dolu saatler müşteriye açılmaz.",
         },
         {
-          q: "Aylık ve yıllık plan arasında fark var mı?",
-          a: "Özellikler aynı. Yıllık planda 2 ay ücretsiz olur.",
+          q: "Plus ve Pro arasındaki fark nedir?",
+          a: "Plus, tek başına çalışan profesyoneller içindir (aylık 990 TL, yıllık 9.900 TL). Pro, ekip ve personel yönetimi gereken işletmeler içindir (aylık 1.990 TL, yıllık 19.900 TL). İkisinde de yıllık ödemede 2 ay ücretsizdir.",
         },
         {
           q: "Verilerim nasıl işleniyor?",
@@ -499,7 +505,7 @@ export const homeContent: Record<Locale, HomeContent> = {
         },
         {
           label: "Setup",
-          items: [{ label: "Event types" }, { label: "Availability" }, { label: "Team" }],
+          items: [{ label: "Services" }, { label: "Availability" }, { label: "Team" }],
         },
       ],
       today: "Today",
@@ -715,17 +721,22 @@ export const homeContent: Record<Locale, HomeContent> = {
       ],
     },
     pricing: {
-      title: "Two plans, same features",
-      subtitle: "Monthly and yearly differ in one way only: the yearly plan gives 2 months free. Both start with 7 free days.",
+      title: "Two plans, clear pricing",
+      subtitle: "Plus for solo professionals, Pro for teams and businesses. Yearly billing gives 2 months free, and both start with 7 free days.",
       monthlyLabel: "Monthly",
       yearlyLabel: "Yearly",
       yearlyNote: "2 months free",
       included: [
-        "Booking page and availability management",
+        "Personal booking page and availability management",
         "SMS and email reminders",
         "Number verification by SMS",
         "Calendar sync and video meetings",
-        "Team and staff selection",
+      ],
+      proIncluded: [
+        "Everything in Plus",
+        "Team booking page and staff selection",
+        "Managed and invited staff members",
+        "Automatic round-robin staff assignment",
       ],
       cta: "Get started",
       detailLink: "Pricing page",
@@ -747,8 +758,8 @@ export const homeContent: Record<Locale, HomeContent> = {
           a: "Not once your calendar is connected. Busy slots are not offered to clients.",
         },
         {
-          q: "Is there a difference between the monthly and yearly plan?",
-          a: "The features are identical. The yearly plan gives 2 months free.",
+          q: "What is the difference between Plus and Pro?",
+          a: "Plus is built for solo professionals (990 TL/mo or 9,900 TL/yr). Pro adds team and staff management for businesses (1,990 TL/mo or 19,900 TL/yr). Yearly billing gives 2 months free on both.",
         },
         {
           q: "How is my data handled?",

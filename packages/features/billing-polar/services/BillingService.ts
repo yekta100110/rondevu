@@ -257,6 +257,40 @@ export class BillingService {
     return (await this.getAccess(userId, now)).hasAccess;
   }
 
+  /**
+   * Checks whether `userId` is an accepted member of `teamId` and an accepted OWNER of that team
+   * holds active paid access. Used for team-context dashboard/mutation access without granting
+   * personal-workspace access to invited staff.
+   */
+  async hasTeamAccess(userId: number, teamId: number, now: Date = new Date()): Promise<boolean> {
+    const teamOwners = await this.deps.billingRepository.findAcceptedTeamOwnerIds(userId);
+    const ownerIds = new Set<number>();
+    for (const row of teamOwners) {
+      if (row.teamId === teamId) ownerIds.add(row.ownerId);
+    }
+    for (const ownerId of Array.from(ownerIds)) {
+      if (await this.hasAccess(ownerId, now)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Returns the first accepted non-org team ID whose owner has active paid access, or null.
+   */
+  async findFirstCoveredTeamId(userId: number, now: Date = new Date()): Promise<number | null> {
+    const teamOwners = await this.deps.billingRepository.findAcceptedTeamOwnerIds(userId);
+    const checkedOwners = new Map<number, boolean>();
+    for (const { teamId, ownerId } of teamOwners) {
+      let ownerHasAccess = checkedOwners.get(ownerId);
+      if (ownerHasAccess === undefined) {
+        ownerHasAccess = await this.hasAccess(ownerId, now);
+        checkedOwners.set(ownerId, ownerHasAccess);
+      }
+      if (ownerHasAccess) return teamId;
+    }
+    return null;
+  }
+
   async findAccessByEmail(email: string): Promise<{
     userId: number;
     access: AccessDecision;

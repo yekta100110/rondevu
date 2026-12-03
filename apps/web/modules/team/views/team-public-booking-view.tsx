@@ -604,7 +604,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
               <h1 className="type-title-2">{team.name}</h1>
               <p className="text-muted-foreground text-sm">
                 {t("team_public_subtitle", { count: team.staff.length })} ·{" "}
-                <span className="font-mono text-xs">rondevu.org/team/{team.slug}</span>
+                <span className="font-mono text-xs">rondevu.org/{team.slug}</span>
               </p>
             </div>
           </div>

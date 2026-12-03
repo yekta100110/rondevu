@@ -20,7 +20,7 @@ const PRICING_LANGUAGES = {
 const generateMetadata = async (): Promise<Metadata> => {
   const title = `Pricing - ${APP_NAME}`;
   const description =
-    "rOndevu pricing: 990 ₺ per month or 9,900 ₺ per year, identical features and a 7-day free trial. SMS and email reminders, SMS number verification and calendar sync.";
+    "rOndevu pricing: Plus (Individual) 990 ₺/mo or 9,900 ₺/yr, Pro (Team/Business) 1,990 ₺/mo or 19,900 ₺/yr. Both start with a 7-day free trial.";
 
   const baseMetadata = await _generateMetadata(
     () => title,

@@ -39,4 +39,37 @@ describe("assertPaidAccessForMutation", () => {
       assertPaidAccessForMutation({ type: "mutation", userId: undefined }, getChecker)
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
+
+  it("allows team-workspace mutations when team owner covers access", async () => {
+    const checker = {
+      hasAccess: vi.fn().mockResolvedValue(false),
+      hasTeamAccess: vi.fn().mockResolvedValue(true),
+      findFirstCoveredTeamId: vi.fn().mockResolvedValue(42),
+    };
+    await expect(
+      assertPaidAccessForMutation(
+        { type: "mutation", userId: 7, workspaceCookie: "team:42" },
+        async () => checker
+      )
+    ).resolves.toBeUndefined();
+    expect(checker.hasTeamAccess).toHaveBeenCalledWith(7, 42);
+  });
+
+  it("blocks personal-workspace mutations even if user belongs to a covered team", async () => {
+    const checker = {
+      hasAccess: vi.fn().mockResolvedValue(false),
+      hasTeamAccess: vi.fn().mockResolvedValue(true),
+      findFirstCoveredTeamId: vi.fn().mockResolvedValue(42),
+    };
+    await expect(
+      assertPaidAccessForMutation(
+        { type: "mutation", userId: 7, workspaceCookie: "personal" },
+        async () => checker
+      )
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "billing_access_required",
+    });
+    expect(checker.hasTeamAccess).not.toHaveBeenCalled();
+  });
 });

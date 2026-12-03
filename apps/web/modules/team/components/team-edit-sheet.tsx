@@ -122,7 +122,7 @@ export function TeamEditSheet({ team }: { team: TeamOverviewDto["team"] }) {
               <FieldLabel htmlFor="team-edit-slug">{t("team_slug_label")}</FieldLabel>
               <div className="flex min-w-0 w-full items-center overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
                 <span className="shrink-0 select-none border-e bg-muted/60 px-2.5 py-1.5 font-mono text-muted-foreground text-xs">
-                  rondevu.org/team/
+                  rondevu.org/
                 </span>
                 <Input
                   id="team-edit-slug"

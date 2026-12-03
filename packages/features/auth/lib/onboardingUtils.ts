@@ -64,6 +64,15 @@ export async function checkOnboardingRedirect(
   // Determine which onboarding path to use
   const onboardingV3Enabled = await featuresRepository.checkIfFeatureIsEnabledGlobally("onboarding-v3");
 
+  // Invited/accepted team members operate inside their team and should not be bounced into personal onboarding.
+  const acceptedTeamMembership = await prisma.membership.findFirst({
+    where: { userId, accepted: true, team: { isOrganization: false } },
+    select: { id: true },
+  });
+  if (acceptedTeamMembership) {
+    return null;
+  }
+
   // Check for any team membership (pending or accepted) to handle users who signed up via invite token
   // When users sign up with an invite token, the membership is auto-accepted
   const hasTeamMembership = await MembershipRepository.hasAnyTeamMembershipByUserId({ userId });

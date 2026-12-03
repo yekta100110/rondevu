@@ -27,6 +27,17 @@ export class FakeBillingRepository implements IBillingRepository {
   orders = new Map<string, BillingOrderWrite>();
   webhookEvents = new Map<string, string>();
   manualAccess = new Map<number, ManualAccessRecord>();
+  teamOwnersByUser = new Map<number, { teamId: number; ownerId: number }[]>();
+
+  addTeamMember(userId: number, teamId: number, ownerId: number) {
+    const existing = this.teamOwnersByUser.get(userId) ?? [];
+    existing.push({ teamId, ownerId });
+    this.teamOwnersByUser.set(userId, existing);
+  }
+
+  async findAcceptedTeamOwnerIds(userId: number) {
+    return this.teamOwnersByUser.get(userId) ?? [];
+  }
 
   addUser(user: Partial<BillingUserRecord> & { id: number }) {
     this.users.set(user.id, {

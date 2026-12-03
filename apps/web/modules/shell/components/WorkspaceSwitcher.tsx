@@ -3,12 +3,37 @@
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "@coss/ui/icons";
 import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import {
+  serializeWorkspaceCookie,
+  WORKSPACE_COOKIE_NAME,
+  type WorkspacePreference,
+} from "@rondevu/lib/workspace";
+import { trpc } from "@rondevu/trpc/react";
 import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
 import classNames from "@rondevu/ui/classNames";
 import { Avatar } from "@rondevu/ui/components/avatar";
 import { OriginMenuSeparator, OriginPopover, triggerHaptic } from "@rondevu/ui/components/fluid";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect } from "react";
+
+function writeWorkspaceCookie(pref: WorkspacePreference) {
+  if (typeof document === "undefined") return;
+  const value = serializeWorkspaceCookie(pref);
+  document.cookie = `${WORKSPACE_COOKIE_NAME}=${value}; path=/; max-age=31536000; samesite=lax`;
+}
+
+function readWorkspaceCookieFromDocument(): string | null {
+  if (typeof document === "undefined") return null;
+  const prefix = `${WORKSPACE_COOKIE_NAME}=`;
+  for (const part of document.cookie.split(";")) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      return trimmed.slice(prefix.length);
+    }
+  }
+  return null;
+}
 
 function getInitials(label?: string | null) {
   if (!label) return "R";
@@ -25,7 +50,9 @@ function stripProtocol(url: string) {
 export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
   const { t } = useLocale();
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
+  const utils = trpc.useUtils();
   const { data: user, isPending } = useMeQuery();
 
   const teamIdParam = searchParams?.get("teamId");
@@ -38,6 +65,50 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
       : null) ??
     user?.teamSummary ??
     null;
+
+  // Keep workspace cookie synchronized when landing on /ekip?teamId=<id> or entering team mode for the first time.
+  useEffect(() => {
+    if (!activeTeam) return;
+    const currentCookie = readWorkspaceCookieFromDocument();
+    if (pathname === "/ekip" && selectedTeamIdParam && activeTeam.id === selectedTeamIdParam) {
+      const target = serializeWorkspaceCookie({ mode: "team", teamId: activeTeam.id });
+      if (currentCookie !== target) {
+        writeWorkspaceCookie({ mode: "team", teamId: activeTeam.id });
+      }
+      return;
+    }
+    if (!currentCookie && isTeamMode) {
+      writeWorkspaceCookie({ mode: "team", teamId: activeTeam.id });
+    }
+  }, [activeTeam, isTeamMode, pathname, selectedTeamIdParam]);
+
+  const switchToPersonal = useCallback(
+    (close: () => void) => {
+      triggerHaptic("selection");
+      writeWorkspaceCookie({ mode: "personal" });
+      close();
+      void utils.viewer.me.get.invalidate();
+      if (pathname === "/bugun") {
+        router.refresh();
+      } else {
+        router.push("/bugun");
+        router.refresh();
+      }
+    },
+    [pathname, router, utils.viewer.me.get]
+  );
+
+  const switchToTeam = useCallback(
+    (teamId: number, close: () => void) => {
+      triggerHaptic("selection");
+      writeWorkspaceCookie({ mode: "team", teamId });
+      close();
+      void utils.viewer.me.get.invalidate();
+      router.push(`/ekip?teamId=${teamId}`);
+      router.refresh();
+    },
+    [router, utils.viewer.me.get]
+  );
 
   const displayName = isTeamMode
     ? (activeTeam?.name ?? user?.name ?? "rOndevu")
@@ -130,11 +201,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
           <button
             type="button"
             role="menuitem"
-            onClick={() => {
-              triggerHaptic("selection");
-              close();
-              router.push("/bugun");
-            }}
+            onClick={() => switchToPersonal(close)}
             className="tactile flex w-full items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
             <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-foreground/[0.07] font-medium text-[10px] text-foreground">
               {getInitials(user?.name || user?.username)}
@@ -158,17 +225,13 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
               </div>
               {teams.map((team) => {
                 const isSelected = isTeamMode && activeTeam?.id === team.id;
-                const teamPath = team.slug ? `${baseHost}/team/${team.slug}` : baseHost;
+                const teamPath = team.slug ? `${baseHost}/${team.slug}` : baseHost;
                 return (
                   <button
                     key={team.id}
                     type="button"
                     role="menuitem"
-                    onClick={() => {
-                      triggerHaptic("selection");
-                      close();
-                      router.push(`/ekip?teamId=${team.id}`);
-                    }}
+                    onClick={() => switchToTeam(team.id, close)}
                     className="tactile flex w-full items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
                     <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-foreground font-semibold text-[10px] text-background">
                       {team.logoUrl ? (

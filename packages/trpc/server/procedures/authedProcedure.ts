@@ -1,3 +1,4 @@
+import { WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
 import { errorConversionMiddleware } from "../middlewares/errorConversionMiddleware";
 import { assertPaidAccessForMutation } from "../middlewares/paidAccessMiddleware";
 import perfMiddleware from "../middlewares/perfMiddleware";
@@ -31,7 +32,11 @@ export const authedProcedureWithoutPaywall = procedure
   .use(errorConversionMiddleware)
   .use(isAuthed);
 const authedProcedure = authedProcedureWithoutPaywall.use(async ({ ctx, type, next }) => {
-  await assertPaidAccessForMutation({ type, userId: ctx.user.id });
+  await assertPaidAccessForMutation({
+    type,
+    userId: ctx.user.id,
+    workspaceCookie: ctx.req?.cookies?.[WORKSPACE_COOKIE_NAME],
+  });
   return next();
 });
 /*export const authedRateLimitedProcedure = ({ intervalInMs, limit }: IRateLimitOptions) =>

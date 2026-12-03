@@ -56,19 +56,54 @@ function PlanPicker() {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row">
-        {options.map((option) => (
-          <Button
-            key={option.plan}
-            color={option.primary ? "primary" : "secondary"}
-            loading={checkout.isPending && checkout.variables?.plan === option.plan}
-            disabled={checkout.isPending}
-            onClick={() => checkout.mutate({ plan: option.plan })}>
-            {option.label} · {option.price}
-          </Button>
-        ))}
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col justify-between gap-4 rounded-xl border border-subtle bg-default p-4">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <p className="font-semibold text-emphasis text-base">{t("plan_billing_plus_title")}</p>
+              <span className="rounded-md border border-subtle px-1.5 py-0.5 font-mono text-[11px] text-subtle">
+                {t("plan_billing_plus_badge")}
+              </span>
+            </div>
+            <p className="text-subtle text-xs">{t("plan_billing_plus_description")}</p>
+          </div>
+          <div className="flex flex-col gap-2">
+            {options.map((option) => (
+              <Button
+                key={option.plan}
+                color={option.primary ? "primary" : "secondary"}
+                className="w-full justify-center"
+                loading={checkout.isPending && checkout.variables?.plan === option.plan}
+                disabled={checkout.isPending}
+                onClick={() => checkout.mutate({ plan: option.plan })}>
+                {option.label} · {option.price}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-between gap-4 rounded-xl border border-subtle bg-default p-4">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <p className="font-semibold text-emphasis text-base">{t("plan_billing_pro_title")}</p>
+              <span className="rounded-md border border-subtle px-1.5 py-0.5 font-mono text-[11px] text-subtle">
+                {t("plan_billing_pro_badge")}
+              </span>
+            </div>
+            <p className="text-subtle text-xs">{t("plan_billing_pro_description")}</p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Button href="/plan-bilgi?plan=pro-yearly" color="primary" className="w-full justify-center">
+              {t("plan_billing_start_yearly")} · {t("plan_billing_price_pro_yearly")}
+            </Button>
+            <Button href="/plan-bilgi?plan=pro-monthly" color="secondary" className="w-full justify-center">
+              {t("plan_billing_start_monthly")} · {t("plan_billing_price_pro_monthly")}
+            </Button>
+          </div>
+        </div>
       </div>
+
       <a href="/plan-bilgi" className="w-fit text-sm text-subtle underline-offset-4 hover:underline">
         {t("plan_billing_contact_link")}
       </a>

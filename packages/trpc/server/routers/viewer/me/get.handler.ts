@@ -1,6 +1,7 @@
 import { ProfileRepository } from "@rondevu/features/profile/repositories/ProfileRepository";
 import { UserRepository } from "@rondevu/features/users/repositories/UserRepository";
 import { getUserAvatarUrl } from "@rondevu/lib/getAvatarUrl";
+import { parseWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
 import prisma from "@rondevu/prisma";
 import { IdentityProvider, MembershipRole } from "@rondevu/prisma/enums";
 import { userMetadata } from "@rondevu/prisma/zod-utils";
@@ -25,6 +26,7 @@ type MeOptions = {
   ctx: {
     user: NonNullable<TrpcSessionUser>;
     session: Session;
+    req?: { cookies?: Partial<Record<string, string>> };
   };
   input: TGetInputSchema;
 };
@@ -146,9 +148,6 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
   const acceptedTeamMembership = acceptedTeamMemberships[0] ?? null;
   const hasTeam = acceptedTeamMembership !== null;
   const hasPendingTeamInvites = teamMemberships.some((m) => !m.accepted);
-  const accountMode: "team" | "personal" =
-    hasTeam || userMetadataPrased?.accountType === "team" ? "team" : "personal";
-  const teamRole = acceptedTeamMembership?.role ?? null;
   const teams = acceptedTeamMemberships.map((m) => ({
     id: m.team.id,
     name: m.team.name,
@@ -157,13 +156,29 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
     memberCount: m.team._count?.members ?? 1,
     role: m.role,
   }));
-  const teamSummary = teams[0]
+
+  const workspacePref = parseWorkspaceCookie(ctx.req?.cookies?.[WORKSPACE_COOKIE_NAME]);
+  const preferredTeam =
+    workspacePref?.mode === "team" ? (teams.find((t) => t.id === workspacePref.teamId) ?? null) : null;
+
+  let accountMode: "team" | "personal";
+  if (workspacePref?.mode === "personal") {
+    accountMode = "personal";
+  } else if (preferredTeam) {
+    accountMode = "team";
+  } else {
+    accountMode = hasTeam || userMetadataPrased?.accountType === "team" ? "team" : "personal";
+  }
+
+  const activeTeam = preferredTeam ?? teams[0] ?? null;
+  const teamRole = activeTeam?.role ?? null;
+  const teamSummary = activeTeam
     ? {
-        id: teams[0].id,
-        name: teams[0].name,
-        slug: teams[0].slug,
-        logoUrl: teams[0].logoUrl,
-        memberCount: teams[0].memberCount,
+        id: activeTeam.id,
+        name: activeTeam.name,
+        slug: activeTeam.slug,
+        logoUrl: activeTeam.logoUrl,
+        memberCount: activeTeam.memberCount,
       }
     : null;
 

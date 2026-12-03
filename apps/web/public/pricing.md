@@ -4,10 +4,10 @@ rOndevu'da paketler arasında özellik kısıtlaması veya randevu başına komi
 
 ## Planlar
 
-| Plan | Ücret | Avantajlar | Destek |
+| Plan | Aylık | Yıllık (2 Ay Ücretsiz) | Kapsam |
 | :--- | :--- | :--- | :--- |
-| **Aylık Plan** | **990 TL / ay** | Taahhütsüz kullanım, dilediğiniz zaman sonlandırma | Standart Destek |
-| **Yıllık Plan** | **9.900 TL / yıl** | 2 ay ücretsiz (10 ay fiyatına 12 ay), 12 ay sabit fiyat garantisi | Öncelikli Birebir Kurulum ve Destek |
+| **Plus (Bireysel)** | **990 TL / ay** | **9.900 TL / yıl** | Tek başına çalışan uzman ve danışmanlar için tam randevu yönetimi |
+| **Pro (Ekip / İşletme)** | **1.990 TL / ay** | **19.900 TL / yıl** | Plus'taki her şey + ekip sayfası, hesaplı/hesapsız personel ve otomatik dağıtım |
 
 ## Tüm Planlara Dahil Olan Özellikler
 

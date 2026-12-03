@@ -34,7 +34,8 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
   const langParam = searchParams?.get("lang");
   const locale: Locale = langParam === "en" ? "en" : langParam === "tr" ? "tr" : initialLocale;
   const isEn = locale === "en";
-  const isYearly = plan === "yearly";
+  const isPro = plan === "pro-monthly" || plan === "pro-yearly";
+  const isYearly = plan === "yearly" || plan === "pro-yearly";
   const { reducedMotion } = useAccessibilityPrefs();
 
   const homeHref = isEn ? "/en" : "/";
@@ -42,7 +43,9 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
   const switchLocaleHref = (() => {
     const params = new URLSearchParams();
     if (!isEn) params.set("lang", "en");
-    if (plan === "monthly" || plan === "yearly") params.set("plan", plan);
+    if (plan === "monthly" || plan === "yearly" || plan === "pro-monthly" || plan === "pro-yearly") {
+      params.set("plan", plan);
+    }
     const qs = params.toString();
     return qs ? `/plan-bilgi?${qs}` : "/plan-bilgi";
   })();
@@ -61,13 +64,29 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
   const cleanPhone = phone.replace(/[^\d+]/g, "");
   const cleanWhatsapp = whatsapp.replace(/[^\d]/g, "");
 
+  const planTitle = isEn
+    ? isPro
+      ? isYearly
+        ? "Pro (Team / Business) Yearly Plan"
+        : "Pro (Team / Business) Monthly Plan"
+      : isYearly
+        ? "Plus (Individual) Yearly Plan"
+        : "Plus (Individual) Monthly Plan"
+    : isPro
+      ? isYearly
+        ? "Pro (Ekip / İşletme) Yıllık Plan"
+        : "Pro (Ekip / İşletme) Aylık Plan"
+      : isYearly
+        ? "Plus (Bireysel) Yıllık Plan"
+        : "Plus (Bireysel) Aylık Plan";
+
   const whatsappMessage = isEn
-    ? `Hello, I am reaching out to activate my rOndevu ${isYearly ? "Yearly Plan" : "Monthly Plan"} account.`
-    : `Merhaba, rOndevu ${isYearly ? "Yıllık Plan" : "Aylık Plan"} hesap aktivasyonu için yazıyorum.`;
+    ? `Hello, I am reaching out to activate my rOndevu ${planTitle} account.`
+    : `Merhaba, rOndevu ${planTitle} hesap aktivasyonu için yazıyorum.`;
 
   const emailSubject = isEn
-    ? `rOndevu Account Activation (${isYearly ? "Yearly Plan" : "Monthly Plan"})`
-    : `rOndevu Hesap Aktivasyonu (${isYearly ? "Yıllık Plan" : "Aylık Plan"})`;
+    ? `rOndevu Account Activation (${planTitle})`
+    : `rOndevu Hesap Aktivasyonu (${planTitle})`;
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-background text-foreground">
@@ -131,24 +150,27 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
 
             {/* Plan Summary */}
             <div className="mb-8 rounded-xl border border-border bg-background p-5">
-              <div className="mb-3 flex items-baseline justify-between border-border border-b pb-3">
+              <div className="mb-3 flex items-baseline justify-between gap-3 border-border border-b pb-3">
                 <span className="font-medium text-foreground text-sm">
-                  {isEn
-                    ? isYearly
-                      ? "Yearly Plan (2 Months Free)"
-                      : "Monthly Plan (Flexible)"
-                    : isYearly
-                      ? "Yıllık Plan (2 Ay Ücretsiz)"
-                      : "Aylık Plan (Taahhütsüz)"}
+                  {planTitle}
+                  {isYearly ? (isEn ? " (2 Months Free)" : " (2 Ay Ücretsiz)") : ""}
                 </span>
                 <span className="font-mono font-semibold text-base text-foreground tabular-nums">
-                  {isEn
-                    ? isYearly
-                      ? "9.900 ₺ / yr"
-                      : "990 ₺ / mo"
-                    : isYearly
-                      ? "9.900 ₺ / yıl"
-                      : "990 ₺ / ay"}
+                  {isPro
+                    ? isEn
+                      ? isYearly
+                        ? "19.900 ₺ / yr"
+                        : "1.990 ₺ / mo"
+                      : isYearly
+                        ? "19.900 ₺ / yıl"
+                        : "1.990 ₺ / ay"
+                    : isEn
+                      ? isYearly
+                        ? "9.900 ₺ / yr"
+                        : "990 ₺ / mo"
+                      : isYearly
+                        ? "9.900 ₺ / yıl"
+                        : "990 ₺ / ay"}
                 </span>
               </div>
               <ul className="space-y-2 text-muted-foreground text-xs">
@@ -339,8 +361,8 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
                     </dt>
                     <dd className="mt-0.5 text-subtle leading-relaxed">
                       {isEn
-                        ? "No. Beyond the flat monthly (990 ₺) or yearly (9.900 ₺) plan, there are zero per-booking fees or commissions."
-                        : "Hayır, sabit aylık (990 ₺) veya yıllık (9.900 ₺) plan dışında randevu başına komisyon yoktur."}
+                        ? "No. Beyond the flat Plus (990 ₺/mo or 9.900 ₺/yr) or Pro (1.990 ₺/mo or 19.900 ₺/yr) plan, there are zero per-booking fees or commissions."
+                        : "Hayır. Sabit Plus (aylık 990 ₺ / yıllık 9.900 ₺) veya Pro (aylık 1.990 ₺ / yıllık 19.900 ₺) planı dışında randevu başına komisyon alınmaz."}
                     </dd>
                   </div>
                 </dl>
