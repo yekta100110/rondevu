@@ -1,5 +1,21 @@
 export type BillingPlanKey = "MONTHLY" | "YEARLY";
 
+export type BillingPlanTier = "none" | "plus" | "pro";
+
+export type TeamCreationReason =
+  | "ok"
+  | "no_active_plan"
+  | "plus_plan_upgrade_required"
+  | "pro_team_limit_reached";
+
+export type TeamCreationEntitlement = {
+  planTier: BillingPlanTier;
+  maxOwnedTeams: number;
+  ownedTeamCount: number;
+  canCreateTeam: boolean;
+  reason: TeamCreationReason;
+};
+
 export type PendingPlanChange = { productId: string | null; appliesAt: Date };
 
 /** Provider-neutral view of a Polar subscription (from a webhook, an order or an API response). */
@@ -69,6 +85,7 @@ export type PolarBillingConfig = {
   webhookSecret: string | null;
   server: "sandbox" | "production";
   products: Record<BillingPlanKey, string | null>;
+  proProducts?: Record<BillingPlanKey, string | null>;
 };
 
 export type BillingStatus = {

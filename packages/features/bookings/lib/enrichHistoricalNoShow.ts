@@ -132,9 +132,42 @@ export type EnrichedBookingWithNoShow<TBooking, TAttendee> = Omit<TBooking, "att
   attendees: Array<EnrichedAttendeeWithNoShow<TAttendee>>;
 };
 
+function extractPhoneKey10(raw?: string | null): string | null {
+  const digits = extractDigits(raw);
+  if (!digits) return null;
+  if (digits.length >= 10) return digits.slice(-10);
+  return digits.length >= 7 ? digits : null;
+}
+
+function contactKeysFor(attendee: { email?: string | null; phoneNumber?: string | null }): {
+  standardEmail: string | null;
+  phoneKeys: string[];
+} {
+  let standardEmail: string | null = null;
+  const phoneKeys = new Set<string>();
+
+  if (attendee.email) {
+    const email = normalizeEmail(attendee.email);
+    if (isSmsCalEmail(email)) {
+      const k = extractPhoneKey10(email.split("@")[0]);
+      if (k) phoneKeys.add(k);
+    } else if (email) {
+      standardEmail = email;
+    }
+  }
+
+  if (attendee.phoneNumber) {
+    const k = extractPhoneKey10(attendee.phoneNumber);
+    if (k) phoneKeys.add(k);
+  }
+
+  return { standardEmail, phoneKeys: Array.from(phoneKeys) };
+}
+
 /**
  * Enriches a list of bookings with historical no-show counts for each attendee
- * under the current organizer, executing a single batch query to prevent N+1 issues.
+ * under the current organizer (and optional team event types), executing a single
+ * batch query and O(n) Map lookups to avoid N+1 and O(n^2) scans.
  */
 export async function enrichBookingsWithHistoricalNoShow<
   TAttendee extends { id: number; email: string; phoneNumber?: string | null },
@@ -147,16 +180,17 @@ export async function enrichBookingsWithHistoricalNoShow<
   bookings,
   prisma,
   organizerUserId,
+  teamEventTypeIds,
 }: {
   bookings: TBooking[];
   prisma: PrismaClient;
   organizerUserId: number;
+  teamEventTypeIds?: number[];
 }): Promise<Array<EnrichedBookingWithNoShow<TBooking, TAttendee>>> {
   if (!bookings.length) {
     return [];
   }
 
-  // Extract all unique attendees across all retrieved bookings
   const allCurrentAttendees = bookings.flatMap((b) => b.attendees);
   const { emails, phones } = collectSearchTerms(allCurrentAttendees);
 
@@ -168,7 +202,6 @@ export async function enrichBookingsWithHistoricalNoShow<
     orConditions.push({ phoneNumber: { in: Array.from(phones) } });
   }
 
-  // If no contact terms to query, return default 0 counts
   if (orConditions.length === 0) {
     return bookings.map((booking) => ({
       ...booking,
@@ -180,17 +213,26 @@ export async function enrichBookingsWithHistoricalNoShow<
     }));
   }
 
+  const bookingScope =
+    teamEventTypeIds && teamEventTypeIds.length > 0
+      ? { OR: [{ userId: organizerUserId }, { eventTypeId: { in: teamEventTypeIds } }] }
+      : { userId: organizerUserId };
+
   // Single batch query across the entire page of bookings
   const pastNoShowAttendees = await prisma.attendee.findMany({
     where: {
-      noShow: true,
+      OR: orConditions,
       booking: {
-        userId: organizerUserId,
+        ...bookingScope,
         status: {
           notIn: [BookingStatus.CANCELLED, BookingStatus.REJECTED],
         },
       },
-      OR: orConditions,
+      AND: [
+        {
+          OR: [{ noShow: true }, { booking: { noShowHost: true } }],
+        },
+      ],
     },
     select: {
       id: true,
@@ -206,30 +248,48 @@ export async function enrichBookingsWithHistoricalNoShow<
     },
   });
 
+  // Pre-index historical no-show entries by normalized email and normalized phone key in O(m)
+  type PastNoShowEntry = { bookingId: number; startTimeMs: number | null };
+  const byEmail = new Map<string, PastNoShowEntry[]>();
+  const byPhone = new Map<string, PastNoShowEntry[]>();
+
+  for (const past of pastNoShowAttendees) {
+    if (!past.bookingId) continue;
+    const entry: PastNoShowEntry = {
+      bookingId: past.bookingId,
+      startTimeMs: past.booking?.startTime ? new Date(past.booking.startTime).getTime() : null,
+    };
+    const { standardEmail, phoneKeys } = contactKeysFor(past);
+    if (standardEmail) {
+      const list = byEmail.get(standardEmail) ?? [];
+      list.push(entry);
+      byEmail.set(standardEmail, list);
+    }
+    for (const phoneKey of phoneKeys) {
+      const list = byPhone.get(phoneKey) ?? [];
+      list.push(entry);
+      byPhone.set(phoneKey, list);
+    }
+  }
+
   return bookings.map((booking) => {
     const bookingStartTime = new Date(booking.startTime).getTime();
 
     const enrichedAttendees = booking.attendees.map((attendee) => {
       const distinctPastBookingIds = new Set<number>();
+      const { standardEmail, phoneKeys } = contactKeysFor(attendee);
 
-      for (const pastAttendee of pastNoShowAttendees) {
-        // Exclude the current booking itself
-        if (!pastAttendee.bookingId || pastAttendee.bookingId === booking.id) {
-          continue;
+      const collect = (entries: PastNoShowEntry[] | undefined) => {
+        if (!entries) return;
+        for (const past of entries) {
+          if (past.bookingId === booking.id) continue;
+          if (past.startTimeMs !== null && past.startTimeMs >= bookingStartTime) continue;
+          distinctPastBookingIds.add(past.bookingId);
         }
+      };
 
-        // Only count appointments scheduled strictly prior to the current booking
-        if (pastAttendee.booking?.startTime) {
-          const pastStartTime = new Date(pastAttendee.booking.startTime).getTime();
-          if (pastStartTime >= bookingStartTime) {
-            continue;
-          }
-        }
-
-        if (areContactsMatching(attendee, pastAttendee)) {
-          distinctPastBookingIds.add(pastAttendee.bookingId);
-        }
-      }
+      if (standardEmail) collect(byEmail.get(standardEmail));
+      for (const phoneKey of phoneKeys) collect(byPhone.get(phoneKey));
 
       return {
         ...attendee,

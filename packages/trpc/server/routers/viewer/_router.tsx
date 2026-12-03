@@ -13,7 +13,7 @@ import { bookingsRouter } from "./bookings/_router";
 import { calendarsRouter } from "./calendars/_router";
 import { calVideoRouter } from "./calVideo/_router";
 import { credentialsRouter } from "./credentials/_router";
-import { dashboardRouter } from "./dashboard/_router";
+import { dashboardRbacRouter } from "./dashboardRbac/_router";
 import { dashboardHomeRouter } from "./dashboardHome/_router";
 import { deploymentSetupRouter } from "./deploymentSetup/_router";
 import { eventTypesRouter } from "./eventTypes/_router";
@@ -28,7 +28,7 @@ import { oAuthRouter } from "./oAuth/_router";
 import { oooRouter } from "./ooo/_router";
 import { paymentsRouter } from "./payments/_router";
 import { slotsRouter } from "./slots/_router";
-import { teamsRouter } from "./teams/_router";
+import { teamsRbacRouter } from "./teamsRbac/_router";
 import { travelSchedulesRouter } from "./travelSchedules/_router";
 import { userAdminRouter } from "./users/_router";
 import { webhookRouter } from "./webhook/_router";
@@ -44,7 +44,7 @@ export const viewerRouter = router({
   calendars: calendarsRouter,
   calVideo: calVideoRouter,
   credentials: credentialsRouter,
-  dashboard: dashboardRouter,
+  dashboard: dashboardRbacRouter,
   dashboardHome: dashboardHomeRouter,
   eventTypes: eventTypesRouter,
   eventTypesHeavy: heavyEventTypesRouter,
@@ -53,7 +53,7 @@ export const viewerRouter = router({
   timezones: timezonesRouter,
   webhook: webhookRouter,
   slots: slotsRouter,
-  teams: teamsRouter,
+  teams: teamsRbacRouter,
   i18n: i18nRouter,
   features: featureFlagRouter,
   feedback: feedbackRouter,

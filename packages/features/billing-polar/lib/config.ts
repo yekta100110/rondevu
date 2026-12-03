@@ -13,11 +13,20 @@ export function readPolarBillingConfig(env: NodeJS.ProcessEnv = process.env): Po
       MONTHLY: emptyToNull(env.POLAR_PRODUCT_MONTHLY),
       YEARLY: emptyToNull(env.POLAR_PRODUCT_YEARLY),
     },
+    proProducts: {
+      MONTHLY: emptyToNull(env.POLAR_PRODUCT_PRO_MONTHLY),
+      YEARLY: emptyToNull(env.POLAR_PRODUCT_PRO_YEARLY),
+    },
   };
 }
 
 export function planForProduct(config: PolarBillingConfig, productId: string): BillingPlanKey | null {
-  if (productId === config.products.MONTHLY) return "MONTHLY";
-  if (productId === config.products.YEARLY) return "YEARLY";
+  if (productId === config.products.MONTHLY || productId === config.proProducts?.MONTHLY) return "MONTHLY";
+  if (productId === config.products.YEARLY || productId === config.proProducts?.YEARLY) return "YEARLY";
   return null;
+}
+
+export function isProProduct(config: PolarBillingConfig, productId: string | null | undefined): boolean {
+  if (!productId || !config.proProducts) return false;
+  return productId === config.proProducts.MONTHLY || productId === config.proProducts.YEARLY;
 }

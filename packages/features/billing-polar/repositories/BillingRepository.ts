@@ -150,6 +150,17 @@ export class BillingRepository {
     return result;
   }
 
+  countOwnedTeams(userId: number): Promise<number> {
+    return this.prismaClient.membership.count({
+      where: {
+        userId,
+        accepted: true,
+        role: "OWNER",
+        team: { isOrganization: false },
+      },
+    });
+  }
+
   findSubscriptionById(id: string): Promise<BillingSubscriptionRecord | null> {
     return this.prismaClient.billingSubscription.findUnique({ where: { id }, select: subscriptionSelect });
   }

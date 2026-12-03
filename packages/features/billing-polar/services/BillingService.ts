@@ -3,16 +3,18 @@ import { ErrorCode } from "@rondevu/lib/errorCodes";
 import { ErrorWithCode } from "@rondevu/lib/errors";
 import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import { computeAccessEndsAt, isLiveSubscription } from "../lib/access";
-import { planForProduct } from "../lib/config";
+import { isProProduct, planForProduct } from "../lib/config";
 import type {
   AccessDecision,
   BillingPlanKey,
+  BillingPlanTier,
   BillingStatus,
   OrderSnapshot,
   PolarBillingConfig,
   PolarGateway,
   SubscriptionSnapshot,
   SubscriptionUpdateRequest,
+  TeamCreationEntitlement,
 } from "../lib/types";
 import type {
   BillingSubscriptionRecord,
@@ -255,6 +257,98 @@ export class BillingService {
 
   async hasAccess(userId: number, now: Date = new Date()): Promise<boolean> {
     return (await this.getAccess(userId, now)).hasAccess;
+  }
+
+  /**
+   * Resolves the user's commercial plan tier:
+   * - `none`: no active personal plan (including invited staff without a personal subscription).
+   * - `plus`: individual Plus plan (cannot create teams).
+   * - `pro`: Pro / Team plan (can create up to 1 team).
+   */
+  async getPlanTier(userId: number, now: Date = new Date()): Promise<BillingPlanTier> {
+    const user = await this.deps.billingRepository.findUserById(userId);
+    if (!user) return "none";
+    if (user.role === "ADMIN") return "pro";
+
+    const metadataTier =
+      isPlainObject(user.metadata) && (user.metadata.planTier === "plus" || user.metadata.planTier === "pro")
+        ? user.metadata.planTier
+        : null;
+
+    const demoUntil = activeDemoUntil(user.metadata, now);
+    if (demoUntil) return metadataTier ?? "plus";
+
+    const manual = await this.deps.billingRepository.findManualAccess(userId);
+    if (manual && (manual.until === null || manual.until > now)) {
+      if (metadataTier) return metadataTier;
+      const note = manual.note?.toLowerCase() ?? "";
+      if (/\bplus\b/.test(note) && !/\bpro\b/.test(note)) return "plus";
+      return "pro";
+    }
+
+    const evaluated = await this.evaluateSubscriptions(userId);
+    const activeSub = evaluated.find((sub) => sub.accessEndsAt !== null && sub.accessEndsAt > now);
+    if (!activeSub) return "none";
+
+    if (isProProduct(this.deps.config, activeSub.record.productId) || metadataTier === "pro") {
+      return "pro";
+    }
+    return "plus";
+  }
+
+  async getTeamCreationEntitlement(userId: number, now: Date = new Date()): Promise<TeamCreationEntitlement> {
+    const [planTier, ownedTeamCount] = await Promise.all([
+      this.getPlanTier(userId, now),
+      this.deps.billingRepository.countOwnedTeams(userId),
+    ]);
+    const maxOwnedTeams = planTier === "pro" ? 1 : 0;
+
+    if (planTier === "none") {
+      return {
+        planTier,
+        maxOwnedTeams,
+        ownedTeamCount,
+        canCreateTeam: false,
+        reason: "no_active_plan",
+      };
+    }
+    if (planTier === "plus") {
+      return {
+        planTier,
+        maxOwnedTeams,
+        ownedTeamCount,
+        canCreateTeam: false,
+        reason: "plus_plan_upgrade_required",
+      };
+    }
+    if (ownedTeamCount >= maxOwnedTeams) {
+      return {
+        planTier,
+        maxOwnedTeams,
+        ownedTeamCount,
+        canCreateTeam: false,
+        reason: "pro_team_limit_reached",
+      };
+    }
+    return {
+      planTier,
+      maxOwnedTeams,
+      ownedTeamCount,
+      canCreateTeam: true,
+      reason: "ok",
+    };
+  }
+
+  async assertCanCreateTeam(userId: number, now: Date = new Date()): Promise<void> {
+    const entitlement = await this.getTeamCreationEntitlement(userId, now);
+    if (entitlement.canCreateTeam) return;
+    if (entitlement.reason === "plus_plan_upgrade_required") {
+      throw ErrorWithCode.Factory.Forbidden("team_plan_upgrade_required");
+    }
+    if (entitlement.reason === "pro_team_limit_reached") {
+      throw ErrorWithCode.Factory.Forbidden("team_limit_reached");
+    }
+    throw ErrorWithCode.Factory.Forbidden("billing_access_required");
   }
 
   /**

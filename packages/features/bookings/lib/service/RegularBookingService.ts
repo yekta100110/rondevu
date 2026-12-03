@@ -1373,11 +1373,20 @@ async function handler(
   const organizerOrganizationId = organizerOrganizationProfile?.organizationId;
   const bookerUrl = process.env.NEXT_PUBLIC_WEBAPP_URL || "https://rondevu.org";
 
-  const destinationCalendar = eventType.destinationCalendar
-    ? [eventType.destinationCalendar]
-    : organizerUser.destinationCalendar
-      ? [organizerUser.destinationCalendar]
-      : null;
+  const destinationCalendar =
+    isTeamEventType && eventType.schedulingType !== SchedulingType.COLLECTIVE
+      ? organizerUser.destinationCalendar
+        ? [organizerUser.destinationCalendar]
+        : eventType.destinationCalendar &&
+            (eventType.destinationCalendar.userId === null ||
+              eventType.destinationCalendar.userId === organizerUser.id)
+          ? [eventType.destinationCalendar]
+          : null
+      : eventType.destinationCalendar
+        ? [eventType.destinationCalendar]
+        : organizerUser.destinationCalendar
+          ? [organizerUser.destinationCalendar]
+          : null;
 
   let organizerEmail = organizerUser.email || "Email-less";
   if (eventType.useEventTypeDestinationCalendarEmail && destinationCalendar?.[0]?.primaryEmail) {
@@ -1882,9 +1891,13 @@ async function handler(
   // After polling videoBusyTimes, credentials might have been changed due to refreshment, so query them again.
   const credentials = await refreshCredentials(allCredentials);
   const apps = eventTypeAppMetadataOptionalSchema.parse(eventType?.metadata?.apps);
+  const allowedCalendarUserIds =
+    isTeamEventType && eventType.schedulingType === SchedulingType.COLLECTIVE
+      ? Array.from(new Set([organizerUser.id, ...users.map((u) => u.id)]))
+      : [organizerUser.id];
   const eventManager =
     !isDryRun && !skipCalendarSyncTaskCreation
-      ? new EventManager({ ...organizerUser, credentials }, apps)
+      ? new EventManager({ ...organizerUser, credentials, allowedCalendarUserIds }, apps)
       : buildDryRunEventManager();
 
   let videoCallUrl;

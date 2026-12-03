@@ -1,4 +1,5 @@
 import type { DashboardScope } from "@rondevu/features/dashboard/types";
+import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import type { PrismaClient } from "@rondevu/prisma";
 import { Prisma } from "@rondevu/prisma/client";
 import { BookingStatus, MembershipRole } from "@rondevu/prisma/enums";
@@ -19,6 +20,7 @@ const homeBookingSelect = {
   userId: true,
   noShowHost: true,
   eventTypeId: true,
+  user: { select: { id: true, name: true, username: true } },
   eventType: { select: { title: true, metadata: true } },
   attendees: {
     select: { id: true, name: true, email: true, phoneNumber: true, noShow: true },
@@ -28,6 +30,41 @@ const homeBookingSelect = {
 } satisfies Prisma.BookingSelect;
 
 export type HomeBookingRow = Prisma.BookingGetPayload<{ select: typeof homeBookingSelect }>;
+
+export interface NoShowAttendeeRow {
+  bookingId: number;
+  startTime: Date;
+  name: string | null;
+  email: string;
+  phoneNumber: string | null;
+}
+
+function normalizeEmailKey(email?: string | null): string | null {
+  if (!email) return null;
+  const trimmed = email.trim().toLowerCase();
+  if (!trimmed || isSmsCalEmail(trimmed)) return null;
+  return trimmed;
+}
+
+function normalizePhoneKey10(raw?: string | null): string | null {
+  if (!raw) return null;
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return null;
+  if (digits.length >= 10) return digits.slice(-10);
+  return digits.length >= 7 ? digits : null;
+}
+
+export function extractContactKeys(attendee: {
+  email?: string | null;
+  phoneNumber?: string | null;
+}): { emailKey: string | null; phoneKey: string | null } {
+  const emailKey = normalizeEmailKey(attendee.email);
+  let phoneKey = normalizePhoneKey10(attendee.phoneNumber);
+  if (!phoneKey && attendee.email && isSmsCalEmail(attendee.email)) {
+    phoneKey = normalizePhoneKey10(attendee.email.split("@")[0]);
+  }
+  return { emailKey, phoneKey };
+}
 
 function scopeWhere(scope: DashboardScope): Prisma.BookingWhereInput {
   if (scope.eventTypeIds.length === 0) return { userId: scope.userId };
@@ -47,6 +84,7 @@ function normalizeLedgerEntries(raw: unknown): LedgerEntryDto[] {
     status: e.status,
     amount: e.amount,
     title: e.title,
+    category: e.category ?? null,
     note: e.note ?? null,
     dateKey: e.dateKey,
     occurredAt: e.occurredAt,
@@ -138,6 +176,155 @@ export class DashboardHomeRepository {
       _count: { _all: true },
     });
     return new Map(rows.map((r) => [r.email, r._count._all]));
+  }
+
+  /**
+   * Batch-fetches historical NO_SHOW counts per booking in O(n + m) time using pre-indexed Maps
+   * keyed by normalized email and last-10-digit phone number across the workspace scope.
+   */
+  async countHistoricalNoShowsForBookings({
+    scope,
+    bookings,
+  }: {
+    scope: DashboardScope;
+    bookings: ReadonlyArray<{
+      id: number;
+      startTime: Date;
+      attendees: ReadonlyArray<{ email: string; phoneNumber: string | null }>;
+    }>;
+  }): Promise<Map<number, number>> {
+    const result = new Map<number, number>();
+    if (bookings.length === 0) return result;
+
+    const queryEmails = new Set<string>();
+    const queryPhones = new Set<string>();
+
+    for (const b of bookings) {
+      for (const a of b.attendees) {
+        if (a.email) {
+          queryEmails.add(a.email.trim().toLowerCase());
+        }
+        const { phoneKey } = extractContactKeys(a);
+        if (phoneKey) {
+          queryPhones.add(phoneKey);
+          queryPhones.add(`0${phoneKey}`);
+          queryPhones.add(`+90${phoneKey}`);
+          queryPhones.add(`90${phoneKey}`);
+          queryEmails.add(`90${phoneKey}@sms.rondevu.org`);
+        }
+        if (a.phoneNumber?.trim()) {
+          queryPhones.add(a.phoneNumber.trim());
+        }
+      }
+    }
+
+    const orConditions: Prisma.AttendeeWhereInput[] = [];
+    if (queryEmails.size > 0) orConditions.push({ email: { in: Array.from(queryEmails) } });
+    if (queryPhones.size > 0) orConditions.push({ phoneNumber: { in: Array.from(queryPhones) } });
+    if (orConditions.length === 0) return result;
+
+    const pastRows = await this.prismaClient.attendee.findMany({
+      where: {
+        OR: orConditions,
+        booking: {
+          ...scopeWhere(scope),
+          status: { notIn: INACTIVE_STATUSES },
+        },
+        AND: [{ OR: [{ noShow: true }, { booking: { noShowHost: true } }] }],
+      },
+      select: {
+        bookingId: true,
+        email: true,
+        phoneNumber: true,
+        booking: { select: { startTime: true } },
+      },
+    });
+
+    type PastEntry = { bookingId: number; startTimeMs: number };
+    const byEmail = new Map<string, PastEntry[]>();
+    const byPhone = new Map<string, PastEntry[]>();
+
+    for (const row of pastRows) {
+      if (!row.bookingId || !row.booking?.startTime) continue;
+      const entry: PastEntry = { bookingId: row.bookingId, startTimeMs: row.booking.startTime.getTime() };
+      const { emailKey, phoneKey } = extractContactKeys(row);
+      if (emailKey) {
+        const list = byEmail.get(emailKey) ?? [];
+        list.push(entry);
+        byEmail.set(emailKey, list);
+      }
+      if (phoneKey) {
+        const list = byPhone.get(phoneKey) ?? [];
+        list.push(entry);
+        byPhone.set(phoneKey, list);
+      }
+    }
+
+    for (const booking of bookings) {
+      const bookingMs = booking.startTime.getTime();
+      const matchedPastBookingIds = new Set<number>();
+
+      for (const attendee of booking.attendees) {
+        const { emailKey, phoneKey } = extractContactKeys(attendee);
+        const visitList = (entries: PastEntry[] | undefined) => {
+          if (!entries) return;
+          for (const past of entries) {
+            if (past.bookingId === booking.id) continue;
+            if (past.startTimeMs >= bookingMs) continue;
+            matchedPastBookingIds.add(past.bookingId);
+          }
+        };
+        if (emailKey) visitList(byEmail.get(emailKey));
+        if (phoneKey) visitList(byPhone.get(phoneKey));
+      }
+
+      result.set(booking.id, matchedPastBookingIds.size);
+    }
+
+    return result;
+  }
+
+  async findNoShowAttendeesInRange({
+    scope,
+    from,
+    to,
+  }: {
+    scope: DashboardScope;
+    from: Date;
+    to: Date;
+  }): Promise<NoShowAttendeeRow[]> {
+    const rows = await this.prismaClient.attendee.findMany({
+      where: {
+        booking: {
+          ...scopeWhere(scope),
+          startTime: { gte: from, lt: to },
+          status: { notIn: INACTIVE_STATUSES },
+        },
+        OR: [{ noShow: true }, { booking: { noShowHost: true } }],
+      },
+      select: {
+        bookingId: true,
+        name: true,
+        email: true,
+        phoneNumber: true,
+        booking: { select: { startTime: true } },
+      },
+      orderBy: { id: "desc" },
+      take: 1000,
+    });
+
+    const normalized: NoShowAttendeeRow[] = [];
+    for (const row of rows) {
+      if (!row.bookingId || !row.booking?.startTime) continue;
+      normalized.push({
+        bookingId: row.bookingId,
+        startTime: row.booking.startTime,
+        name: row.name,
+        email: row.email,
+        phoneNumber: row.phoneNumber,
+      });
+    }
+    return normalized;
   }
 
   async findScheduleAvailability({ userId, scheduleId }: { userId: number; scheduleId: number | null }) {

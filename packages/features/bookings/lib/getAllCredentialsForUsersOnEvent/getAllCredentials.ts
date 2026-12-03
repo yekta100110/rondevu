@@ -33,7 +33,12 @@ export const getAllCredentialsIncludeServiceAccountKey = async (
       select: credentialForCalendarServiceSelect,
     });
     if (Array.isArray(teamCredentialsQuery)) {
-      allCredentials.push(...teamCredentialsQuery);
+      // Calendar isolation: never pull another staff member's personal calendar credential into this host's sync context.
+      allCredentials.push(
+        ...teamCredentialsQuery.filter(
+          (cred) => !cred.type.endsWith("_calendar") || cred.userId === null || cred.userId === user.id
+        )
+      );
     }
   }
 

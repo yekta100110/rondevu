@@ -5,21 +5,40 @@ import {
   bookingDisplayStatus,
   cappedPercent,
   priceFromMetadata,
+  rateOneDecimal,
   workingIntervalsFor,
 } from "@rondevu/features/dashboard/lib/dashboardMath";
 import { localMinuteOfDay } from "@rondevu/features/dashboard/lib/viewUtils";
 import type { DashboardScope } from "@rondevu/features/dashboard/types";
+import {
+  FULL_TEAM_PERMISSIONS,
+  type TeamPermissions,
+  type TeamStaffRole,
+} from "@rondevu/features/team-rbac/lib/permissions";
+import type { ActiveWorkspaceAccess } from "@rondevu/features/team-rbac/services/TeamPermissionService";
 import { ErrorCode } from "@rondevu/lib/errorCodes";
 import { ErrorWithCode } from "@rondevu/lib/errors";
+import type { WorkspacePreference } from "@rondevu/lib/workspace";
 import { computeHomeFinance, resolveHomePeriodWindow } from "../lib/financeMath";
-import type { DashboardHomeRepository, HomeBookingRow } from "../repositories/DashboardHomeRepository";
+import {
+  type DashboardHomeRepository,
+  extractContactKeys,
+  type HomeBookingRow,
+} from "../repositories/DashboardHomeRepository";
 import type {
   DashboardHomeDto,
   DashboardPeriod,
+  DetailedStatsDto,
+  DetailedStatsRange,
   HomeBookingDto,
+  HomeKpisDto,
   HomeMonthCellDto,
+  LedgerCategorySummaryDto,
   LedgerEntryDto,
   LedgerEntryKind,
+  LedgerEntryStatus,
+  LedgerListResultDto,
+  TopNoShowClientDto,
 } from "../types";
 
 export interface DashboardHomeViewer {
@@ -27,10 +46,20 @@ export interface DashboardHomeViewer {
   timeZone: string;
   username: string | null;
   defaultScheduleId: number | null;
+  workspacePref?: WorkspacePreference | null;
+}
+
+export interface DashboardHomePermissionResolver {
+  resolveActiveWorkspaceAccess(
+    userId: number,
+    workspacePref?: WorkspacePreference | null
+  ): Promise<ActiveWorkspaceAccess>;
 }
 
 const DEFAULT_WINDOW = { start: 9 * 60, end: 18 * 60 };
 const PERIOD_BOOKING_LIMIT = 500;
+const STATS_BOOKING_LIMIT = 2000;
+const DEFAULT_CATEGORY_LABEL = "Genel";
 
 function minuteOfDay(time: Date): number {
   return time.getUTCHours() * 60 + time.getUTCMinutes();
@@ -42,6 +71,15 @@ function dateKeyOfUtc(date: Date | null): string | null {
 
 function localDateKey(date: Date, timeZone: string): string {
   return dayjs(date).tz(timeZone).format("YYYY-MM-DD");
+}
+
+function roundMoney(amount: number): number {
+  return Math.round(amount * 100) / 100;
+}
+
+function normalizeCategory(category?: string | null): string | null {
+  const trimmed = category?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed.slice(0, 60) : null;
 }
 
 function timelineWindow(
@@ -60,12 +98,103 @@ function timelineWindow(
   return end > start ? { start, end } : DEFAULT_WINDOW;
 }
 
-export class DashboardHomeService {
-  constructor(private readonly repo: DashboardHomeRepository) {}
+function redactFinanceKpis(kpis: HomeKpisDto): HomeKpisDto {
+  return {
+    ...kpis,
+    revenue: 0,
+    previousRevenue: 0,
+    revenueDeltaPercent: null,
+    totalIncome: 0,
+    totalExpense: 0,
+    netCash: 0,
+    openCreditTotal: 0,
+    openCreditCount: 0,
+    periodOpenCredit: 0,
+    openDebtTotal: 0,
+    openDebtCount: 0,
+  };
+}
 
-  private async resolveScope(userId: number): Promise<DashboardScope> {
-    const eventTypeIds = await this.repo.findOwnedTeamEventTypeIds(userId);
-    return { userId, eventTypeIds };
+function summarizeLedgerByCategory(entries: LedgerEntryDto[]): LedgerCategorySummaryDto[] {
+  const map = new Map<string, LedgerCategorySummaryDto>();
+  for (const entry of entries) {
+    const key = entry.category?.trim() || DEFAULT_CATEGORY_LABEL;
+    const cur = map.get(key) ?? {
+      category: key,
+      income: 0,
+      expense: 0,
+      openCredit: 0,
+      openDebt: 0,
+      count: 0,
+    };
+    cur.count += 1;
+    if (entry.kind === "income") {
+      cur.income = roundMoney(cur.income + entry.amount);
+    } else if (entry.kind === "expense") {
+      cur.expense = roundMoney(cur.expense + entry.amount);
+    } else if (entry.kind === "credit") {
+      if (entry.status === "open") cur.openCredit = roundMoney(cur.openCredit + entry.amount);
+      else cur.income = roundMoney(cur.income + entry.amount);
+    } else if (entry.kind === "debt") {
+      if (entry.status === "open") cur.openDebt = roundMoney(cur.openDebt + entry.amount);
+      else cur.expense = roundMoney(cur.expense + entry.amount);
+    }
+    map.set(key, cur);
+  }
+  return Array.from(map.values()).sort(
+    (a, b) => b.income + b.expense + b.openCredit + b.openDebt - (a.income + a.expense + a.openCredit + a.openDebt)
+  );
+}
+
+interface ResolvedViewerContext {
+  workspaceMode: "personal" | "team";
+  staffRole: TeamStaffRole | null;
+  permissions: TeamPermissions;
+  scope: DashboardScope;
+  ledgerOwnerId: number;
+}
+
+export class DashboardHomeService {
+  constructor(
+    private readonly repo: DashboardHomeRepository,
+    private readonly permissionResolver?: DashboardHomePermissionResolver
+  ) {}
+
+  private async resolveContext(viewer: DashboardHomeViewer): Promise<ResolvedViewerContext> {
+    if (this.permissionResolver) {
+      const access = await this.permissionResolver.resolveActiveWorkspaceAccess(
+        viewer.id,
+        viewer.workspacePref
+      );
+      if (access.mode === "team" && access.team) {
+        const scope: DashboardScope = access.permissions.canViewAllBookings
+          ? { userId: viewer.id, eventTypeIds: access.team.eventTypeIds }
+          : { userId: viewer.id, eventTypeIds: [] };
+        return {
+          workspaceMode: "team",
+          staffRole: access.team.staffRole,
+          permissions: access.permissions,
+          scope,
+          ledgerOwnerId: access.team.teamOwnerId ?? viewer.id,
+        };
+      }
+      return {
+        workspaceMode: "personal",
+        staffRole: null,
+        permissions: { ...FULL_TEAM_PERMISSIONS },
+        scope: { userId: viewer.id, eventTypeIds: [] },
+        ledgerOwnerId: viewer.id,
+      };
+    }
+
+    const eventTypeIds = await this.repo.findOwnedTeamEventTypeIds(viewer.id);
+    return {
+      workspaceMode: eventTypeIds.length > 0 ? "team" : "personal",
+      staffRole: eventTypeIds.length > 0 ? "OWNER" : null,
+      permissions: { ...FULL_TEAM_PERMISSIONS },
+      scope: { userId: viewer.id, eventTypeIds },
+      ledgerOwnerId: viewer.id,
+    };
   }
 
   private async loadAvailabilityRules(viewer: DashboardHomeViewer): Promise<AvailabilityRule[]> {
@@ -88,13 +217,15 @@ export class DashboardHomeService {
       now: Date;
       viewerId: number;
       visits: Map<string, number>;
+      historicalNoShows: Map<number, number>;
       timeZone: string;
       creditByBookingId: Map<number, LedgerEntryDto>;
+      canViewFinance: boolean;
     }
   ): HomeBookingDto {
     const attendee = row.attendees[0];
     const noShow = row.noShowHost === true || attendee?.noShow === true;
-    const credit = ctx.creditByBookingId.get(row.id) ?? null;
+    const credit = ctx.canViewFinance ? (ctx.creditByBookingId.get(row.id) ?? null) : null;
     const creditStatus: HomeBookingDto["creditStatus"] = credit
       ? credit.status === "open"
         ? "open"
@@ -112,6 +243,7 @@ export class DashboardHomeService {
       status: row.status,
       displayStatus: bookingDisplayStatus({ status: row.status, endTime: row.endTime, noShow }, ctx.now),
       noShow,
+      historicalNoShowCount: ctx.historicalNoShows.get(row.id) ?? 0,
       creditStatus,
       creditEntryId: credit?.id ?? null,
       creditAmount: credit?.amount ?? null,
@@ -119,7 +251,7 @@ export class DashboardHomeService {
       clientEmail: attendee?.email ?? null,
       clientPhone: attendee?.phoneNumber ?? null,
       service: row.eventType?.title ?? row.title,
-      price: row.eventType ? priceFromMetadata(row.eventType.metadata, ctx.now) : null,
+      price: ctx.canViewFinance && row.eventType ? priceFromMetadata(row.eventType.metadata, ctx.now) : null,
       visits: attendee ? (ctx.visits.get(attendee.email) ?? 1) : 1,
       note: row.description,
       isOwn: row.userId === ctx.viewerId,
@@ -133,34 +265,50 @@ export class DashboardHomeService {
   ): Promise<DashboardHomeDto> {
     const tz = viewer.timeZone;
     const win = resolveHomePeriodWindow(period, now, tz);
-    const scope = await this.resolveScope(viewer.id);
+    const ctx = await this.resolveContext(viewer);
+    const { scope, permissions, ledgerOwnerId } = ctx;
 
     const [rules, periodRows, prevRows, ledgerEntries, hasAnyBooking] = await Promise.all([
       this.loadAvailabilityRules(viewer),
       this.repo.findBookingsInRange({ scope, from: win.from, to: win.to, take: PERIOD_BOOKING_LIMIT }),
       this.repo.findBookingsInRange({ scope, from: win.prevFrom, to: win.prevTo, take: PERIOD_BOOKING_LIMIT }),
-      this.repo.getUserLedger(viewer.id),
+      permissions.canViewFinance ? this.repo.getUserLedger(ledgerOwnerId) : Promise.resolve([]),
       this.repo.existsInScope(scope),
     ]);
 
     const emails = Array.from(new Set(periodRows.flatMap((r) => r.attendees.map((a) => a.email))));
-    const visits = await this.repo.countActiveByAttendeeEmail({ scope, emails, before: win.to });
+    const [visits, historicalNoShows] = await Promise.all([
+      this.repo.countActiveByAttendeeEmail({ scope, emails, before: win.to }),
+      typeof this.repo.countHistoricalNoShowsForBookings === "function"
+        ? this.repo.countHistoricalNoShowsForBookings({ scope, bookings: periodRows })
+        : Promise.resolve(new Map<number, number>()),
+    ]);
 
     const emptyCreditMap = new Map<number, LedgerEntryDto>();
     const rawBookings = periodRows.map((r) =>
-      this.toHomeBookingDto(r, { now, viewerId: viewer.id, visits, timeZone: tz, creditByBookingId: emptyCreditMap })
+      this.toHomeBookingDto(r, {
+        now,
+        viewerId: viewer.id,
+        visits,
+        historicalNoShows,
+        timeZone: tz,
+        creditByBookingId: emptyCreditMap,
+        canViewFinance: permissions.canViewFinance,
+      })
     );
     const rawPrevBookings = prevRows.map((r) =>
       this.toHomeBookingDto(r, {
         now,
         viewerId: viewer.id,
         visits: new Map(),
+        historicalNoShows: new Map(),
         timeZone: tz,
         creditByBookingId: emptyCreditMap,
+        canViewFinance: permissions.canViewFinance,
       })
     );
 
-    const { kpis, cashRows, creditByBookingId } = computeHomeFinance({
+    const finance = computeHomeFinance({
       bookings: rawBookings,
       prevBookings: rawPrevBookings,
       ledgerEntries,
@@ -171,7 +319,16 @@ export class DashboardHomeService {
     });
 
     const bookings: HomeBookingDto[] = rawBookings.map((b) => {
-      const credit = creditByBookingId.get(b.id) ?? null;
+      if (!permissions.canViewFinance) {
+        return {
+          ...b,
+          price: null,
+          creditStatus: "none",
+          creditEntryId: null,
+          creditAmount: null,
+        };
+      }
+      const credit = finance.creditByBookingId.get(b.id) ?? null;
       return {
         ...b,
         creditStatus: credit ? (credit.status === "open" ? "open" : "settled") : "none",
@@ -216,7 +373,7 @@ export class DashboardHomeService {
       period,
       timeZone: tz,
       username: viewer.username,
-      hasAnyBooking: hasAnyBooking || ledgerEntries.length > 0,
+      hasAnyBooking: hasAnyBooking || (permissions.canViewFinance && ledgerEntries.length > 0),
       now: now.toISOString(),
       nowMinute: win.nowMinute,
       todayDateKey: win.todayDateKey,
@@ -226,10 +383,13 @@ export class DashboardHomeService {
       workingIntervals,
       weekKeys: win.weekKeys,
       monthCells,
-      kpis,
+      kpis: permissions.canViewFinance ? finance.kpis : redactFinanceKpis(finance.kpis),
       bookings,
-      ledgerEntries,
-      cashRows,
+      ledgerEntries: permissions.canViewFinance ? ledgerEntries : [],
+      cashRows: permissions.canViewFinance ? finance.cashRows : [],
+      workspaceMode: ctx.workspaceMode,
+      staffRole: ctx.staffRole,
+      permissions,
     };
   }
 
@@ -237,8 +397,12 @@ export class DashboardHomeService {
     viewer: DashboardHomeViewer,
     input: { bookingId: number; noShow: boolean }
   ): Promise<{ bookingId: number; noShow: boolean; removedCreditEntryId: string | null }> {
-    const scope = await this.resolveScope(viewer.id);
-    const booking = await this.repo.findBookingInScopeById(scope, input.bookingId);
+    const ctx = await this.resolveContext(viewer);
+    if (ctx.workspaceMode === "team" && !ctx.permissions.canMarkNoShowOrDebt && !ctx.permissions.canManageAllBookings) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "no_show_permission_forbidden");
+    }
+
+    const booking = await this.repo.findBookingInScopeById(ctx.scope, input.bookingId);
     if (!booking) {
       throw new ErrorWithCode(ErrorCode.BookingNotFound, "Randevu bulunamadı.");
     }
@@ -250,17 +414,16 @@ export class DashboardHomeService {
       noShow: input.noShow,
     });
 
-    // If marked as no-show, automatically clear any open credit (veresiye) tied to this booking.
     let removedCreditEntryId: string | null = null;
     if (input.noShow) {
-      const ledger = await this.repo.getUserLedger(viewer.id);
+      const ledger = await this.repo.getUserLedger(ctx.ledgerOwnerId);
       const openCredit = ledger.find(
         (e) => e.kind === "credit" && e.status === "open" && e.bookingId === booking.id
       );
       if (openCredit) {
         removedCreditEntryId = openCredit.id;
         await this.repo.saveUserLedger(
-          viewer.id,
+          ctx.ledgerOwnerId,
           ledger.filter((e) => e.id !== openCredit.id)
         );
       }
@@ -271,10 +434,14 @@ export class DashboardHomeService {
 
   async markBookingCredit(
     viewer: DashboardHomeViewer,
-    input: { bookingId: number; amount?: number; note?: string }
+    input: { bookingId: number; amount?: number; note?: string; category?: string }
   ): Promise<LedgerEntryDto> {
-    const scope = await this.resolveScope(viewer.id);
-    const booking = await this.repo.findBookingInScopeById(scope, input.bookingId);
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canManageFinance && !ctx.permissions.canMarkNoShowOrDebt) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+
+    const booking = await this.repo.findBookingInScopeById(ctx.scope, input.bookingId);
     if (!booking) {
       throw new ErrorWithCode(ErrorCode.BookingNotFound, "Randevu bulunamadı.");
     }
@@ -286,7 +453,6 @@ export class DashboardHomeService {
       throw new ErrorWithCode(ErrorCode.BadRequest, "Veresiye tutarı 0'dan büyük olmalıdır.");
     }
 
-    // Clear no-show flag if the booking was previously marked as no-show.
     const attendee = booking.attendees[0] ?? null;
     if (booking.noShowHost || attendee?.noShow) {
       await this.repo.updateBookingNoShow({
@@ -296,14 +462,15 @@ export class DashboardHomeService {
       });
     }
 
-    const ledger = await this.repo.getUserLedger(viewer.id);
+    const ledger = await this.repo.getUserLedger(ctx.ledgerOwnerId);
     const existingIdx = ledger.findIndex((e) => e.kind === "credit" && e.bookingId === booking.id);
     const entry: LedgerEntryDto = {
       id: existingIdx >= 0 ? ledger[existingIdx].id : crypto.randomUUID(),
       kind: "credit",
       status: "open",
-      amount: Math.round(resolvedAmount * 100) / 100,
+      amount: roundMoney(resolvedAmount),
       title: attendee?.name ?? booking.eventType?.title ?? booking.title,
+      category: normalizeCategory(input.category) ?? "Veresiye",
       note: input.note?.trim() || booking.eventType?.title || booking.title,
       dateKey: localDateKey(booking.startTime, viewer.timeZone),
       occurredAt: booking.startTime.toISOString(),
@@ -320,7 +487,7 @@ export class DashboardHomeService {
         ? ledger.map((item, idx) => (idx === existingIdx ? entry : item))
         : [entry, ...ledger];
 
-    await this.repo.saveUserLedger(viewer.id, nextLedger);
+    await this.repo.saveUserLedger(ctx.ledgerOwnerId, nextLedger);
     return entry;
   }
 
@@ -328,11 +495,79 @@ export class DashboardHomeService {
     viewer: DashboardHomeViewer,
     input: { bookingId: number }
   ): Promise<{ removed: boolean }> {
-    const ledger = await this.repo.getUserLedger(viewer.id);
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canManageFinance && !ctx.permissions.canMarkNoShowOrDebt) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+
+    const ledger = await this.repo.getUserLedger(ctx.ledgerOwnerId);
     const nextLedger = ledger.filter((e) => !(e.kind === "credit" && e.bookingId === input.bookingId));
     if (nextLedger.length === ledger.length) return { removed: false };
-    await this.repo.saveUserLedger(viewer.id, nextLedger);
+    await this.repo.saveUserLedger(ctx.ledgerOwnerId, nextLedger);
     return { removed: true };
+  }
+
+  async listLedger(
+    viewer: DashboardHomeViewer,
+    filter?: {
+      kind?: LedgerEntryKind;
+      status?: LedgerEntryStatus;
+      category?: string;
+      fromDateKey?: string;
+      toDateKey?: string;
+    }
+  ): Promise<LedgerListResultDto> {
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canViewFinance) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+
+    const allEntries = await this.repo.getUserLedger(ctx.ledgerOwnerId);
+    const categorySet = new Set<string>();
+    for (const e of allEntries) {
+      if (e.category?.trim()) categorySet.add(e.category.trim());
+    }
+
+    const filtered = allEntries.filter((entry) => {
+      if (filter?.kind && entry.kind !== filter.kind) return false;
+      if (filter?.status && entry.status !== filter.status) return false;
+      if (filter?.category) {
+        const entryCat = (entry.category?.trim() || DEFAULT_CATEGORY_LABEL).toLowerCase();
+        if (entryCat !== filter.category.trim().toLowerCase()) return false;
+      }
+      if (filter?.fromDateKey && entry.dateKey < filter.fromDateKey) return false;
+      if (filter?.toDateKey && entry.dateKey > filter.toDateKey) return false;
+      return true;
+    });
+
+    let income = 0;
+    let expense = 0;
+    let openCredit = 0;
+    let openDebt = 0;
+    for (const entry of filtered) {
+      if (entry.kind === "income") income += entry.amount;
+      else if (entry.kind === "expense") expense += entry.amount;
+      else if (entry.kind === "credit") {
+        if (entry.status === "open") openCredit += entry.amount;
+        else income += entry.amount;
+      } else if (entry.kind === "debt") {
+        if (entry.status === "open") openDebt += entry.amount;
+        else expense += entry.amount;
+      }
+    }
+
+    return {
+      entries: filtered,
+      totals: {
+        income: roundMoney(income),
+        expense: roundMoney(expense),
+        net: roundMoney(income - expense),
+        openCredit: roundMoney(openCredit),
+        openDebt: roundMoney(openDebt),
+      },
+      summaryByCategory: summarizeLedgerByCategory(filtered),
+      categories: Array.from(categorySet).sort((a, b) => a.localeCompare(b, "tr")),
+    };
   }
 
   async addLedgerEntry(
@@ -341,10 +576,16 @@ export class DashboardHomeService {
       kind: LedgerEntryKind;
       amount: number;
       title: string;
+      category?: string | null;
       note?: string;
       dateKey?: string;
     }
   ): Promise<LedgerEntryDto> {
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canManageFinance) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+
     if (!Number.isFinite(input.amount) || input.amount <= 0) {
       throw new ErrorWithCode(ErrorCode.BadRequest, "Tutar 0'dan büyük olmalıdır.");
     }
@@ -355,8 +596,9 @@ export class DashboardHomeService {
       id: crypto.randomUUID(),
       kind: input.kind,
       status: isReceivableOrDebt ? "open" : "settled",
-      amount: Math.round(input.amount * 100) / 100,
+      amount: roundMoney(input.amount),
       title: input.title.trim(),
+      category: normalizeCategory(input.category),
       note: input.note?.trim() || null,
       dateKey,
       occurredAt: now.toISOString(),
@@ -368,16 +610,62 @@ export class DashboardHomeService {
       clientPhone: null,
     };
 
-    const ledger = await this.repo.getUserLedger(viewer.id);
-    await this.repo.saveUserLedger(viewer.id, [entry, ...ledger]);
+    const ledger = await this.repo.getUserLedger(ctx.ledgerOwnerId);
+    await this.repo.saveUserLedger(ctx.ledgerOwnerId, [entry, ...ledger]);
     return entry;
+  }
+
+  async updateLedgerEntry(
+    viewer: DashboardHomeViewer,
+    input: {
+      entryId: string;
+      title?: string;
+      amount?: number;
+      category?: string | null;
+      note?: string | null;
+      dateKey?: string;
+    }
+  ): Promise<LedgerEntryDto> {
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canManageFinance) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+
+    const ledger = await this.repo.getUserLedger(ctx.ledgerOwnerId);
+    const target = ledger.find((e) => e.id === input.entryId);
+    if (!target) {
+      throw new ErrorWithCode(ErrorCode.BadRequest, "Kayıt bulunamadı.");
+    }
+    if (input.amount !== undefined && (!Number.isFinite(input.amount) || input.amount <= 0)) {
+      throw new ErrorWithCode(ErrorCode.BadRequest, "Tutar 0'dan büyük olmalıdır.");
+    }
+
+    const updated: LedgerEntryDto = {
+      ...target,
+      ...(input.title !== undefined ? { title: input.title.trim() } : {}),
+      ...(input.amount !== undefined ? { amount: roundMoney(input.amount) } : {}),
+      ...(input.category !== undefined ? { category: normalizeCategory(input.category) } : {}),
+      ...(input.note !== undefined ? { note: input.note?.trim() || null } : {}),
+      ...(input.dateKey !== undefined ? { dateKey: input.dateKey } : {}),
+    };
+
+    await this.repo.saveUserLedger(
+      ctx.ledgerOwnerId,
+      ledger.map((e) => (e.id === input.entryId ? updated : e))
+    );
+    return updated;
   }
 
   async settleLedgerEntry(
     viewer: DashboardHomeViewer,
     input: { entryId: string; settled: boolean }
   ): Promise<LedgerEntryDto> {
-    const ledger = await this.repo.getUserLedger(viewer.id);
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canManageFinance) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+
+    const ledger = await this.repo.getUserLedger(ctx.ledgerOwnerId);
     const target = ledger.find((e) => e.id === input.entryId);
     if (!target) {
       throw new ErrorWithCode(ErrorCode.BadRequest, "Kayıt bulunamadı.");
@@ -392,7 +680,7 @@ export class DashboardHomeService {
     };
 
     await this.repo.saveUserLedger(
-      viewer.id,
+      ctx.ledgerOwnerId,
       ledger.map((e) => (e.id === input.entryId ? updated : e))
     );
     return updated;
@@ -402,10 +690,250 @@ export class DashboardHomeService {
     viewer: DashboardHomeViewer,
     input: { entryId: string }
   ): Promise<{ deleted: boolean }> {
-    const ledger = await this.repo.getUserLedger(viewer.id);
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canManageFinance) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+
+    const ledger = await this.repo.getUserLedger(ctx.ledgerOwnerId);
     const nextLedger = ledger.filter((e) => e.id !== input.entryId);
     if (nextLedger.length === ledger.length) return { deleted: false };
-    await this.repo.saveUserLedger(viewer.id, nextLedger);
+    await this.repo.saveUserLedger(ctx.ledgerOwnerId, nextLedger);
     return { deleted: true };
+  }
+
+  async getDetailedStats(
+    viewer: DashboardHomeViewer,
+    input: {
+      range: DetailedStatsRange;
+      fromDateKey?: string;
+      toDateKey?: string;
+    },
+    now: Date = new Date()
+  ): Promise<DetailedStatsDto> {
+    const tz = viewer.timeZone;
+    const ctx = await this.resolveContext(viewer);
+    const { scope, permissions, ledgerOwnerId } = ctx;
+
+    const localNow = dayjs(now).tz(tz).startOf("day");
+    let startDay: dayjs.Dayjs;
+    let endDayExclusive: dayjs.Dayjs;
+
+    if (input.range === "custom" && input.fromDateKey && input.toDateKey) {
+      startDay = dayjs.tz(input.fromDateKey, tz).startOf("day");
+      endDayExclusive = dayjs.tz(input.toDateKey, tz).startOf("day").add(1, "day");
+      if (!startDay.isValid() || !endDayExclusive.isValid() || !endDayExclusive.isAfter(startDay)) {
+        throw new ErrorWithCode(ErrorCode.BadRequest, "Geçersiz tarih aralığı.");
+      }
+    } else {
+      const days =
+        input.range === "7d" ? 7 : input.range === "30d" ? 30 : input.range === "90d" ? 90 : 365;
+      endDayExclusive = localNow.add(1, "day");
+      startDay = endDayExclusive.subtract(days, "day");
+    }
+
+    const fromDateKey = startDay.format("YYYY-MM-DD");
+    const toDateKey = endDayExclusive.subtract(1, "day").format("YYYY-MM-DD");
+    const from = startDay.toDate();
+    const to = endDayExclusive.toDate();
+
+    const [bookingRows, ledgerEntries, noShowRows] = await Promise.all([
+      this.repo.findBookingsInRange({ scope, from, to, take: STATS_BOOKING_LIMIT }),
+      permissions.canViewFinance ? this.repo.getUserLedger(ledgerOwnerId) : Promise.resolve([]),
+      typeof this.repo.findNoShowAttendeesInRange === "function"
+        ? this.repo.findNoShowAttendeesInRange({ scope, from, to })
+        : Promise.resolve([]),
+    ]);
+
+    const creditByBookingId = new Map<number, LedgerEntryDto>();
+    for (const entry of ledgerEntries) {
+      if (entry.kind === "credit" && entry.bookingId !== null) {
+        creditByBookingId.set(entry.bookingId, entry);
+      }
+    }
+
+    let totalBookings = 0;
+    let completedBookings = 0;
+    let noShowBookings = 0;
+    let bookingRevenue = 0;
+
+    const trendByDate = new Map<
+      string,
+      { bookings: number; completed: number; noShow: number; revenue: number }
+    >();
+    const serviceMap = new Map<string, { bookings: number; noShow: number; revenue: number }>();
+    const staffMap = new Map<
+      number,
+      { userId: number; name: string; bookings: number; completed: number; noShow: number; revenue: number }
+    >();
+
+    for (const row of bookingRows) {
+      const attendee = row.attendees[0];
+      const noShow = row.noShowHost === true || attendee?.noShow === true;
+      const displayStatus = bookingDisplayStatus({ status: row.status, endTime: row.endTime, noShow }, now);
+      if (displayStatus === "cancelled") continue;
+
+      totalBookings += 1;
+      const dateKey = localDateKey(row.startTime, tz);
+      const price = row.eventType ? (priceFromMetadata(row.eventType.metadata, now) ?? 0) : 0;
+      const linkedCredit = creditByBookingId.get(row.id);
+      const realizedAmount =
+        !noShow && displayStatus !== "pending" && (!linkedCredit || linkedCredit.status !== "open")
+          ? Math.max(0, price)
+          : 0;
+
+      if (noShow) noShowBookings += 1;
+      else if (displayStatus === "completed") completedBookings += 1;
+      if (permissions.canViewFinance) bookingRevenue += realizedAmount;
+
+      const dayEntry = trendByDate.get(dateKey) ?? { bookings: 0, completed: 0, noShow: 0, revenue: 0 };
+      dayEntry.bookings += 1;
+      if (noShow) dayEntry.noShow += 1;
+      else if (displayStatus === "completed") dayEntry.completed += 1;
+      if (permissions.canViewFinance) dayEntry.revenue += realizedAmount;
+      trendByDate.set(dateKey, dayEntry);
+
+      const serviceTitle = row.eventType?.title ?? row.title;
+      const svc = serviceMap.get(serviceTitle) ?? { bookings: 0, noShow: 0, revenue: 0 };
+      svc.bookings += 1;
+      if (noShow) svc.noShow += 1;
+      if (permissions.canViewFinance) svc.revenue += realizedAmount;
+      serviceMap.set(serviceTitle, svc);
+
+      if (permissions.canViewTeamStats && row.userId !== null) {
+        const hostName = row.user?.name || row.user?.username || `#${row.userId}`;
+        const st = staffMap.get(row.userId) ?? {
+          userId: row.userId,
+          name: hostName,
+          bookings: 0,
+          completed: 0,
+          noShow: 0,
+          revenue: 0,
+        };
+        st.bookings += 1;
+        if (noShow) st.noShow += 1;
+        else if (displayStatus === "completed") st.completed += 1;
+        if (permissions.canViewFinance) st.revenue += realizedAmount;
+        staffMap.set(row.userId, st);
+      }
+    }
+
+    const periodLedger = permissions.canViewFinance
+      ? ledgerEntries.filter((e) => e.dateKey >= fromDateKey && e.dateKey <= toDateKey)
+      : [];
+
+    let manualIncome = 0;
+    let totalExpense = 0;
+    let openCreditTotal = 0;
+    let openDebtTotal = 0;
+    if (permissions.canViewFinance) {
+      for (const e of periodLedger) {
+        if (e.kind === "income") manualIncome += e.amount;
+        else if (e.kind === "expense") totalExpense += e.amount;
+        else if (e.kind === "debt" && e.status === "settled") totalExpense += e.amount;
+      }
+      for (const e of ledgerEntries) {
+        if (e.kind === "credit" && e.status === "open") openCreditTotal += e.amount;
+        if (e.kind === "debt" && e.status === "open") openDebtTotal += e.amount;
+      }
+    }
+
+    const totalIncome = roundMoney(bookingRevenue + manualIncome);
+    const netCash = roundMoney(totalIncome - totalExpense);
+
+    // Aggregate top no-show clients in O(m) using Map keyed by canonical phone/email
+    const clientNoShowMap = new Map<
+      string,
+      {
+        clientName: string | null;
+        clientEmail: string | null;
+        clientPhone: string | null;
+        bookingIds: Set<number>;
+        lastNoShowAt: Date;
+      }
+    >();
+    for (const row of noShowRows) {
+      const { emailKey, phoneKey } = extractContactKeys(row);
+      const clientKey = phoneKey ? `p:${phoneKey}` : emailKey ? `e:${emailKey}` : `e:${row.email.toLowerCase()}`;
+      const existing = clientNoShowMap.get(clientKey);
+      if (existing) {
+        existing.bookingIds.add(row.bookingId);
+        if (row.startTime > existing.lastNoShowAt) existing.lastNoShowAt = row.startTime;
+        if (!existing.clientName && row.name) existing.clientName = row.name;
+        if (!existing.clientPhone && row.phoneNumber) existing.clientPhone = row.phoneNumber;
+      } else {
+        clientNoShowMap.set(clientKey, {
+          clientName: row.name,
+          clientEmail: emailKey,
+          clientPhone: row.phoneNumber,
+          bookingIds: new Set([row.bookingId]),
+          lastNoShowAt: row.startTime,
+        });
+      }
+    }
+
+    const topNoShowClients: TopNoShowClientDto[] = Array.from(clientNoShowMap.entries())
+      .map(([clientKey, v]) => ({
+        clientKey,
+        clientName: v.clientName,
+        clientEmail: v.clientEmail,
+        clientPhone: v.clientPhone,
+        noShowCount: v.bookingIds.size,
+        lastNoShowAt: v.lastNoShowAt.toISOString(),
+      }))
+      .sort((a, b) => b.noShowCount - a.noShowCount || b.lastNoShowAt.localeCompare(a.lastNoShowAt))
+      .slice(0, 20);
+
+    return {
+      range: input.range,
+      fromDateKey,
+      toDateKey,
+      timeZone: tz,
+      workspaceMode: ctx.workspaceMode,
+      permissions,
+      kpis: {
+        totalBookings,
+        completedBookings,
+        noShowBookings,
+        noShowRate: rateOneDecimal(noShowBookings, noShowBookings + completedBookings),
+        revenue: permissions.canViewFinance ? roundMoney(bookingRevenue) : null,
+        totalIncome: permissions.canViewFinance ? totalIncome : null,
+        totalExpense: permissions.canViewFinance ? roundMoney(totalExpense) : null,
+        netCash: permissions.canViewFinance ? netCash : null,
+        openCreditTotal: permissions.canViewFinance ? roundMoney(openCreditTotal) : null,
+        openDebtTotal: permissions.canViewFinance ? roundMoney(openDebtTotal) : null,
+      },
+      dailyTrend: Array.from(trendByDate.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([dateKey, v]) => ({
+          dateKey,
+          bookings: v.bookings,
+          completed: v.completed,
+          noShow: v.noShow,
+          revenue: permissions.canViewFinance ? roundMoney(v.revenue) : null,
+        })),
+      services: Array.from(serviceMap.entries())
+        .map(([title, v]) => ({
+          title,
+          bookings: v.bookings,
+          noShow: v.noShow,
+          revenue: permissions.canViewFinance ? roundMoney(v.revenue) : null,
+        }))
+        .sort((a, b) => b.bookings - a.bookings),
+      staff: permissions.canViewTeamStats
+        ? Array.from(staffMap.values())
+            .map((s) => ({
+              userId: s.userId,
+              name: s.name,
+              bookings: s.bookings,
+              completed: s.completed,
+              noShow: s.noShow,
+              revenue: permissions.canViewFinance ? roundMoney(s.revenue) : null,
+            }))
+            .sort((a, b) => b.bookings - a.bookings)
+        : null,
+      ledgerByCategory: permissions.canViewFinance ? summarizeLedgerByCategory(periodLedger) : [],
+      topNoShowClients,
+    };
   }
 }

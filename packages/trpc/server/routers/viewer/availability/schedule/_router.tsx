@@ -1,3 +1,6 @@
+import { getTeamPermissionService } from "@rondevu/features/team-rbac/di/TeamPermissionService.container";
+import { parseWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
+import { TRPCError } from "@trpc/server";
 import authedProcedure from "../../../../procedures/authedProcedure";
 import { router } from "../../../../trpc";
 import { ZBulkUpdateToDefaultAvailabilityInputSchema } from "./bulkUpdateDefaultAvailability.schema";
@@ -22,6 +25,17 @@ type ScheduleRouterHandlerCache = {
   bulkUpdateToDefaultAvailability?: typeof import("./bulkUpdateDefaultAvailability.handler").bulkUpdateToDefaultAvailabilityHandler;
 };
 
+const assertCanManageOwnAvailability = async (ctx: {
+  user: { id: number };
+  req?: { cookies?: Partial<Record<string, string>> };
+}) => {
+  const workspacePref = parseWorkspaceCookie(ctx.req?.cookies?.[WORKSPACE_COOKIE_NAME]);
+  const allowed = await getTeamPermissionService().canManageOwnAvailability(ctx.user.id, workspacePref);
+  if (!allowed) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "availability_manage_forbidden" });
+  }
+};
+
 export const scheduleRouter = router({
   get: authedProcedure.input(ZGetInputSchema).query(async ({ input, ctx }) => {
     const { getHandler } = await import("./get.handler");
@@ -33,6 +47,7 @@ export const scheduleRouter = router({
   }),
 
   create: authedProcedure.input(ZCreateInputSchema).mutation(async ({ input, ctx }) => {
+    await assertCanManageOwnAvailability(ctx);
     const { createHandler } = await import("./create.handler");
 
     return createHandler({
@@ -42,6 +57,7 @@ export const scheduleRouter = router({
   }),
 
   delete: authedProcedure.input(ZDeleteInputSchema).mutation(async ({ input, ctx }) => {
+    await assertCanManageOwnAvailability(ctx);
     const { deleteHandler } = await import("./delete.handler");
 
     return deleteHandler({
@@ -51,6 +67,7 @@ export const scheduleRouter = router({
   }),
 
   update: authedProcedure.input(ZUpdateInputSchema).mutation(async ({ input, ctx }) => {
+    await assertCanManageOwnAvailability(ctx);
     const { updateHandler } = await import("./update.handler");
 
     return updateHandler({
@@ -60,6 +77,7 @@ export const scheduleRouter = router({
   }),
 
   duplicate: authedProcedure.input(ZScheduleDuplicateSchema).mutation(async ({ input, ctx }) => {
+    await assertCanManageOwnAvailability(ctx);
     const { duplicateHandler } = await import("./duplicate.handler");
 
     return duplicateHandler({
@@ -97,6 +115,7 @@ export const scheduleRouter = router({
   bulkUpdateToDefaultAvailability: authedProcedure
     .input(ZBulkUpdateToDefaultAvailabilityInputSchema)
     .mutation(async ({ ctx, input }) => {
+      await assertCanManageOwnAvailability(ctx);
       const { bulkUpdateToDefaultAvailabilityHandler } = await import(
         "./bulkUpdateDefaultAvailability.handler"
       );

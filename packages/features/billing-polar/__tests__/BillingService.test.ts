@@ -6,6 +6,7 @@ import {
   d,
   FakeBillingRepository,
   MONTHLY_PRODUCT,
+  PRO_MONTHLY_PRODUCT,
   subscriptionSnapshot,
   testConfig,
   YEARLY_PRODUCT,
@@ -547,6 +548,68 @@ describe("BillingService", () => {
       await service.applySubscriptionSnapshot(subscriptionSnapshot({ externalCustomerId: "1" }));
 
       expect(await service.hasTeamAccess(2, 99, MID_PERIOD)).toBe(false);
+    });
+  });
+
+  describe("plan tier & team creation paywall", () => {
+    it("blocks Plus subscribers from creating any team", async () => {
+      await service.applySubscriptionSnapshot(
+        subscriptionSnapshot({ externalCustomerId: "1", productId: MONTHLY_PRODUCT })
+      );
+
+      expect(await service.getPlanTier(1, MID_PERIOD)).toBe("plus");
+      expect(await service.getTeamCreationEntitlement(1, MID_PERIOD)).toEqual({
+        planTier: "plus",
+        maxOwnedTeams: 0,
+        ownedTeamCount: 0,
+        canCreateTeam: false,
+        reason: "plus_plan_upgrade_required",
+      });
+      await expect(service.assertCanCreateTeam(1, MID_PERIOD)).rejects.toThrow("team_plan_upgrade_required");
+    });
+
+    it("allows Pro subscribers to create at most 1 team and blocks the 2nd team", async () => {
+      await service.applySubscriptionSnapshot(
+        subscriptionSnapshot({ externalCustomerId: "1", productId: PRO_MONTHLY_PRODUCT })
+      );
+
+      expect(await service.getPlanTier(1, MID_PERIOD)).toBe("pro");
+      expect(await service.getTeamCreationEntitlement(1, MID_PERIOD)).toEqual({
+        planTier: "pro",
+        maxOwnedTeams: 1,
+        ownedTeamCount: 0,
+        canCreateTeam: true,
+        reason: "ok",
+      });
+      await expect(service.assertCanCreateTeam(1, MID_PERIOD)).resolves.toBeUndefined();
+
+      repo.setOwnedTeamCount(1, 1);
+      expect(await service.getTeamCreationEntitlement(1, MID_PERIOD)).toEqual({
+        planTier: "pro",
+        maxOwnedTeams: 1,
+        ownedTeamCount: 1,
+        canCreateTeam: false,
+        reason: "pro_team_limit_reached",
+      });
+      await expect(service.assertCanCreateTeam(1, MID_PERIOD)).rejects.toThrow("team_limit_reached");
+    });
+
+    it("blocks staff accounts without a personal plan from creating teams", async () => {
+      repo.addUser({ id: 2, email: "staff@example.com" });
+      repo.addTeamMember(2, 50, 1);
+      await service.applySubscriptionSnapshot(
+        subscriptionSnapshot({ externalCustomerId: "1", productId: PRO_MONTHLY_PRODUCT })
+      );
+
+      expect(await service.getPlanTier(2, MID_PERIOD)).toBe("none");
+      expect(await service.getTeamCreationEntitlement(2, MID_PERIOD)).toEqual({
+        planTier: "none",
+        maxOwnedTeams: 0,
+        ownedTeamCount: 0,
+        canCreateTeam: false,
+        reason: "no_active_plan",
+      });
+      await expect(service.assertCanCreateTeam(2, MID_PERIOD)).rejects.toThrow("billing_access_required");
     });
   });
 });

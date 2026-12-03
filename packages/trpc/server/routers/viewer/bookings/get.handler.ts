@@ -2,6 +2,7 @@ import dayjs from "@rondevu/dayjs";
 import { enrichBookingsWithHistoricalNoShow } from "@rondevu/features/bookings/lib/enrichHistoricalNoShow";
 import getAllUserBookings from "@rondevu/features/bookings/lib/getAllUserBookings";
 import { isTextFilterValue } from "@rondevu/features/data-table/lib/utils";
+import { TeamPermissionService } from "@rondevu/features/team-rbac/services/TeamPermissionService";
 import type { DB } from "@rondevu/kysely";
 import kysely from "@rondevu/kysely";
 import { parseEventTypeColor } from "@rondevu/lib/isEventTypeColor";
@@ -20,15 +21,11 @@ import type { TrpcSessionUser } from "../../../types";
 import type { TGetInputSchema } from "./get.schema";
 
 class PermissionCheckService {
-  constructor(_prisma?: unknown) {}
-  async checkPermission(..._args: unknown[]) {
-    return true;
-  }
-  async hasPermission(..._args: unknown[]) {
-    return true;
-  }
-  async getTeamIdsWithPermission(..._args: unknown[]): Promise<number[]> {
-    return [];
+  constructor(private readonly prismaClient?: PrismaClient) {}
+  async getTeamIdsWithPermission(args: { userId: number; permission?: string }): Promise<number[]> {
+    if (!this.prismaClient) return [];
+    const service = new TeamPermissionService(this.prismaClient);
+    return service.getTeamIdsWithPermission(args.userId, "canViewAllBookings");
   }
 }
 
@@ -121,14 +118,10 @@ export async function getBookings({
   take: number;
   skip: number;
 }) {
-  const permissionCheckService = new PermissionCheckService();
-  const fallbackRoles: MembershipRole[] = [MembershipRole.ADMIN, MembershipRole.OWNER];
-
+  const permissionCheckService = new PermissionCheckService(prisma);
   const teamIdsWithBookingPermission = await permissionCheckService.getTeamIdsWithPermission({
     userId: user.id,
     permission: "booking.read",
-    fallbackRoles,
-    orgId: user.orgId ?? undefined,
   });
 
   // Only fetch user IDs from teams if we need to validate userIds filter

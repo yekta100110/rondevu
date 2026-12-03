@@ -11,6 +11,8 @@ import type {
 
 export const MONTHLY_PRODUCT = "prod_monthly";
 export const YEARLY_PRODUCT = "prod_yearly";
+export const PRO_MONTHLY_PRODUCT = "prod_pro_monthly";
+export const PRO_YEARLY_PRODUCT = "prod_pro_yearly";
 export const CUSTOMER_ID = "cus_1";
 
 export const testConfig: PolarBillingConfig = {
@@ -18,6 +20,7 @@ export const testConfig: PolarBillingConfig = {
   webhookSecret: "whsec_test_secret",
   server: "sandbox",
   products: { MONTHLY: MONTHLY_PRODUCT, YEARLY: YEARLY_PRODUCT },
+  proProducts: { MONTHLY: PRO_MONTHLY_PRODUCT, YEARLY: PRO_YEARLY_PRODUCT },
 };
 
 /** In-memory repository with the same "never overwrite a newer version" semantics as Prisma. */
@@ -28,6 +31,15 @@ export class FakeBillingRepository implements IBillingRepository {
   webhookEvents = new Map<string, string>();
   manualAccess = new Map<number, ManualAccessRecord>();
   teamOwnersByUser = new Map<number, { teamId: number; ownerId: number }[]>();
+  ownedTeamCountByUser = new Map<number, number>();
+
+  setOwnedTeamCount(userId: number, count: number) {
+    this.ownedTeamCountByUser.set(userId, count);
+  }
+
+  async countOwnedTeams(userId: number) {
+    return this.ownedTeamCountByUser.get(userId) ?? 0;
+  }
 
   addTeamMember(userId: number, teamId: number, ownerId: number) {
     const existing = this.teamOwnersByUser.get(userId) ?? [];

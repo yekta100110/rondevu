@@ -1,3 +1,4 @@
+import { DEFAULT_ROLE_PERMISSIONS } from "@rondevu/features/team-rbac/lib/permissions";
 import { describe, expect, it, vi } from "vitest";
 import type { DashboardHomeRepository, HomeBookingRow } from "../repositories/DashboardHomeRepository";
 import type { LedgerEntryDto } from "../types";
@@ -18,6 +19,7 @@ function createFakeRepo() {
     userId: 10,
     noShowHost: false,
     eventTypeId: 100,
+    user: { id: 10, name: "Berber Ali", username: "berber" },
     eventType: {
       title: "Saç Kesimi",
       metadata: { displayPrice: { amount: 500, currency: "TRY" } },
@@ -42,6 +44,16 @@ function createFakeRepo() {
     findBookingsInRange: vi.fn(async () => Array.from(bookings.values())),
     findBookingInScopeById: vi.fn(async (_scope, id: number) => bookings.get(id) ?? null),
     countActiveByAttendeeEmail: vi.fn(async () => new Map([["ahmet@example.com", 2]])),
+    countHistoricalNoShowsForBookings: vi.fn(async () => new Map([[1, 3]])),
+    findNoShowAttendeesInRange: vi.fn(async () => [
+      {
+        bookingId: 1,
+        startTime: new Date("2026-12-03T07:00:00.000Z"),
+        name: "Ahmet Yılmaz",
+        email: "ahmet@example.com",
+        phoneNumber: "+905551112233",
+      },
+    ]),
     findScheduleAvailability: vi.fn(async () => null),
     updateBookingNoShow: vi.fn(async ({ bookingId, noShow }: { bookingId: number; noShow: boolean }) => {
       const row = bookings.get(bookingId);
@@ -112,5 +124,119 @@ describe("DashboardHomeService", () => {
     const del = await service.deleteLedgerEntry(viewer, { entryId: expense.id });
     expect(del.deleted).toBe(true);
     expect(getLedger()).toHaveLength(1);
+  });
+
+  it("enforces strict data privacy for STAFF: hides finance/ledger/prices and scopes only to own bookings", async () => {
+    const { repo } = createFakeRepo();
+    const staffResolver = {
+      resolveActiveWorkspaceAccess: vi.fn(async () => ({
+        mode: "team" as const,
+        team: {
+          teamId: 50,
+          teamName: "Örnek Klinik",
+          teamOwnerId: 1,
+          membershipRole: "MEMBER" as const,
+          staffRole: "STAFF" as const,
+          permissions: { ...DEFAULT_ROLE_PERMISSIONS.STAFF },
+          permissionOverrides: {},
+          eventTypeIds: [100, 101],
+        },
+        permissions: { ...DEFAULT_ROLE_PERMISSIONS.STAFF },
+      })),
+    };
+
+    const service = new DashboardHomeService(repo, staffResolver);
+    const home = await service.getHome(viewer, "today", new Date("2026-12-03T08:00:00.000Z"));
+
+    // Must not query owner's ledger or team eventTypeIds
+    expect(repo.getUserLedger).not.toHaveBeenCalled();
+    expect(repo.findBookingsInRange).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: { userId: viewer.id, eventTypeIds: [] } })
+    );
+    expect(home.ledgerEntries).toEqual([]);
+    expect(home.cashRows).toEqual([]);
+    expect(home.kpis.revenue).toBe(0);
+    expect(home.kpis.netCash).toBe(0);
+    expect(home.bookings[0].price).toBeNull();
+    expect(home.bookings[0].historicalNoShowCount).toBe(3);
+
+    await expect(service.listLedger(viewer)).rejects.toThrow("finance_permission_forbidden");
+    await expect(
+      service.addLedgerEntry(viewer, { kind: "expense", amount: 100, title: "Test" })
+    ).rejects.toThrow("finance_permission_forbidden");
+    await expect(
+      service.markBookingNoShow(viewer, { bookingId: 1, noShow: true })
+    ).rejects.toThrow("no_show_permission_forbidden");
+  });
+
+  it("allows ASSISTANT to view team bookings and mark no-show while still hiding finance unless granted", async () => {
+    const { repo } = createFakeRepo();
+    const assistantResolver = {
+      resolveActiveWorkspaceAccess: vi.fn(async () => ({
+        mode: "team" as const,
+        team: {
+          teamId: 50,
+          teamName: "Örnek Klinik",
+          teamOwnerId: 1,
+          membershipRole: "MEMBER" as const,
+          staffRole: "ASSISTANT" as const,
+          permissions: { ...DEFAULT_ROLE_PERMISSIONS.ASSISTANT },
+          permissionOverrides: {},
+          eventTypeIds: [100, 101],
+        },
+        permissions: { ...DEFAULT_ROLE_PERMISSIONS.ASSISTANT },
+      })),
+    };
+
+    const service = new DashboardHomeService(repo, assistantResolver);
+    const home = await service.getHome(viewer, "today", new Date("2026-12-03T08:00:00.000Z"));
+
+    expect(repo.findBookingsInRange).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: { userId: viewer.id, eventTypeIds: [100, 101] } })
+    );
+    expect(home.kpis.revenue).toBe(0);
+    expect(home.ledgerEntries).toEqual([]);
+
+    const noShowRes = await service.markBookingNoShow(viewer, { bookingId: 1, noShow: true });
+    expect(noShowRes.noShow).toBe(true);
+    await expect(service.listLedger(viewer)).rejects.toThrow("finance_permission_forbidden");
+  });
+
+  it("filters ledger by category/kind/date and returns detailed stats with category summary and top no-show clients", async () => {
+    const { repo } = createFakeRepo();
+    const service = new DashboardHomeService(repo);
+
+    await service.addLedgerEntry(viewer, {
+      kind: "expense",
+      amount: 1200,
+      title: "Kira",
+      category: "Kira",
+      dateKey: "2026-12-01",
+    });
+    await service.addLedgerEntry(viewer, {
+      kind: "income",
+      amount: 800,
+      title: "Ürün Satışı",
+      category: "Ürün",
+      dateKey: "2026-12-02",
+    });
+
+    const filtered = await service.listLedger(viewer, { category: "Kira", kind: "expense" });
+    expect(filtered.entries).toHaveLength(1);
+    expect(filtered.totals.expense).toBe(1200);
+    expect(filtered.summaryByCategory).toHaveLength(1);
+    expect(filtered.summaryByCategory[0].category).toBe("Kira");
+
+    const stats = await service.getDetailedStats(
+      viewer,
+      { range: "30d" },
+      new Date("2026-12-03T08:00:00.000Z")
+    );
+    expect(stats.kpis.totalBookings).toBe(1);
+    expect(stats.kpis.revenue).toBe(500);
+    expect(stats.kpis.totalExpense).toBe(1200);
+    expect(stats.ledgerByCategory.length).toBeGreaterThanOrEqual(2);
+    expect(stats.topNoShowClients).toHaveLength(1);
+    expect(stats.topNoShowClients[0].noShowCount).toBe(1);
   });
 });

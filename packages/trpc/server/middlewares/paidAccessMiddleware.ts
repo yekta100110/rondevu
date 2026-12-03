@@ -12,16 +12,24 @@ const loadAccessChecker = async (): Promise<AccessChecker> => {
   return getBillingService();
 };
 
+const PERSONAL_ONLY_MUTATION_PATHS = new Set<string>([
+  "viewer.teams.create",
+  "viewer.eventTypes.create",
+  "viewer.eventTypes.duplicate",
+  "viewer.eventTypes.heavy.create",
+]);
+
 /**
  * Without paid access the panel is read-only: every mutation is refused unless the procedure is built
  * from `authedProcedureWithoutPaywall` (billing, password, profile). Queries stay open so the billing
  * page and the redirect can still load.
  *
  * When operating inside an active team workspace (or before an explicit personal switch), a team
- * member is covered by their team owner's active plan.
+ * member is covered by their team owner's active plan — except for strictly personal mutations
+ * (e.g. creating a personal event type or creating a new team), which always require a personal plan.
  */
 export async function assertPaidAccessForMutation(
-  input: { type: string; userId: number | undefined; workspaceCookie?: string | null },
+  input: { type: string; userId: number | undefined; workspaceCookie?: string | null; path?: string },
   getChecker: () => Promise<AccessChecker> = loadAccessChecker
 ): Promise<void> {
   if (input.type !== "mutation") return;
@@ -29,6 +37,10 @@ export async function assertPaidAccessForMutation(
 
   const checker = await getChecker();
   if (await checker.hasAccess(input.userId)) return;
+
+  if (input.path && PERSONAL_ONLY_MUTATION_PATHS.has(input.path)) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "billing_access_required" });
+  }
 
   const workspace = parseWorkspaceCookie(input.workspaceCookie);
   if (workspace?.mode === "personal") {

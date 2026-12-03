@@ -59,22 +59,34 @@ vi.mock("@rondevu/lib/getAvatarUrl", () => ({
   getUserAvatarUrl: vi.fn(() => "https://avatar.example.com/1"),
 }));
 
-vi.mock("@rondevu/prisma", () => ({
-  default: {
+vi.mock("@rondevu/prisma", () => {
+  const mockPrisma = {
     secondaryEmail: {
       findMany: (...args: unknown[]) => mockFindMany(...args),
     },
     membership: {
       findMany: (...args: unknown[]) => mockMembershipFindMany(...args),
+      count: vi.fn(async () => 0),
     },
     account: {
       findUnique: (...args: unknown[]) => mockFindUnique(...args),
     },
     user: {
-      findUnique: vi.fn(),
+      findUnique: vi.fn(async () => null),
     },
-  },
-}));
+    billingManualAccess: {
+      findUnique: vi.fn(async () => null),
+    },
+    billingSubscription: {
+      findMany: vi.fn(async () => []),
+    },
+  };
+  return {
+    default: mockPrisma,
+    prisma: mockPrisma,
+    readonlyPrisma: mockPrisma,
+  };
+});
 
 import { getHandler } from "./get.handler";
 
@@ -279,14 +291,20 @@ describe("getHandler - identity provider email lookup", () => {
       memberCount: 4,
     });
     expect(result.teams).toEqual([
-      {
+      expect.objectContaining({
         id: 42,
         name: "Klinik Ekibi",
         slug: "klinik-ekibi",
         logoUrl: null,
         memberCount: 4,
         role: "OWNER",
-      },
+        staffRole: "OWNER",
+        permissions: expect.objectContaining({
+          canManageTeam: true,
+          canViewFinance: true,
+          canViewAllBookings: true,
+        }),
+      }),
     ]);
   });
 

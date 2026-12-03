@@ -1,26 +1,16 @@
+import { getBillingService } from "@rondevu/features/billing-polar/di/BillingService.container";
 import { ProfileRepository } from "@rondevu/features/profile/repositories/ProfileRepository";
+import { getTeamPermissionService } from "@rondevu/features/team-rbac/di/TeamPermissionService.container";
+import { readTeamRbacMetadata, resolveTeamPermissions } from "@rondevu/features/team-rbac/lib/permissions";
 import { UserRepository } from "@rondevu/features/users/repositories/UserRepository";
 import { getUserAvatarUrl } from "@rondevu/lib/getAvatarUrl";
 import { parseWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
 import prisma from "@rondevu/prisma";
-import { IdentityProvider, MembershipRole } from "@rondevu/prisma/enums";
+import { IdentityProvider } from "@rondevu/prisma/enums";
 import { userMetadata } from "@rondevu/prisma/zod-utils";
 import type { TrpcSessionUser } from "@rondevu/trpc/server/types";
 import type { Session } from "next-auth";
 import type { TGetInputSchema } from "./get.schema";
-
-class PermissionCheckService {
-  constructor(_prisma?: unknown) {}
-  async checkPermission(..._args: unknown[]) {
-    return true;
-  }
-  async hasPermission(..._args: unknown[]) {
-    return true;
-  }
-  async getTeamIdsWithPermission(..._args: unknown[]): Promise<number[]> {
-    return [];
-  }
-}
 
 type MeOptions = {
   ctx: {
@@ -109,13 +99,11 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
         organizationSettings: user?.profile?.organization?.organizationSettings,
       };
 
-  const permissionCheckService = new PermissionCheckService();
-  const [teamsWithWritePermission, teamMemberships] = await Promise.all([
-    permissionCheckService.getTeamIdsWithPermission({
-      userId: user.id,
-      permission: "team.update",
-      fallbackRoles: [MembershipRole.ADMIN, MembershipRole.OWNER],
-    }),
+  const workspacePref = parseWorkspaceCookie(ctx.req?.cookies?.[WORKSPACE_COOKIE_NAME]);
+  const billingService = getBillingService();
+  const teamPermissionService = getTeamPermissionService();
+
+  const [teamMemberships, hasPersonalAccess, teamCreationEntitlement, activeWorkspace] = await Promise.all([
     prisma.membership.findMany({
       where: {
         userId: user.id,
@@ -130,6 +118,7 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
             name: true,
             slug: true,
             logoUrl: true,
+            metadata: true,
             _count: {
               select: {
                 members: {
@@ -142,22 +131,42 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
       },
       orderBy: { id: "asc" },
     }),
+    billingService.hasAccess(user.id).catch(() => false),
+    billingService.getTeamCreationEntitlement(user.id).catch(() => ({
+      planTier: "none" as const,
+      maxOwnedTeams: 0,
+      ownedTeamCount: 0,
+      canCreateTeam: false,
+      reason: "no_active_plan" as const,
+    })),
+    teamPermissionService.resolveActiveWorkspaceAccess(user.id, workspacePref).catch(() => null),
   ]);
-  const canUpdateTeams = teamsWithWritePermission.length > 0;
+
   const acceptedTeamMemberships = teamMemberships.filter((m) => m.accepted);
   const acceptedTeamMembership = acceptedTeamMemberships[0] ?? null;
   const hasTeam = acceptedTeamMembership !== null;
   const hasPendingTeamInvites = teamMemberships.some((m) => !m.accepted);
-  const teams = acceptedTeamMemberships.map((m) => ({
-    id: m.team.id,
-    name: m.team.name,
-    slug: m.team.slug,
-    logoUrl: m.team.logoUrl ?? null,
-    memberCount: m.team._count?.members ?? 1,
-    role: m.role,
-  }));
+  const teams = acceptedTeamMemberships.map((m) => {
+    const rbac = readTeamRbacMetadata(m.team.metadata);
+    const key = String(user.id);
+    const resolved = resolveTeamPermissions({
+      membershipRole: m.role,
+      staffRole: rbac.staffRoles[key],
+      overrides: rbac.staffPermissionOverrides[key],
+    });
+    return {
+      id: m.team.id,
+      name: m.team.name,
+      slug: m.team.slug,
+      logoUrl: m.team.logoUrl ?? null,
+      memberCount: m.team._count?.members ?? 1,
+      role: m.role,
+      staffRole: resolved.role,
+      permissions: resolved.permissions,
+    };
+  });
+  const canUpdateTeams = teams.some((t) => t.permissions.canManageTeam);
 
-  const workspacePref = parseWorkspaceCookie(ctx.req?.cookies?.[WORKSPACE_COOKIE_NAME]);
   const preferredTeam =
     workspacePref?.mode === "team" ? (teams.find((t) => t.id === workspacePref.teamId) ?? null) : null;
 
@@ -172,6 +181,8 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
 
   const activeTeam = preferredTeam ?? teams[0] ?? null;
   const teamRole = activeTeam?.role ?? null;
+  const staffRole = activeTeam?.staffRole ?? null;
+  const teamPermissions = activeWorkspace?.permissions ?? activeTeam?.permissions ?? null;
   const teamSummary = activeTeam
     ? {
         id: activeTeam.id,
@@ -223,6 +234,14 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
     hasPendingTeamInvites,
     accountMode,
     teamRole,
+    staffRole,
+    teamPermissions,
+    hasPersonalAccess,
+    planTier: teamCreationEntitlement.planTier,
+    canCreateTeam: teamCreationEntitlement.canCreateTeam,
+    teamCreationReason: teamCreationEntitlement.reason,
+    maxOwnedTeams: teamCreationEntitlement.maxOwnedTeams,
+    ownedTeamCount: teamCreationEntitlement.ownedTeamCount,
     teamSummary,
     teams,
   };

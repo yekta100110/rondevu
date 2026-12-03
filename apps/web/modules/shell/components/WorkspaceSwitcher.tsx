@@ -142,9 +142,21 @@ export function WorkspaceSwitcher({
       triggerHaptic("selection");
       close();
       onNavigate?.();
+      if (user?.canCreateTeam === false) {
+        if (user.teamCreationReason === "plus_plan_upgrade_required") {
+          router.push("/plan-bilgi?plan=pro-monthly&upgrade=team");
+          return;
+        }
+        if (user.teamCreationReason === "pro_team_limit_reached") {
+          router.push("/plan-bilgi?plan=pro-monthly&reason=team-limit");
+          return;
+        }
+        router.push("/settings/my-account/billing?locked=1");
+        return;
+      }
       router.push(teams.length > 0 ? "/ekip" : "/onboarding/team");
     },
-    [onNavigate, router, teams.length]
+    [onNavigate, router, teams.length, user?.canCreateTeam, user?.teamCreationReason]
   );
 
   const displayName = isTeamMode

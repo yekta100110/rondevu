@@ -119,8 +119,14 @@ function getCredentialPayload(result: EventResult<Exclude<Event, AdditionalInfor
 }
 
 export type EventManagerUser = {
+  id?: number;
   credentials: CredentialForCalendarService[];
   destinationCalendar: DestinationCalendar | null;
+  /**
+   * Calendar sync isolation: when provided (or inferred from `id`), calendar events can only be
+   * written to credentials/destination calendars owned by one of these host user IDs.
+   */
+  allowedCalendarUserIds?: number[];
 };
 
 type createdEventSchema = z.infer<typeof createdEventSchema>;
@@ -135,6 +141,7 @@ export default class EventManager {
   videoCredentials: CredentialForCalendarService[];
   crmCredentials: CredentialForCalendarService[];
   appOptions?: Record<string, any>;
+  private readonly allowedCalendarUserIds: Set<number> | null;
   /**
    * Takes an array of credentials and initializes a new instance of the EventManager.
    *
@@ -142,6 +149,14 @@ export default class EventManager {
    */
   constructor(user: EventManagerUser, eventTypeAppMetadata?: Record<string, any>) {
     log.silly("Initializing EventManager", safeStringify({ user: getPiiFreeUser(user) }));
+    if (user.allowedCalendarUserIds && user.allowedCalendarUserIds.length > 0) {
+      this.allowedCalendarUserIds = new Set(user.allowedCalendarUserIds);
+    } else if (typeof user.id === "number") {
+      this.allowedCalendarUserIds = new Set([user.id]);
+    } else {
+      this.allowedCalendarUserIds = null;
+    }
+
     const appCredentials = getApps(user.credentials, true).flatMap((app) =>
       app.credentials.map((creds) => ({ ...creds, appName: app.name }))
     );
@@ -149,7 +164,10 @@ export default class EventManager {
     this.calendarCredentials = appCredentials
       .filter(
         // Backwards compatibility until CRM manager is implemented
-        (cred) => cred.type.endsWith("_calendar") && !cred.type.includes("other_calendar")
+        (cred) =>
+          cred.type.endsWith("_calendar") &&
+          !cred.type.includes("other_calendar") &&
+          this.isCalendarCredentialAllowed(cred)
       )
       // see https://github.com/yekta100110/rOndevu/issues/11671#issue-1923600672
       // This sorting is mostly applicable for fallback which happens when there is no explicit destinationCalendar set.
@@ -170,6 +188,18 @@ export default class EventManager {
     );
 
     this.appOptions = eventTypeAppMetadata;
+  }
+
+  private isCalendarCredentialAllowed(credential: { userId?: number | null }): boolean {
+    if (!this.allowedCalendarUserIds) return true;
+    if (credential.userId === null || credential.userId === undefined) return true;
+    return this.allowedCalendarUserIds.has(credential.userId);
+  }
+
+  private isDestinationCalendarAllowed(destination: { userId?: number | null }): boolean {
+    if (!this.allowedCalendarUserIds) return true;
+    if (destination.userId === null || destination.userId === undefined) return true;
+    return this.allowedCalendarUserIds.has(destination.userId);
   }
 
   private extractServerUrlFromCredential(credential: CredentialForCalendarService): string | null {
@@ -874,7 +904,9 @@ export default class EventManager {
     let createdEvents: EventResult<NewCalendarEventType>[] = [];
 
     const fallbackToFirstCalendarInTheList = async () => {
-      const [credential] = this.calendarCredentials.filter((cred) => !cred.type.endsWith("other_calendar"));
+      const [credential] = this.calendarCredentials.filter(
+        (cred) => !cred.type.endsWith("other_calendar") && this.isCalendarCredentialAllowed(cred)
+      );
       if (credential) {
         if (!isDelegationCredential({ credentialId: credential.id })) {
           log.warn("Check the User setup, it isn't normal to fallback for regular credential.");
@@ -889,11 +921,15 @@ export default class EventManager {
       }
     };
 
-    if (event.destinationCalendar && event.destinationCalendar.length > 0) {
+    const isolatedDestinationCalendars = (event.destinationCalendar ?? []).filter((cal) =>
+      this.isDestinationCalendarAllowed(cal)
+    );
+
+    if (isolatedDestinationCalendars.length > 0) {
       let eventCreated = false;
       // Since GCal pushes events to multiple calendars we only want to create one event per booking
       let gCalAdded = false;
-      const destinationCalendars: DestinationCalendar[] = event.destinationCalendar.reduce(
+      const destinationCalendars: DestinationCalendar[] = isolatedDestinationCalendars.reduce(
         (destinationCals, cal) => {
           if (cal.integration === "google_calendar") {
             if (gCalAdded) {
@@ -927,7 +963,11 @@ export default class EventManager {
                 id: destination.credentialId,
               });
 
-              if (credentialFromDB && credentialFromDB.appId) {
+              if (
+                credentialFromDB &&
+                credentialFromDB.appId &&
+                this.isCalendarCredentialAllowed(credentialFromDB)
+              ) {
                 credential = {
                   id: credentialFromDB.id,
                   type: credentialFromDB.type,

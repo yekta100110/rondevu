@@ -417,6 +417,7 @@ export const dashboardLedgerEntrySchema = z.object({
   status: z.enum(["open", "settled"]),
   amount: z.number().nonnegative(),
   title: z.string(),
+  category: z.string().max(60).nullable().optional(),
   note: z.string().nullable().optional(),
   dateKey: z.string(),
   occurredAt: z.string(),

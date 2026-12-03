@@ -182,4 +182,59 @@ describe("WorkspaceSwitcher", () => {
     expect(onNavigate).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith("/ekip");
   });
+
+  it("redirects Plus subscribers to the Pro upgrade paywall when clicking Ekip oluştur", () => {
+    mockUseMeQuery.mockReturnValue({
+      isPending: false,
+      data: {
+        id: 92,
+        name: "Plus Kullanıcı",
+        username: "plususer",
+        accountMode: "personal",
+        canCreateTeam: false,
+        teamCreationReason: "plus_plan_upgrade_required",
+        teamSummary: null,
+        teams: [],
+      },
+    });
+    render(<WorkspaceSwitcher variant="popover" />);
+    const createTeamBtn = screen.getByRole("menuitem", { name: /shell_create_team/i });
+    fireEvent.click(createTeamBtn);
+    expect(mockPush).toHaveBeenCalledWith("/plan-bilgi?plan=pro-monthly&upgrade=team");
+  });
+
+  it("redirects Pro subscribers who already own 1 team to the team-limit paywall", () => {
+    mockUseMeQuery.mockReturnValue({
+      isPending: false,
+      data: {
+        id: 93,
+        name: "Pro Kullanıcı",
+        username: "prouser",
+        accountMode: "team",
+        canCreateTeam: false,
+        teamCreationReason: "pro_team_limit_reached",
+        teamSummary: {
+          id: 7,
+          name: "Örnek Klinik",
+          slug: "ornek-klinik",
+          logoUrl: null,
+          memberCount: 3,
+        },
+        teams: [
+          {
+            id: 7,
+            name: "Örnek Klinik",
+            slug: "ornek-klinik",
+            logoUrl: null,
+            memberCount: 3,
+            role: "OWNER",
+          },
+        ],
+      },
+    });
+    render(<WorkspaceSwitcher variant="popover" />);
+    const createTeamBtn = screen.getByRole("menuitem", { name: /shell_create_team/i });
+    fireEvent.click(createTeamBtn);
+    expect(mockPush).toHaveBeenCalledWith("/plan-bilgi?plan=pro-monthly&reason=team-limit");
+  });
 });
