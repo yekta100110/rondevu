@@ -4,8 +4,8 @@ import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import type { RouterOutputs } from "@rondevu/trpc/react";
 import { trpc } from "@rondevu/trpc/react";
-import { Alert } from "@rondevu/ui/components/alert";
 import classNames from "@rondevu/ui/classNames";
+import { Alert } from "@rondevu/ui/components/alert";
 import { Button } from "@rondevu/ui/components/button";
 import { SkeletonText } from "@rondevu/ui/components/skeleton";
 import { showToast } from "@rondevu/ui/components/toast";
@@ -169,7 +169,11 @@ function SubscriptionDetails({ status }: { status: BillingStatus }) {
           <span
             className={classNames(
               "inline-flex h-5 items-center gap-1.5 rounded-md border border-subtle px-1.5 font-mono text-[11px]",
-              badge.variant === "error" ? "text-destructive" : badge.variant === "gray" ? "text-muted-foreground" : "text-foreground"
+              badge.variant === "error"
+                ? "text-destructive"
+                : badge.variant === "gray"
+                  ? "text-muted-foreground"
+                  : "text-foreground"
             )}>
             <span
               aria-hidden="true"
@@ -274,9 +278,30 @@ function AccessNotice() {
   const { t, i18n } = useLocale();
   const searchParams = useSearchParams();
   const { data: access } = trpc.viewer.billing.getAccess.useQuery();
+  const { data: me } = trpc.viewer.me.get.useQuery();
   if (!access) return null;
 
+  const isPersonalWorkspaceLocked =
+    searchParams?.get("reason") === "personal-workspace" ||
+    (Boolean(searchParams?.get("locked")) && Boolean(me?.hasTeam));
+
   if (!access.hasAccess) {
+    if (isPersonalWorkspaceLocked) {
+      return (
+        <Alert
+          severity="warning"
+          title={t("plan_billing_staff_personal_locked_title")}
+          message={t("plan_billing_staff_personal_locked_desc")}
+          actions={
+            me?.teamSummary ? (
+              <Button href={`/ekip?teamId=${me.teamSummary.id}`} color="secondary" size="sm">
+                {t("plan_billing_back_to_team")}
+              </Button>
+            ) : undefined
+          }
+        />
+      );
+    }
     return searchParams?.get("locked") ? (
       <Alert severity="warning" title={t("plan_billing_locked_notice")} />
     ) : null;
@@ -318,7 +343,9 @@ const BillingView = () => {
                 <p className="font-semibold text-foreground">
                   {status.hasBillingHistory ? t("plan_billing_ended_title") : t("plan_billing_no_plan_title")}
                 </p>
-                <p className="max-w-prose text-muted-foreground text-sm">{t("plan_billing_no_plan_description")}</p>
+                <p className="max-w-prose text-muted-foreground text-sm">
+                  {t("plan_billing_no_plan_description")}
+                </p>
                 <PlanPicker />
               </div>
             )}

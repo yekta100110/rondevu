@@ -237,4 +237,39 @@ describe("WorkspaceSwitcher", () => {
     fireEvent.click(createTeamBtn);
     expect(mockPush).toHaveBeenCalledWith("/plan-bilgi?plan=pro-monthly&reason=team-limit");
   });
+
+  it("redirects staff members without personal access to billing paywall when clicking personal workspace", () => {
+    mockUseMeQuery.mockReturnValue({
+      isPending: false,
+      data: {
+        id: 94,
+        name: "Personel Üye",
+        username: "personel",
+        accountMode: "team",
+        hasPersonalAccess: false,
+        teamSummary: {
+          id: 7,
+          name: "Örnek Klinik",
+          slug: "ornek-klinik",
+          logoUrl: null,
+          memberCount: 3,
+        },
+        teams: [
+          {
+            id: 7,
+            name: "Örnek Klinik",
+            slug: "ornek-klinik",
+            logoUrl: null,
+            memberCount: 3,
+            role: "MEMBER",
+          },
+        ],
+      },
+    });
+    render(<WorkspaceSwitcher variant="popover" />);
+    const personalItem = screen.getByRole("menuitem", { name: /Personel Üye/i });
+    fireEvent.click(personalItem);
+    expect(mockPush).toHaveBeenCalledWith("/settings/my-account/billing?locked=1&reason=personal-workspace");
+    expect(mockAssign).not.toHaveBeenCalled();
+  });
 });

@@ -3,7 +3,7 @@
 import { Badge } from "@coss/ui/components/badge";
 import { Button } from "@coss/ui/components/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@coss/ui/components/table";
-import { DownloadIcon, PlusIcon, Trash2Icon } from "@coss/ui/icons";
+import { ArrowUpRightIcon, DownloadIcon, PlusIcon, Trash2Icon } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
 import { toCsv } from "@rondevu/features/dashboard/lib/viewUtils";
 import type {
@@ -14,6 +14,7 @@ import type {
 import { formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { FluidSheet, OriginPopover, triggerHaptic } from "@rondevu/ui/components/fluid";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { fmtClock, SectionCard } from "./primitives";
 
@@ -94,6 +95,8 @@ export function CashLedgerSection({
   isMutating: boolean;
 }) {
   const { t, i18n } = useLocale();
+  const canManageFinance = data.permissions.canManageFinance;
+  const canMarkNoShowOrDebt = data.permissions.canMarkNoShowOrDebt;
   const [showAll, setShowAll] = useState(false);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [kind, setKind] = useState<LedgerEntryKind>("income");
@@ -221,9 +224,16 @@ export function CashLedgerSection({
             ))}
           </div>
 
-          <Button size="sm" variant="outline" onClick={() => setAddSheetOpen(true)}>
-            <PlusIcon />
-            <span className="hidden sm:inline">{t("dash_cash_add_entry")}</span>
+          {canManageFinance && (
+            <Button size="sm" variant="outline" onClick={() => setAddSheetOpen(true)}>
+              <PlusIcon />
+              <span className="hidden sm:inline">{t("dash_cash_add_entry")}</span>
+            </Button>
+          )}
+
+          <Button size="sm" variant="ghost" render={<Link href="/kasa" />}>
+            <span className="hidden sm:inline">{t("dash_cash_detailed_link")}</span>
+            <ArrowUpRightIcon className="size-3.5" />
           </Button>
 
           {data.period !== "today" && (
@@ -244,36 +254,30 @@ export function CashLedgerSection({
       <div className="grid gap-2">
         <div className="flex h-[3px] w-full overflow-hidden rounded-full bg-foreground/[0.07] dark:bg-white/[0.07]">
           {collected > 0 && (
-            <span
-              className="h-full bg-foreground dark:bg-[#F4F4F2]"
-              style={{ width: `${collectedPct}%` }}
-            />
+            <span className="h-full bg-foreground dark:bg-[#F4F4F2]" style={{ width: `${collectedPct}%` }} />
           )}
           {openCredit > 0 && (
-            <span
-              className="h-full bg-[#F59E0B]/80"
-              style={{ width: `${openCreditPct}%` }}
-            />
+            <span className="h-full bg-[#F59E0B]/80" style={{ width: `${openCreditPct}%` }} />
           )}
           {expense > 0 && (
-            <span
-              className="h-full bg-foreground/25 dark:bg-white/20"
-              style={{ width: `${expensePct}%` }}
-            />
+            <span className="h-full bg-foreground/25 dark:bg-white/20" style={{ width: `${expensePct}%` }} />
           )}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-muted-foreground tabular-nums">
           <span className="inline-flex items-center gap-1.5">
             <span className="size-1.5 rounded-full bg-foreground dark:bg-[#F4F4F2]" />
-            {t("dash_cash_collected")}: <strong className="font-medium text-foreground">{formatLira(collected)}</strong>
+            {t("dash_cash_collected")}:{" "}
+            <strong className="font-medium text-foreground">{formatLira(collected)}</strong>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="size-1.5 rounded-full bg-[#F59E0B]/80" />
-            {t("dash_cash_open_credit")}: <strong className="font-medium text-foreground">{formatLira(openCredit)}</strong>
+            {t("dash_cash_open_credit")}:{" "}
+            <strong className="font-medium text-foreground">{formatLira(openCredit)}</strong>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="size-1.5 rounded-full bg-foreground/25 dark:bg-white/25" />
-            {t("dash_cash_expense")}: <strong className="font-medium text-foreground">{formatLira(expense)}</strong>
+            {t("dash_cash_expense")}:{" "}
+            <strong className="font-medium text-foreground">{formatLira(expense)}</strong>
           </span>
         </div>
       </div>
@@ -296,7 +300,8 @@ export function CashLedgerSection({
             <TableBody>
               {visibleRows.map((row) => {
                 const isBooking = row.rowType === "booking" && row.bookingId !== null;
-                const isOpenReceivable = row.rowType === "credit" && row.status === "open" && row.ledgerEntryId;
+                const isOpenReceivable =
+                  row.rowType === "credit" && row.status === "open" && row.ledgerEntryId;
                 const isOpenDebt = row.rowType === "debt" && row.status === "open" && row.ledgerEntryId;
                 const isNegative = row.rowType === "expense" || row.rowType === "debt";
 
@@ -341,44 +346,50 @@ export function CashLedgerSection({
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="inline-flex items-center justify-end gap-1.5">
-                        {isBooking && row.bookingId !== null && row.status !== "no_show" && (
-                          <>
-                            <Button
-                              size="xs"
-                              variant="ghost"
-                              disabled={isMutating}
-                              onClick={() => onMarkNoShow(row.bookingId!, true)}>
-                              {t("dash_action_no_show")}
-                            </Button>
-                            {row.amount > 0 ? (
+                        {canMarkNoShowOrDebt &&
+                          isBooking &&
+                          row.bookingId !== null &&
+                          row.status !== "no_show" && (
+                            <>
                               <Button
                                 size="xs"
-                                variant="outline"
+                                variant="ghost"
                                 disabled={isMutating}
-                                onClick={() => onMarkCredit(row.bookingId!, row.amount)}>
-                                {t("dash_action_credit")}
+                                onClick={() => onMarkNoShow(row.bookingId!, true)}>
+                                {t("dash_action_no_show")}
                               </Button>
-                            ) : (
-                              <CreditAmountPopover
-                                disabled={isMutating}
-                                label={t("dash_action_credit")}
-                                onConfirm={(amt) => onMarkCredit(row.bookingId!, amt)}
-                              />
-                            )}
-                          </>
-                        )}
+                              {row.amount > 0 ? (
+                                <Button
+                                  size="xs"
+                                  variant="outline"
+                                  disabled={isMutating}
+                                  onClick={() => onMarkCredit(row.bookingId!, row.amount)}>
+                                  {t("dash_action_credit")}
+                                </Button>
+                              ) : (
+                                <CreditAmountPopover
+                                  disabled={isMutating}
+                                  label={t("dash_action_credit")}
+                                  onConfirm={(amt) => onMarkCredit(row.bookingId!, amt)}
+                                />
+                              )}
+                            </>
+                          )}
 
-                        {isBooking && row.bookingId !== null && row.status === "no_show" && (
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            disabled={isMutating}
-                            onClick={() => onMarkNoShow(row.bookingId!, false)}>
-                            {t("dash_action_undo")}
-                          </Button>
-                        )}
+                        {canMarkNoShowOrDebt &&
+                          isBooking &&
+                          row.bookingId !== null &&
+                          row.status === "no_show" && (
+                            <Button
+                              size="xs"
+                              variant="outline"
+                              disabled={isMutating}
+                              onClick={() => onMarkNoShow(row.bookingId!, false)}>
+                              {t("dash_action_undo")}
+                            </Button>
+                          )}
 
-                        {isOpenReceivable && row.ledgerEntryId && (
+                        {canManageFinance && isOpenReceivable && row.ledgerEntryId && (
                           <Button
                             size="xs"
                             variant="default"
@@ -388,7 +399,7 @@ export function CashLedgerSection({
                           </Button>
                         )}
 
-                        {isOpenDebt && row.ledgerEntryId && (
+                        {canManageFinance && isOpenDebt && row.ledgerEntryId && (
                           <Button
                             size="xs"
                             variant="outline"
@@ -398,7 +409,7 @@ export function CashLedgerSection({
                           </Button>
                         )}
 
-                        {row.ledgerEntryId && row.bookingId === null && (
+                        {canManageFinance && row.ledgerEntryId && row.bookingId === null && (
                           <Button
                             size="icon-xs"
                             variant="ghost"
@@ -489,7 +500,9 @@ export function CashLedgerSection({
           </div>
 
           <div className="grid gap-1.5">
-            <label className="font-medium text-xs text-muted-foreground">{t("dash_cash_note_optional")}</label>
+            <label className="font-medium text-xs text-muted-foreground">
+              {t("dash_cash_note_optional")}
+            </label>
             <input
               type="text"
               value={note}

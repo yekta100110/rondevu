@@ -1,11 +1,17 @@
 "use client";
 
+import { Button } from "@coss/ui/components/button";
+import { ClockIcon } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
 import { assignLanes } from "@rondevu/features/dashboard/lib/viewUtils";
-import type { DashboardHomeDto, HomeBookingDto, HomeMonthCellDto } from "@rondevu/features/dashboard-home/types";
+import type {
+  DashboardHomeDto,
+  HomeBookingDto,
+  HomeMonthCellDto,
+} from "@rondevu/features/dashboard-home/types";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { triggerHaptic } from "@rondevu/ui/components/fluid";
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { fmtClock } from "./primitives";
 import { useNowMinute } from "./today-parts";
 
@@ -18,6 +24,11 @@ const WEEKDAY_ANCHORS = [
   "2026-11-21",
   "2026-11-22",
 ];
+
+const DAY_HOUR_HEIGHT = 64;
+const WEEK_HOUR_HEIGHT = 48;
+const TIMELINE_TOP_PAD = 12;
+const TIMELINE_BOTTOM_PAD = 16;
 
 function statusBarClass(booking: HomeBookingDto): string {
   if (booking.displayStatus === "no_show" || booking.creditStatus === "open") {
@@ -32,13 +43,7 @@ function statusBarClass(booking: HomeBookingDto): string {
   return "bg-foreground dark:bg-[#F4F4F2]";
 }
 
-function getHourStep(spanHours: number): number {
-  if (spanHours <= 8) return 1;
-  if (spanHours <= 14) return 2;
-  return 3;
-}
-
-export function NoScrollDayTimeline({
+export function FullDayTimeline({
   data,
   selectedId,
   onSelectBooking,
@@ -48,26 +53,31 @@ export function NoScrollDayTimeline({
   onSelectBooking: (booking: HomeBookingDto) => void;
 }) {
   const { t } = useLocale();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const didAutoScrollRef = useRef(false);
   const now = useNowMinute(data.timeZone, data.nowMinute);
   const { start, end } = data.window;
   const spanMinutes = Math.max(60, end - start);
-  const spanHours = Math.max(1, Math.round(spanMinutes / 60));
-  const step = getHourStep(spanHours);
+  const totalTrackHeight = (spanMinutes / 60) * DAY_HOUR_HEIGHT;
+  const totalCanvasHeight = totalTrackHeight + TIMELINE_TOP_PAD + TIMELINE_BOTTOM_PAD;
 
-  const topPct = (m: number) => Math.max(0, Math.min(100, ((m - start) / spanMinutes) * 100));
-  const heightPct = (dur: number) => Math.max(0, Math.min(100, (dur / spanMinutes) * 100));
+  const topPx = useCallback(
+    (m: number) => {
+      const clamped = Math.max(start, Math.min(end, m));
+      return TIMELINE_TOP_PAD + ((clamped - start) / 60) * DAY_HOUR_HEIGHT;
+    },
+    [start, end]
+  );
+
+  const heightPx = useCallback((dur: number) => Math.max(28, (dur / 60) * DAY_HOUR_HEIGHT), []);
 
   const hours = useMemo(() => {
-    const list: { minute: number; showLabel: boolean }[] = [];
+    const list: number[] = [];
     for (let m = start; m <= end; m += 60) {
-      const hourOffset = Math.round((m - start) / 60);
-      list.push({
-        minute: m,
-        showLabel: hourOffset % step === 0 || m === end,
-      });
+      list.push(m);
     }
     return list;
-  }, [start, end, step]);
+  }, [start, end]);
 
   const breaks = useMemo(() => {
     const gaps: { start: number; end: number }[] = [];
@@ -91,7 +101,10 @@ export function NoScrollDayTimeline({
 
   const { visibleBlocks, overflowBadges } = useMemo(() => {
     const visible: typeof positioned = [];
-    const overflowByStart = new Map<number, { start: number; end: number; count: number; first: HomeBookingDto }>();
+    const overflowByStart = new Map<
+      number,
+      { start: number; end: number; count: number; first: HomeBookingDto }
+    >();
 
     for (const block of positioned) {
       if (block.lanes <= 3 || block.lane < 2) {
@@ -114,179 +127,237 @@ export function NoScrollDayTimeline({
     };
   }, [positioned]);
 
-  const inWorking = data.workingIntervals.some((w) => now >= w.start && now <= w.end);
+  const nowVisible = now >= start && now <= end;
+
+  const scrollToNow = useCallback(
+    (behavior: ScrollBehavior = "smooth") => {
+      const container = scrollRef.current;
+      if (!container || !nowVisible) return;
+      const targetTop = Math.max(0, topPx(now) - container.clientHeight * 0.35);
+      container.scrollTo({ top: targetTop, behavior });
+    },
+    [now, nowVisible, topPx]
+  );
+
+  useEffect(() => {
+    if (didAutoScrollRef.current || !nowVisible) return;
+    didAutoScrollRef.current = true;
+    scrollToNow("auto");
+  }, [nowVisible, scrollToNow]);
 
   return (
-    <div
-      data-testid="no-scroll-day-timeline"
-      className="relative h-[clamp(264px,38svh,340px)] w-full overflow-hidden select-none lg:h-[clamp(300px,42vh,396px)]">
-      <div className="relative h-full w-full py-2 pr-3 pl-14">
-        {/* Hour gridlines */}
-        {hours.map((h) => {
-          const pct = topPct(h.minute);
-          return (
-            <div
-              key={h.minute}
-              className={cn(
-                "pointer-events-none absolute right-3 left-14 border-t",
-                h.showLabel ? "border-border/60 dark:border-white/[0.06]" : "border-border/25 dark:border-white/[0.025]"
-              )}
-              style={{ top: `${pct}%` }}>
-              {h.showLabel && (
-                <span className="-top-2 -left-12 absolute font-mono text-[10px] text-muted-foreground tabular-nums">
-                  {fmtClock(h.minute)}
-                </span>
-              )}
-            </div>
-          );
-        })}
+    <div className="relative flex flex-col" data-testid="full-day-timeline">
+      {nowVisible && (
+        <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+            <span className="size-1.5 rounded-full bg-foreground dark:bg-[#F4F4F2]" aria-hidden="true" />
+            {t("dash_timeline_now_label", { time: fmtClock(now) })}
+          </span>
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            onClick={() => {
+              triggerHaptic("selection");
+              scrollToNow("smooth");
+            }}>
+            <ClockIcon className="size-3" />
+            {t("dash_timeline_jump_now")}
+          </Button>
+        </div>
+      )}
 
-        {/* Break stripes */}
-        {breaks.map((br) => {
-          const pctH = heightPct(br.end - br.start);
-          return (
-            <div
-              key={`break-${br.start}`}
-              className="pointer-events-none absolute right-3 left-14 flex items-center rounded-md border border-dashed border-border/50 bg-[repeating-linear-gradient(-45deg,var(--muted)_0_5px,transparent_5px_10px)] px-3 text-[11px] text-muted-foreground"
-              style={{
-                top: `calc(${topPct(br.start)}% + 1px)`,
-                height: `calc(${pctH}% - 2px)`,
-              }}>
-              {pctH >= 6 && <span className="truncate">{t("dash_break")}</span>}
-            </div>
-          );
-        })}
+      <div
+        ref={scrollRef}
+        data-testid="no-scroll-day-timeline"
+        className="relative max-h-[520px] w-full overflow-y-auto overscroll-contain rounded-xl border border-border/50 bg-background/40 select-none lg:max-h-[600px] dark:border-white/[0.06] dark:bg-[#131315]">
+        <div className="relative w-full pr-3 pl-14" style={{ height: `${totalCanvasHeight}px` }}>
+          {/* Hour & half-hour gridlines */}
+          {hours.map((minute, idx) => {
+            const y = topPx(minute);
+            const showHalf = idx < hours.length - 1;
+            return (
+              <div key={minute}>
+                <div
+                  className="pointer-events-none absolute right-3 left-14 border-t border-border/60 dark:border-white/[0.07]"
+                  style={{ top: `${y}px` }}>
+                  <span className="-top-2.5 -left-12 absolute font-mono text-[11px] text-muted-foreground tabular-nums">
+                    {fmtClock(minute)}
+                  </span>
+                </div>
+                {showHalf && (
+                  <div
+                    className="pointer-events-none absolute right-3 left-14 border-t border-dashed border-border/30 dark:border-white/[0.03]"
+                    style={{ top: `${y + DAY_HOUR_HEIGHT / 2}px` }}
+                  />
+                )}
+              </div>
+            );
+          })}
 
-        {/* Appointment blocks */}
-        {visibleBlocks.map((block) => {
-          const b = block.booking;
-          const isSelected = b.id === selectedId;
-          const effectiveLanes = Math.min(3, block.lanes);
-          const widthPct = 100 / effectiveLanes;
-          const pctH = heightPct(b.durationMinutes);
-          const isWideBlock = pctH >= 13;
-          const isTightBlock = pctH < 8;
+          {/* Break stripes */}
+          {breaks.map((br) => {
+            const h = Math.max(18, ((br.end - br.start) / 60) * DAY_HOUR_HEIGHT - 2);
+            return (
+              <div
+                key={`break-${br.start}`}
+                className="pointer-events-none absolute right-3 left-14 flex items-center rounded-md border border-dashed border-border/50 bg-[repeating-linear-gradient(-45deg,var(--muted)_0_5px,transparent_5px_10px)] px-3 text-[11px] text-muted-foreground"
+                style={{
+                  top: `${topPx(br.start) + 1}px`,
+                  height: `${h}px`,
+                }}>
+                {h >= 24 && <span className="truncate">{t("dash_break")}</span>}
+              </div>
+            );
+          })}
 
-          return (
+          {/* Appointment blocks */}
+          {visibleBlocks.map((block) => {
+            const b = block.booking;
+            const isSelected = b.id === selectedId;
+            const effectiveLanes = Math.min(3, block.lanes);
+            const widthPct = 100 / effectiveLanes;
+            const blockHeight = heightPx(b.durationMinutes) - 2;
+            const isTallBlock = blockHeight >= 48;
+
+            return (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => {
+                  triggerHaptic("selection");
+                  onSelectBooking(b);
+                }}
+                aria-pressed={isSelected}
+                title={`${fmtClock(b.startMinute)}–${fmtClock(b.startMinute + b.durationMinutes)} · ${b.clientName ?? t("dash_unknown_client")} · ${b.service}`}
+                className={cn(
+                  "tactile group/ev absolute z-[1] flex flex-col justify-center overflow-hidden rounded-[9px] border bg-card/95 pr-2.5 pl-3.5 text-left transition-colors duration-150",
+                  "border-border/75 hover:border-foreground/35 hover:bg-accent dark:border-white/[0.09] dark:bg-[#1B1B1F] dark:hover:bg-[#232329]",
+                  isSelected &&
+                    "border-foreground bg-accent ring-1 ring-foreground/25 dark:border-white/35 dark:bg-[#25252C]",
+                  b.displayStatus === "cancelled" && "opacity-40 line-through"
+                )}
+                style={{
+                  top: `${topPx(b.startMinute) + 1}px`,
+                  height: `${blockHeight}px`,
+                  left: `calc(56px + (100% - 56px - 12px) * ${(block.lane * widthPct) / 100})`,
+                  width: `calc((100% - 56px - 12px) * ${widthPct / 100} - ${effectiveLanes > 1 ? 4 : 0}px)`,
+                }}>
+                <span
+                  className={cn("absolute inset-y-1.5 left-1 w-[3px] rounded-full", statusBarClass(b))}
+                  aria-hidden="true"
+                />
+
+                {isTallBlock ? (
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-medium text-[13px] leading-tight text-foreground">
+                        {b.clientName ?? t("dash_unknown_client")}
+                      </span>
+                      <span className="hidden shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums sm:inline">
+                        {fmtClock(b.startMinute)}–{fmtClock(b.startMinute + b.durationMinutes)}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="truncate text-[11.5px] leading-tight text-muted-foreground">
+                        {b.service}
+                      </span>
+                      {b.creditStatus === "open" && (
+                        <span className="shrink-0 rounded bg-[#F59E0B]/15 px-1.5 py-px font-mono text-[10px] text-[#F59E0B]">
+                          {t("dash_credit_badge")}
+                        </span>
+                      )}
+                      {b.displayStatus === "no_show" && (
+                        <span className="shrink-0 rounded bg-[#F59E0B]/15 px-1.5 py-px font-mono text-[10px] text-[#F59E0B]">
+                          {t("dash_status_no_show")}
+                        </span>
+                      )}
+                      {b.historicalNoShowCount > 0 && (
+                        <span
+                          data-testid="timeline-no-show-history"
+                          className="shrink-0 rounded border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-1.5 py-px font-mono text-[10px] text-[#F59E0B]">
+                          {t("dash_no_show_history_short", { count: b.historicalNoShowCount })}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex min-w-0 items-center justify-between gap-2">
+                    <span className="min-w-0 flex-1 truncate text-[12px] leading-none">
+                      <span className="font-medium text-foreground">
+                        {b.clientName ?? t("dash_unknown_client")}
+                      </span>
+                      <span className="text-muted-foreground"> · {b.service}</span>
+                    </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {b.historicalNoShowCount > 0 && (
+                        <span
+                          data-testid="timeline-no-show-history"
+                          className="rounded border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-1 py-px font-mono text-[10px] text-[#F59E0B]">
+                          {t("dash_no_show_history_short", { count: b.historicalNoShowCount })}
+                        </span>
+                      )}
+                      {effectiveLanes === 1 && (
+                        <span className="hidden font-mono text-[10.5px] text-muted-foreground tabular-nums sm:inline">
+                          {fmtClock(b.startMinute)}–{fmtClock(b.startMinute + b.durationMinutes)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </button>
+            );
+          })}
+
+          {/* Overflow (+N) pills when > 3 overlapping bookings */}
+          {overflowBadges.map((ov) => (
             <button
-              key={b.id}
+              key={`ov-${ov.start}`}
               type="button"
               onClick={() => {
                 triggerHaptic("selection");
-                onSelectBooking(b);
+                onSelectBooking(ov.first);
               }}
-              aria-pressed={isSelected}
-              title={`${fmtClock(b.startMinute)}–${fmtClock(b.startMinute + b.durationMinutes)} · ${b.clientName ?? t("dash_unknown_client")} · ${b.service}`}
-              className={cn(
-                "tactile group/ev absolute z-[1] flex flex-col justify-center overflow-hidden rounded-[8px] border bg-card/95 pr-2.5 pl-3.5 text-left transition-colors duration-150",
-                "border-border/70 hover:border-foreground/30 hover:bg-accent dark:border-white/[0.08] dark:bg-[#1A1A1E] dark:hover:bg-[#222227]",
-                isSelected && "border-foreground bg-accent ring-1 ring-foreground/20 dark:border-white/30 dark:bg-[#242429]",
-                b.displayStatus === "cancelled" && "opacity-40 line-through"
-              )}
+              className="tactile absolute z-[2] flex items-center justify-center rounded-[8px] border border-border/70 bg-muted/90 font-mono font-medium text-[11px] text-foreground hover:bg-accent"
               style={{
-                top: `calc(${topPct(b.startMinute)}% + 1px)`,
-                height: `max(22px, calc(${pctH}% - 2px))`,
-                left: `calc(56px + (100% - 56px - 12px) * ${(block.lane * widthPct) / 100})`,
-                width: `calc((100% - 56px - 12px) * ${widthPct / 100} - ${effectiveLanes > 1 ? 3 : 0}px)`,
+                top: `${topPx(ov.start) + 1}px`,
+                height: `${heightPx(ov.end - ov.start) - 2}px`,
+                left: `calc(56px + (100% - 56px - 12px) * ${2 / 3})`,
+                width: `calc((100% - 56px - 12px) / 3 - 4px)`,
               }}>
-              <span
-                className={cn("absolute inset-y-1.5 left-1 w-[3px] rounded-full", statusBarClass(b))}
-                aria-hidden="true"
-              />
-              {isWideBlock ? (
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium text-[12.5px] leading-tight text-foreground">
-                      {b.clientName ?? t("dash_unknown_client")}
-                    </span>
-                    <span className="hidden shrink-0 font-mono text-[10px] text-muted-foreground tabular-nums sm:inline">
-                      {fmtClock(b.startMinute)}–{fmtClock(b.startMinute + b.durationMinutes)}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-[11px] leading-tight text-muted-foreground">{b.service}</span>
-                    {b.creditStatus === "open" && (
-                      <span className="shrink-0 rounded bg-[#F59E0B]/15 px-1 py-px font-mono text-[10px] text-[#F59E0B]">
-                        {t("dash_credit_badge")}
-                      </span>
-                    )}
-                    {b.displayStatus === "no_show" && (
-                      <span className="shrink-0 rounded bg-[#F59E0B]/15 px-1 py-px font-mono text-[10px] text-[#F59E0B]">
-                        {t("dash_status_no_show")}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="flex min-w-0 items-center justify-between gap-2">
-                  <span
-                    className={cn(
-                      "min-w-0 flex-1 truncate leading-none",
-                      isTightBlock ? "text-[11px]" : "text-[12.5px]"
-                    )}>
-                    {isTightBlock && (
-                      <span className="mr-1.5 font-mono text-[10px] text-muted-foreground tabular-nums">
-                        {fmtClock(b.startMinute)}
-                      </span>
-                    )}
-                    <span className="font-medium text-foreground">{b.clientName ?? t("dash_unknown_client")}</span>
-                    {!isTightBlock && <span className="text-muted-foreground"> · {b.service}</span>}
-                  </span>
-                  {!isTightBlock && effectiveLanes === 1 && (
-                    <span className="hidden shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums sm:inline">
-                      {fmtClock(b.startMinute)}–{fmtClock(b.startMinute + b.durationMinutes)}
-                    </span>
-                  )}
-                </div>
-              )}
+              +{ov.count}
             </button>
-          );
-        })}
+          ))}
 
-        {/* Overflow (+N) pills when > 3 overlapping bookings */}
-        {overflowBadges.map((ov) => (
-          <button
-            key={`ov-${ov.start}`}
-            type="button"
-            onClick={() => {
-              triggerHaptic("selection");
-              onSelectBooking(ov.first);
-            }}
-            className="tactile absolute z-[2] flex items-center justify-center rounded-[8px] border border-border/70 bg-muted/90 font-mono font-medium text-[11px] text-foreground hover:bg-accent"
-            style={{
-              top: `calc(${topPct(ov.start)}% + 1px)`,
-              height: `max(22px, calc(${heightPct(ov.end - ov.start)}% - 2px))`,
-              left: `calc(56px + (100% - 56px - 12px) * ${2 / 3})`,
-              width: `calc((100% - 56px - 12px) / 3 - 3px)`,
-            }}>
-            +{ov.count}
-          </button>
-        ))}
+          {/* Empty day state */}
+          {positioned.length === 0 && (
+            <div className="pointer-events-none sticky top-1/2 flex -translate-y-1/2 items-center justify-center py-6">
+              <span className="rounded-full border border-border/60 bg-background/90 px-3.5 py-1.5 text-xs text-muted-foreground shadow-xs">
+                {t("dash_no_bookings_today")}
+              </span>
+            </div>
+          )}
 
-        {/* Empty day state */}
-        {positioned.length === 0 && (
-          <div className="pointer-events-none absolute inset-y-0 right-3 left-14 flex items-center justify-center">
-            <span className="rounded-full border border-border/60 bg-background/80 px-3 py-1 text-xs text-muted-foreground">
-              {t("dash_no_bookings_today")}
-            </span>
-          </div>
-        )}
-
-        {/* Current time indicator */}
-        {inWorking && now >= start && now <= end && (
-          <div
-            className="pointer-events-none absolute right-3 left-14 z-[3] h-0 border-t border-foreground dark:border-[#F4F4F2]"
-            style={{ top: `${topPct(now)}%` }}>
-            <span className="-top-[3.5px] -left-[3px] absolute size-1.5 rounded-full bg-foreground dark:bg-[#F4F4F2]" />
-            <span className="-top-2 -left-[52px] absolute rounded bg-background px-1 font-medium font-mono text-[10px] text-foreground tabular-nums dark:bg-[#141414]">
-              {fmtClock(now)}
-            </span>
-          </div>
-        )}
+          {/* Current time indicator */}
+          {nowVisible && (
+            <div
+              data-testid="timeline-now-indicator"
+              className="pointer-events-none absolute right-3 left-14 z-[3] h-0 border-t-2 border-foreground dark:border-[#F4F4F2]"
+              style={{ top: `${topPx(now)}px` }}>
+              <span className="-top-[5px] -left-[4px] absolute size-2 rounded-full bg-foreground dark:bg-[#F4F4F2]" />
+              <span className="-top-2.5 -left-[52px] absolute rounded bg-foreground px-1 py-px font-medium font-mono text-[10px] text-background tabular-nums dark:bg-[#F4F4F2] dark:text-[#121214]">
+                {fmtClock(now)}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 }
+
+/** Backwards-compatible alias for FullDayTimeline. */
+export const NoScrollDayTimeline = FullDayTimeline;
 
 export function NoScrollWeekTimeline({
   data,
@@ -300,13 +371,17 @@ export function NoScrollWeekTimeline({
   onSelectDay?: (dateKey: string) => void;
 }) {
   const { t, i18n } = useLocale();
+  const now = useNowMinute(data.timeZone, data.nowMinute);
   const { start, end } = data.window;
   const spanMinutes = Math.max(60, end - start);
-  const spanHours = Math.max(1, Math.round(spanMinutes / 60));
-  const step = spanHours <= 10 ? 2 : 3;
+  const totalTrackHeight = (spanMinutes / 60) * WEEK_HOUR_HEIGHT;
+  const totalCanvasHeight = totalTrackHeight + TIMELINE_TOP_PAD + TIMELINE_BOTTOM_PAD;
 
-  const topPct = (m: number) => Math.max(0, Math.min(100, ((m - start) / spanMinutes) * 100));
-  const heightPct = (dur: number) => Math.max(0, Math.min(100, (dur / spanMinutes) * 100));
+  const topPx = (m: number) => {
+    const clamped = Math.max(start, Math.min(end, m));
+    return TIMELINE_TOP_PAD + ((clamped - start) / 60) * WEEK_HOUR_HEIGHT;
+  };
+  const heightPx = (dur: number) => Math.max(22, (dur / 60) * WEEK_HOUR_HEIGHT);
 
   const weekdayFmt = useMemo(
     () => new Intl.DateTimeFormat(i18n.language, { weekday: "short", timeZone: "UTC" }),
@@ -315,11 +390,11 @@ export function NoScrollWeekTimeline({
 
   const hours = useMemo(() => {
     const list: number[] = [];
-    for (let m = start; m <= end; m += step * 60) {
+    for (let m = start; m <= end; m += 60) {
       list.push(m);
     }
     return list;
-  }, [start, end, step]);
+  }, [start, end]);
 
   const bookingsByDay = useMemo(() => {
     const map = new Map<string, HomeBookingDto[]>();
@@ -331,122 +406,138 @@ export function NoScrollWeekTimeline({
     return map;
   }, [data.bookings, data.weekKeys]);
 
+  const nowVisible = now >= start && now <= end;
+
   return (
     <div
       data-testid="no-scroll-week-timeline"
-      className="flex h-[clamp(264px,38svh,340px)] w-full flex-col overflow-hidden select-none lg:h-[clamp(300px,42vh,396px)]">
-      {/* Header row: 44px time gutter + 7 equal columns */}
-      <div className="grid h-8 shrink-0 grid-cols-[44px_repeat(7,minmax(0,1fr))] gap-1 border-b border-border/60 pr-2 dark:border-white/[0.07]">
-        <div />
-        {data.weekKeys.map((key) => {
-          const isToday = key === data.todayDateKey;
-          const dateObj = new Date(`${key}T12:00:00Z`);
-          const dayNum = dateObj.getUTCDate();
-          const label = weekdayFmt.format(dateObj);
-          const dayBookings = bookingsByDay.get(key) ?? [];
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => {
-                triggerHaptic("selection");
-                if (dayBookings[0]) onSelectBooking(dayBookings[0]);
-                onSelectDay?.(key);
-              }}
-              className={cn(
-                "relative flex items-center justify-center gap-1 rounded-t-md text-center text-[11px] transition-colors hover:bg-foreground/[0.04]",
-                isToday ? "bg-foreground/[0.04] font-medium text-foreground dark:bg-white/[0.04]" : "text-muted-foreground"
-              )}>
-              {isToday && (
-                <span
-                  className="absolute inset-x-1 top-0 h-[2px] rounded-full bg-foreground dark:bg-[#F4F4F2]"
-                  aria-hidden="true"
-                />
-              )}
-              <span className="truncate">{label}</span>
-              <span className="font-mono text-[10px] tabular-nums">{dayNum}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Body grid: zero vertical or horizontal scroll */}
-      <div className="relative grid min-h-0 flex-1 grid-cols-[44px_repeat(7,minmax(0,1fr))] gap-1 py-1.5 pr-2">
-        {/* Time axis column */}
-        <div className="relative h-full">
-          {hours.map((m) => (
-            <span
-              key={m}
-              className="-translate-y-1/2 absolute right-1.5 font-mono text-[10px] text-muted-foreground tabular-nums"
-              style={{ top: `${topPct(m)}%` }}>
-              {fmtClock(m)}
-            </span>
-          ))}
+      className="w-full overflow-x-auto rounded-xl border border-border/50 bg-background/40 select-none dark:border-white/[0.06] dark:bg-[#131315]">
+      <div className="min-w-[560px]">
+        {/* Header row: 48px time gutter + 7 equal columns */}
+        <div className="grid h-9 shrink-0 grid-cols-[48px_repeat(7,minmax(0,1fr))] gap-1 border-b border-border/60 pr-2 dark:border-white/[0.07]">
+          <div />
+          {data.weekKeys.map((key) => {
+            const isToday = key === data.todayDateKey;
+            const dateObj = new Date(`${key}T12:00:00Z`);
+            const dayNum = dateObj.getUTCDate();
+            const label = weekdayFmt.format(dateObj);
+            const dayBookings = bookingsByDay.get(key) ?? [];
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  triggerHaptic("selection");
+                  if (dayBookings[0]) onSelectBooking(dayBookings[0]);
+                  onSelectDay?.(key);
+                }}
+                className={cn(
+                  "relative flex items-center justify-center gap-1 rounded-t-md text-center text-[11px] transition-colors hover:bg-foreground/[0.04]",
+                  isToday
+                    ? "bg-foreground/[0.05] font-medium text-foreground dark:bg-white/[0.05]"
+                    : "text-muted-foreground"
+                )}>
+                {isToday && (
+                  <span
+                    className="absolute inset-x-1 top-0 h-[2px] rounded-full bg-foreground dark:bg-[#F4F4F2]"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="truncate">{label}</span>
+                <span className="font-mono text-[10px] tabular-nums">{dayNum}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* 7 day columns */}
-        {data.weekKeys.map((key) => {
-          const isToday = key === data.todayDateKey;
-          const dayBookings = bookingsByDay.get(key) ?? [];
-          return (
-            <div
-              key={key}
-              onClick={() => {
-                if (dayBookings[0]) {
-                  onSelectBooking(dayBookings[0]);
-                }
-                onSelectDay?.(key);
-              }}
-              className={cn(
-                "relative h-full overflow-hidden rounded-md border border-border/30 dark:border-white/[0.04]",
-                isToday && "bg-foreground/[0.03] dark:bg-white/[0.03]"
-              )}>
+        {/* Scrollable full-day body grid */}
+        <div className="max-h-[480px] overflow-y-auto overscroll-contain lg:max-h-[540px]">
+          <div
+            className="relative grid grid-cols-[48px_repeat(7,minmax(0,1fr))] gap-1 pr-2"
+            style={{ height: `${totalCanvasHeight}px` }}>
+            {/* Time axis column */}
+            <div className="relative h-full">
               {hours.map((m) => (
                 <span
                   key={m}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 border-t border-border/30 dark:border-white/[0.04]"
-                  style={{ top: `${topPct(m)}%` }}
-                />
+                  className="-translate-y-1/2 absolute right-2 font-mono text-[10px] text-muted-foreground tabular-nums"
+                  style={{ top: `${topPx(m)}px` }}>
+                  {fmtClock(m)}
+                </span>
               ))}
-
-              {dayBookings.map((b) => {
-                const isSelected = b.id === selectedId;
-                const pctH = heightPct(Math.max(20, b.durationMinutes));
-                const shortName = (b.clientName ?? t("dash_unknown_client")).split(/\s+/)[0] ?? "";
-                return (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      triggerHaptic("selection");
-                      onSelectBooking(b);
-                    }}
-                    title={`${fmtClock(b.startMinute)} · ${b.clientName ?? t("dash_unknown_client")} · ${b.service}`}
-                    className={cn(
-                      "tactile absolute inset-x-0.5 z-[1] flex items-center overflow-hidden rounded-[6px] border px-1 text-left transition-colors",
-                      b.displayStatus === "no_show" || b.creditStatus === "open"
-                        ? "border-[#F59E0B]/40 bg-[#F59E0B]/15 text-foreground"
-                        : isSelected
-                          ? "border-foreground bg-foreground text-background dark:border-[#F4F4F2] dark:bg-[#F4F4F2] dark:text-[#121214]"
-                          : "border-border/70 bg-card text-foreground hover:border-foreground/40 dark:border-white/[0.1] dark:bg-[#222226]"
-                    )}
-                    style={{
-                      top: `calc(${topPct(b.startMinute)}% + 1px)`,
-                      height: `max(14px, calc(${pctH}% - 2px))`,
-                    }}>
-                    {pctH >= 8 && (
-                      <span className="hidden truncate font-medium text-[10.5px] leading-none lg:inline">
-                        {shortName}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
             </div>
-          );
-        })}
+
+            {/* 7 day columns */}
+            {data.weekKeys.map((key) => {
+              const isToday = key === data.todayDateKey;
+              const dayBookings = bookingsByDay.get(key) ?? [];
+              return (
+                <div
+                  key={key}
+                  onClick={() => {
+                    if (dayBookings[0]) {
+                      onSelectBooking(dayBookings[0]);
+                    }
+                    onSelectDay?.(key);
+                  }}
+                  className={cn(
+                    "relative h-full overflow-hidden rounded-md border border-border/30 dark:border-white/[0.04]",
+                    isToday && "bg-foreground/[0.03] dark:bg-white/[0.03]"
+                  )}>
+                  {hours.map((m) => (
+                    <span
+                      key={m}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 border-t border-border/35 dark:border-white/[0.045]"
+                      style={{ top: `${topPx(m)}px` }}
+                    />
+                  ))}
+
+                  {isToday && nowVisible && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 z-[2] border-t-2 border-foreground dark:border-[#F4F4F2]"
+                      style={{ top: `${topPx(now)}px` }}
+                    />
+                  )}
+
+                  {dayBookings.map((b) => {
+                    const isSelected = b.id === selectedId;
+                    const shortName = (b.clientName ?? t("dash_unknown_client")).split(/\s+/)[0] ?? "";
+                    return (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          triggerHaptic("selection");
+                          onSelectBooking(b);
+                        }}
+                        title={`${fmtClock(b.startMinute)} · ${b.clientName ?? t("dash_unknown_client")} · ${b.service}`}
+                        className={cn(
+                          "tactile absolute inset-x-0.5 z-[1] flex items-center justify-between gap-1 overflow-hidden rounded-[6px] border px-1.5 text-left transition-colors",
+                          b.displayStatus === "no_show" || b.creditStatus === "open"
+                            ? "border-[#F59E0B]/40 bg-[#F59E0B]/15 text-foreground"
+                            : isSelected
+                              ? "border-foreground bg-foreground text-background dark:border-[#F4F4F2] dark:bg-[#F4F4F2] dark:text-[#121214]"
+                              : "border-border/70 bg-card text-foreground hover:border-foreground/40 dark:border-white/[0.1] dark:bg-[#222226]"
+                        )}
+                        style={{
+                          top: `${topPx(b.startMinute) + 1}px`,
+                          height: `${heightPx(b.durationMinutes) - 2}px`,
+                        }}>
+                        <span className="truncate font-medium text-[10.5px] leading-none">{shortName}</span>
+                        {b.historicalNoShowCount > 0 && (
+                          <span className="size-1.5 shrink-0 rounded-full bg-[#F59E0B]" aria-hidden="true" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -475,7 +566,7 @@ export function CompactMonthMatrix({
   return (
     <div
       data-testid="compact-month-matrix"
-      className="flex h-[clamp(280px,38vh,360px)] w-full flex-col gap-1.5 overflow-hidden select-none">
+      className="flex min-h-[320px] w-full flex-col gap-1.5 select-none sm:min-h-[380px]">
       <div className="grid shrink-0 grid-cols-7 gap-1 text-center font-mono text-[10px] text-muted-foreground">
         {weekdayLabels.map((label, idx) => (
           <span key={WEEKDAY_ANCHORS[idx]}>{label}</span>
@@ -483,11 +574,12 @@ export function CompactMonthMatrix({
       </div>
       <div
         className="grid min-h-0 flex-1 grid-cols-7 gap-1"
-        style={{ gridTemplateRows: `repeat(${rowsCount}, minmax(0, 1fr))` }}>
+        style={{ gridTemplateRows: `repeat(${rowsCount}, minmax(52px, 1fr))` }}>
         {data.monthCells.map((cell) => {
           const isToday = cell.dateKey === data.todayDateKey;
           const isSelected = cell.dateKey === selectedDateKey;
-          const fillPct = cell.occupancyPercent ?? (cell.bookingCount > 0 ? Math.min(100, cell.bookingCount * 20) : 0);
+          const fillPct =
+            cell.occupancyPercent ?? (cell.bookingCount > 0 ? Math.min(100, cell.bookingCount * 20) : 0);
           return (
             <button
               key={cell.dateKey}

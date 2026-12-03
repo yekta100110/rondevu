@@ -3,7 +3,7 @@
 import { RescheduleDialog } from "@components/dialog/RescheduleDialog";
 import { Button } from "@coss/ui/components/button";
 import { Card } from "@coss/ui/components/card";
-import { CopyIcon, PlusIcon, RefreshCwIcon } from "@coss/ui/icons";
+import { ArrowUpRightIcon, CopyIcon, EllipsisIcon, PlusIcon, RefreshCwIcon } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
 import type {
   DashboardHomeDto,
@@ -29,8 +29,19 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type CashFilter, CashLedgerSection } from "../components/cash-ledger-section";
-import { CompactMonthMatrix, NoScrollDayTimeline, NoScrollWeekTimeline } from "../components/no-scroll-timeline";
-import { CountUp, fmtClock, SectionCard, Segmented, StatusBadge, useFormatDuration } from "../components/primitives";
+import {
+  CompactMonthMatrix,
+  NoScrollDayTimeline,
+  NoScrollWeekTimeline,
+} from "../components/no-scroll-timeline";
+import {
+  CountUp,
+  fmtClock,
+  SectionCard,
+  Segmented,
+  StatusBadge,
+  useFormatDuration,
+} from "../components/primitives";
 import { TodaySkeleton } from "../components/skeletons";
 
 function publicPageUrl(username: string | null) {
@@ -106,15 +117,9 @@ function EmptyState({ username }: { username: string | null }) {
   );
 }
 
-function HomeKpiStrip({
-  data,
-  onFocusCredit,
-}: {
-  data: DashboardHomeDto;
-  onFocusCredit: () => void;
-}) {
+function HomeKpiStrip({ data }: { data: DashboardHomeDto }) {
   const { t, i18n } = useLocale();
-  const { kpis } = data;
+  const { kpis, permissions } = data;
   const isTr = i18n.language.startsWith("tr");
 
   const deltaText =
@@ -133,35 +138,138 @@ function HomeKpiStrip({
           : `${kpis.noShowRate.toFixed(1)}% ${t("dash_kpi_rate_suffix")}`
         : "";
 
+  const completionRate =
+    kpis.bookingCount > 0 ? Math.round((kpis.completedCount / kpis.bookingCount) * 100) : null;
+
+  const cardClass =
+    "tactile group flex flex-col gap-1.5 rounded-2xl border border-border/70 bg-card p-4 text-left transition-colors hover:border-foreground/25 dark:border-white/[0.07] dark:bg-[#161618] dark:hover:border-white/[0.16]";
+
+  if (!permissions.canViewFinance) {
+    return (
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="home-kpi-strip-staff">
+        {/* 1. Kendi Randevularım */}
+        <Link href="/istatistik" className={cardClass}>
+          <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
+            <span>{t("dash_kpi_my_bookings")}</span>
+            <ArrowUpRightIcon
+              className="size-3.5 opacity-40 transition-opacity group-hover:opacity-100"
+              aria-hidden="true"
+            />
+          </span>
+          <span className="tnum font-medium text-xl tracking-[-0.02em] text-foreground sm:text-2xl dark:text-[#F4F4F2]">
+            {kpis.bookingCount}
+          </span>
+          <span className="text-xs text-muted-foreground">{t("dash_kpi_see_stats")}</span>
+        </Link>
+
+        {/* 2. Tamamlanan */}
+        <Link href="/istatistik" className={cardClass}>
+          <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
+            <span>{t("dash_kpi_completed")}</span>
+            <ArrowUpRightIcon
+              className="size-3.5 opacity-40 transition-opacity group-hover:opacity-100"
+              aria-hidden="true"
+            />
+          </span>
+          <span className="tnum font-medium text-xl tracking-[-0.02em] text-foreground sm:text-2xl dark:text-[#F4F4F2]">
+            {kpis.completedCount}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {t("dash_bookings_count", { count: kpis.bookingCount })}
+          </span>
+        </Link>
+
+        {/* 3. Gelmeyen */}
+        <Link href="/istatistik#no-show" className={cardClass}>
+          <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              {t("dash_kpi_no_show")}
+              {kpis.noShowCount > 0 && (
+                <span className="size-1.5 rounded-full bg-[#F59E0B]" aria-hidden="true" />
+              )}
+            </span>
+            <ArrowUpRightIcon
+              className="size-3.5 opacity-40 transition-opacity group-hover:opacity-100"
+              aria-hidden="true"
+            />
+          </span>
+          <span className="tnum font-medium text-xl tracking-[-0.02em] text-foreground sm:text-2xl dark:text-[#F4F4F2]">
+            {kpis.noShowCount > 0 ? t("dash_kpi_people_count", { count: kpis.noShowCount }) : "0"}
+          </span>
+          <span className="text-xs text-muted-foreground">{noShowRateText}</span>
+        </Link>
+
+        {/* 4. Tamamlanma Oranı */}
+        <Link href="/istatistik" className={cardClass}>
+          <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
+            <span>{t("dash_kpi_completion_rate")}</span>
+            <ArrowUpRightIcon
+              className="size-3.5 opacity-40 transition-opacity group-hover:opacity-100"
+              aria-hidden="true"
+            />
+          </span>
+          <span className="tnum font-medium text-xl tracking-[-0.02em] text-foreground sm:text-2xl dark:text-[#F4F4F2]">
+            {completionRate !== null ? (isTr ? `%${completionRate}` : `${completionRate}%`) : "—"}
+          </span>
+          <span className="text-xs text-muted-foreground">{t("dash_kpi_my_performance")}</span>
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="home-kpi-strip">
-      {/* 1. Ciro */}
-      <div className="flex flex-col gap-1.5 rounded-2xl border border-border/70 bg-card p-4 dark:border-white/[0.07] dark:bg-[#161618]">
-        <span className="text-xs font-medium text-muted-foreground">{t("dash_kpi_revenue")}</span>
+      {/* 1. Ciro -> /istatistik */}
+      <Link href="/istatistik" className={cardClass}>
+        <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
+          <span>{t("dash_kpi_revenue")}</span>
+          <ArrowUpRightIcon
+            className="size-3.5 opacity-40 transition-opacity group-hover:opacity-100"
+            aria-hidden="true"
+          />
+        </span>
         <span className="tnum font-medium text-xl tracking-[-0.02em] text-foreground sm:text-2xl dark:text-[#F4F4F2]">
-          <CountUp key={`rev-${data.period}-${kpis.revenue}`} to={kpis.revenue} format={(v) => formatLira(v)} />
+          <CountUp
+            key={`rev-${data.period}-${kpis.revenue}`}
+            to={kpis.revenue}
+            format={(v) => formatLira(v)}
+          />
         </span>
         <span className="text-xs text-muted-foreground">
           {t("dash_bookings_count", { count: kpis.bookingCount })}
           {deltaText ? ` · ${deltaText}` : ""}
         </span>
-      </div>
+      </Link>
 
-      {/* 2. Gelmeyen */}
-      <div className="flex flex-col gap-1.5 rounded-2xl border border-border/70 bg-card p-4 dark:border-white/[0.07] dark:bg-[#161618]">
-        <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          {t("dash_kpi_no_show")}
-          {kpis.noShowCount > 0 && <span className="size-1.5 rounded-full bg-[#F59E0B]" aria-hidden="true" />}
+      {/* 2. Gelmeyen -> /istatistik#no-show */}
+      <Link href="/istatistik#no-show" className={cardClass}>
+        <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            {t("dash_kpi_no_show")}
+            {kpis.noShowCount > 0 && (
+              <span className="size-1.5 rounded-full bg-[#F59E0B]" aria-hidden="true" />
+            )}
+          </span>
+          <ArrowUpRightIcon
+            className="size-3.5 opacity-40 transition-opacity group-hover:opacity-100"
+            aria-hidden="true"
+          />
         </span>
         <span className="tnum font-medium text-xl tracking-[-0.02em] text-foreground sm:text-2xl dark:text-[#F4F4F2]">
           {kpis.noShowCount > 0 ? t("dash_kpi_people_count", { count: kpis.noShowCount }) : "0"}
         </span>
         <span className="text-xs text-muted-foreground">{noShowRateText}</span>
-      </div>
+      </Link>
 
-      {/* 3. Net Gelir / Gider */}
-      <div className="flex flex-col gap-1.5 rounded-2xl border border-border/70 bg-card p-4 dark:border-white/[0.07] dark:bg-[#161618]">
-        <span className="text-xs font-medium text-muted-foreground">{t("dash_kpi_net_cash")}</span>
+      {/* 3. Net Gelir / Gider -> /kasa */}
+      <Link href="/kasa" className={cardClass}>
+        <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
+          <span>{t("dash_kpi_net_cash")}</span>
+          <ArrowUpRightIcon
+            className="size-3.5 opacity-40 transition-opacity group-hover:opacity-100"
+            aria-hidden="true"
+          />
+        </span>
         <span
           className={cn(
             "tnum font-medium text-xl tracking-[-0.02em] sm:text-2xl",
@@ -173,19 +281,21 @@ function HomeKpiStrip({
           {t("dash_kpi_income_short")} {formatLira(kpis.totalIncome)} · {t("dash_kpi_expense_short")}{" "}
           {formatLira(kpis.totalExpense)}
         </span>
-      </div>
+      </Link>
 
-      {/* 4. Veresiye / Alacak (clickable -> focuses credit filter) */}
-      <button
-        type="button"
-        onClick={() => {
-          triggerHaptic("selection");
-          onFocusCredit();
-        }}
-        className="tactile flex flex-col gap-1.5 rounded-2xl border border-border/70 bg-card p-4 text-left transition-colors hover:border-foreground/25 dark:border-white/[0.07] dark:bg-[#161618] dark:hover:border-white/[0.15]">
-        <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          {t("dash_kpi_credit")}
-          {kpis.openCreditCount > 0 && <span className="size-1.5 rounded-full bg-[#F59E0B]" aria-hidden="true" />}
+      {/* 4. Veresiye / Alacak -> /kasa?kind=credit&status=open */}
+      <Link href="/kasa?kind=credit&status=open" className={cardClass}>
+        <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            {t("dash_kpi_credit")}
+            {kpis.openCreditCount > 0 && (
+              <span className="size-1.5 rounded-full bg-[#F59E0B]" aria-hidden="true" />
+            )}
+          </span>
+          <ArrowUpRightIcon
+            className="size-3.5 opacity-40 transition-opacity group-hover:opacity-100"
+            aria-hidden="true"
+          />
         </span>
         <span className="tnum font-medium text-xl tracking-[-0.02em] text-foreground sm:text-2xl dark:text-[#F4F4F2]">
           {formatLira(kpis.openCreditTotal)}
@@ -195,7 +305,7 @@ function HomeKpiStrip({
             ? t("dash_kpi_open_credit_count", { count: kpis.openCreditCount })
             : t("dash_kpi_open_credit_zero")}
         </span>
-      </button>
+      </Link>
     </div>
   );
 }
@@ -203,6 +313,9 @@ function HomeKpiStrip({
 function HomeAppointmentDetail({
   booking,
   dayBookings,
+  canViewFinance,
+  canManageFinance,
+  canMarkNoShowOrDebt,
   onSelectBooking,
   onMarkNoShow,
   onMarkCredit,
@@ -212,6 +325,9 @@ function HomeAppointmentDetail({
 }: {
   booking: HomeBookingDto | null;
   dayBookings?: HomeBookingDto[];
+  canViewFinance: boolean;
+  canManageFinance: boolean;
+  canMarkNoShowOrDebt: boolean;
   onSelectBooking?: (booking: HomeBookingDto) => void;
   onMarkNoShow: (bookingId: number, noShow: boolean) => void;
   onMarkCredit: (bookingId: number, amount?: number) => void;
@@ -225,6 +341,7 @@ function HomeAppointmentDetail({
   const utils = trpc.useUtils();
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [creditInput, setCreditInput] = useState("");
+  const [showCreditPrompt, setShowCreditPrompt] = useState(false);
 
   const confirm = trpc.viewer.bookings.confirm.useMutation({
     onSuccess: () => {
@@ -240,6 +357,11 @@ function HomeAppointmentDetail({
     },
   });
 
+  useEffect(() => {
+    setShowCreditPrompt(false);
+    setCreditInput("");
+  }, [booking?.id]);
+
   if (!booking) {
     return (
       <div className="grid h-full place-content-center gap-1 py-8 text-center">
@@ -252,6 +374,10 @@ function HomeAppointmentDetail({
   const isActive = booking.displayStatus === "confirmed" || booking.displayStatus === "pending";
   const contact = booking.clientPhone ?? booking.clientEmail;
   const hasPrice = booking.price !== null && booking.price > 0;
+  const canShowNoShowAction = canMarkNoShowOrDebt && booking.displayStatus !== "cancelled";
+  const canShowCreditActions =
+    canMarkNoShowOrDebt && booking.displayStatus !== "cancelled" && !booking.noShow;
+  const hasOverflowActions = canShowNoShowAction || canShowCreditActions || isActive;
 
   return (
     <div className="grid gap-4">
@@ -282,12 +408,133 @@ function HomeAppointmentDetail({
           animate={{ opacity: 1, y: 0 }}
           exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <StatusBadge status={booking.displayStatus} />
-            {booking.creditStatus === "open" && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2 py-0.5 font-mono text-[11px] text-[#F59E0B]">
-                {t("dash_credit_badge")} · {formatLira(booking.creditAmount ?? booking.price ?? 0)}
-              </span>
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <StatusBadge status={booking.displayStatus} />
+              {booking.historicalNoShowCount > 0 && (
+                <span
+                  data-testid="detail-no-show-history-badge"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2 py-0.5 font-mono text-[11px] text-[#F59E0B]">
+                  {t("dash_no_show_history_badge", { count: booking.historicalNoShowCount })}
+                </span>
+              )}
+              {canViewFinance && booking.creditStatus === "open" && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2 py-0.5 font-mono text-[11px] text-[#F59E0B]">
+                  {t("dash_credit_badge")} · {formatLira(booking.creditAmount ?? booking.price ?? 0)}
+                </span>
+              )}
+            </div>
+
+            {hasOverflowActions && (
+              <OriginPopover
+                align="end"
+                sideOffset={6}
+                className="w-56 p-1.5"
+                trigger={
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="outline"
+                    disabled={isMutating}
+                    aria-label={t("dash_booking_more_actions")}
+                    data-testid="booking-actions-menu-trigger">
+                    <EllipsisIcon className="size-3.5" />
+                  </Button>
+                }>
+                {(close) => (
+                  <div className="flex flex-col gap-0.5" role="menu" data-testid="booking-actions-menu">
+                    {canShowNoShowAction && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={isMutating}
+                        data-testid="booking-menu-no-show"
+                        onClick={() => {
+                          onMarkNoShow(booking.id, !booking.noShow);
+                          close();
+                        }}
+                        className="tactile flex w-full items-center justify-between rounded-[8px] px-2.5 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
+                        <span>
+                          {booking.noShow ? t("dash_action_undo_no_show") : t("dash_action_mark_no_show")}
+                        </span>
+                      </button>
+                    )}
+
+                    {canShowCreditActions && (
+                      <>
+                        {booking.creditStatus === "open" && booking.creditEntryId ? (
+                          <>
+                            {canManageFinance && (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                disabled={isMutating}
+                                data-testid="booking-menu-collect-credit"
+                                onClick={() => {
+                                  onSettleCredit(booking.creditEntryId!);
+                                  close();
+                                }}
+                                className="tactile flex w-full items-center justify-between rounded-[8px] px-2.5 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
+                                <span>{t("dash_action_collect")}</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              role="menuitem"
+                              disabled={isMutating}
+                              data-testid="booking-menu-remove-credit"
+                              onClick={() => {
+                                onRemoveCredit(booking.id);
+                                close();
+                              }}
+                              className="tactile flex w-full items-center justify-between rounded-[8px] px-2.5 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground dark:hover:bg-white/[0.07]">
+                              <span>{t("dash_action_undo_credit")}</span>
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            disabled={isMutating}
+                            data-testid="booking-menu-mark-credit"
+                            onClick={() => {
+                              if (hasPrice) {
+                                onMarkCredit(booking.id, booking.price ?? undefined);
+                                close();
+                              } else {
+                                setShowCreditPrompt(true);
+                                close();
+                              }
+                            }}
+                            className="tactile flex w-full items-center justify-between rounded-[8px] px-2.5 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
+                            <span>{t("dash_action_mark_credit")}</span>
+                            {hasPrice && booking.price !== null && (
+                              <span className="font-mono text-[11px] text-muted-foreground">
+                                {formatLira(booking.price)}
+                              </span>
+                            )}
+                          </button>
+                        )}
+                      </>
+                    )}
+
+                    {isActive && (
+                      <>
+                        {(canShowNoShowAction || canShowCreditActions) && (
+                          <div className="my-1 border-t border-border/60" />
+                        )}
+                        <Link
+                          href={`/booking/${booking.uid}?cancel=true`}
+                          role="menuitem"
+                          onClick={() => close()}
+                          className="tactile flex w-full items-center rounded-[8px] px-2.5 py-2 text-left text-xs font-medium text-[#F87171] transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
+                          {t("cancel")}
+                        </Link>
+                      </>
+                    )}
+                  </div>
+                )}
+              </OriginPopover>
             )}
           </div>
 
@@ -307,7 +554,7 @@ function HomeAppointmentDetail({
             </dd>
             <dt className="text-muted-foreground">{t("dash_duration")}</dt>
             <dd>{formatDuration(booking.durationMinutes)}</dd>
-            {booking.price !== null && (
+            {canViewFinance && booking.price !== null && (
               <>
                 <dt className="text-muted-foreground">{t("dash_price")}</dt>
                 <dd className="font-mono tabular-nums">
@@ -329,8 +576,41 @@ function HomeAppointmentDetail({
             </p>
           )}
 
-          {/* One-click operational actions */}
-          <div className="flex flex-wrap gap-1.5 border-t border-border/60 pt-3">
+          {showCreditPrompt && canShowCreditActions && (
+            <form
+              className="grid gap-2 rounded-xl border border-border/70 bg-muted/30 p-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const parsed = Number(creditInput.replace(",", "."));
+                if (!Number.isFinite(parsed) || parsed <= 0) return;
+                onMarkCredit(booking.id, parsed);
+                setCreditInput("");
+                setShowCreditPrompt(false);
+              }}>
+              <label className="font-medium text-xs">{t("dash_credit_amount_prompt")}</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min="1"
+                  step="any"
+                  autoFocus
+                  placeholder="450"
+                  value={creditInput}
+                  onChange={(e) => setCreditInput(e.target.value)}
+                  className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-background px-2.5 font-mono text-xs outline-none focus:ring-2 focus:ring-ring"
+                />
+                <Button type="submit" size="xs" disabled={!creditInput || Number(creditInput) <= 0}>
+                  {t("dash_credit_save")}
+                </Button>
+                <Button type="button" size="xs" variant="ghost" onClick={() => setShowCreditPrompt(false)}>
+                  {t("cancel")}
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {/* Primary clean operational actions (secondary actions live inside the ... menu) */}
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-3">
             {booking.displayStatus === "pending" && (
               <Button
                 size="xs"
@@ -340,108 +620,20 @@ function HomeAppointmentDetail({
               </Button>
             )}
 
-            {booking.displayStatus !== "cancelled" && (
-              <Button
-                size="xs"
-                variant={booking.noShow ? "default" : "outline"}
-                disabled={isMutating}
-                onClick={() => onMarkNoShow(booking.id, !booking.noShow)}>
-                {booking.noShow ? t("dash_action_undo_no_show") : t("dash_action_no_show")}
-              </Button>
-            )}
-
-            {booking.displayStatus !== "cancelled" && !booking.noShow && (
-              <>
-                {booking.creditStatus === "open" && booking.creditEntryId ? (
-                  <>
-                    <Button
-                      size="xs"
-                      variant="default"
-                      disabled={isMutating}
-                      onClick={() => onSettleCredit(booking.creditEntryId!)}>
-                      {t("dash_action_collect")}
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      disabled={isMutating}
-                      onClick={() => onRemoveCredit(booking.id)}>
-                      {t("dash_action_undo")}
-                    </Button>
-                  </>
-                ) : hasPrice ? (
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    disabled={isMutating}
-                    onClick={() => onMarkCredit(booking.id, booking.price ?? undefined)}>
-                    {t("dash_action_credit")}
-                  </Button>
-                ) : (
-                  <OriginPopover
-                    align="start"
-                    sideOffset={6}
-                    className="w-56 p-3"
-                    trigger={
-                      <Button size="xs" variant="outline" disabled={isMutating}>
-                        {t("dash_action_credit")}
-                      </Button>
-                    }>
-                    {(close) => (
-                      <form
-                        className="grid gap-2"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const parsed = Number(creditInput.replace(",", "."));
-                          if (!Number.isFinite(parsed) || parsed <= 0) return;
-                          onMarkCredit(booking.id, parsed);
-                          setCreditInput("");
-                          close();
-                        }}>
-                        <label className="font-medium text-xs">{t("dash_credit_amount_prompt")}</label>
-                        <input
-                          type="number"
-                          min="1"
-                          step="any"
-                          autoFocus
-                          placeholder="450"
-                          value={creditInput}
-                          onChange={(e) => setCreditInput(e.target.value)}
-                          className="h-8 w-full rounded-lg border border-border bg-background px-2.5 font-mono text-xs outline-none focus:ring-2 focus:ring-ring"
-                        />
-                        <Button type="submit" size="xs" disabled={!creditInput || Number(creditInput) <= 0}>
-                          {t("dash_credit_save")}
-                        </Button>
-                      </form>
-                    )}
-                  </OriginPopover>
-                )}
-              </>
-            )}
-
             {isActive && (
               <Button size="xs" variant="outline" onClick={() => setRescheduleOpen(true)}>
                 {t("reschedule")}
               </Button>
             )}
-            {isActive && (
-              <Button
-                size="xs"
-                variant="ghost"
-                className="text-muted-foreground"
-                render={<Link href={`/booking/${booking.uid}?cancel=true`} />}>
-                {t("cancel")}
-              </Button>
-            )}
-          </div>
 
-          <Button
-            size="xs"
-            variant="link"
-            className="justify-self-start px-0 text-muted-foreground"
-            render={<Link href={`/booking/${booking.uid}`} />}>
-            {t("dash_open_booking")}
-          </Button>
+            <Button
+              size="xs"
+              variant="link"
+              className="px-1.5 text-muted-foreground"
+              render={<Link href={`/booking/${booking.uid}`} />}>
+              {t("dash_open_booking")}
+            </Button>
+          </div>
         </motion.div>
       </AnimatePresence>
 
@@ -548,10 +740,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
     onSuccess: (entry) => {
       triggerHaptic("success");
       invalidateHome();
-      showToast(
-        entry.status === "settled" ? t("dash_toast_collected") : t("dash_toast_reopened"),
-        "success"
-      );
+      showToast(entry.status === "settled" ? t("dash_toast_collected") : t("dash_toast_reopened"), "success");
     },
     onError: (err) => {
       triggerHaptic("error");
@@ -630,8 +819,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
     data.bookings[0] ??
     null;
 
-  const selectedBooking =
-    data.bookings.find((b) => b.id === selectedBookingId) ?? fallbackBooking;
+  const selectedBooking = data.bookings.find((b) => b.id === selectedBookingId) ?? fallbackBooking;
 
   const handleSelectBooking = (booking: HomeBookingDto) => {
     setSelectedBookingId(booking.id);
@@ -648,11 +836,6 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches && first) {
       setMobileSheetOpen(true);
     }
-  };
-
-  const handleFocusCredit = () => {
-    setCashFilter("credit");
-    cashSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const timelineTitle =
@@ -756,19 +939,25 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
         <EmptyState username={data.username} />
       ) : (
         <>
-          {/* B. 4 KPI Strip */}
-          <HomeKpiStrip data={data} onFocusCredit={handleFocusCredit} />
+          {/* B. 4 KPI Strip (RBAC-aware + drill-down links) */}
+          <HomeKpiStrip data={data} />
 
-          {/* C. Region 1: No-Scroll Timeline + Selected Appointment Detail */}
+          {/* C. Region 1: Full-Day Timeline + Selected Appointment Detail */}
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             <SectionCard
               title={timelineTitle}
               action={
-                period !== "month" ? (
-                  <span className="font-mono text-muted-foreground text-xs tabular-nums">
-                    {fmtClock(data.window.start)} – {fmtClock(data.window.end)}
-                  </span>
-                ) : undefined
+                <div className="flex items-center gap-2">
+                  {period !== "month" && (
+                    <span className="font-mono text-muted-foreground text-xs tabular-nums">
+                      {fmtClock(data.window.start)} – {fmtClock(data.window.end)}
+                    </span>
+                  )}
+                  <Button size="xs" variant="ghost" render={<Link href="/istatistik" />}>
+                    {t("dash_detailed_stats_link")}
+                    <ArrowUpRightIcon className="size-3" />
+                  </Button>
+                </div>
               }
               bodyClassName="overflow-hidden p-2 sm:p-3">
               {period === "today" && (
@@ -799,6 +988,9 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
               <HomeAppointmentDetail
                 booking={selectedBooking}
                 dayBookings={selectedDateKey ? dayBookings : undefined}
+                canViewFinance={data.permissions.canViewFinance}
+                canManageFinance={data.permissions.canManageFinance}
+                canMarkNoShowOrDebt={data.permissions.canMarkNoShowOrDebt}
                 onSelectBooking={handleSelectBooking}
                 onMarkNoShow={(bookingId, noShow) => markNoShowMut.mutate({ bookingId, noShow })}
                 onMarkCredit={(bookingId, amount) => markCreditMut.mutate({ bookingId, amount })}
@@ -820,6 +1012,9 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
               <HomeAppointmentDetail
                 booking={selectedBooking}
                 dayBookings={selectedDateKey ? dayBookings : undefined}
+                canViewFinance={data.permissions.canViewFinance}
+                canManageFinance={data.permissions.canManageFinance}
+                canMarkNoShowOrDebt={data.permissions.canMarkNoShowOrDebt}
                 onSelectBooking={handleSelectBooking}
                 onMarkNoShow={(bookingId, noShow) => markNoShowMut.mutate({ bookingId, noShow })}
                 onMarkCredit={(bookingId, amount) => markCreditMut.mutate({ bookingId, amount })}
@@ -830,22 +1025,27 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
             </FluidSheet>
           </div>
 
-          {/* D. Region 2: Kasa & Veresiye */}
-          <div ref={cashSectionRef}>
-            <CashLedgerSection
-              data={data}
-              filter={cashFilter}
-              onFilterChange={setCashFilter}
-              onMarkNoShow={(bookingId, noShow) => markNoShowMut.mutate({ bookingId, noShow })}
-              onMarkCredit={(bookingId, amount) => markCreditMut.mutate({ bookingId, amount })}
-              onSettleLedger={(entryId, settled) => settleLedgerMut.mutate({ entryId, settled })}
-              onDeleteLedger={(entryId) => deleteLedgerMut.mutate({ entryId })}
-              onAddLedger={(payload: { kind: LedgerEntryKind; amount: number; title: string; note?: string }) =>
-                addLedgerMut.mutate(payload)
-              }
-              isMutating={isMutating}
-            />
-          </div>
+          {/* D. Region 2: Kasa & Veresiye (hidden for staff without finance permission) */}
+          {data.permissions.canViewFinance && (
+            <div ref={cashSectionRef}>
+              <CashLedgerSection
+                data={data}
+                filter={cashFilter}
+                onFilterChange={setCashFilter}
+                onMarkNoShow={(bookingId, noShow) => markNoShowMut.mutate({ bookingId, noShow })}
+                onMarkCredit={(bookingId, amount) => markCreditMut.mutate({ bookingId, amount })}
+                onSettleLedger={(entryId, settled) => settleLedgerMut.mutate({ entryId, settled })}
+                onDeleteLedger={(entryId) => deleteLedgerMut.mutate({ entryId })}
+                onAddLedger={(payload: {
+                  kind: LedgerEntryKind;
+                  amount: number;
+                  title: string;
+                  note?: string;
+                }) => addLedgerMut.mutate(payload)}
+                isMutating={isMutating}
+              />
+            </div>
+          )}
         </>
       )}
     </div>

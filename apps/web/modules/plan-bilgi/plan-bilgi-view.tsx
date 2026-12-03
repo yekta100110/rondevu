@@ -5,8 +5,8 @@ import { trpc } from "@rondevu/trpc/react";
 import { Button } from "@rondevu/ui/components/button";
 import {
   REDUCED_TRANSITION,
-  SPRINGS,
   ScrollEdgeBar,
+  SPRINGS,
   triggerHaptic,
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
@@ -31,11 +31,19 @@ export interface PlanContactInfo {
 export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilgiViewProps = {}) {
   const searchParams = useSearchParams();
   const plan = searchParams?.get("plan");
+  const upgradeReason = searchParams?.get("upgrade");
+  const limitReason = searchParams?.get("reason");
   const langParam = searchParams?.get("lang");
   const locale: Locale = langParam === "en" ? "en" : langParam === "tr" ? "tr" : initialLocale;
   const isEn = locale === "en";
-  const isPro = plan === "pro-monthly" || plan === "pro-yearly";
+  const isPro =
+    plan === "pro-monthly" ||
+    plan === "pro-yearly" ||
+    upgradeReason === "team" ||
+    limitReason === "team-limit";
   const isYearly = plan === "yearly" || plan === "pro-yearly";
+  const isTeamUpgradePaywall = upgradeReason === "team";
+  const isTeamLimitPaywall = limitReason === "team-limit";
   const { reducedMotion } = useAccessibilityPrefs();
 
   const homeHref = isEn ? "/en" : "/";
@@ -101,7 +109,9 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
               <Logo />
             </Link>
 
-            <nav aria-label={isEn ? "Page Menu" : "Sayfa Menüsü"} className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+            <nav
+              aria-label={isEn ? "Page Menu" : "Sayfa Menüsü"}
+              className="flex shrink-0 items-center gap-1.5 sm:gap-3">
               <Link
                 href={switchLocaleHref}
                 hrefLang={isEn ? "tr" : "en"}
@@ -136,10 +146,46 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
           animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" }}
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
           <article className="rounded-2xl border border-border bg-card p-7 shadow-[var(--elev-sm)] sm:p-10">
+            {/* Paywall Context Banner */}
+            {(isTeamUpgradePaywall || isTeamLimitPaywall) && (
+              <div
+                data-testid={isTeamLimitPaywall ? "plan-team-limit-banner" : "plan-team-upgrade-banner"}
+                className="mb-6 rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-4 text-sm">
+                <p className="font-semibold text-foreground">
+                  {isTeamLimitPaywall
+                    ? isEn
+                      ? "Pro plan team limit reached (1/1)"
+                      : "Pro plan ekip sınırına ulaştınız (1/1)"
+                    : isEn
+                      ? "Upgrade to Pro to create a team"
+                      : "Ekip oluşturmak için Pro plana geçin"}
+                </p>
+                <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
+                  {isTeamLimitPaywall
+                    ? isEn
+                      ? "The Pro plan includes 1 team workspace. If you run multiple branches or need additional teams, reach out via the channels below so we can set up a multi-team package."
+                      : "Pro planda 1 ekip oluşturabilirsiniz. Birden fazla şubeniz varsa veya ek ekip gerekiyorsa aşağıdaki kanallardan bize yazın, çoklu ekip paketi tanımlayalım."
+                    : isEn
+                      ? "Your Plus plan covers individual scheduling. Switch to Pro to create a team workspace, invite staff with custom roles, and manage shared bookings."
+                      : "Plus planı bireysel kullanım içindir. Ekip kurmak, personel davet etmek ve rol bazlı yetkileri yönetmek için Pro plana geçebilirsiniz."}
+                </p>
+              </div>
+            )}
+
             {/* Header */}
             <div className="mb-6">
               <h1 className="type-title-1 text-foreground">
-                {isEn ? "Account Activation" : "Hesap Aktivasyonu"}
+                {isTeamLimitPaywall
+                  ? isEn
+                    ? "Additional Team Request"
+                    : "Ek Ekip Talebi"
+                  : isTeamUpgradePaywall
+                    ? isEn
+                      ? "Upgrade to Pro Plan"
+                      : "Pro Plana Geçiş"
+                    : isEn
+                      ? "Account Activation"
+                      : "Hesap Aktivasyonu"}
               </h1>
               <p className="type-body mt-3 text-muted-foreground">
                 {isEn

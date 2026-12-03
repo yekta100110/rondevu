@@ -35,7 +35,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useState } from "react";
 import { ServiceSheet, type ServiceSheetState } from "../components/service-sheet";
-import { AddStaffSheet, EditStaffSheet } from "../components/staff-sheets";
+import { AddStaffSheet, EditStaffSheet, type TeamStaffWithRbacDto } from "../components/staff-sheets";
 import { TeamEditSheet } from "../components/team-edit-sheet";
 import { TeamSkeleton } from "../components/team-skeleton";
 import { getInitials, translateTeamError } from "../components/team-utils";
@@ -244,11 +244,13 @@ export function TeamView() {
 
   const { data: me } = trpc.viewer.me.get.useQuery();
   const { data: invites = [] } = trpc.viewer.teams.pendingInvites.useQuery();
-  const { data: overview, isPending, isError } = trpc.viewer.teams.get.useQuery(
-    selectedTeamId ? { teamId: selectedTeamId } : undefined
-  );
+  const {
+    data: overview,
+    isPending,
+    isError,
+  } = trpc.viewer.teams.get.useQuery(selectedTeamId ? { teamId: selectedTeamId } : undefined);
 
-  const [editingStaff, setEditingStaff] = useState<TeamStaffDto | null>(null);
+  const [editingStaff, setEditingStaff] = useState<TeamStaffWithRbacDto | null>(null);
   const [serviceSheet, setServiceSheet] = useState<ServiceSheetState>({ open: false });
   const [busyCellKey, setBusyCellKey] = useState<string | null>(null);
 
@@ -307,6 +309,40 @@ export function TeamView() {
               </Button>
               <Button variant="ghost" size="sm" render={<Link href="/availability" />}>
                 {t("availability")}
+              </Button>
+            </CardPanel>
+          </Card>
+        </div>
+      );
+    }
+
+    if (me?.canCreateTeam === false) {
+      const isLimitReached = me.teamCreationReason === "pro_team_limit_reached";
+      const upgradeHref = isLimitReached
+        ? "/plan-bilgi?plan=pro-monthly&reason=team-limit"
+        : "/plan-bilgi?plan=pro-monthly&upgrade=team";
+      return (
+        <div className="mx-auto grid min-w-0 grid-cols-1 w-full max-w-6xl gap-4">
+          <div className="min-w-0">
+            <h1 className="type-title-2">{t("team")}</h1>
+            <p className="text-muted-foreground text-sm">{t("team_meta_description")}</p>
+          </div>
+          <PendingInvitesList invites={invites} />
+          <Card className="mx-auto min-w-0 w-full max-w-xl" data-testid="team-paywall-card">
+            <CardHeader>
+              <CardTitle>
+                {isLimitReached ? t("team_paywall_limit_title") : t("team_paywall_upgrade_title")}
+              </CardTitle>
+              <CardDescription>
+                {isLimitReached ? t("team_paywall_limit_desc") : t("team_paywall_upgrade_desc")}
+              </CardDescription>
+            </CardHeader>
+            <CardPanel className="flex flex-wrap items-center gap-2">
+              <Button size="sm" render={<Link href={upgradeHref} />}>
+                {isLimitReached ? t("team_paywall_contact_btn") : t("team_paywall_upgrade_btn")}
+              </Button>
+              <Button variant="outline" size="sm" render={<Link href="/bugun" />}>
+                {t("dash_nav_home")}
               </Button>
             </CardPanel>
           </Card>
@@ -445,24 +481,35 @@ export function TeamView() {
                 </div>
 
                 <div className="flex w-full items-center justify-between gap-2">
-                  {person.pending ? (
-                    <Badge
-                      variant="outline"
-                      className="gap-1.5 border-dashed font-mono font-normal text-[11px]">
-                      <span aria-hidden="true" className="size-1.5 rounded-full ring-1 ring-foreground" />
-                      {t("team_badge_pending")}
-                    </Badge>
-                  ) : (
-                    <Badge
-                      variant={person.kind === "managed" ? "outline" : "secondary"}
-                      className="font-normal">
-                      {person.kind === "owner"
-                        ? t("team_badge_owner")
-                        : person.kind === "invited"
-                          ? t("team_badge_invited")
-                          : t("team_badge_managed")}
-                    </Badge>
-                  )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {person.pending ? (
+                      <Badge
+                        variant="outline"
+                        className="gap-1.5 border-dashed font-mono font-normal text-[11px]">
+                        <span aria-hidden="true" className="size-1.5 rounded-full ring-1 ring-foreground" />
+                        {t("team_badge_pending")}
+                      </Badge>
+                    ) : (
+                      <Badge
+                        variant={person.kind === "managed" ? "outline" : "secondary"}
+                        className="font-normal">
+                        {person.kind === "owner"
+                          ? t("team_badge_owner")
+                          : person.kind === "managed"
+                            ? t("team_badge_managed")
+                            : person.staffRole === "ADMIN"
+                              ? t("team_role_admin")
+                              : person.staffRole === "ASSISTANT"
+                                ? t("team_role_assistant")
+                                : t("team_role_staff")}
+                      </Badge>
+                    )}
+                    {person.permissionOverrides && Object.keys(person.permissionOverrides).length > 0 && (
+                      <Badge variant="outline" size="sm" className="font-mono font-normal text-[10px]">
+                        {t("team_permissions_custom_short")}
+                      </Badge>
+                    )}
+                  </div>
                   <span className="font-mono text-muted-foreground text-xs tabular-nums">
                     {t("team_today_count", { count: person.todayCount })}
                   </span>

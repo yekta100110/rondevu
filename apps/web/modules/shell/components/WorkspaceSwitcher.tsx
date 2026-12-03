@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "@coss/ui/icons";
+import { CheckIcon, ChevronsUpDownIcon, LockIcon, PlusIcon } from "@coss/ui/icons";
 import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import {
@@ -103,9 +103,25 @@ export function WorkspaceSwitcher({
     }
   }, [activeTeamId, isTeamMode, pathname, selectedTeamIdParam]);
 
+  const personalLocked = user?.hasPersonalAccess === false;
+  const createTeamBadge =
+    user?.canCreateTeam === false
+      ? user.teamCreationReason === "plus_plan_upgrade_required"
+        ? "Pro"
+        : user.teamCreationReason === "pro_team_limit_reached"
+          ? `${user.ownedTeamCount ?? 1}/${user.maxOwnedTeams ?? 1}`
+          : null
+      : null;
+
   const switchToPersonal = useCallback(
     (close: () => void) => {
       triggerHaptic("selection");
+      if (personalLocked) {
+        close();
+        onNavigate?.();
+        router.push("/settings/my-account/billing?locked=1&reason=personal-workspace");
+        return;
+      }
       switchingWorkspaceRef.current = true;
       writeWorkspaceCookie({ mode: "personal" });
       close();
@@ -117,7 +133,7 @@ export function WorkspaceSwitcher({
       void utils.viewer.me.get.invalidate();
       router.push("/bugun");
     },
-    [onNavigate, router, utils.viewer.me.get]
+    [onNavigate, personalLocked, router, utils.viewer.me.get]
   );
 
   const switchToTeam = useCallback(
@@ -299,8 +315,15 @@ export function WorkspaceSwitcher({
                       {personalPath}
                     </span>
                   </span>
-                  {!isTeamMode && (
-                    <CheckIcon className="size-4 shrink-0 text-foreground" aria-hidden="true" />
+                  {personalLocked ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                      <LockIcon className="size-2.5" aria-hidden="true" />
+                      Plus
+                    </span>
+                  ) : (
+                    !isTeamMode && (
+                      <CheckIcon className="size-4 shrink-0 text-foreground" aria-hidden="true" />
+                    )
                   )}
                 </button>
 
@@ -355,7 +378,13 @@ export function WorkspaceSwitcher({
                   onClick={() => navigateCreateTeam(closeInline)}
                   className="tactile flex min-h-[44px] w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left font-medium text-sm text-foreground transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07]">
                   <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{t("shell_create_team")}</span>
+                  <span className="min-w-0 flex-1 truncate">{t("shell_create_team")}</span>
+                  {createTeamBadge && (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                      <LockIcon className="size-2.5" aria-hidden="true" />
+                      {createTeamBadge}
+                    </span>
+                  )}
                 </button>
               </div>
             </motion.div>
@@ -411,7 +440,14 @@ export function WorkspaceSwitcher({
                 {personalPath}
               </span>
             </span>
-            {!isTeamMode && <CheckIcon className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />}
+            {personalLocked ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                <LockIcon className="size-2.5" aria-hidden="true" />
+                Plus
+              </span>
+            ) : (
+              !isTeamMode && <CheckIcon className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />
+            )}
           </button>
 
           {teams.length > 0 && (
@@ -462,7 +498,13 @@ export function WorkspaceSwitcher({
             onClick={() => navigateCreateTeam(close)}
             className="tactile type-footnote flex w-full items-center gap-2 rounded-[9px] px-2.5 py-1.5 text-left font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground dark:hover:bg-white/[0.07]">
             <PlusIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">{t("shell_create_team")}</span>
+            <span className="min-w-0 flex-1 truncate">{t("shell_create_team")}</span>
+            {createTeamBadge && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                <LockIcon className="size-2.5" aria-hidden="true" />
+                {createTeamBadge}
+              </span>
+            )}
           </button>
         </div>
       )}

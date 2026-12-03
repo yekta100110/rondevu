@@ -18,6 +18,12 @@ import {
 } from "@coss/ui/components/sheet";
 import { CheckIcon, MailIcon, PlusIcon, Trash2Icon, UserIcon } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
+import type {
+  AssignableStaffRole,
+  TeamPermissionOverrides,
+  TeamPermissions,
+  TeamStaffRole,
+} from "@rondevu/features/team-rbac/lib/permissions";
 import type { WorkingHours } from "@rondevu/features/teams/lib/workingHours";
 import { DEFAULT_WORKING_HOURS } from "@rondevu/features/teams/lib/workingHours";
 import type { TeamServiceDto, TeamStaffDto } from "@rondevu/features/teams/services/TeamService";
@@ -32,8 +38,15 @@ import {
 import { showToast } from "@rondevu/ui/components/toast";
 import { LayoutGroup, motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { StaffPermissionsEditor } from "./staff-permissions-editor";
 import { getInitials, translateTeamError } from "./team-utils";
 import { validateWorkingHours, WorkingHoursEditor } from "./working-hours-editor";
+
+export type TeamStaffWithRbacDto = TeamStaffDto & {
+  staffRole?: TeamStaffRole;
+  permissions?: TeamPermissions | null;
+  permissionOverrides?: TeamPermissionOverrides;
+};
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -59,7 +72,8 @@ export function AddStaffSheet({
 
   const [email, setEmail] = useState("");
   const [inviteName, setInviteName] = useState("");
-  const [role, setRole] = useState<"MEMBER" | "ADMIN">("MEMBER");
+  const [staffRole, setStaffRole] = useState<AssignableStaffRole>("STAFF");
+  const [permissionOverrides, setPermissionOverrides] = useState<TeamPermissionOverrides>({});
 
   const [tried, setTried] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -73,7 +87,8 @@ export function AddStaffSheet({
       setSelectedServiceIds(services.map((s) => s.id));
       setEmail("");
       setInviteName("");
-      setRole("MEMBER");
+      setStaffRole("STAFF");
+      setPermissionOverrides({});
       setTried(false);
       setFormError(null);
     }
@@ -134,11 +149,15 @@ export function AddStaffSheet({
     }
 
     if (emailInvalid) return;
+    const effectiveStaffRole: AssignableStaffRole =
+      viewerRole === "OWNER" ? staffRole : staffRole === "ADMIN" ? "STAFF" : staffRole;
     inviteMutation.mutate({
       teamId,
       email: email.trim(),
       ...(inviteName.trim() ? { name: inviteName.trim() } : {}),
-      ...(viewerRole === "OWNER" ? { role } : {}),
+      role: effectiveStaffRole === "ADMIN" ? "ADMIN" : "MEMBER",
+      staffRole: effectiveStaffRole,
+      ...(Object.keys(permissionOverrides).length > 0 ? { permissionOverrides } : {}),
     });
   };
 
@@ -320,38 +339,14 @@ export function AddStaffSheet({
                   />
                 </Field>
 
-                {viewerRole === "OWNER" && (
-                  <div className="grid gap-2">
-                    <span className="font-medium text-foreground text-sm">{t("team_role_label")}</span>
-                    <div
-                      className="grid grid-cols-2 gap-2"
-                      role="radiogroup"
-                      aria-label={t("team_role_label")}>
-                      {(["MEMBER", "ADMIN"] as const).map((r) => {
-                        const active = role === r;
-                        return (
-                          <button
-                            key={r}
-                            type="button"
-                            role="radio"
-                            aria-checked={active}
-                            onClick={() => setRole(r)}
-                            className={cn(
-                              "grid gap-0.5 rounded-lg border p-2.5 text-left transition-colors",
-                              active ? "border-foreground bg-accent/30" : "hover:border-foreground/30"
-                            )}>
-                            <span className="font-medium text-xs">
-                              {r === "ADMIN" ? t("team_role_admin") : t("team_role_member")}
-                            </span>
-                            <span className="text-muted-foreground text-[11px]">
-                              {r === "ADMIN" ? t("team_role_admin_desc") : t("team_role_member_desc")}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
+                <StaffPermissionsEditor
+                  staffRole={staffRole}
+                  onStaffRoleChange={setStaffRole}
+                  permissionOverrides={permissionOverrides}
+                  onPermissionOverridesChange={setPermissionOverrides}
+                  allowAdminRole={viewerRole === "OWNER"}
+                  disabled={isPending}
+                />
               </div>
             )}
 
@@ -383,7 +378,7 @@ export function EditStaffSheet({
 }: {
   teamId: number;
   viewerRole: "OWNER" | "ADMIN";
-  staff: TeamStaffDto | null;
+  staff: TeamStaffWithRbacDto | null;
   onClose: () => void;
 }) {
   const { t } = useLocale();
@@ -392,7 +387,8 @@ export function EditStaffSheet({
   const [name, setName] = useState("");
   const [title, setTitle] = useState("");
   const [workingHours, setWorkingHours] = useState<WorkingHours>(DEFAULT_WORKING_HOURS);
-  const [role, setRole] = useState<"MEMBER" | "ADMIN">("MEMBER");
+  const [staffRole, setStaffRole] = useState<AssignableStaffRole>("STAFF");
+  const [permissionOverrides, setPermissionOverrides] = useState<TeamPermissionOverrides>({});
 
   const [convertEmail, setConvertEmail] = useState("");
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -405,7 +401,16 @@ export function EditStaffSheet({
       setName(staff.name);
       setTitle(staff.title);
       setWorkingHours(staff.workingHours?.length ? staff.workingHours : DEFAULT_WORKING_HOURS);
-      setRole(staff.role === "ADMIN" ? "ADMIN" : "MEMBER");
+      const initialRole: AssignableStaffRole =
+        staff.staffRole === "ADMIN"
+          ? "ADMIN"
+          : staff.staffRole === "ASSISTANT"
+            ? "ASSISTANT"
+            : staff.role === "ADMIN"
+              ? "ADMIN"
+              : "STAFF";
+      setStaffRole(initialRole);
+      setPermissionOverrides(staff.permissionOverrides ?? {});
       setConvertEmail("");
       setConfirmRemove(false);
       setTriedSave(false);
@@ -457,6 +462,11 @@ export function EditStaffSheet({
   const hoursIssue = staff?.kind === "managed" ? validateWorkingHours(workingHours) : null;
   const nameInvalid = staff?.kind === "managed" && (name.trim().length < 2 || name.trim().length > 80);
 
+  const canEditPermissions =
+    staff !== null &&
+    staff.kind === "invited" &&
+    (viewerRole === "OWNER" || (viewerRole === "ADMIN" && staff.role !== "ADMIN"));
+
   const canRemove =
     staff !== null && staff.kind !== "owner" && (viewerRole === "OWNER" || staff.role !== "ADMIN");
 
@@ -480,11 +490,18 @@ export function EditStaffSheet({
     }
 
     if (staff.kind === "invited") {
+      const effectiveRole: AssignableStaffRole =
+        viewerRole === "OWNER" ? staffRole : staffRole === "ADMIN" ? "STAFF" : staffRole;
       updateMutation.mutate({
         teamId,
         staffId: staff.id,
         title: title.trim() || null,
-        ...(viewerRole === "OWNER" && role !== staff.role ? { role } : {}),
+        ...(canEditPermissions
+          ? {
+              staffRole: effectiveRole,
+              permissionOverrides: Object.keys(permissionOverrides).length > 0 ? permissionOverrides : null,
+            }
+          : {}),
       });
       return;
     }
@@ -589,37 +606,15 @@ export function EditStaffSheet({
                   </div>
                 )}
 
-                {staff.kind === "invited" && viewerRole === "OWNER" && (
-                  <div className="grid gap-2">
-                    <span className="font-medium text-foreground text-sm">{t("team_role_label")}</span>
-                    <div
-                      className="grid grid-cols-2 gap-2"
-                      role="radiogroup"
-                      aria-label={t("team_role_label")}>
-                      {(["MEMBER", "ADMIN"] as const).map((r) => {
-                        const active = role === r;
-                        return (
-                          <button
-                            key={r}
-                            type="button"
-                            role="radio"
-                            aria-checked={active}
-                            onClick={() => setRole(r)}
-                            className={cn(
-                              "grid gap-0.5 rounded-lg border p-2.5 text-left transition-colors",
-                              active ? "border-foreground bg-accent/30" : "hover:border-foreground/30"
-                            )}>
-                            <span className="font-medium text-xs">
-                              {r === "ADMIN" ? t("team_role_admin") : t("team_role_member")}
-                            </span>
-                            <span className="text-muted-foreground text-[11px]">
-                              {r === "ADMIN" ? t("team_role_admin_desc") : t("team_role_member_desc")}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                {canEditPermissions && (
+                  <StaffPermissionsEditor
+                    staffRole={staffRole}
+                    onStaffRoleChange={setStaffRole}
+                    permissionOverrides={permissionOverrides}
+                    onPermissionOverridesChange={setPermissionOverrides}
+                    allowAdminRole={viewerRole === "OWNER"}
+                    disabled={isBusy}
+                  />
                 )}
 
                 {staff.kind === "managed" && (

@@ -17,10 +17,14 @@ export const MORE_SEPARATOR_NAME = "more";
 
 const getNavigationItems = ({
   showTeam,
+  showFinance,
+  showAvailability,
   isTeamMode,
   teamMemberCount,
 }: {
   showTeam: boolean;
+  showFinance: boolean;
+  showAvailability: boolean;
   isTeamMode: boolean;
   teamMemberCount?: number;
 }): NavigationItemType[] => [
@@ -29,7 +33,7 @@ const getNavigationItems = ({
     href: "/bugun",
     icon: "layout-dashboard",
     group: "workspace",
-    isCurrent: ({ pathname }) => pathname === "/bugun" || pathname === "/istatistik",
+    isCurrent: ({ pathname }) => pathname === "/bugun",
   },
   {
     name: "bookings",
@@ -40,18 +44,42 @@ const getNavigationItems = ({
     isCurrent: ({ pathname }) => pathname?.startsWith("/bookings") ?? false,
   },
   {
+    name: "dash_nav_stats",
+    href: "/istatistik",
+    icon: "chart-bar",
+    group: "workspace",
+    moreOnMobile: true,
+    isCurrent: ({ pathname }) => pathname === "/istatistik",
+  },
+  ...(showFinance
+    ? [
+        {
+          name: "dash_nav_cash",
+          href: "/kasa",
+          icon: "credit-card" as const,
+          group: "workspace" as const,
+          moreOnMobile: true,
+          isCurrent: ({ pathname }: { pathname: string | null }) => pathname === "/kasa",
+        },
+      ]
+    : []),
+  {
     name: isTeamMode ? "shell_team_services" : "event_types_page_title",
     href: "/event-types",
     icon: "layers",
     group: "setup",
   },
-  {
-    name: "availability",
-    href: "/availability",
-    icon: "clock",
-    group: "setup",
-    moreOnMobile: true,
-  },
+  ...(showAvailability
+    ? [
+        {
+          name: "availability",
+          href: "/availability",
+          icon: "clock" as const,
+          group: "setup" as const,
+          moreOnMobile: true,
+        },
+      ]
+    : []),
   ...(showTeam
     ? [
         {
@@ -81,11 +109,21 @@ const useNavigationItems = () => {
     staleTime: 60_000,
   });
   const isTeamMode = user?.accountMode === "team";
-  const showTeam = Boolean(isTeamMode || user?.hasTeam || user?.hasPendingTeamInvites);
+  const permissions = user?.teamPermissions ?? null;
+  const canManageTeam = !isTeamMode || !permissions || permissions.canManageTeam;
+  const showFinance = !isTeamMode || !permissions || permissions.canViewFinance;
+  const showAvailability = !isTeamMode || !permissions || permissions.canManageOwnAvailability;
+  const showTeam = Boolean(user?.hasPendingTeamInvites || ((isTeamMode || user?.hasTeam) && canManageTeam));
   const teamMemberCount = user?.teamSummary?.memberCount;
 
   return useMemo(() => {
-    const items = getNavigationItems({ showTeam, isTeamMode, teamMemberCount });
+    const items = getNavigationItems({
+      showTeam,
+      showFinance,
+      showAvailability,
+      isTeamMode,
+      teamMemberCount,
+    });
 
     const desktopNavigationItems = items.filter((item) => item.name !== MORE_SEPARATOR_NAME);
     const mobileNavigationBottomItems = items.filter(
@@ -101,7 +139,7 @@ const useNavigationItems = () => {
       mobileNavigationBottomItems,
       mobileNavigationMoreItems,
     };
-  }, [showTeam, isTeamMode, teamMemberCount]);
+  }, [showTeam, showFinance, showAvailability, isTeamMode, teamMemberCount]);
 };
 
 export const Navigation = ({ collapsed = false }: { collapsed?: boolean }) => {
