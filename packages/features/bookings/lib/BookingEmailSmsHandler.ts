@@ -1,6 +1,7 @@
 import dayjs from "@rondevu/dayjs";
 import type { BookingType } from "@rondevu/features/bookings/lib/handleNewBooking/originalRescheduledBookingUtils";
 import type { EventNameObjectType } from "@rondevu/features/eventtypes/lib/eventNaming";
+import { notifyBookingWhatsAppSafe } from "@rondevu/features/whatsapp/services/WhatsAppBookingNotificationService";
 import { getTranslation } from "@rondevu/i18n/server";
 import { getPiiFreeCalendarEvent } from "@rondevu/lib/piiFreeData";
 import { safeStringify } from "@rondevu/lib/safeStringify";
@@ -127,6 +128,7 @@ export class BookingEmailSmsHandler {
       },
       metadata
     );
+    await notifyBookingWhatsAppSafe(evt.uid, "BOOKING_RESCHEDULED");
   }
 
   /**
@@ -251,6 +253,7 @@ export class BookingEmailSmsHandler {
     } catch (err) {
       this.log.error("Failed to send rescheduled round robin event related emails", err);
     }
+    await notifyBookingWhatsAppSafe(evt.uid, "BOOKING_RESCHEDULED");
   }
 
   /**
@@ -283,6 +286,7 @@ export class BookingEmailSmsHandler {
     } catch (err) {
       this.log.error("Failed to send scheduled event related emails", err);
     }
+    await notifyBookingWhatsAppSafe(evt.uid, "BOOKING_CREATED");
   }
 
   /**
@@ -318,6 +322,7 @@ export class BookingEmailSmsHandler {
     } catch (err) {
       this.log.error("Failed to send requested event related emails", err);
     }
+    await notifyBookingWhatsAppSafe(evt.uid, "BOOKING_REQUESTED");
   }
 
   /**

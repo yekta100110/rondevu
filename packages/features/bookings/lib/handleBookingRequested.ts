@@ -2,6 +2,7 @@ import { sendAttendeeRequestEmailAndSMS, sendOrganizerRequestEmail } from "@rond
 import { getWebhookPayloadForBooking } from "@rondevu/features/bookings/lib/getWebhookPayloadForBooking";
 import getWebhooks from "@rondevu/features/webhooks/lib/getWebhooks";
 import sendPayload from "@rondevu/features/webhooks/lib/sendOrSchedulePayload";
+import { notifyBookingWhatsAppSafe } from "@rondevu/features/whatsapp/services/WhatsAppBookingNotificationService";
 import logger from "@rondevu/lib/logger";
 import { safeStringify } from "@rondevu/lib/safeStringify";
 import type { Prisma } from "@rondevu/prisma/client";
@@ -43,6 +44,7 @@ export async function handleBookingRequested(args: {
     evt.attendees[0],
     booking?.eventType?.metadata as EventTypeMetadata
   );
+  await notifyBookingWhatsAppSafe(evt.uid, "BOOKING_REQUESTED");
 
   try {
     const subscribersBookingRequested = await getWebhooks({

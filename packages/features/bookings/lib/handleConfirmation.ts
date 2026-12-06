@@ -6,6 +6,7 @@ import getWebhooks from "@rondevu/features/webhooks/lib/getWebhooks";
 import { scheduleTrigger } from "@rondevu/features/webhooks/lib/scheduleTrigger";
 import sendPayload from "@rondevu/features/webhooks/lib/sendOrSchedulePayload";
 import type { EventPayloadType, EventTypeInfo } from "@rondevu/features/webhooks/lib/sendPayload";
+import { notifyBookingWhatsAppSafe } from "@rondevu/features/whatsapp/services/WhatsAppBookingNotificationService";
 import { getVideoCallUrlFromCalEvent } from "@rondevu/lib/RondevuEventParser";
 import { safeStringify } from "@rondevu/lib/safeStringify";
 import type { TraceContext } from "@rondevu/lib/tracing";
@@ -120,6 +121,7 @@ export async function handleConfirmation(args: {
   } catch (error) {
     tracingLogger.error(error);
   }
+  await notifyBookingWhatsAppSafe(evt.uid, "BOOKING_CREATED");
   let updatedBookings: {
     id: number;
     status: BookingStatus;

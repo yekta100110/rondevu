@@ -1,5 +1,5 @@
 import process from "node:process";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   checkPhoneVerification,
   clearPhoneVerificationCache,
@@ -19,6 +19,13 @@ describe("phoneVerification caching and replay protection", () => {
     delete process.env.TWILIO_SID;
     delete process.env.TWILIO_TOKEN;
     delete process.env.TWILIO_VERIFY_SID;
+    delete process.env.EVOLUTION_API_URL;
+    delete process.env.EVOLUTION_API_KEY;
+    delete process.env.EVOLUTION_API_SIMULATION;
+    delete process.env.EVOLUTION_WHATSAPP_ENABLED;
+    delete process.env.PHONE_VERIFICATION_CHANNEL;
+    delete process.env.PHONE_OTP_COOLDOWN_MS;
+    delete process.env.PHONE_OTP_TTL_MS;
     process.env.RONDEVU_ENCRYPTION_KEY = "test-encryption-key-for-totp";
   });
 
@@ -164,5 +171,167 @@ describe("phoneVerification caching and replay protection", () => {
     // Calling again with outdated code should fail
     const replayCheck = await checkPhoneVerification(phone, "000000");
     expect(replayCheck.success).toBe(false);
+  });
+});
+
+describe("phoneVerification direct Evolution API WhatsApp OTP", () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    clearPhoneVerificationCache();
+    delete process.env.TWILIO_SID;
+    delete process.env.TWILIO_TOKEN;
+    delete process.env.TWILIO_VERIFY_SID;
+    process.env.EVOLUTION_API_URL = "http://evolution-api:8080";
+    process.env.EVOLUTION_API_KEY = "test-evo-key";
+    process.env.EVOLUTION_INSTANCE = "rondevu";
+    process.env.EVOLUTION_API_MAX_RETRIES = "0";
+    process.env.RONDEVU_ENCRYPTION_KEY = "test-encryption-key-for-otp";
+    delete process.env.PHONE_VERIFICATION_CHANNEL;
+    delete process.env.PHONE_OTP_COOLDOWN_MS;
+    delete process.env.PHONE_OTP_TTL_MS;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    globalThis.fetch = originalFetch;
+  });
+
+  it("sends CSPRNG 6-digit OTP via Evolution API, verifies once, caches for booking, and consumes cleanly", async () => {
+    let sentText = "";
+    const fetchMock = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      sentText = body.text;
+      return {
+        ok: true,
+        status: 201,
+        json: async () => ({ key: { id: "WA-OTP-1" } }),
+      };
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const sendRes = await sendPhoneVerification("0552 119 19 87");
+    expect(sendRes).toEqual({ success: true, channel: "whatsapp" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const code = sentText.match(/\b(\d{6})\b/)?.[1];
+    expect(code).toBeTruthy();
+
+    // First verification succeeds and consumes pending OTP into verifiedPhoneCache
+    const check1 = await checkPhoneVerification("+905521191987", code as string);
+    expect(check1).toEqual({ success: true, channel: "whatsapp" });
+
+    // Second verification (booking step) hits verifiedPhoneCache
+    const check2 = await checkPhoneVerification("905521191987", code as string);
+    expect(check2.success).toBe(true);
+
+    // Consume after booking creation: replay must fail
+    consumePhoneVerification("05521191987", code as string);
+    const replay = await checkPhoneVerification("+905521191987", code as string);
+    expect(replay.success).toBe(false);
+  });
+
+  it("enforces OTP TTL expiration", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-06T12:00:00Z"));
+    process.env.PHONE_OTP_TTL_MS = "60000";
+
+    let sentText = "";
+    globalThis.fetch = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+      sentText = JSON.parse(String(init?.body ?? "{}")).text;
+      return { ok: true, status: 201, json: async () => ({ key: { id: "WA-OTP-2" } }) };
+    }) as unknown as typeof fetch;
+
+    await sendPhoneVerification("+905521191987");
+    const code = sentText.match(/\b(\d{6})\b/)?.[1] as string;
+
+    // Advance past 60s TTL
+    vi.advanceTimersByTime(61_000);
+
+    const expiredRes = await checkPhoneVerification("+905521191987", code);
+    expect(expiredRes.success).toBe(false);
+    expect(expiredRes.error).toContain("süresi doldu");
+  });
+
+  it("invalidates OTP after 5 failed verification attempts (brute-force protection)", async () => {
+    let sentText = "";
+    globalThis.fetch = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+      sentText = JSON.parse(String(init?.body ?? "{}")).text;
+      return { ok: true, status: 201, json: async () => ({ key: { id: "WA-OTP-3" } }) };
+    }) as unknown as typeof fetch;
+
+    await sendPhoneVerification("+905521191987");
+    const validCode = sentText.match(/\b(\d{6})\b/)?.[1] as string;
+    const wrongCode = validCode === "000000" ? "111111" : "000000";
+
+    for (let i = 0; i < 4; i++) {
+      const res = await checkPhoneVerification("+905521191987", wrongCode);
+      expect(res.success).toBe(false);
+    }
+
+    // 5th wrong attempt wipes pending OTP
+    const fifth = await checkPhoneVerification("+905521191987", wrongCode);
+    expect(fifth.success).toBe(false);
+    expect(fifth.error).toContain("Çok fazla hatalı deneme");
+
+    // Even the previously valid code must now fail
+    const afterLock = await checkPhoneVerification("+905521191987", validCode);
+    expect(afterLock.success).toBe(false);
+  });
+
+  it("enforces cooldown and rolling window rate limit on OTP send", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-06T12:00:00Z"));
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ key: { id: "WA-OTP-RATE" } }),
+    }) as unknown as typeof fetch;
+
+    const first = await sendPhoneVerification("+905521191987");
+    expect(first.success).toBe(true);
+
+    // Immediate second request hits 60s cooldown
+    const second = await sendPhoneVerification("+905521191987");
+    expect(second.success).toBe(false);
+    expect(second.error).toContain("saniye bekleyin");
+
+    // Send 4 more spaced 65s apart -> total 5 in 15 min window
+    for (let i = 0; i < 4; i++) {
+      vi.advanceTimersByTime(65_000);
+      const res = await sendPhoneVerification("+905521191987");
+      expect(res.success).toBe(true);
+    }
+
+    // 6th send within 15 min window must be blocked
+    vi.advanceTimersByTime(65_000);
+    const sixth = await sendPhoneVerification("+905521191987");
+    expect(sixth.success).toBe(false);
+    expect(sixth.error).toContain("Çok fazla doğrulama kodu");
+  });
+
+  it("rolls back rate limit and pending OTP when Evolution API send fails", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        json: async () => ({ message: "down" }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        json: async () => ({ key: { id: "WA-RETRY-OK" } }),
+      });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const failed = await sendPhoneVerification("+905521191987");
+    expect(failed.success).toBe(false);
+
+    // Immediate retry should NOT be blocked by cooldown because the previous send failed
+    const succeeded = await sendPhoneVerification("+905521191987");
+    expect(succeeded.success).toBe(true);
   });
 });

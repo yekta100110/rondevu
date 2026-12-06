@@ -23,6 +23,7 @@ import {
 } from "@rondevu/features/webhooks/lib/scheduleTrigger";
 import sendPayload from "@rondevu/features/webhooks/lib/sendOrSchedulePayload";
 import type { EventTypeInfo } from "@rondevu/features/webhooks/lib/sendPayload";
+import { notifyBookingWhatsAppSafe } from "@rondevu/features/whatsapp/services/WhatsAppBookingNotificationService";
 import { getTranslation } from "@rondevu/i18n/server";
 import { contructEmailFromPhoneNumber } from "@rondevu/lib/contructEmailFromPhoneNumber";
 import { HttpError } from "@rondevu/lib/http-error";
@@ -595,6 +596,7 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
   } catch (error) {
     log.error("Error deleting event", error);
   }
+  await notifyBookingWhatsAppSafe(bookingToDelete.uid, "BOOKING_CANCELLED");
   return {
     success: true,
     message: "Booking successfully cancelled.",

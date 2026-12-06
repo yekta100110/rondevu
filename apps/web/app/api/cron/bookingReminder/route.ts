@@ -1,19 +1,18 @@
-import { defaultResponderForAppDir } from "app/api/defaultResponderForAppDir";
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
-
 import dayjs from "@rondevu/dayjs";
 import { sendOrganizerRequestReminderEmail } from "@rondevu/emails/email-manager";
 import { getCalEventResponses } from "@rondevu/features/bookings/lib/getCalEventResponses";
+import { notifyBookingWhatsAppSafe } from "@rondevu/features/whatsapp/services/WhatsAppBookingNotificationService";
+import { getTranslation } from "@rondevu/i18n/server";
 import { isPrismaObjOrUndefined } from "@rondevu/lib/isPrismaObj";
 import { parseRecurringEvent } from "@rondevu/lib/isRecurringEvent";
-import { getTranslation } from "@rondevu/i18n/server";
+import { validateCronAuth } from "@rondevu/lib/validateCronAuth";
 import prisma, { bookingMinimalSelect } from "@rondevu/prisma";
 import { BookingStatus, ReminderType } from "@rondevu/prisma/enums";
 import type { EventTypeMetadata } from "@rondevu/prisma/zod-utils";
 import type { CalendarEvent } from "@rondevu/types/Calendar";
-
-import { validateCronAuth } from "@rondevu/lib/validateCronAuth";
+import { defaultResponderForAppDir } from "app/api/defaultResponderForAppDir";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 
 async function postHandler(request: NextRequest) {
   if (!validateCronAuth(request)) {
@@ -142,6 +141,7 @@ async function postHandler(request: NextRequest) {
       };
 
       await sendOrganizerRequestReminderEmail(evt, booking?.eventType?.metadata as EventTypeMetadata);
+      await notifyBookingWhatsAppSafe(booking.uid, "BOOKING_REMINDER");
 
       await prisma.reminderMail.create({
         data: {
