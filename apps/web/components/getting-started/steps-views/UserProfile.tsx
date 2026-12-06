@@ -1,22 +1,21 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { useForm } from "react-hook-form";
-import posthog from "posthog-js";
-
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { md } from "@rondevu/lib/markdownIt";
 import turndown from "@rondevu/lib/turndownService";
 import { localStorage } from "@rondevu/lib/webstorage";
-import { trpc } from "@rondevu/trpc/react";
 import type { RouterOutputs } from "@rondevu/trpc/react";
+import { trpc } from "@rondevu/trpc/react";
 import { UserAvatar } from "@rondevu/ui/components/avatar";
 import { Button } from "@rondevu/ui/components/button";
 import { Editor } from "@rondevu/ui/components/editor";
 import { Label } from "@rondevu/ui/components/form";
 import { ImageUploader } from "@rondevu/ui/components/image-uploader";
 import { showToast } from "@rondevu/ui/components/toast";
+import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
+import { useRef, useState } from "react";
+import { useForm } from "react-hook-form";
 
 type FormData = {
   bio: string;
@@ -69,9 +68,13 @@ const UserProfile = ({ user }: UserProfileProps) => {
       posthog.capture("onboarding_completed");
 
       await utils.viewer.me.get.refetch();
+      const refreshedUser = await utils.viewer.me.get.fetch();
+      const refreshedMeta = refreshedUser?.metadata as { accountType?: string } | null | undefined;
+      const isTeam = refreshedUser?.accountMode === "team" || refreshedMeta?.accountType === "team";
+      const defaultDestination = isTeam ? "/ekip" : "/bugun";
       const redirectUrl = localStorage.getItem("onBoardingRedirect");
       localStorage.removeItem("onBoardingRedirect");
-      redirectUrl ? router.push(redirectUrl) : router.push("/");
+      redirectUrl ? router.push(redirectUrl) : router.push(defaultDestination);
     },
     onError: () => {
       showToast(t("problem_saving_user_profile"), "error");

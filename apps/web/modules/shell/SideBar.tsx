@@ -23,7 +23,6 @@ import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useState } from "react";
 import { PublicPagePill } from "./components/PublicPagePill";
 import { Wordmark } from "./components/Wordmark";
-import { WorkspaceSwitcher } from "./components/WorkspaceSwitcher";
 import { Navigation } from "./navigation/Navigation";
 import type { NavigationItemType } from "./navigation/NavigationItem";
 import { NavigationItem } from "./navigation/NavigationItem";
@@ -189,8 +188,8 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
           )}
         </div>
 
-        <div className="flex flex-col gap-2 px-2.5">
-          {collapsed && (
+        {collapsed && (
+          <div className="flex flex-col gap-2 px-2.5">
             <Tooltip side="right" sideOffset={10} content={`${toggleLabel} (⌘B)`}>
               <button
                 type="button"
@@ -201,9 +200,8 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
                 <PanelLeftOpenIcon className="size-4 shrink-0" aria-hidden="true" />
               </button>
             </Tooltip>
-          )}
-          <WorkspaceSwitcher collapsed={collapsed} />
-        </div>
+          </div>
+        )}
 
         <LayoutGroup id="desktop-sidebar">
           <div className="scroll-edge-mask-y flex-1 overflow-y-auto overflow-x-hidden px-2.5 pt-3 pb-2">

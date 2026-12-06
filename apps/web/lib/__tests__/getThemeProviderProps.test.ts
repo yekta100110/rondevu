@@ -15,77 +15,37 @@ describe("getThemeProviderProps", () => {
     searchParams: new URLSearchParams() as unknown as ReadonlyURLSearchParams,
   };
 
-  describe("App Theme Support", () => {
-    const expectedStorageKey = "app-theme";
-    const appThemeExpectedProps = {
-      attribute: "class",
-      storageKey: expectedStorageKey,
-      key: expectedStorageKey,
-      nonce: "test-nonce",
-      enableColorScheme: false,
-      defaultTheme: "system",
-      enableSystem: true,
-    };
+  const forcedDarkProps = {
+    key: "forcedDarkThemeKey",
+    storageKey: "forcedDarkThemeKey",
+    forcedTheme: "dark",
+    defaultTheme: "dark",
+    attribute: "class",
+    nonce: "test-nonce",
+    enableColorScheme: false,
+    enableSystem: false,
+  };
 
-    it("should return app theme configuration when not in booking page or embed mode", () => {
+  describe("Single Dark Theme Support", () => {
+    it.each([
+      "/test",
+      "/",
+      "/en",
+      "/pricing",
+      "/en/pricing",
+      "/plan-bilgi",
+      "/event-types",
+      "/settings/my-account/appearance",
+      "/auth/login",
+    ])("should force dark theme for %s", (pathname) => {
       const result = getThemeProviderProps({
         ...fnArg,
-        pathname: "/test",
+        pathname,
       });
-      expect(result).toEqual({
-        ...appThemeExpectedProps,
-      });
+      expect(result).toEqual(forcedDarkProps);
     });
 
-    it("should force light theme and no storageKey and system theme support is required when isThemeSupported is false", () => {
-      const result = getThemeProviderProps({
-        ...fnArg,
-        pathname: "/test",
-        props: {
-          ...fnArg.props,
-          isThemeSupported: false,
-        },
-      });
-
-      expect(result).toEqual({
-        attribute: "class",
-        nonce: "test-nonce",
-        enableColorScheme: false,
-        storageKey: "forcedThemeKey",
-        key: "forcedThemeKey",
-        forcedTheme: "light",
-        enableSystem: false,
-      });
-    });
-
-    it("should not force theme when isThemeSupported is not explicitly set", () => {
-      const result = getThemeProviderProps({
-        ...fnArg,
-        pathname: "/test",
-        props: {
-          ...fnArg.props,
-          isThemeSupported: undefined,
-        },
-      });
-
-      expect(result).toEqual({
-        ...appThemeExpectedProps,
-      });
-    });
-  });
-
-  describe("Booking Page Theme Support", () => {
-    const bookingPageExpectedProps = {
-      attribute: "class",
-      nonce: "test-nonce",
-      enableColorScheme: false,
-      defaultTheme: "system",
-      enableSystem: true,
-    };
-
-    it("should handle booking page theme", () => {
-      const expectedStorageKey = "booking-theme:free";
-
+    it("should force dark theme for booking pages outside embed mode", () => {
       const result = getThemeProviderProps({
         ...fnArg,
         pathname: "/free/30min",
@@ -94,25 +54,7 @@ describe("getThemeProviderProps", () => {
           isBookingPage: true,
         },
       });
-
-      expect(result).toEqual({
-        ...bookingPageExpectedProps,
-        storageKey: expectedStorageKey,
-        key: expectedStorageKey,
-      });
-    });
-
-    it("should handle team booking page theme configuration", () => {
-      const result = getThemeProviderProps({
-        ...fnArg,
-        props: {
-          ...fnArg.props,
-          isBookingPage: true,
-        },
-        pathname: "/team/sales/30min",
-      });
-
-      expect(result.storageKey).toBe("booking-theme:sales");
+      expect(result).toEqual(forcedDarkProps);
     });
   });
 
@@ -126,11 +68,11 @@ describe("getThemeProviderProps", () => {
       attribute: "class",
       nonce: "test-nonce",
       enableColorScheme: false,
-      defaultTheme: "system",
-      enableSystem: true,
+      defaultTheme: "dark",
+      enableSystem: false,
     };
 
-    it("should handle embed mode with default theme", () => {
+    it("should handle embed mode with default dark theme", () => {
       const result = getThemeProviderProps({
         ...embedProps,
         embedNamespace: "ns",
@@ -144,7 +86,7 @@ describe("getThemeProviderProps", () => {
       });
     });
 
-    it("should handle embed mode with explicit theme. Must have theme name in storageKey so that different themes for different booking pages under same namespace also work", () => {
+    it("should handle embed mode with explicit theme", () => {
       const searchParams = new URLSearchParams();
       searchParams.set("theme", EmbedTheme.dark);
       const result = getThemeProviderProps({
@@ -155,7 +97,6 @@ describe("getThemeProviderProps", () => {
       });
 
       const expectedStorageKey = "embed-theme-ns:free:dark";
-
       expect(result).toEqual({
         ...embedPageExpectedProps,
         storageKey: expectedStorageKey,
@@ -163,7 +104,7 @@ describe("getThemeProviderProps", () => {
       });
     });
 
-    it("should not append theme suffix for auto theme as that is kind of default", () => {
+    it("should not append theme suffix for auto theme", () => {
       const searchParams = new URLSearchParams();
       searchParams.set("theme", EmbedTheme.auto);
 
@@ -180,80 +121,6 @@ describe("getThemeProviderProps", () => {
         key: "embed-theme-ns:free",
       });
     });
-  });
-
-  describe("Marketing and Legal System Theme Support", () => {
-    const marketingExpectedProps = {
-      key: "marketing-system-theme",
-      storageKey: "marketing-system-theme",
-      defaultTheme: "system",
-      enableSystem: true,
-      forcedTheme: undefined,
-      attribute: "class",
-      enableColorScheme: false,
-      nonce: "test-nonce",
-    };
-
-    it.each([
-      "/",
-      "/en",
-      "/pricing",
-      "/en/pricing",
-      "/plan-bilgi",
-      "/tos",
-      "/privacy",
-      "/signup",
-      "/en/",
-      "/pricing/",
-      "/plan-bilgi/",
-      "/signup/",
-    ])(
-      "should return isolated marketing-system-theme for %s when not booking or embed",
-      (pathname) => {
-        const result = getThemeProviderProps({
-          ...fnArg,
-          pathname,
-        });
-        expect(result).toEqual(marketingExpectedProps);
-      }
-    );
-
-    it("should keep booking theme on root path when isBookingPage is true", () => {
-      const result = getThemeProviderProps({
-        ...fnArg,
-        pathname: "/",
-        props: {
-          ...fnArg.props,
-          isBookingPage: true,
-        },
-      });
-      expect(result.storageKey).toBe("booking-theme:/");
-      expect(result.enableSystem).toBe(true);
-    });
-
-    it("should keep embed theme on root path when isEmbedMode is true", () => {
-      const result = getThemeProviderProps({
-        ...fnArg,
-        isEmbedMode: true,
-        embedNamespace: "ns",
-        pathname: "/",
-      });
-      expect(result.storageKey).toBe("embed-theme-ns:/");
-      expect(result.enableSystem).toBe(true);
-    });
-
-    it.each(["/event-types", "/settings/my-account/appearance", "/auth/login"])(
-      "should keep app-theme for %s",
-      (pathname) => {
-        const result = getThemeProviderProps({
-          ...fnArg,
-          pathname,
-        });
-        expect(result.storageKey).toBe("app-theme");
-        expect(result.defaultTheme).toBe("system");
-        expect(result.enableSystem).toBe(true);
-      }
-    );
   });
 });
 

@@ -1,13 +1,12 @@
 "use client";
 
-import type { TFunction } from "i18next";
-import { signOut } from "next-auth/react";
-import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useTransition } from "react";
-import { Toaster } from "sonner";
-import { z } from "zod";
-import posthog from "posthog-js";
-
+import { AccountTypeStep } from "@components/getting-started/steps-views/AccountTypeStep";
+import { ConnectedCalendars } from "@components/getting-started/steps-views/ConnectCalendars";
+import { ConnectedVideoStep } from "@components/getting-started/steps-views/ConnectedVideoStep";
+import { SetupAvailability } from "@components/getting-started/steps-views/SetupAvailability";
+import UserProfile from "@components/getting-started/steps-views/UserProfile";
+import { UserSettings } from "@components/getting-started/steps-views/UserSettings";
+import { LoaderIcon } from "@coss/ui/icons";
 import { APP_NAME } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { useParamsWithFallback } from "@rondevu/lib/hooks/useParamsWithFallback";
@@ -17,17 +16,18 @@ import { Button } from "@rondevu/ui/components/button";
 import { StepCard } from "@rondevu/ui/components/card";
 import { REDUCED_TRANSITION, SPRINGS, useAccessibilityPrefs } from "@rondevu/ui/components/fluid";
 import { Steps } from "@rondevu/ui/components/form";
-import { LoaderIcon } from "@coss/ui/icons";
 import { AnimatePresence, motion } from "framer-motion";
+import type { TFunction } from "i18next";
+import { usePathname, useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
+import posthog from "posthog-js";
+import { Suspense, useTransition } from "react";
+import { Toaster } from "sonner";
+import { z } from "zod";
 
-import { ConnectedCalendars } from "@components/getting-started/steps-views/ConnectCalendars";
-import { ConnectedVideoStep } from "@components/getting-started/steps-views/ConnectedVideoStep";
-import { SetupAvailability } from "@components/getting-started/steps-views/SetupAvailability";
-import UserProfile from "@components/getting-started/steps-views/UserProfile";
-import { UserSettings } from "@components/getting-started/steps-views/UserSettings";
-
-const INITIAL_STEP = "user-settings";
+const INITIAL_STEP = "account-type";
 const BASE_STEPS = [
+  "account-type",
   "user-settings",
   "connected-calendar",
   "connected-video",
@@ -43,6 +43,10 @@ const getStepsAndHeadersForUser = (t: TFunction) => {
     subtitle: string[];
     skipText?: string;
   }[] = [
+    {
+      title: t("onboarding_account_type_title"),
+      subtitle: [t("onboarding_account_type_subtitle")],
+    },
     {
       title: t("welcome_to_cal_header", { appName: APP_NAME }),
       subtitle: [t("we_just_need_basic_info")],
@@ -80,7 +84,14 @@ const getStepsAndHeadersForUser = (t: TFunction) => {
 const stepRouteSchema = z.object({
   step: z
     .array(
-      z.enum(["user-settings", "setup-availability", "user-profile", "connected-calendar", "connected-video"])
+      z.enum([
+        "account-type",
+        "user-settings",
+        "setup-availability",
+        "user-profile",
+        "connected-calendar",
+        "connected-video",
+      ])
     )
     .default([INITIAL_STEP]),
   from: z.string().optional(),
@@ -187,6 +198,9 @@ const OnboardingPage = (props: PageProps) => {
                 transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
                 <StepCard>
                   <Suspense fallback={<LoaderIcon />}>
+                    {currentStep === "account-type" && (
+                      <AccountTypeStep nextStep={goToNextStep} user={user} />
+                    )}
                     {currentStep === "user-settings" && (
                       <UserSettings nextStep={goToNextStep} hideUsername={from === "signup"} user={user} />
                     )}
@@ -195,7 +209,11 @@ const OnboardingPage = (props: PageProps) => {
                     )}
 
                     {currentStep === "connected-video" && (
-                      <ConnectedVideoStep nextStep={goToNextStep} isPageLoading={isNextStepLoading} user={user} />
+                      <ConnectedVideoStep
+                        nextStep={goToNextStep}
+                        isPageLoading={isNextStepLoading}
+                        user={user}
+                      />
                     )}
 
                     {currentStep === "setup-availability" && (

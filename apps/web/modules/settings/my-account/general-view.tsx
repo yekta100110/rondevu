@@ -7,20 +7,25 @@ import { formatLocalizedDateTime } from "@rondevu/lib/dayjs";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { localeOptions } from "@rondevu/lib/i18n";
 import { nameOfDay } from "@rondevu/lib/weekday";
+import { serializeWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
+import type { userMetadata } from "@rondevu/prisma/zod-utils";
 import type { RouterOutputs } from "@rondevu/trpc/react";
 import { trpc } from "@rondevu/trpc/react";
 import classNames from "@rondevu/ui/classNames";
 import { Button } from "@rondevu/ui/components/button";
+import { triggerHaptic } from "@rondevu/ui/components/fluid";
 import { Form, Label, Select, SettingsToggle } from "@rondevu/ui/components/form";
 import { Icon } from "@rondevu/ui/components/icon";
 import { showToast } from "@rondevu/ui/components/toast";
 import { revalidateTravelSchedules } from "@rondevu/web/app/cache/travelSchedule";
 import { TimezoneSelect } from "@rondevu/web/modules/timezone/components/TimezoneSelect";
 import { revalidateSettingsGeneral } from "app/(use-page-wrapper)/settings/(settings-layout)/my-account/general/actions";
+import { CheckIcon, UserRoundIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import type { z } from "zod";
 
 export type FormValues = {
   locale: {
@@ -394,31 +399,102 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
           labelClassName="text-sm"
         />
 
-        <div className="border-subtle mt-3 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-default px-4 py-5 sm:px-6">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="text-emphasis text-sm font-semibold">{t("account_mode_title")}</p>
-              <span className="border-subtle text-default rounded-md border px-2 py-0.5 text-xs font-medium">
-                {user.accountMode === "team" || user.hasTeam
-                  ? t("account_mode_team_badge")
-                  : t("account_mode_personal_badge")}
-              </span>
+        <div className="border-subtle mt-3 rounded-xl border bg-default px-4 py-5 sm:px-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <p className="text-emphasis text-sm font-semibold">{t("account_mode_title")}</p>
+                <span className="border-subtle text-default rounded-md border px-2 py-0.5 text-xs font-medium">
+                  {user.accountMode === "team"
+                    ? t("account_mode_team_badge")
+                    : t("account_mode_personal_badge")}
+                </span>
+              </div>
+              <p className="text-subtle mt-1 text-sm">{t("account_mode_switch_description")}</p>
             </div>
-            <p className="text-subtle mt-1 text-sm">
-              {user.accountMode === "team" || user.hasTeam
-                ? t("account_mode_team_description", {
-                    teamName: user.teamSummary?.name ?? t("team"),
-                  })
-                : t("account_mode_personal_description")}
-            </p>
+            {user.accountMode === "team" && (
+              <Link href="/ekip">
+                <Button color="secondary" type="button">
+                  {user.hasTeam ? t("account_mode_manage_team") : t("account_mode_create_team")}
+                </Button>
+              </Link>
+            )}
           </div>
-          <Link href="/ekip">
-            <Button color="secondary" type="button">
-              {user.accountMode === "team" || user.hasTeam
-                ? t("account_mode_manage_team")
-                : t("account_mode_create_team")}
-            </Button>
-          </Link>
+
+          <div
+            className="mt-4 grid gap-3 sm:grid-cols-2"
+            role="radiogroup"
+            aria-label={t("account_mode_title")}>
+            {(
+              [
+                {
+                  type: "personal" as const,
+                  title: t("account_type_personal_title"),
+                  description: t("account_type_personal_short_description"),
+                  icon: UserRoundIcon,
+                },
+                {
+                  type: "team" as const,
+                  title: t("account_type_team_title"),
+                  description: t("account_type_team_short_description"),
+                  icon: UsersIcon,
+                },
+              ] as const
+            ).map((opt) => {
+              const selected = user.accountMode === opt.type;
+              const OptIcon = opt.icon;
+              return (
+                <button
+                  key={opt.type}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  disabled={mutation.isPending}
+                  data-testid={`settings-account-type-${opt.type}`}
+                  onClick={() => {
+                    if (selected) return;
+                    triggerHaptic("selection");
+                    const currentMeta = (user.metadata ?? {}) as z.infer<typeof userMetadata>;
+                    if (typeof document !== "undefined") {
+                      if (opt.type === "personal") {
+                        document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "personal" })}; path=/; max-age=31536000; samesite=lax`;
+                      } else if (user.teamSummary?.id) {
+                        document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "team", teamId: user.teamSummary.id })}; path=/; max-age=31536000; samesite=lax`;
+                      } else {
+                        document.cookie = `${WORKSPACE_COOKIE_NAME}=; path=/; max-age=0; samesite=lax`;
+                      }
+                    }
+                    mutation.mutate({
+                      metadata: {
+                        ...currentMeta,
+                        accountType: opt.type,
+                      },
+                    });
+                  }}
+                  className={classNames(
+                    "tactile flex items-start gap-3.5 rounded-xl border p-4 text-left transition-colors disabled:opacity-60",
+                    selected
+                      ? "border-foreground/45 bg-foreground/[0.05]"
+                      : "border-subtle hover:border-foreground/20 hover:bg-foreground/[0.02]"
+                  )}>
+                  <span
+                    className={classNames(
+                      "grid size-9 shrink-0 place-items-center rounded-lg transition-colors",
+                      selected ? "bg-foreground text-background" : "bg-foreground/[0.07] text-foreground"
+                    )}>
+                    <OptIcon className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-emphasis text-sm font-medium">{opt.title}</span>
+                      {selected && <CheckIcon className="size-4 text-foreground" aria-hidden="true" />}
+                    </span>
+                    <span className="text-subtle mt-0.5 block text-xs">{opt.description}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <TravelScheduleModal

@@ -9,9 +9,7 @@ import { FluidDrawer, ScrollEdgeBar, triggerHaptic } from "@rondevu/ui/component
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useState } from "react";
-import { ThemeToggle } from "./components/ThemeToggle";
 import { Wordmark } from "./components/Wordmark";
-import { WorkspaceSwitcher } from "./components/WorkspaceSwitcher";
 import { KBarSearchField, KBarTrigger } from "./Kbar";
 import { MobileNavigationMoreItems } from "./navigation/Navigation";
 import { UserDropdown } from "./user-dropdown/UserDropdown";
@@ -65,7 +63,6 @@ function TopNav() {
           )}
           <div className="ml-auto flex items-center gap-1">
             <KBarTrigger />
-            <ThemeToggle />
             <UserDropdown small />
           </div>
         </ScrollEdgeBar>
@@ -78,11 +75,6 @@ function TopNav() {
         title={<Wordmark className="h-[23px] w-auto" />}
         closeLabel={t("close")}>
         <div className="py-1">
-          <WorkspaceSwitcher
-            collapsed={false}
-            variant="inline"
-            onNavigate={() => setDrawerOpen(false)}
-          />
           <MobileNavigationMoreItems includePrimary onNavigate={() => setDrawerOpen(false)} />
         </div>
       </FluidDrawer>
@@ -99,9 +91,6 @@ export function DesktopTopBarContainer() {
     <div className="sticky top-0 z-30 hidden md:block md:rounded-t-[14px]">
       <ScrollEdgeBar as="header" className="flex h-14 shrink-0 items-center gap-2.5 px-4 md:rounded-t-[14px]">
         <KBarSearchField />
-        <div className="ml-auto flex items-center gap-1.5">
-          <ThemeToggle />
-        </div>
       </ScrollEdgeBar>
     </div>
   );

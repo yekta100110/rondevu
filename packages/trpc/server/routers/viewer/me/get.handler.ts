@@ -175,6 +175,8 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
     accountMode = "personal";
   } else if (preferredTeam) {
     accountMode = "team";
+  } else if (userMetadataPrased?.accountType === "personal") {
+    accountMode = "personal";
   } else {
     accountMode = hasTeam || userMetadataPrased?.accountType === "team" ? "team" : "personal";
   }

@@ -119,29 +119,16 @@ export function getThemeProviderProps({
   const themeQueryParam = searchParams?.get("theme") ?? "";
   const themeParsed = z.enum(["light", "dark", "system", "auto"]).safeParse(themeQueryParam);
   const isWrongThemeValue = themeQueryParam.length > 0 && !themeParsed.success;
-  const forcedTheme = themeSupport === ThemeSupport.None || isWrongThemeValue ? "light" : undefined;
-  if (forcedTheme) {
+  if (!isEmbedMode || themeSupport === ThemeSupport.None || isWrongThemeValue) {
     return {
-      key: "forcedThemeKey",
-      storageKey: "forcedThemeKey",
-      forcedTheme,
+      key: "forcedDarkThemeKey",
+      storageKey: "forcedDarkThemeKey",
+      forcedTheme: "dark",
+      defaultTheme: "dark",
       attribute: "class",
       nonce: props.nonce,
       enableColorScheme: false,
-      enableSystem: themeSupport !== ThemeSupport.None,
-    };
-  }
-
-  if (themeSupport === ThemeSupport.Marketing) {
-    return {
-      key: "marketing-system-theme",
-      storageKey: "marketing-system-theme",
-      defaultTheme: "system",
-      enableSystem: true,
-      forcedTheme: undefined,
-      attribute: "class",
-      enableColorScheme: false,
-      nonce: props.nonce,
+      enableSystem: false,
     };
   }
 
@@ -158,24 +145,14 @@ export function getThemeProviderProps({
   const embedExplicitlySetThemeSuffix =
     isEmbedMode && themeQueryParam && themeQueryParam !== EmbedTheme.auto ? `:${themeQueryParam}` : "";
 
-  const storageKey = isEmbedMode
-    ? // Same Namespace, Same Organizer but different themes would still work seamless and not cause theme flicker
-      // Even though it's recommended to use different namespaces when you want to theme differently on the same page but if the embeds are on different pages, the problem can still arise
-      `embed-theme-${embedNamespace}${appearanceIdSuffix}${embedExplicitlySetThemeSuffix}`
-    : themeSupport === ThemeSupport.App
-      ? "app-theme"
-      : isBookingPageThemeSupportRequired
-        ? `booking-theme${appearanceIdSuffix}`
-        : undefined;
+  const storageKey = `embed-theme-${embedNamespace}${appearanceIdSuffix}${embedExplicitlySetThemeSuffix}`;
 
   const themeProviderProps = {
     storageKey,
     nonce: props.nonce,
     enableColorScheme: false,
-    defaultTheme: "system",
-    enableSystem: themeSupport !== ThemeSupport.None,
-    // next-themes doesn't listen to changes on storageKey. So we need to force a re-render when storageKey changes
-    // This is how login to dashboard soft navigation changes theme from light to dark
+    defaultTheme: "dark",
+    enableSystem: false,
     key: storageKey,
     attribute: "class",
   };

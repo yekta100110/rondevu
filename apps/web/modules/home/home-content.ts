@@ -11,96 +11,21 @@ export type DemoAppointment = {
   block?: boolean;
 };
 
-export interface FeatureChapter {
+export interface FeatureCardCopy {
   title: string;
-  body: string;
-  points: string[];
+  description: string;
 }
 
 export interface FeatureTour {
   title: string;
   subtitle: string;
-  series: FeatureChapter & {
-    ui: {
-      tab: string;
-      toggle: string;
-      every: string;
-      weeks: string;
-      upTo: string;
-      sessions: string;
-      reminder: string;
-      more: string;
-      group: string;
-      groupWhen: string;
-      seatsLeft: string;
-      seatsTotal: string;
-    };
-  };
-  calendar: FeatureChapter & {
-    ui: {
-      source: string;
-      privateEvent: string;
-      day: string;
-      busy: string;
-      open: string;
-      booked: string;
-      bookedWho: string;
-      location: string;
-      linkAdded: string;
-      written: string;
-    };
-  };
-  control: FeatureChapter & {
-    ui: {
-      request: string;
-      requestWho: string;
-      pending: string;
-      approve: string;
-      decline: string;
-      approved: string;
-      declined: string;
-      undo: string;
-      rulesTitle: string;
-      rules: { label: string; value: string }[];
-    };
-  };
-  client: FeatureChapter & {
-    ui: {
-      phone: string;
-      phoneValue: string;
-      code: string;
-      codeSent: string;
-      verified: string;
-      smsFrom: string;
-      sms: string;
-      bookingsTitle: string;
-      noShow: string;
-      report: string;
-      rows: { client: string; time: string; noShows: number }[];
-    };
-  };
-  page: FeatureChapter & {
-    ui: {
-      service: string;
-      where: string;
-      discount: string;
-      until: string;
-      duration: string;
-      minutes: string;
-      question: string;
-      answer: string;
-      embed: string;
-    };
-  };
-  team: FeatureChapter & {
-    ui: {
-      step: string;
-      any: string;
-      anyHint: string;
-      staff: { name: string; initials: string; role: string }[];
-      assigned: string;
-      when: string;
-    };
+  cards: {
+    calendarSync: FeatureCardCopy;
+    reminders: FeatureCardCopy;
+    teamRoster: FeatureCardCopy;
+    customDomain: FeatureCardCopy;
+    groupRecurring: FeatureCardCopy;
+    phoneOtp: FeatureCardCopy;
   };
 }
 
@@ -169,9 +94,12 @@ export interface HomeContent {
     monthlyLabel: string;
     yearlyLabel: string;
     yearlyNote: string;
+    includedTitle: string;
     included: string[];
-    proIncluded: string[];
     cta: string;
+    founderCta: string;
+    contactPrefix: string;
+    contactOr: string;
     detailLink: string;
     planNote: string;
   };
@@ -181,7 +109,13 @@ export interface HomeContent {
 
 export const homeContent: Record<Locale, HomeContent> = {
   tr: {
-    nav: { product: "Ürün", how: "Nasıl çalışır", pricing: "Fiyat", faq: "Sık sorulanlar", theme: "Temayı değiştir" },
+    nav: {
+      product: "Ürün",
+      how: "Nasıl çalışır",
+      pricing: "Fiyat",
+      faq: "Sık sorulanlar",
+      theme: "Temayı değiştir",
+    },
     hero: {
       title: "Günün her dakikası yerli yerinde.",
       subtitle:
@@ -229,11 +163,52 @@ export const homeContent: Record<Locale, HomeContent> = {
       confirm: "Onayla",
       reschedule: "Yeniden planla",
       appointments: [
-        { id: "a1", start: 540, end: 570, client: "Elif Karaca", service: "Cilt bakımı", status: "done", note: "Hassas cilt. Bir sonraki bakım üç hafta sonra." },
-        { id: "a2", start: 630, end: 675, client: "Mert Aydın", service: "İlk muayene", status: "done", note: "Bir önceki seansı SMS'teki linkten kendisi erteledi." },
-        { id: "b1", start: 720, end: 780, client: "Öğle arası", service: "", status: "confirmed", note: "", block: true },
-        { id: "a3", start: 870, end: 915, client: "Zeynep Arslan", service: "Saç boyama", status: "confirmed", note: "Yeni müşteri. Numarasını SMS koduyla doğruladı." },
-        { id: "a4", start: 960, end: 1020, client: "Burak Şahin", service: "Diyet görüşmesi", status: "pending", note: "Saati onaylamanız bekleniyor." },
+        {
+          id: "a1",
+          start: 540,
+          end: 570,
+          client: "Elif Karaca",
+          service: "Cilt bakımı",
+          status: "done",
+          note: "Hassas cilt. Bir sonraki bakım üç hafta sonra.",
+        },
+        {
+          id: "a2",
+          start: 630,
+          end: 675,
+          client: "Mert Aydın",
+          service: "İlk muayene",
+          status: "done",
+          note: "Bir önceki seansı SMS'teki linkten kendisi erteledi.",
+        },
+        {
+          id: "b1",
+          start: 720,
+          end: 780,
+          client: "Öğle arası",
+          service: "",
+          status: "confirmed",
+          note: "",
+          block: true,
+        },
+        {
+          id: "a3",
+          start: 870,
+          end: 915,
+          client: "Zeynep Arslan",
+          service: "Saç boyama",
+          status: "confirmed",
+          note: "Yeni müşteri. Numarasını SMS koduyla doğruladı.",
+        },
+        {
+          id: "a4",
+          start: 960,
+          end: 1020,
+          client: "Burak Şahin",
+          service: "Diyet görüşmesi",
+          status: "pending",
+          note: "Saati onaylamanız bekleniyor.",
+        },
       ],
       notifications: [
         { title: "Yeni randevu", body: "Zeynep Arslan · yarın 14:30" },
@@ -273,143 +248,37 @@ export const homeContent: Record<Locale, HomeContent> = {
     },
     features: {
       title: "Randevuyla ilgili her şey, tek yerde.",
-      subtitle: "Aşağıdaki ekranlar gerçek paneldeki ayarlardan alındı. Veriler kurgusal.",
-      series: {
-        title: "Haftalık danışan tek seferde, grup tek linkte.",
-        body: "Her hafta gelen danışan tüm seriyi bir kerede alır. Grup seansında kaç yer kaldığı sayfada görünür.",
-        points: [
-          "Her 1 ya da 2 haftada bir, en fazla seçtiğiniz seans kadar",
-          "Her seansa ayrı SMS hatırlatma",
-          "Grup seansında yer sayısı ve kalan yer",
-        ],
-        ui: {
-          tab: "Tekrar",
-          toggle: "Yinelenen randevu",
-          every: "Her",
-          weeks: "haftada",
-          upTo: "en fazla",
-          sessions: "seans",
-          reminder: "SMS",
-          more: "seans daha",
-          group: "Nefes atölyesi",
-          groupWhen: "Cumartesi 11:00 · 90 dk",
-          seatsLeft: "yer kaldı",
-          seatsTotal: "8 kişilik",
+      subtitle:
+        "Gereksiz kurumsal menüler olmadan, Türkiye'deki işletmelerin her gün gerçekten kullandığı araçlar.",
+      cards: {
+        calendarSync: {
+          title: "Takvim eşitleme",
+          description:
+            "Google, Outlook ve Apple takviminizdeki dolu saatler rOndevu sayfanızda kendiliğinden kapanır.",
         },
-      },
-      calendar: {
-        title: "Özel takviminiz doluysa randevu o saate düşmez.",
-        body: "Google, Apple, Outlook ya da CalDAV takviminizi bağlayın. Oradaki dolu saatler randevu sayfanızda kapanır, yeni randevu takviminize yazılır. Online seansın görüşme linki kendiliğinden eklenir.",
-        points: [
-          "Google, Apple (iCloud), Outlook, Office 365, CalDAV",
-          "Aynı saate iki randevu verilmez",
-          "rOndevu Video, Google Meet, Zoom ya da Teams linki",
-        ],
-        ui: {
-          source: "Google Takvim",
-          privateEvent: "Diş hekimi",
-          day: "Perşembe",
-          busy: "dolu",
-          open: "boş",
-          booked: "Yeni randevu",
-          bookedWho: "Mert Aydın · 11:00",
-          location: "rOndevu Video",
-          linkAdded: "Görüşme linki eklendi",
-          written: "Takviminize yazıldı",
+        reminders: {
+          title: "WhatsApp ve SMS hatırlatma",
+          description:
+            "Onay ve yaklaşan saat bildirimleri müşterinizin telefonuna zamanında gider; unutulan randevular azalır.",
         },
-      },
-      control: {
-        title: "Takviminiz sizin kurallarınızla çalışır.",
-        body: "Onaylı randevuda siz onaylamadan hiçbir saat kesinleşmez. Seans arası tampon, günlük sınır, tatil ve izin günleri de sizin elinizde.",
-        points: [
-          "Onaylı randevu: talebi onaylayın ya da reddedin",
-          "Önce ve sonra tampon, günlük ve haftalık sınır, en az bildirim süresi",
-          "Resmî tatiller, Ofis Dışı günleri ve tarihe özel saatler",
-        ],
-        ui: {
-          request: "Randevu talebi",
-          requestWho: "Can Öztürk · Perşembe 16:00",
-          pending: "Onay bekliyor",
-          approve: "Onayla",
-          decline: "Reddet",
-          approved: "Onaylandı",
-          declined: "Reddedildi",
-          undo: "Geri al",
-          rulesTitle: "Sınırlar",
-          rules: [
-            { label: "Seans öncesi / sonrası", value: "10 dk / 10 dk" },
-            { label: "Günlük en fazla", value: "6 randevu" },
-            { label: "En az bildirim süresi", value: "2 saat" },
-            { label: "Resmî tatiller", value: "Kapalı" },
-            { label: "Ofis Dışı", value: "12–16 Şubat" },
-          ],
+        teamRoster: {
+          title: "Ekip ve uzman takvimi",
+          description:
+            "Birden fazla uzman tek sayfada toplanır. Müşteri dilediği kişiyi ya da en erken uygun saati seçer.",
         },
-      },
-      client: {
-        title: "Danışan e-posta vermez, saatini kendisi değiştirir.",
-        body: "Randevu telefon numarasıyla alınır ve SMS koduyla doğrulanmadan kesinleşmez. Ertelemek isteyen danışan SMS'teki linkten yeni saat seçer, size yazmaz. Gelmeyeni bir dokunuşla işaretlersiniz.",
-        points: [
-          "Telefonla randevu, e-posta zorunlu değil",
-          "SMS kodu olmadan randevu kesinleşmez",
-          "Danışan kendi saatini değiştirir, en az bildirim süresini siz belirlersiniz",
-          "Gelmeyen danışan için Katılmadı işareti ve sayacı",
-        ],
-        ui: {
-          phone: "Cep telefonu",
-          phoneValue: "0532 123 45 67",
-          code: "SMS kodu",
-          codeSent: "Kod gönderildi",
-          verified: "Numara doğrulandı, randevu kesinleşti",
-          smsFrom: "rOndevu",
-          sms: "Randevunuz 4 Aralik 14:30. Saati degistirmek icin: rondevu.org/r/k7m2",
-          bookingsTitle: "Geçmiş randevular",
-          noShow: "Katılmadı",
-          report: "Rezervasyonu bildir",
-          rows: [
-            { client: "Zeynep Arslan", time: "2 Ara · 14:30", noShows: 0 },
-            { client: "Burak Şahin", time: "28 Kas · 16:00", noShows: 2 },
-          ],
+        customDomain: {
+          title: "Kendi alan adınız",
+          description:
+            "randevu.isletmeniz.com gibi kendi adresinizden yayınlayın. Bunun için ayrı bir paket gerekmez.",
         },
-      },
-      page: {
-        title: "Sizin sayfanız, sizin fiyatınız, sizin sorularınız.",
-        body: "Hizmetin fiyatını ve indirimini sayfada gösterin. Danışan süreyi seçer, randevudan önce sorularınızı yanıtlar. Sayfayı kendi sitenize de gömebilirsiniz.",
-        points: [
-          "Fiyat ve indirim gösterimi, isterseniz son gün tarihiyle",
-          "Birden çok süre seçeneği ve randevu soru formu",
-          "Marka rengi, gizli link ve sitenize gömme",
-        ],
-        ui: {
-          service: "Cilt bakımı",
-          where: "Salonda",
-          discount: "%15 indirim",
-          until: "son gün 30 Kasım",
-          duration: "Süre",
-          minutes: "dk",
-          question: "Cildinizde hassasiyet var mı?",
-          answer: "Kısaca yazın",
-          embed: "Sitenize gömün",
+        groupRecurring: {
+          title: "Grup ve tekrarlanan randevular",
+          description:
+            "Aynı saate kontenjanlı grup seansı açın ya da düzenli aralıklarla tekrarlanan randevu serisi oluşturun.",
         },
-      },
-      team: {
-        title: "Ekipte danışan personeli seçer ya da “Fark etmez” der.",
-        body: "Personel ekleyin, kimin hangi hizmeti verdiğini belirleyin. Danışan isterse kişiyi seçer. “Fark etmez” derse randevu o saatte uygun olan personele atanır.",
-        points: [
-          "Randevu sayfasında personel seçimi",
-          "“Fark etmez” seçilince uygun personele otomatik atama",
-          "Hizmet bazında personel eşleştirme",
-        ],
-        ui: {
-          step: "Personel",
-          any: "Fark etmez",
-          anyHint: "O saatte uygun olan",
-          staff: [
-            { name: "Deniz Yılmaz", initials: "DY", role: "Cilt bakımı" },
-            { name: "Ece Kaya", initials: "EK", role: "Kaş ve kirpik" },
-            { name: "Selin Ak", initials: "SA", role: "Cilt bakımı" },
-          ],
-          assigned: "Atanan",
-          when: "Perşembe 14:30",
+        phoneOtp: {
+          title: "Telefon doğrulamalı randevu",
+          description: "6 haneli SMS koduyla hatalı ve sahte rezervasyonları daha oluşmadan önleyin.",
         },
       },
     },
@@ -417,33 +286,53 @@ export const homeContent: Record<Locale, HomeContent> = {
       title: "Bağlantıdan hatırlatmaya, siz uğraşmadan.",
       waiting: "bekliyor",
       steps: [
-        { title: "Saatlerinizi belirleyin", body: "Çalışma günlerinizi, randevu sürelerini ve araları girin.", meta: "Pzt–Cmt · 09:00–19:00" },
-        { title: "Bağlantınızı paylaşın", body: "Instagram profilinize, sitenize ya da mesajlarınıza ekleyin.", meta: "rondevu.org/salonunuz" },
-        { title: "Müşteri saatini seçer", body: "Yalnız gerçekten boş saatler görünür. Numara SMS koduyla doğrulanır.", meta: "14:30 · 45 dk" },
-        { title: "Mesajlar kendiliğinden gider", body: "Onay ve hatırlatma SMS ve e-postayla gönderilir.", meta: "12:30 · gönderildi" },
+        {
+          title: "Saatlerinizi belirleyin",
+          body: "Çalışma günlerinizi, randevu sürelerini ve araları girin.",
+          meta: "Pzt–Cmt · 09:00–19:00",
+        },
+        {
+          title: "Bağlantınızı paylaşın",
+          body: "Instagram profilinize, sitenize ya da mesajlarınıza ekleyin.",
+          meta: "rondevu.org/salonunuz",
+        },
+        {
+          title: "Müşteri saatini seçer",
+          body: "Yalnız gerçekten boş saatler görünür. Numara SMS koduyla doğrulanır.",
+          meta: "14:30 · 45 dk",
+        },
+        {
+          title: "Mesajlar kendiliğinden gider",
+          body: "Onay ve hatırlatma SMS ve e-postayla gönderilir.",
+          meta: "12:30 · gönderildi",
+        },
       ],
     },
     pricing: {
-      title: "İhtiyacınıza göre iki paket",
-      subtitle: "Bireysel çalışma için Plus, ekip ve işletmeler için Pro. Yıllık ödemede 2 ay ücretsiz, iki pakette de ilk 7 gün ücretsiz.",
+      title: "Tek paket, sürpriz kısıt yok.",
+      subtitle:
+        "7 gün ücretsiz deneyin. Aylık ve yıllık plan tüm özelliklerde birebir eşittir; yıllıkta 2 ay ücretsizdir.",
       monthlyLabel: "Aylık",
       yearlyLabel: "Yıllık",
       yearlyNote: "2 ay ücretsiz",
+      includedTitle: "Her iki planda eksiksiz dahil",
       included: [
-        "Kişisel randevu sayfası ve müsaitlik yönetimi",
-        "SMS ve e-posta hatırlatmaları",
-        "SMS koduyla numara doğrulama",
-        "Takvim eşitleme ve görüntülü görüşme",
+        "Sınırsız randevu ve hizmet türü",
+        "WhatsApp ve SMS onay + hatırlatma",
+        "Google, Apple ve Outlook takvim eşitleme",
+        "Ekip takvimi ve personel seçimi",
+        "Kendi alan adınız (CNAME) dahil",
+        "Grup ve tekrarlanan randevular, 6 haneli SMS doğrulama",
+        "İstatistik ve yoğunluk haritası",
+        "Aylık ve yıllık planda tüm özellikler birebir eşit",
       ],
-      proIncluded: [
-        "Plus paketindeki her şey",
-        "Ekip sayfası ve personel seçimi",
-        "Hesaplı ve hesapsız personel yönetimi",
-        "Otomatik personel dağıtımı (Fark etmez)",
-      ],
-      cta: "Hemen başla",
+      cta: "7 günlük denemeyi başlat",
+      founderCta: "Kurucuyla görüş",
+      contactPrefix: "Sorularınız için doğrudan ulaşın:",
+      contactOr: "veya",
       detailLink: "Fiyat sayfası",
-      planNote: "7 gün ücretsiz deneyin. Kart bilgisi gerekir; deneme bitmeden iptal ederseniz ücret alınmaz, sonra da istediğiniz an iptal edebilirsiniz.",
+      planNote:
+        "7 gün ücretsiz deneyin. Kart bilgisi gerekir; deneme bitmeden iptal ederseniz ücret alınmaz, sonra da istediğiniz an iptal edebilirsiniz.",
     },
     faq: {
       title: "Sık sorulanlar",
@@ -461,8 +350,8 @@ export const homeContent: Record<Locale, HomeContent> = {
           a: "Takviminizi bağladıysanız düşmez. Dolu saatler müşteriye açılmaz.",
         },
         {
-          q: "Plus ve Pro arasındaki fark nedir?",
-          a: "Plus, tek başına çalışan profesyoneller içindir (aylık 990 TL, yıllık 9.900 TL). Pro, ekip ve personel yönetimi gereken işletmeler içindir (aylık 1.990 TL, yıllık 19.900 TL). İkisinde de yıllık ödemede 2 ay ücretsizdir.",
+          q: "Bireysel ve ekip kullanımı arasında fiyat farkı var mı?",
+          a: "Hayır. Tek paketle hem bireysel hem ekip olarak çalışabilirsiniz (aylık ₺990 veya yıllık ₺9.900). Hesap türünüzü kurulumda seçer, dilediğiniz zaman Ayarlar'dan değiştirebilirsiniz.",
         },
         {
           q: "Verilerim nasıl işleniyor?",
@@ -526,11 +415,52 @@ export const homeContent: Record<Locale, HomeContent> = {
       confirm: "Confirm",
       reschedule: "Reschedule",
       appointments: [
-        { id: "a1", start: 540, end: 570, client: "Elif Karaca", service: "Facial care", status: "done", note: "Sensitive skin. Next treatment in three weeks." },
-        { id: "a2", start: 630, end: 675, client: "Mert Aydın", service: "First consultation", status: "done", note: "Moved the previous session himself from the SMS link." },
-        { id: "b1", start: 720, end: 780, client: "Lunch break", service: "", status: "confirmed", note: "", block: true },
-        { id: "a3", start: 870, end: 915, client: "Zeynep Arslan", service: "Hair coloring", status: "confirmed", note: "New client. Verified the number with an SMS code." },
-        { id: "a4", start: 960, end: 1020, client: "Burak Şahin", service: "Diet session", status: "pending", note: "Waiting for you to approve the time." },
+        {
+          id: "a1",
+          start: 540,
+          end: 570,
+          client: "Elif Karaca",
+          service: "Facial care",
+          status: "done",
+          note: "Sensitive skin. Next treatment in three weeks.",
+        },
+        {
+          id: "a2",
+          start: 630,
+          end: 675,
+          client: "Mert Aydın",
+          service: "First consultation",
+          status: "done",
+          note: "Moved the previous session himself from the SMS link.",
+        },
+        {
+          id: "b1",
+          start: 720,
+          end: 780,
+          client: "Lunch break",
+          service: "",
+          status: "confirmed",
+          note: "",
+          block: true,
+        },
+        {
+          id: "a3",
+          start: 870,
+          end: 915,
+          client: "Zeynep Arslan",
+          service: "Hair coloring",
+          status: "confirmed",
+          note: "New client. Verified the number with an SMS code.",
+        },
+        {
+          id: "a4",
+          start: 960,
+          end: 1020,
+          client: "Burak Şahin",
+          service: "Diet session",
+          status: "pending",
+          note: "Waiting for you to approve the time.",
+        },
       ],
       notifications: [
         { title: "New booking", body: "Zeynep Arslan · tomorrow 14:30" },
@@ -570,143 +500,36 @@ export const homeContent: Record<Locale, HomeContent> = {
     },
     features: {
       title: "Everything about bookings, in one place.",
-      subtitle: "The screens below come from the real panel settings. The data is fictional.",
-      series: {
-        title: "Weekly clients book once, groups fill from one link.",
-        body: "A client who comes every week books the whole series at once. For group sessions, the page shows how many seats are left.",
-        points: [
-          "Every 1 or 2 weeks, up to the number of sessions you set",
-          "A separate SMS reminder for each session",
-          "Seat count and seats left for group sessions",
-        ],
-        ui: {
-          tab: "Recurring",
-          toggle: "Recurring booking",
-          every: "Every",
-          weeks: "weeks",
-          upTo: "up to",
-          sessions: "sessions",
-          reminder: "SMS",
-          more: "more sessions",
-          group: "Breathwork workshop",
-          groupWhen: "Saturday 11:00 · 90 min",
-          seatsLeft: "seats left",
-          seatsTotal: "8 seats",
+      subtitle: "No bloated enterprise menus — just the tools local businesses rely on every day.",
+      cards: {
+        calendarSync: {
+          title: "Calendar sync",
+          description:
+            "Busy slots in your Google, Outlook, and Apple calendars close automatically on your rOndevu page.",
         },
-      },
-      calendar: {
-        title: "Busy in your own calendar? Nobody can book that slot.",
-        body: "Connect Google, Apple, Outlook or CalDAV. Busy times there close on your booking page, and new bookings are written back to your calendar. Online sessions get a meeting link on their own.",
-        points: [
-          "Google, Apple (iCloud), Outlook, Office 365, CalDAV",
-          "No double bookings",
-          "rOndevu Video, Google Meet, Zoom or Teams links",
-        ],
-        ui: {
-          source: "Google Calendar",
-          privateEvent: "Dentist",
-          day: "Thursday",
-          busy: "busy",
-          open: "open",
-          booked: "New booking",
-          bookedWho: "Mert Aydın · 11:00",
-          location: "rOndevu Video",
-          linkAdded: "Meeting link added",
-          written: "Added to your calendar",
+        reminders: {
+          title: "WhatsApp and SMS reminders",
+          description:
+            "Confirmations and upcoming reminders reach clients on time, reducing missed appointments.",
         },
-      },
-      control: {
-        title: "Your calendar runs on your rules.",
-        body: "With approval required, no slot is final until you approve it. Buffers between sessions, daily limits, holidays and days off are yours to set too.",
-        points: [
-          "Approval required: approve or decline each request",
-          "Buffers before and after, daily and weekly limits, minimum notice",
-          "Public holidays, Out of Office days and date-specific hours",
-        ],
-        ui: {
-          request: "Booking request",
-          requestWho: "Can Öztürk · Thursday 16:00",
-          pending: "Awaiting approval",
-          approve: "Approve",
-          decline: "Decline",
-          approved: "Approved",
-          declined: "Declined",
-          undo: "Undo",
-          rulesTitle: "Limits",
-          rules: [
-            { label: "Before / after session", value: "10 min / 10 min" },
-            { label: "Daily maximum", value: "6 bookings" },
-            { label: "Minimum notice", value: "2 hours" },
-            { label: "Public holidays", value: "Closed" },
-            { label: "Out of Office", value: "Feb 12–16" },
-          ],
+        teamRoster: {
+          title: "Team and specialist calendars",
+          description:
+            "Bring multiple specialists onto one booking page. Clients pick who they prefer or the earliest open slot.",
         },
-      },
-      client: {
-        title: "Clients skip the email and move their own slot.",
-        body: "Bookings are made with a phone number and are not final until the SMS code is verified. A client who needs to reschedule picks a new time from the SMS link instead of messaging you. Mark no-shows with one tap.",
-        points: [
-          "Book by phone, email is optional",
-          "No booking is final without the SMS code",
-          "Clients reschedule themselves, within the minimum notice you set",
-          "A No-show mark with a running count",
-        ],
-        ui: {
-          phone: "Mobile number",
-          phoneValue: "0532 123 45 67",
-          code: "SMS code",
-          codeSent: "Code sent",
-          verified: "Number verified, booking confirmed",
-          smsFrom: "rOndevu",
-          sms: "Your booking is on 4 Dec 14:30. To change the time: rondevu.org/r/k7m2",
-          bookingsTitle: "Past bookings",
-          noShow: "No-show",
-          report: "Report booking",
-          rows: [
-            { client: "Zeynep Arslan", time: "2 Dec · 14:30", noShows: 0 },
-            { client: "Burak Şahin", time: "28 Nov · 16:00", noShows: 2 },
-          ],
+        customDomain: {
+          title: "Your own domain",
+          description: "Publish on your own address like book.yourbusiness.com. No separate tier required.",
         },
-      },
-      page: {
-        title: "Your page, your prices, your questions.",
-        body: "Show the price of each service and any discount on your page. Clients pick a length and answer your questions before the appointment. You can embed the page on your own site too.",
-        points: [
-          "Price and discount display, with an optional last day",
-          "Several length options and a booking question form",
-          "Brand color, private links and embedding on your site",
-        ],
-        ui: {
-          service: "Facial care",
-          where: "At the salon",
-          discount: "15% off",
-          until: "last day Nov 30",
-          duration: "Length",
-          minutes: "min",
-          question: "Is your skin sensitive?",
-          answer: "Write a short note",
-          embed: "Embed on your site",
+        groupRecurring: {
+          title: "Group and recurring bookings",
+          description:
+            "Open capacity-limited group sessions or let clients book recurring series on a set schedule.",
         },
-      },
-      team: {
-        title: "With a team, clients pick a person or choose “Anyone”.",
-        body: "Add staff and decide who offers which service. Clients can pick a person. If they choose “Anyone”, the booking goes to whoever is free at that time.",
-        points: [
-          "Staff selection on the booking page",
-          "“Anyone” assigns a free staff member automatically",
-          "Match staff to services",
-        ],
-        ui: {
-          step: "Staff",
-          any: "Anyone",
-          anyHint: "Whoever is free then",
-          staff: [
-            { name: "Deniz Yılmaz", initials: "DY", role: "Facial care" },
-            { name: "Ece Kaya", initials: "EK", role: "Brows and lashes" },
-            { name: "Selin Ak", initials: "SA", role: "Facial care" },
-          ],
-          assigned: "Assigned",
-          when: "Thursday 14:30",
+        phoneOtp: {
+          title: "Phone-verified bookings",
+          description:
+            "Stop fake or mistyped bookings before they happen with a 6-digit SMS verification code.",
         },
       },
     },
@@ -714,33 +537,53 @@ export const homeContent: Record<Locale, HomeContent> = {
       title: "From link to reminder, without lifting a finger.",
       waiting: "waiting",
       steps: [
-        { title: "Set your hours", body: "Enter your working days, appointment lengths and breaks.", meta: "Mon–Sat · 09:00–19:00" },
-        { title: "Share your link", body: "Add it to your Instagram profile, your site or your messages.", meta: "rondevu.org/your-salon" },
-        { title: "Clients pick a time", body: "Only truly free slots show. The number is verified with an SMS code.", meta: "14:30 · 45 min" },
-        { title: "Messages go out on their own", body: "Confirmations and reminders are sent by SMS and email.", meta: "12:30 · sent" },
+        {
+          title: "Set your hours",
+          body: "Enter your working days, appointment lengths and breaks.",
+          meta: "Mon–Sat · 09:00–19:00",
+        },
+        {
+          title: "Share your link",
+          body: "Add it to your Instagram profile, your site or your messages.",
+          meta: "rondevu.org/your-salon",
+        },
+        {
+          title: "Clients pick a time",
+          body: "Only truly free slots show. The number is verified with an SMS code.",
+          meta: "14:30 · 45 min",
+        },
+        {
+          title: "Messages go out on their own",
+          body: "Confirmations and reminders are sent by SMS and email.",
+          meta: "12:30 · sent",
+        },
       ],
     },
     pricing: {
-      title: "Two plans, clear pricing",
-      subtitle: "Plus for solo professionals, Pro for teams and businesses. Yearly billing gives 2 months free, and both start with 7 free days.",
+      title: "One plan, no surprise limits.",
+      subtitle:
+        "Try free for 7 days. Monthly and yearly plans include every feature; yearly includes 2 months free.",
       monthlyLabel: "Monthly",
       yearlyLabel: "Yearly",
       yearlyNote: "2 months free",
+      includedTitle: "Included in both plans",
       included: [
-        "Personal booking page and availability management",
-        "SMS and email reminders",
-        "Number verification by SMS",
-        "Calendar sync and video meetings",
+        "Unlimited bookings and service types",
+        "WhatsApp and SMS confirmations + reminders",
+        "Google, Apple, and Outlook calendar sync",
+        "Team calendar and specialist selection",
+        "Custom domain (CNAME) included",
+        "Group and recurring bookings, 6-digit SMS verification",
+        "Analytics and occupancy overview",
+        "Identical features on monthly and yearly billing",
       ],
-      proIncluded: [
-        "Everything in Plus",
-        "Team booking page and staff selection",
-        "Managed and invited staff members",
-        "Automatic round-robin staff assignment",
-      ],
-      cta: "Get started",
+      cta: "Start 7-day free trial",
+      founderCta: "Talk to the founder",
+      contactPrefix: "Reach us directly with questions:",
+      contactOr: "or",
       detailLink: "Pricing page",
-      planNote: "Try it free for 7 days. A card is required; cancel before the trial ends and you pay nothing, or cancel anytime after.",
+      planNote:
+        "Try it free for 7 days. A card is required; cancel before the trial ends and you pay nothing, or cancel anytime after.",
     },
     faq: {
       title: "FAQ",
@@ -758,8 +601,8 @@ export const homeContent: Record<Locale, HomeContent> = {
           a: "Not once your calendar is connected. Busy slots are not offered to clients.",
         },
         {
-          q: "What is the difference between Plus and Pro?",
-          a: "Plus is built for solo professionals (990 TL/mo or 9,900 TL/yr). Pro adds team and staff management for businesses (1,990 TL/mo or 19,900 TL/yr). Yearly billing gives 2 months free on both.",
+          q: "Is there a price difference between individual and team use?",
+          a: "No. One plan covers both solo and team workflows (₺990/mo or ₺9,900/yr). You pick your account type during setup and can switch anytime in Settings.",
         },
         {
           q: "How is my data handled?",

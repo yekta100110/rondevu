@@ -19,16 +19,7 @@ export const viewport = {
   width: "device-width",
   initialScale: 1.0,
   viewportFit: "cover",
-  themeColor: [
-    {
-      media: "(prefers-color-scheme: light)",
-      color: "#fbfbfd",
-    },
-    {
-      media: "(prefers-color-scheme: dark)",
-      color: "#09090b",
-    },
-  ],
+  themeColor: "#09090b",
 };
 
 export const metadata = {
@@ -117,10 +108,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html
-      className={classNames("bg-default antialiased")}
+      className={classNames("dark bg-default antialiased")}
       lang={locale}
       dir={direction}
-      style={embedColorScheme ? { colorScheme: embedColorScheme as string } : undefined}
+      style={{ colorScheme: (embedColorScheme as string) || "dark" }}
       suppressHydrationWarning
       data-nextjs-router="app">
       <head nonce={nonce}>
@@ -136,36 +127,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         `}</style>
         <script
           nonce={nonce}
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: Fast synchronous theme initialization script to prevent white flash
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: Fast synchronous dark theme initialization script
           dangerouslySetInnerHTML={{
             __html: `(function() {
               try {
-                var path = window.location.pathname.replace(/\\/$/, "") || "/";
-                var isMarketingPage =
-                  path === "/" ||
-                  path === "/en" ||
-                  path === "/pricing" ||
-                  path === "/en/pricing" ||
-                  path === "/plan-bilgi" ||
-                  path === "/tos" ||
-                  path === "/privacy" ||
-                  path === "/signup";
-                var stored = isMarketingPage ? null : localStorage.getItem("app-theme");
-                var isDark = false;
-                if (stored === "dark") {
-                  isDark = true;
-                } else if (stored === "light") {
-                  isDark = false;
-                } else {
-                  isDark = Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-                }
-                if (isDark) {
-                  document.documentElement.classList.add("dark");
-                  document.documentElement.classList.remove("light");
-                } else {
-                  document.documentElement.classList.remove("dark");
-                  document.documentElement.classList.add("light");
-                }
+                document.documentElement.classList.add("dark");
+                document.documentElement.classList.remove("light");
               } catch (e) {}
             })();`,
           }}

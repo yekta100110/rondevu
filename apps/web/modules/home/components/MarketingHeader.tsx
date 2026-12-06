@@ -3,14 +3,13 @@
 import {
   FluidSheet,
   REDUCED_TRANSITION,
-  SPRINGS,
   ScrollEdgeBar,
+  SPRINGS,
   triggerHaptic,
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
-import { ArrowRightIcon, MenuIcon, MoonIcon, SunIcon } from "lucide-react";
-import { useTheme } from "next-themes";
+import { ArrowRightIcon, MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { homeContent } from "../home-content";
@@ -30,23 +29,6 @@ export const primaryButtonClass =
   "tactile group inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 type-callout font-medium text-primary-foreground shadow-[var(--elev-sm)] transition-[background-color,box-shadow] duration-150 hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const outlineButtonClass =
   "tactile inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border bg-card/80 px-4 type-callout font-medium text-foreground transition-[background-color,border-color] duration-150 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-
-function ThemeButton({ label }: { label: string }) {
-  const { resolvedTheme, setTheme } = useTheme();
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={() => {
-        triggerHaptic("selection");
-        setTheme(resolvedTheme === "dark" ? "light" : "dark");
-      }}
-      className="tactile relative flex size-9 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-150 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-      <SunIcon className="size-4 rotate-0 scale-100 transition-transform duration-300 dark:-rotate-90 dark:scale-0" />
-      <MoonIcon className="absolute size-4 rotate-90 scale-0 transition-transform duration-300 dark:rotate-0 dark:scale-100" />
-    </button>
-  );
-}
 
 export function MarketingHeader({
   locale,
@@ -91,9 +73,7 @@ export function MarketingHeader({
               <Wordmark />
             </Link>
 
-            <nav
-              aria-label={tr ? "Ana menü" : "Main menu"}
-              className="hidden items-center gap-1 md:flex">
+            <nav aria-label={tr ? "Ana menü" : "Main menu"} className="hidden items-center gap-1 md:flex">
               {links.map((link) => (
                 <Link
                   key={link.label}
@@ -106,7 +86,6 @@ export function MarketingHeader({
             </nav>
 
             <div className="ml-auto flex items-center gap-1.5">
-              <ThemeButton label={c.nav.theme} />
               <Link
                 href={isLoggedIn ? "/bugun" : "/auth/login"}
                 className="tactile type-callout hidden h-9 items-center rounded-xl px-3 font-medium text-foreground transition-colors hover:bg-foreground/[0.06] sm:inline-flex">

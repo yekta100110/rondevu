@@ -4,6 +4,7 @@ export interface PlanPeriodPrice {
   price: string;
   period: string;
   trial: string;
+  monthlyEquivalent?: string;
 }
 
 export interface PlanTierPricing {
@@ -20,8 +21,7 @@ export interface Translations {
     dashboard: string;
   };
   pricing: {
-    plus: PlanTierPricing;
-    pro: PlanTierPricing;
+    full: PlanTierPricing;
   };
 }
 
@@ -32,34 +32,22 @@ export const homeTranslations: Record<Locale, Translations> = {
       dashboard: "Panele Git",
     },
     pricing: {
-      plus: {
-        name: "Plus",
-        badge: "Bireysel",
-        description: "Tek başına çalışan uzmanlar, danışmanlar ve bağımsız profesyoneller için.",
+      full: {
+        name: "rOndevu Tam Paket",
+        badge: "7 gün ücretsiz deneme",
+        description: "Bireysel uzmanlar ve ekipler için tek, eksiksiz abonelik.",
         monthly: {
-          price: "990 ₺",
+          price: "₺990",
           period: "/ ay",
-          trial: "İlk 7 gün ücretsiz, sonra 990 ₺/ay",
+          trial:
+            "Kartlı 7 günlük deneme sonunda aylık dönem başlar. İstediğiniz zaman tek tıkla iptal edebilirsiniz.",
         },
         yearly: {
-          price: "9.900 ₺",
+          price: "₺9.900",
           period: "/ yıl",
-          trial: "İlk 7 gün ücretsiz, sonra 9.900 ₺/yıl",
-        },
-      },
-      pro: {
-        name: "Pro",
-        badge: "Ekip / İşletme",
-        description: "Birden fazla personelle çalışan salon, klinik ve ofisler için.",
-        monthly: {
-          price: "1.990 ₺",
-          period: "/ ay",
-          trial: "İlk 7 gün ücretsiz, sonra 1.990 ₺/ay",
-        },
-        yearly: {
-          price: "19.900 ₺",
-          period: "/ yıl",
-          trial: "İlk 7 gün ücretsiz, sonra 19.900 ₺/yıl",
+          monthlyEquivalent: "(ayda ₺825 · 2 ay ücretsiz)",
+          trial:
+            "Kartlı 7 günlük deneme sonunda yıllık dönem başlar. İstediğiniz zaman tek tıkla iptal edebilirsiniz.",
         },
       },
     },
@@ -70,34 +58,20 @@ export const homeTranslations: Record<Locale, Translations> = {
       dashboard: "Go to Dashboard",
     },
     pricing: {
-      plus: {
-        name: "Plus",
-        badge: "Individual",
-        description: "For solo specialists, consultants and independent professionals.",
+      full: {
+        name: "rOndevu Full Plan",
+        badge: "7-day free trial",
+        description: "One complete subscription for solo professionals and teams alike.",
         monthly: {
-          price: "990 ₺",
+          price: "₺990",
           period: "/ mo",
-          trial: "First 7 days free, then 990 ₺/mo",
+          trial: "Your monthly plan starts after the 7-day card trial. Cancel anytime in one click.",
         },
         yearly: {
-          price: "9.900 ₺",
+          price: "₺9,900",
           period: "/ yr",
-          trial: "First 7 days free, then 9.900 ₺/yr",
-        },
-      },
-      pro: {
-        name: "Pro",
-        badge: "Team / Business",
-        description: "For salons, clinics and offices with multiple staff members.",
-        monthly: {
-          price: "1.990 ₺",
-          period: "/ mo",
-          trial: "First 7 days free, then 1.990 ₺/mo",
-        },
-        yearly: {
-          price: "19.900 ₺",
-          period: "/ yr",
-          trial: "First 7 days free, then 19.900 ₺/yr",
+          monthlyEquivalent: "(₺825/mo · 2 months free)",
+          trial: "Your yearly plan starts after the 7-day card trial. Cancel anytime in one click.",
         },
       },
     },

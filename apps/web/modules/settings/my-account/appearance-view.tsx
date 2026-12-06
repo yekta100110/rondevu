@@ -1,29 +1,27 @@
 "use client";
 
+import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
+import SectionBottomActions from "@rondevu/features/settings/SectionBottomActions";
+import { DEFAULT_DARK_BRAND_COLOR, DEFAULT_LIGHT_BRAND_COLOR } from "@rondevu/lib/constants";
+import { checkWCAGContrastColor } from "@rondevu/lib/getBrandColours";
+import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import useTheme from "@rondevu/lib/hooks/useTheme";
+import { validateBookerLayouts } from "@rondevu/lib/validateBookerLayouts";
+import type { userMetadata } from "@rondevu/prisma/zod-utils";
+import type { RouterOutputs } from "@rondevu/trpc/react";
+import { trpc } from "@rondevu/trpc/react";
+import { Alert } from "@rondevu/ui/components/alert";
+import { Button } from "@rondevu/ui/components/button";
+import { ColorPicker, Form, SettingsToggle } from "@rondevu/ui/components/form";
+import { showToast } from "@rondevu/ui/components/toast";
 import { revalidateSettingsAppearance } from "app/(use-page-wrapper)/settings/(settings-layout)/my-account/appearance/actions";
 import { revalidateHasTeamPlan } from "app/cache/membership";
 import { useSession } from "next-auth/react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
-
 import { BookerLayoutSelector } from "~/settings/components/BookerLayoutSelector";
 import { BrandColorPreview } from "~/settings/my-account/components/BrandColorPreview";
-import SectionBottomActions from "@rondevu/features/settings/SectionBottomActions";
-import ThemeLabel from "@rondevu/features/settings/ThemeLabel";
-import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
-import { DEFAULT_LIGHT_BRAND_COLOR, DEFAULT_DARK_BRAND_COLOR } from "@rondevu/lib/constants";
-import { checkWCAGContrastColor } from "@rondevu/lib/getBrandColours";
-import { useLocale } from "@rondevu/lib/hooks/useLocale";
-import useTheme from "@rondevu/lib/hooks/useTheme";
-import { validateBookerLayouts } from "@rondevu/lib/validateBookerLayouts";
-import type { userMetadata } from "@rondevu/prisma/zod-utils";
-import { trpc } from "@rondevu/trpc/react";
-import type { RouterOutputs } from "@rondevu/trpc/react";
-import { Alert } from "@rondevu/ui/components/alert";
-import { Button } from "@rondevu/ui/components/button";
-import { SettingsToggle, ColorPicker, Form } from "@rondevu/ui/components/form";
-import { showToast } from "@rondevu/ui/components/toast";
 
 const AppearanceView = ({
   user,
@@ -42,29 +40,7 @@ const AppearanceView = ({
   const [isCustomBrandColorChecked, setIsCustomBranColorChecked] = useState(
     user?.brandColor !== DEFAULT_LIGHT_BRAND_COLOR || user?.darkBrandColor !== DEFAULT_DARK_BRAND_COLOR
   );
-  useTheme(user?.appTheme);
-
-  const userAppThemeFormMethods = useForm({
-    defaultValues: {
-      appTheme: user.appTheme,
-    },
-  });
-
-  const {
-    formState: { isSubmitting: isUserAppThemeSubmitting, isDirty: isUserAppThemeDirty },
-    reset: resetUserAppThemeReset,
-  } = userAppThemeFormMethods;
-
-  const userThemeFormMethods = useForm({
-    defaultValues: {
-      theme: user.theme,
-    },
-  });
-
-  const {
-    formState: { isSubmitting: isUserThemeSubmitting, isDirty: isUserThemeDirty },
-    reset: resetUserThemeReset,
-  } = userThemeFormMethods;
+  useTheme("dark");
 
   const bookerLayoutFormMethods = useForm({
     defaultValues: {
@@ -97,12 +73,7 @@ const AppearanceView = ({
   const watchedBrandColor = brandColorsFormMethods.watch("brandColor");
   const watchedDarkBrandColor = brandColorsFormMethods.watch("darkBrandColor");
 
-  const selectedTheme = userThemeFormMethods.watch("theme");
-  const selectedThemeIsDark =
-    selectedTheme === "dark" ||
-    (selectedTheme === "" &&
-      typeof document !== "undefined" &&
-      document.documentElement.classList.contains("dark"));
+  const selectedThemeIsDark = true;
 
   const mutation = trpc.viewer.me.updateProfile.useMutation({
     onSuccess: async (data) => {
@@ -112,8 +83,6 @@ const AppearanceView = ({
       showToast(t("settings_updated_successfully"), "success");
       resetBrandColorsThemeReset({ brandColor: data.brandColor, darkBrandColor: data.darkBrandColor });
       resetBookerLayoutThemeReset({ metadata: data.metadata });
-      resetUserThemeReset({ theme: data.theme });
-      resetUserAppThemeReset({ appTheme: data.appTheme });
     },
     onError: (error) => {
       if (error.message) {
@@ -131,117 +100,8 @@ const AppearanceView = ({
 
   return (
     <SettingsHeader title={t("appearance")} description={t("appearance_description")}>
-      <div className="flex items-center rounded-t-xl border border-subtle border-b-0 bg-default px-4 pt-6 pb-2 text-sm sm:px-6">
-        <div>
-          <p className="font-semibold text-base text-foreground tracking-[-0.02em]">{t("app_theme")}</p>
-          <p className="text-muted-foreground">{t("app_theme_applies_note")}</p>
-        </div>
-      </div>
-      <Form
-        form={userAppThemeFormMethods}
-        handleSubmit={({ appTheme }) => {
-          if (appTheme === "system") appTheme = null;
-          mutation.mutate({
-            appTheme,
-          });
-        }}>
-        <div className="flex flex-col justify-between gap-4 rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:flex-row sm:px-6">
-          <ThemeLabel
-            variant="system"
-            value="system"
-            label={t("theme_system")}
-            defaultChecked={user.appTheme === null}
-            register={userAppThemeFormMethods.register}
-            fieldName="appTheme"
-          />
-          <ThemeLabel
-            variant="light"
-            value="light"
-            label={t("light")}
-            defaultChecked={user.appTheme === "light"}
-            register={userAppThemeFormMethods.register}
-            fieldName="appTheme"
-          />
-          <ThemeLabel
-            variant="dark"
-            value="dark"
-            label={t("dark")}
-            defaultChecked={user.appTheme === "dark"}
-            register={userAppThemeFormMethods.register}
-            fieldName="appTheme"
-          />
-        </div>
-        <SectionBottomActions
-          className="mb-6"
-          align="end"
-          onReset={() => resetUserAppThemeReset()}>
-          <Button
-            loading={mutation.isPending}
-            disabled={isUserAppThemeSubmitting || !isUserAppThemeDirty}
-            type="submit"
-            data-testid="update-app-theme-btn"
-            color="primary">
-            {t("update")}
-          </Button>
-        </SectionBottomActions>
-      </Form>
-
       {isApartOfOrganization ? null : (
         <>
-          <div className="mt-8 flex items-center rounded-t-xl border border-subtle border-b-0 bg-default px-4 pt-6 pb-2 text-sm sm:px-6">
-            <div>
-              <p className="font-semibold text-base text-foreground tracking-[-0.02em]">{t("theme")}</p>
-              <p className="text-muted-foreground">{t("theme_applies_note")}</p>
-            </div>
-          </div>
-          <Form
-            form={userThemeFormMethods}
-            handleSubmit={({ theme }) => {
-              if (theme === "light" || theme === "dark") {
-                mutation.mutate({
-                  theme,
-                });
-                return;
-              }
-              mutation.mutate({
-                theme: null,
-              });
-            }}>
-            <div className="flex flex-col justify-between gap-4 rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:flex-row sm:px-6">
-              <ThemeLabel
-                variant="system"
-                value="system"
-                label={t("theme_system")}
-                defaultChecked={user.theme === null}
-                register={userThemeFormMethods.register}
-              />
-              <ThemeLabel
-                variant="light"
-                value="light"
-                label={t("light")}
-                defaultChecked={user.theme === "light"}
-                register={userThemeFormMethods.register}
-              />
-              <ThemeLabel
-                variant="dark"
-                value="dark"
-                label={t("dark")}
-                defaultChecked={user.theme === "dark"}
-                register={userThemeFormMethods.register}
-              />
-            </div>
-            <SectionBottomActions className="mb-6" align="end" onReset={() => resetUserThemeReset()}>
-              <Button
-                loading={mutation.isPending}
-                disabled={isUserThemeSubmitting || !isUserThemeDirty}
-                type="submit"
-                data-testid="update-theme-btn"
-                color="primary">
-                {t("update")}
-              </Button>
-            </SectionBottomActions>
-          </Form>
-
           <Form
             form={bookerLayoutFormMethods}
             handleSubmit={(values) => {
@@ -290,69 +150,68 @@ const AppearanceView = ({
                 childrenClassName="lg:ml-0">
                 <div className="grid gap-6 rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:px-6 md:grid-cols-[minmax(0,1fr)_16rem]">
                   <div className="flex flex-col gap-6">
-                  <p className="text-muted-foreground text-sm">{t("set_brand_color_hint")}</p>
-                  <Controller
-                    name="brandColor"
-                    control={brandColorsFormMethods.control}
-                    defaultValue={DEFAULT_BRAND_COLOURS.light}
-                    render={() => (
-                      <div>
-                        <p className="text-default mb-2 block text-sm font-medium">
-                          {t("light_brand_color")}
-                        </p>
-                        <ColorPicker
-                          defaultValue={DEFAULT_BRAND_COLOURS.light}
-                          resetDefaultValue={DEFAULT_LIGHT_BRAND_COLOR}
-                          onChange={(value) => {
-                            if (checkWCAGContrastColor("#ffffff", value)) {
-                              setLightModeError(false);
-                            } else {
-                              setLightModeError(true);
-                            }
-                            brandColorsFormMethods.setValue("brandColor", value, { shouldDirty: true });
-                          }}
-                        />
-                        {lightModeError ? (
-                          <div className="mt-4">
-                            <Alert severity="warning" message={t("light_theme_contrast_error")} />
-                          </div>
-                        ) : null}
-                      </div>
-                    )}
-                  />
+                    <p className="text-muted-foreground text-sm">{t("set_brand_color_hint")}</p>
+                    <Controller
+                      name="brandColor"
+                      control={brandColorsFormMethods.control}
+                      defaultValue={DEFAULT_BRAND_COLOURS.light}
+                      render={() => (
+                        <div>
+                          <p className="text-default mb-2 block text-sm font-medium">
+                            {t("light_brand_color")}
+                          </p>
+                          <ColorPicker
+                            defaultValue={DEFAULT_BRAND_COLOURS.light}
+                            resetDefaultValue={DEFAULT_LIGHT_BRAND_COLOR}
+                            onChange={(value) => {
+                              if (checkWCAGContrastColor("#ffffff", value)) {
+                                setLightModeError(false);
+                              } else {
+                                setLightModeError(true);
+                              }
+                              brandColorsFormMethods.setValue("brandColor", value, { shouldDirty: true });
+                            }}
+                          />
+                          {lightModeError ? (
+                            <div className="mt-4">
+                              <Alert severity="warning" message={t("light_theme_contrast_error")} />
+                            </div>
+                          ) : null}
+                        </div>
+                      )}
+                    />
 
-                  <Controller
-                    name="darkBrandColor"
-                    control={brandColorsFormMethods.control}
-                    defaultValue={DEFAULT_BRAND_COLOURS.dark}
-                    render={() => (
-                      <div className="mt-6 sm:mt-0">
-                        <p className="text-default mb-2 block text-sm font-medium">{t("dark_brand_color")}</p>
-                        <ColorPicker
-                          defaultValue={DEFAULT_BRAND_COLOURS.dark}
-                          resetDefaultValue={DEFAULT_DARK_BRAND_COLOR}
-                          onChange={(value) => {
-                            if (checkWCAGContrastColor("#101010", value)) {
-                              setDarkModeError(false);
-                            } else {
-                              setDarkModeError(true);
-                            }
-                            brandColorsFormMethods.setValue("darkBrandColor", value, { shouldDirty: true });
-                          }}
-                        />
-                        {darkModeError ? (
-                          <div className="mt-4">
-                            <Alert severity="warning" message={t("dark_theme_contrast_error")} />
-                          </div>
-                        ) : null}
-                      </div>
-                    )}
-                  />
+                    <Controller
+                      name="darkBrandColor"
+                      control={brandColorsFormMethods.control}
+                      defaultValue={DEFAULT_BRAND_COLOURS.dark}
+                      render={() => (
+                        <div className="mt-6 sm:mt-0">
+                          <p className="text-default mb-2 block text-sm font-medium">
+                            {t("dark_brand_color")}
+                          </p>
+                          <ColorPicker
+                            defaultValue={DEFAULT_BRAND_COLOURS.dark}
+                            resetDefaultValue={DEFAULT_DARK_BRAND_COLOR}
+                            onChange={(value) => {
+                              if (checkWCAGContrastColor("#101010", value)) {
+                                setDarkModeError(false);
+                              } else {
+                                setDarkModeError(true);
+                              }
+                              brandColorsFormMethods.setValue("darkBrandColor", value, { shouldDirty: true });
+                            }}
+                          />
+                          {darkModeError ? (
+                            <div className="mt-4">
+                              <Alert severity="warning" message={t("dark_theme_contrast_error")} />
+                            </div>
+                          ) : null}
+                        </div>
+                      )}
+                    />
                   </div>
-                  <BrandColorPreview
-                    brandColor={watchedBrandColor}
-                    darkBrandColor={watchedDarkBrandColor}
-                  />
+                  <BrandColorPreview brandColor={watchedBrandColor} darkBrandColor={watchedDarkBrandColor} />
                 </div>
                 <SectionBottomActions align="end" onReset={() => resetBrandColorsThemeReset()}>
                   <Button
@@ -366,7 +225,6 @@ const AppearanceView = ({
               </SettingsToggle>
             </div>
           </Form>
-
         </>
       )}
     </SettingsHeader>
