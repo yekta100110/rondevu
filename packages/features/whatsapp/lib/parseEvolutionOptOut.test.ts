@@ -81,4 +81,95 @@ describe("parseEvolutionOptOut", () => {
       }).shouldOptOut
     ).toBe(false);
   });
+
+  it("supports @lid JIDs via senderPn and remoteJidAlt", () => {
+    const viaSenderPn = parseEvolutionOptOut({
+      event: "messages.upsert",
+      data: {
+        key: {
+          remoteJid: "123456789012345@lid",
+          senderPn: "905521191987@s.whatsapp.net",
+          fromMe: false,
+        },
+        message: { conversation: "DUR" },
+      },
+    });
+    expect(viaSenderPn).toEqual({
+      shouldOptOut: true,
+      phoneNumber: "+905521191987",
+      command: "DUR",
+    });
+
+    const viaRemoteJidAlt = parseEvolutionOptOut({
+      event: "MESSAGES_UPSERT",
+      data: {
+        key: {
+          remoteJid: "123456789012345@lid",
+          remoteJidAlt: "905551112233:12@s.whatsapp.net",
+          fromMe: false,
+        },
+        message: { extendedTextMessage: { text: "İPTAL" } },
+      },
+    });
+    expect(viaRemoteJidAlt).toEqual({
+      shouldOptOut: true,
+      phoneNumber: "+905551112233",
+      command: "İPTAL",
+    });
+
+    // @lid without any fallback phone number must be ignored
+    const lidWithoutPhone = parseEvolutionOptOut({
+      event: "messages.upsert",
+      data: {
+        key: {
+          remoteJid: "123456789012345@lid",
+          fromMe: false,
+        },
+        message: { conversation: "STOP" },
+      },
+    });
+    expect(lidWithoutPhone.shouldOptOut).toBe(false);
+  });
+
+  it("supports array data and data.messages payload shapes", () => {
+    const arrayData = parseEvolutionOptOut({
+      event: "messages.upsert",
+      data: [
+        {
+          key: { remoteJid: "905521191987@s.whatsapp.net", fromMe: false },
+          message: { conversation: "Merhaba" },
+        },
+        {
+          key: { remoteJid: "905551112233@s.whatsapp.net", fromMe: false },
+          message: { conversation: "STOP" },
+        },
+      ],
+    });
+    expect(arrayData).toEqual({
+      shouldOptOut: true,
+      phoneNumber: "+905551112233",
+      command: "STOP",
+    });
+
+    const nestedMessages = parseEvolutionOptOut({
+      event: "MESSAGES_UPSERT",
+      data: {
+        messages: [
+          {
+            key: {
+              remoteJid: "99999@lid",
+              senderPn: "905521191987@s.whatsapp.net",
+              fromMe: false,
+            },
+            message: { conversation: "dur" },
+          },
+        ],
+      },
+    });
+    expect(nestedMessages).toEqual({
+      shouldOptOut: true,
+      phoneNumber: "+905521191987",
+      command: "DUR",
+    });
+  });
 });

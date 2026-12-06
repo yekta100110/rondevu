@@ -54,6 +54,7 @@ import { AnimatePresence, domMax, LayoutGroup, LazyMotion, motion } from "framer
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Toaster, toast } from "sonner";
+import { resolveOtpErrorMessage } from "../../bookings/lib/resolveOtpErrorMessage";
 import { InputOTP } from "../components/input-otp";
 import { getInitials } from "../components/team-utils";
 
@@ -311,6 +312,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const [triedDetails, setTriedDetails] = useState(false);
 
   const [codeSent, setCodeSent] = useState(false);
+  const [otpChannel, setOtpChannel] = useState<"whatsapp" | "sms" | "email" | null>(null);
   const [code, setCode] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [otpError, setOtpError] = useState<string | null>(null);
@@ -527,11 +529,21 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
         toast.error(t("team_otp_send_failed"));
         return;
       }
+      const channel =
+        result &&
+        typeof result === "object" &&
+        "channel" in result &&
+        (result.channel === "whatsapp" || result.channel === "sms" || result.channel === "email")
+          ? result.channel
+          : null;
+      setOtpChannel(channel);
       setCodeSent(true);
       setCode("");
       setCooldown(60);
-    } catch {
-      toast.error(t("team_otp_send_failed"));
+    } catch (err) {
+      const resolvedMessage = resolveOtpErrorMessage(err, t, "team_otp_send_failed");
+      setOtpError(resolvedMessage);
+      toast.error(resolvedMessage);
     }
   };
 
@@ -556,8 +568,8 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
           email: verificationTarget,
           code,
         });
-      } catch {
-        setOtpError(t("code_provided_invalid"));
+      } catch (err) {
+        setOtpError(resolveOtpErrorMessage(err, t, "code_provided_invalid"));
         return;
       }
     }
@@ -1031,9 +1043,14 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                 )}
                                 <span>
                                   {isPhoneConfirmation
-                                    ? t("team_otp_sent_to", {
-                                        phone: `0${phoneDigits}`,
-                                      })
+                                    ? t(
+                                        otpChannel === "whatsapp"
+                                          ? "team_otp_sent_to_whatsapp"
+                                          : "team_otp_sent_to",
+                                        {
+                                          phone: `0${phoneDigits}`,
+                                        }
+                                      )
                                     : t("team_otp_sent_to_email", {
                                         email: trimmedEmail,
                                       })}

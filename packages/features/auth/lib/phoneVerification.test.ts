@@ -251,6 +251,7 @@ describe("phoneVerification direct Evolution API WhatsApp OTP", () => {
 
     const expiredRes = await checkPhoneVerification("+905521191987", code);
     expect(expiredRes.success).toBe(false);
+    expect(expiredRes.errorCode).toBe("otp_expired");
     expect(expiredRes.error).toContain("süresi doldu");
   });
 
@@ -268,11 +269,13 @@ describe("phoneVerification direct Evolution API WhatsApp OTP", () => {
     for (let i = 0; i < 4; i++) {
       const res = await checkPhoneVerification("+905521191987", wrongCode);
       expect(res.success).toBe(false);
+      expect(res.errorCode).toBe("invalid_code");
     }
 
     // 5th wrong attempt wipes pending OTP
     const fifth = await checkPhoneVerification("+905521191987", wrongCode);
     expect(fifth.success).toBe(false);
+    expect(fifth.errorCode).toBe("otp_locked");
     expect(fifth.error).toContain("Çok fazla hatalı deneme");
 
     // Even the previously valid code must now fail
@@ -296,6 +299,8 @@ describe("phoneVerification direct Evolution API WhatsApp OTP", () => {
     // Immediate second request hits 60s cooldown
     const second = await sendPhoneVerification("+905521191987");
     expect(second.success).toBe(false);
+    expect(second.errorCode).toBe("otp_cooldown");
+    expect(second.retryAfterSeconds).toBeGreaterThan(0);
     expect(second.error).toContain("saniye bekleyin");
 
     // Send 4 more spaced 65s apart -> total 5 in 15 min window
@@ -309,10 +314,36 @@ describe("phoneVerification direct Evolution API WhatsApp OTP", () => {
     vi.advanceTimersByTime(65_000);
     const sixth = await sendPhoneVerification("+905521191987");
     expect(sixth.success).toBe(false);
+    expect(sixth.errorCode).toBe("otp_rate_limited");
     expect(sixth.error).toContain("Çok fazla doğrulama kodu");
   });
 
-  it("rolls back rate limit and pending OTP when Evolution API send fails", async () => {
+  it("falls back to SMS in auto mode when Evolution API is unreachable and verifies the SMS code", async () => {
+    process.env.PHONE_VERIFICATION_CHANNEL = "auto";
+    const { sendSMS } = await import("@rondevu/lib/smsTransport");
+    vi.mocked(sendSMS).mockClear();
+    vi.mocked(sendSMS).mockResolvedValueOnce({ success: true });
+
+    globalThis.fetch = vi.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 503,
+      json: async () => ({ message: "service unavailable" }),
+    }) as unknown as typeof fetch;
+
+    const sendRes = await sendPhoneVerification("+905521191987");
+    expect(sendRes).toEqual({ success: true, channel: "sms" });
+    expect(sendSMS).toHaveBeenCalledTimes(1);
+
+    const smsBody = vi.mocked(sendSMS).mock.calls[0][0].body;
+    const smsCode = smsBody.match(/\b(\d{6})\b/)?.[1];
+    expect(smsCode).toBeTruthy();
+
+    // Verification must succeed via SMS fallback even though Evolution is configured
+    const verifyRes = await checkPhoneVerification("+905521191987", smsCode as string);
+    expect(verifyRes).toEqual({ success: true, channel: "sms" });
+  });
+
+  it("rolls back rate limit and pending OTP when strict whatsapp Evolution API send fails", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -327,11 +358,12 @@ describe("phoneVerification direct Evolution API WhatsApp OTP", () => {
       });
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
-    const failed = await sendPhoneVerification("+905521191987");
+    const failed = await sendPhoneVerification("+905521191987", { channel: "whatsapp" });
     expect(failed.success).toBe(false);
+    expect(failed.errorCode).toBe("otp_send_failed");
 
     // Immediate retry should NOT be blocked by cooldown because the previous send failed
-    const succeeded = await sendPhoneVerification("+905521191987");
+    const succeeded = await sendPhoneVerification("+905521191987", { channel: "whatsapp" });
     expect(succeeded.success).toBe(true);
   });
 });

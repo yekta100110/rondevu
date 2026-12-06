@@ -11,6 +11,8 @@ import { checkIfEmailIsBlockedInWatchlistController } from "@rondevu/features/wa
 import { getTranslation } from "@rondevu/i18n/server";
 import { checkRateLimitAndThrowError } from "@rondevu/lib/checkRateLimitAndThrowError";
 import { WEBAPP_URL } from "@rondevu/lib/constants";
+import { ErrorCode } from "@rondevu/lib/errorCodes";
+import { ErrorWithCode } from "@rondevu/lib/errors";
 import logger from "@rondevu/lib/logger";
 import { hashEmail } from "@rondevu/lib/server/PiiHasher";
 import { prisma } from "@rondevu/prisma";
@@ -99,11 +101,29 @@ export const sendEmailVerificationByCode = async ({
   const { default: isSmsCalEmail } = await import("@rondevu/lib/isSmsCalEmail");
   const isSms = isSmsCalEmail(email);
 
-  if (!isSms) {
-    if (await checkIfEmailIsBlockedInWatchlistController({ email, organizationId: null, span: sentrySpan })) {
-      log.warn("Email is blocked - not sending verification email", email);
-      return { ok: false, skipped: false };
+  if (isSms) {
+    const rawDigits = email.split("@")[0].replace(/\D/g, "");
+    const { sendPhoneVerification } = await import("./phoneVerification");
+    const result = await sendPhoneVerification(rawDigits);
+
+    if (!result.success) {
+      log.error("Failed to send verification code", result.error);
+      const message =
+        result.errorCode === "otp_cooldown" && result.retryAfterSeconds
+          ? `otp_cooldown:${result.retryAfterSeconds}`
+          : result.errorCode || "otp_send_failed";
+      throw new ErrorWithCode(ErrorCode.BadRequest, message, {
+        errorCode: result.errorCode,
+        retryAfterSeconds: result.retryAfterSeconds,
+      });
     }
+
+    return { ok: true, skipped: false, channel: result.channel };
+  }
+
+  if (await checkIfEmailIsBlockedInWatchlistController({ email, organizationId: null, span: sentrySpan })) {
+    log.warn("Email is blocked - not sending verification email", email);
+    return { ok: false, skipped: false };
   }
 
   const translation = await getTranslation(language ?? "en", "common");
@@ -113,19 +133,6 @@ export const sendEmailVerificationByCode = async ({
 
   totp.options = { step: 900 };
   const code = totp.generate(secret);
-
-  if (isSms) {
-    const rawDigits = email.split("@")[0].replace(/\D/g, "");
-    const { sendPhoneVerification } = await import("./phoneVerification");
-    const result = await sendPhoneVerification(rawDigits);
-
-    if (!result.success) {
-      log.error("Failed to send verification SMS", result.error);
-      throw new Error(result.error || "Failed to send verification SMS");
-    }
-
-    return { ok: true, skipped: false };
-  }
 
   await sendEmailVerificationCode({
     language: translation,
@@ -138,7 +145,7 @@ export const sendEmailVerificationByCode = async ({
     hideLogo: hideBranding,
   });
 
-  return { ok: true, skipped: false };
+  return { ok: true, skipped: false, channel: "email" as const };
 };
 
 interface ChangeOfEmail {

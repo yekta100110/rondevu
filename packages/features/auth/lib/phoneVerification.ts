@@ -1,12 +1,25 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import process from "node:process";
 import { isEvolutionConfigured, sendEvolutionTextMessage } from "@rondevu/lib/evolutionApi";
+import logger from "@rondevu/lib/logger";
 import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
 import { sendSMS } from "@rondevu/lib/smsTransport";
 import { totpRawCheck } from "@rondevu/lib/totp";
 import { totp } from "otplib";
 
+const log = logger.getSubLogger({ prefix: ["phoneVerification"] });
+
 export type PhoneVerificationChannel = "whatsapp" | "sms" | "auto";
+
+export type PhoneVerificationErrorCode =
+  | "invalid_phone"
+  | "invalid_code"
+  | "otp_expired"
+  | "otp_locked"
+  | "otp_cooldown"
+  | "otp_rate_limited"
+  | "otp_send_failed"
+  | "service_unconfigured";
 
 export interface PhoneVerificationOptions {
   channel?: PhoneVerificationChannel;
@@ -16,6 +29,8 @@ export interface PhoneVerificationResult {
   success: boolean;
   channel?: "whatsapp" | "sms";
   error?: string;
+  errorCode?: PhoneVerificationErrorCode;
+  retryAfterSeconds?: number;
 }
 
 interface VerifiedPhoneEntry {
@@ -40,6 +55,7 @@ interface OtpSendRateEntry {
 const verifiedPhoneCache = new Map<string, VerifiedPhoneEntry>();
 const pendingOtpStore = new Map<string, PendingOtpEntry>();
 const otpSendRateStore = new Map<string, OtpSendRateEntry>();
+const smsFallbackStore = new Map<string, number>();
 
 const VERIFICATION_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes (aligns with TOTP step limit)
 const MAX_VERIFIED_PHONE_CACHE_SIZE = 10_000;
@@ -131,9 +147,26 @@ function cleanExpiredEntries(): void {
     if (!oldestKey) break;
     otpSendRateStore.delete(oldestKey);
   }
+
+  smsFallbackStore.forEach((expiresAt, key) => {
+    if (now > expiresAt) {
+      smsFallbackStore.delete(key);
+    }
+  });
+
+  while (smsFallbackStore.size >= MAX_PENDING_OTP_STORE_SIZE) {
+    const oldestKey = smsFallbackStore.keys().next().value;
+    if (!oldestKey) break;
+    smsFallbackStore.delete(oldestKey);
+  }
 }
 
-function checkAndRecordOtpSendRateLimit(normalizedPhone: string): { allowed: boolean; error?: string } {
+function checkAndRecordOtpSendRateLimit(normalizedPhone: string): {
+  allowed: boolean;
+  error?: string;
+  errorCode?: PhoneVerificationErrorCode;
+  retryAfterSeconds?: number;
+} {
   const now = Date.now();
   const cooldownMs = getOtpCooldownMs();
   const existing = otpSendRateStore.get(normalizedPhone);
@@ -146,6 +179,8 @@ function checkAndRecordOtpSendRateLimit(normalizedPhone: string): { allowed: boo
       const waitSeconds = Math.max(1, Math.ceil((cooldownMs - (now - existing.lastSentAt)) / 1000));
       return {
         allowed: false,
+        errorCode: "otp_cooldown",
+        retryAfterSeconds: waitSeconds,
         error: `Yeni doğrulama kodu istemek için ${waitSeconds} saniye bekleyin.`,
       };
     }
@@ -153,6 +188,7 @@ function checkAndRecordOtpSendRateLimit(normalizedPhone: string): { allowed: boo
     if (recent.length >= MAX_OTP_SENDS_PER_WINDOW) {
       return {
         allowed: false,
+        errorCode: "otp_rate_limited",
         error: "Çok fazla doğrulama kodu istediniz. Lütfen bir süre sonra tekrar deneyin.",
       };
     }
@@ -188,6 +224,7 @@ export function clearPhoneVerificationCache(phoneNumber?: string, code?: string)
     verifiedPhoneCache.clear();
     pendingOtpStore.clear();
     otpSendRateStore.clear();
+    smsFallbackStore.clear();
     return;
   }
   const normalizedPhone = normalizePhoneNumber(phoneNumber, "twilio");
@@ -199,6 +236,7 @@ export function clearPhoneVerificationCache(phoneNumber?: string, code?: string)
       verifiedPhoneCache.delete(getCacheKey(normalizedPhone, trimmedCode));
     }
     pendingOtpStore.delete(normalizedPhone);
+    smsFallbackStore.delete(normalizedPhone);
   }
 
   // Also sweep any entry with matching normalized phone or matching raw digits
@@ -263,6 +301,7 @@ export async function sendPhoneVerification(
   if (!normalizedPhone || !E164_REGEX.test(normalizedPhone)) {
     return {
       success: false,
+      errorCode: "invalid_phone",
       error: "Geçerli bir telefon numarası giriniz (örn: +90 5XX XXX XX XX).",
     };
   }
@@ -271,12 +310,14 @@ export async function sendPhoneVerification(
 
   const channel = resolveVerificationChannel(options?.channel);
   const useEvolutionWhatsApp = channel === "whatsapp" || (channel === "auto" && isEvolutionConfigured());
+  let fellBackFromWhatsApp = false;
 
   if (useEvolutionWhatsApp) {
     if (!isEvolutionConfigured()) {
       return {
         success: false,
         channel: "whatsapp",
+        errorCode: "service_unconfigured",
         error: "WhatsApp doğrulama servisi yapılandırılmamış.",
       };
     }
@@ -286,6 +327,8 @@ export async function sendPhoneVerification(
       return {
         success: false,
         channel: "whatsapp",
+        errorCode: rateCheck.errorCode,
+        retryAfterSeconds: rateCheck.retryAfterSeconds,
         error: rateCheck.error,
       };
     }
@@ -309,17 +352,28 @@ export async function sendPhoneVerification(
       text: buildWhatsAppOtpMessage(code, ttlMs),
     });
 
-    if (!sendResult.success) {
-      pendingOtpStore.delete(normalizedPhone);
+    if (sendResult.success) {
+      smsFallbackStore.delete(normalizedPhone);
+      return { success: true, channel: "whatsapp" };
+    }
+
+    pendingOtpStore.delete(normalizedPhone);
+
+    if (channel === "whatsapp") {
       rollbackOtpSendRateLimit(normalizedPhone);
       return {
         success: false,
         channel: "whatsapp",
+        errorCode: "otp_send_failed",
         error: "WhatsApp doğrulama kodu gönderilemedi. Lütfen tekrar deneyin.",
       };
     }
 
-    return { success: true, channel: "whatsapp" };
+    log.warn("Evolution WhatsApp OTP dispatch failed in auto mode; falling back to SMS", {
+      statusCode: sendResult.statusCode,
+      retryable: sendResult.retryable,
+    });
+    fellBackFromWhatsApp = true;
   }
 
   // Invalidate any previously cached verification for this phone number so only the newly requested code will be valid
@@ -347,18 +401,25 @@ export async function sendPhoneVerification(
 
       const data = await res.json();
       if (!res.ok) {
+        if (fellBackFromWhatsApp) rollbackOtpSendRateLimit(normalizedPhone);
         return {
           success: false,
           channel: "sms",
+          errorCode: "otp_send_failed",
           error: data.message || "SMS doğrulama kodu gönderilemedi. Lütfen tekrar deneyin.",
         };
       }
 
+      if (fellBackFromWhatsApp) {
+        smsFallbackStore.set(normalizedPhone, Date.now() + VERIFICATION_CACHE_TTL_MS);
+      }
       return { success: true, channel: "sms" };
     } catch (err) {
+      if (fellBackFromWhatsApp) rollbackOtpSendRateLimit(normalizedPhone);
       return {
         success: false,
         channel: "sms",
+        errorCode: "otp_send_failed",
         error: err instanceof Error ? err.message : String(err),
       };
     }
@@ -379,17 +440,24 @@ export async function sendPhoneVerification(
     });
 
     if (!res.success) {
+      if (fellBackFromWhatsApp) rollbackOtpSendRateLimit(normalizedPhone);
       return {
         success: false,
         channel: "sms",
+        errorCode: "otp_send_failed",
         error: res.error || "SMS doğrulama kodu gönderilemedi. Lütfen tekrar deneyin.",
       };
     }
+    if (fellBackFromWhatsApp) {
+      smsFallbackStore.set(normalizedPhone, Date.now() + VERIFICATION_CACHE_TTL_MS);
+    }
     return { success: true, channel: "sms" };
   } catch (err) {
+    if (fellBackFromWhatsApp) rollbackOtpSendRateLimit(normalizedPhone);
     return {
       success: false,
       channel: "sms",
+      errorCode: "otp_send_failed",
       error: err instanceof Error ? err.message : String(err),
     };
   }
@@ -410,6 +478,7 @@ export async function checkPhoneVerification(
   if (!normalizedPhone || !E164_REGEX.test(normalizedPhone)) {
     return {
       success: false,
+      errorCode: "invalid_phone",
       error: "Geçerli bir telefon numarası giriniz (örn: +90 5XX XXX XX XX).",
     };
   }
@@ -431,6 +500,7 @@ export async function checkPhoneVerification(
       return {
         success: false,
         channel: "whatsapp",
+        errorCode: "otp_expired",
         error: "Doğrulama kodunun süresi doldu. Lütfen yeni kod isteyin.",
       };
     }
@@ -451,12 +521,14 @@ export async function checkPhoneVerification(
         return {
           success: false,
           channel: "whatsapp",
+          errorCode: "otp_locked",
           error: "Çok fazla hatalı deneme yapıldı. Lütfen yeni doğrulama kodu isteyin.",
         };
       }
       return {
         success: false,
         channel: "whatsapp",
+        errorCode: "invalid_code",
         error: "Geçersiz doğrulama kodu.",
       };
     }
@@ -475,12 +547,15 @@ export async function checkPhoneVerification(
     return { success: true, channel: "whatsapp" };
   }
 
-  // If WhatsApp is the active direct channel and no pending OTP exists, do not fall through to TOTP
+  // If WhatsApp is the active direct channel and no pending OTP or active SMS fallback exists, do not fall through to TOTP
+  const fallbackExpiry = smsFallbackStore.get(normalizedPhone);
+  const hasActiveSmsFallback = Boolean(fallbackExpiry && Date.now() <= fallbackExpiry);
   const channel = resolveVerificationChannel();
-  if (channel === "whatsapp" || (channel === "auto" && isEvolutionConfigured())) {
+  if (channel === "whatsapp" || (channel === "auto" && isEvolutionConfigured() && !hasActiveSmsFallback)) {
     return {
       success: false,
       channel: "whatsapp",
+      errorCode: "otp_expired",
       error: "Doğrulama kodu geçersiz veya süresi doldu. Lütfen yeni kod isteyin.",
     };
   }
@@ -510,11 +585,13 @@ export async function checkPhoneVerification(
         return {
           success: false,
           channel: "sms",
+          errorCode: "invalid_code",
           error: data.message || "Doğrulama kodu kontrol edilemedi. Lütfen tekrar deneyin.",
         };
       }
 
       if (data.status === "approved" || data.valid === true) {
+        smsFallbackStore.delete(normalizedPhone);
         // Cache successful verification so subsequent booking creation within 15 min succeeds without re-checking consumed Twilio OTP
         verifiedPhoneCache.set(cacheKey, {
           normalizedPhone,
@@ -528,12 +605,14 @@ export async function checkPhoneVerification(
       return {
         success: false,
         channel: "sms",
+        errorCode: "invalid_code",
         error: "Geçersiz doğrulama kodu.",
       };
     } catch (err) {
       return {
         success: false,
         channel: "sms",
+        errorCode: "invalid_code",
         error: err instanceof Error ? err.message : String(err),
       };
     }
@@ -547,9 +626,10 @@ export async function checkPhoneVerification(
   const isValidToken = totpRawCheck(trimmedCode, secret, { step: 900 });
 
   if (!isValidToken) {
-    return { success: false, channel: "sms", error: "Geçersiz doğrulama kodu." };
+    return { success: false, channel: "sms", errorCode: "invalid_code", error: "Geçersiz doğrulama kodu." };
   }
 
+  smsFallbackStore.delete(normalizedPhone);
   // Cache fallback verification as well
   verifiedPhoneCache.set(cacheKey, {
     normalizedPhone,

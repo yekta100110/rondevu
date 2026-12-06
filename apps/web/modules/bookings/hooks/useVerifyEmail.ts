@@ -6,6 +6,7 @@ import { trpc } from "@rondevu/trpc/react";
 import { showToast } from "@rondevu/ui/components/toast";
 import { useSession } from "next-auth/react";
 import { useState } from "react";
+import { resolveOtpErrorMessage } from "../lib/resolveOtpErrorMessage";
 
 export interface IUseVerifyEmailProps {
   email: string;
@@ -25,6 +26,7 @@ export const useVerifyEmail = ({
   eventTypeId,
 }: IUseVerifyEmailProps) => {
   const [isEmailVerificationModalVisible, setEmailVerificationModalVisible] = useState(false);
+  const [verificationChannel, setVerificationChannel] = useState<"whatsapp" | "sms" | "email" | null>(null);
   const verifiedEmail = useBookerStore((state) => state.verifiedEmail);
   const setVerifiedEmail = useBookerStore((state) => state.setVerifiedEmail);
   const isRescheduling = useBookerStore((state) => Boolean(state.rescheduleUid && state.bookingData));
@@ -42,18 +44,28 @@ export const useVerifyEmail = ({
         }
         return;
       }
+      const channel =
+        data &&
+        "channel" in data &&
+        (data.channel === "whatsapp" || data.channel === "sms" || data.channel === "email")
+          ? data.channel
+          : null;
+      setVerificationChannel(channel);
       setEmailVerificationModalVisible(true);
       if (email && isSmsCalEmail(email)) {
-        showToast(t("sms_verification_code_sent"), "success");
+        showToast(
+          t(channel === "whatsapp" ? "whatsapp_verification_code_sent" : "sms_verification_code_sent"),
+          "success"
+        );
       } else {
         showToast(t("email_sent"), "success");
       }
     },
-    onError: () => {
+    onError: (err) => {
       if (email && isSmsCalEmail(email)) {
-        showToast(t("sms_verification_code_not_sent"), "error");
+        showToast(resolveOtpErrorMessage(err, t, "sms_verification_code_not_sent"), "error");
       } else {
-        showToast(t("email_not_sent"), "error");
+        showToast(resolveOtpErrorMessage(err, t, "email_not_sent"), "error");
       }
     },
   });
@@ -101,5 +113,6 @@ export const useVerifyEmail = ({
     renderConfirmNotVerifyEmailButtonCond: Boolean(renderConfirmNotVerifyEmailButtonCond),
     isVerificationCodeSending,
     isPhoneConfirmation: Boolean(isPhoneConfirmation),
+    verificationChannel,
   };
 };

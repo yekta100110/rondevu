@@ -1,6 +1,7 @@
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
 import { useState } from "react";
+import { resolveOtpErrorMessage } from "../lib/resolveOtpErrorMessage";
 
 export type UseVerifyCodeReturnType = ReturnType<typeof useVerifyCode>;
 
@@ -31,11 +32,7 @@ export const useVerifyCode = ({ onSuccess }: UseVerifyCodeProps) => {
     onError: (err) => {
       setIsPending(false);
       setHasVerified(false);
-      if (err.message === "invalid_code") {
-        setError(t("code_provided_invalid"));
-      } else {
-        setError(err.message || t("code_provided_invalid"));
-      }
+      setError(resolveOtpErrorMessage(err, t, "code_provided_invalid"));
     },
   });
 

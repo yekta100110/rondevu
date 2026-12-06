@@ -1,15 +1,22 @@
 "use client";
 
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
 import { Button } from "@rondevu/ui/components/button";
 import { showToast } from "@rondevu/ui/components/toast";
 import { useEffect, useState } from "react";
+
+const E164_REGEX = /^\+[1-9]\d{7,14}$/;
 
 export function WhatsAppPreferences() {
   const { t } = useLocale();
   const [enabled, setEnabled] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const normalizedPhone = normalizePhoneNumber(phoneNumber, "twilio");
+  const isPhoneValid = E164_REGEX.test(normalizedPhone);
+  const showPhoneError = enabled && phoneNumber.trim().length > 0 && !isPhoneValid;
 
   useEffect(() => {
     fetch("/api/whatsapp/preferences", { credentials: "same-origin" })
@@ -23,15 +30,23 @@ export function WhatsAppPreferences() {
   }, [t]);
 
   async function save() {
+    if (enabled && !isPhoneValid) {
+      showToast(t("whatsapp_invalid_phone"), "error");
+      return;
+    }
+
     setSaving(true);
     try {
       const response = await fetch("/api/whatsapp/preferences", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(enabled ? { enabled, phoneNumber } : { enabled }),
+        body: JSON.stringify(enabled ? { enabled, phoneNumber: normalizedPhone } : { enabled }),
       });
       if (!response.ok) throw new Error("Save failed");
+      if (enabled) {
+        setPhoneNumber(normalizedPhone);
+      }
       showToast(t("whatsapp_saved"), "success");
     } catch {
       showToast(t("whatsapp_save_failed"), "error");
@@ -55,11 +70,9 @@ export function WhatsAppPreferences() {
         value={phoneNumber}
         onChange={(event) => setPhoneNumber(event.target.value)}
       />
+      {showPhoneError ? <p className="mt-1 text-xs text-red-500">{t("whatsapp_invalid_phone")}</p> : null}
       <div className="mt-4">
-        <Button
-          type="button"
-          disabled={saving || (enabled && !/^\+[1-9]\d{7,14}$/.test(phoneNumber))}
-          onClick={save}>
+        <Button type="button" disabled={saving || (enabled && !isPhoneValid)} onClick={save}>
           {t("whatsapp_save")}
         </Button>
       </div>

@@ -1,14 +1,25 @@
-import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
-import { prisma } from "@rondevu/prisma";
 import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { isSameOriginRequest } from "@lib/server/isSameOriginRequest";
+import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
+import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
+import { prisma } from "@rondevu/prisma";
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
 const noticeVersion = "whatsapp-booking-v1";
+const E164_REGEX = /^\+[1-9]\d{7,14}$/;
 const preferenceSchema = z.discriminatedUnion("enabled", [
-  z.object({ enabled: z.literal(true), phoneNumber: z.string().regex(/^\+[1-9]\d{7,14}$/) }),
+  z.object({
+    enabled: z.literal(true),
+    phoneNumber: z
+      .string()
+      .trim()
+      .transform((value) => normalizePhoneNumber(value, "twilio"))
+      .refine((value) => E164_REGEX.test(value), {
+        message: "Invalid phone number",
+      }),
+  }),
   z.object({ enabled: z.literal(false) }),
 ]);
 
@@ -56,5 +67,8 @@ export async function POST(request: Request) {
       ? { phoneNumber: parsed.data.phoneNumber, optedInAt: new Date(), noticeVersion, revokedAt: null }
       : { revokedAt: new Date() },
   });
-  return NextResponse.json({ enabled: parsed.data.enabled });
+  return NextResponse.json({
+    enabled: parsed.data.enabled,
+    phoneNumber: parsed.data.enabled ? parsed.data.phoneNumber : (existing?.phoneNumber ?? ""),
+  });
 }

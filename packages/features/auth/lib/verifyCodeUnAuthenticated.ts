@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
 import process from "node:process";
 import { checkRateLimitAndThrowError } from "@rondevu/lib/checkRateLimitAndThrowError";
+import { ErrorCode } from "@rondevu/lib/errorCodes";
+import { ErrorWithCode } from "@rondevu/lib/errors";
 import { hashEmail } from "@rondevu/lib/server/PiiHasher";
 import { totpRawCheck } from "@rondevu/lib/totp";
 
 export const verifyCodeUnAuthenticated = async (email: string, code: string) => {
   if (!email || !code) {
-    throw new Error("Email and code are required");
+    throw new ErrorWithCode(ErrorCode.BadRequest, "invalid_code");
   }
 
   await checkRateLimitAndThrowError({
@@ -20,7 +22,7 @@ export const verifyCodeUnAuthenticated = async (email: string, code: string) => 
     const { checkPhoneVerification } = await import("./phoneVerification");
     const result = await checkPhoneVerification(rawDigits, code);
     if (!result.success) {
-      throw new Error(result.error || "Invalid verification code");
+      throw new ErrorWithCode(ErrorCode.InvalidVerificationCode, result.errorCode || "invalid_code");
     }
     return true;
   }
@@ -32,7 +34,7 @@ export const verifyCodeUnAuthenticated = async (email: string, code: string) => 
   const isValidToken = totpRawCheck(code, secret, { step: 900 });
 
   if (!isValidToken) {
-    throw new Error("Invalid verification code");
+    throw new ErrorWithCode(ErrorCode.InvalidVerificationCode, "invalid_code");
   }
 
   return true;
