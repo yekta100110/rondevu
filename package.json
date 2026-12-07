@@ -71,6 +71,8 @@
     "test-e2e:embed": "yarn db-seed && yarn e2e:embed",
     "test-e2e:embed-react": "yarn db-seed && yarn e2e:embed-react",
     "test-playwright": "yarn playwright test --config=playwright.config.ts",
+    "test:rondevu": "TZ=UTC vitest run packages/lib/isSmsCalEmail.test.ts packages/features/coupons/lib/couponMath.test.ts packages/features/coupons/services/CouponService.test.ts packages/features/dashboard-home/lib/customerCrmMath.test.ts packages/features/dashboard-home/services/DashboardHomeService.test.ts packages/trpc/server/routers/publicViewer/reviewsFlow.test.ts packages/ui/components/fluid/fluid-sheet.test.tsx apps/web/components/ui/PanelEmptyState.test.tsx",
+    "test:e2e:rondevu": "yarn playwright test --config=playwright.config.ts",
     "test": "TZ=UTC vitest run",
     "test:ui": "TZ=UTC vitest --ui",
     "type-check": "turbo run type-check",
