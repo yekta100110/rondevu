@@ -352,8 +352,8 @@ export function TeamView() {
     if (me?.canCreateTeam === false) {
       const isLimitReached = me.teamCreationReason === "pro_team_limit_reached";
       const upgradeHref = isLimitReached
-        ? "/plan-bilgi?plan=pro-monthly&reason=team-limit"
-        : "/plan-bilgi?plan=pro-monthly&upgrade=team";
+        ? "/plan-bilgi?plan=monthly&reason=team-limit"
+        : "/settings/my-account/billing?locked=1";
       return (
         <div className="mx-auto grid min-w-0 grid-cols-1 w-full max-w-6xl gap-4">
           <div className="min-w-0">

@@ -26,9 +26,14 @@ export function TopNavContainer() {
 
 function TopNav() {
   const isEmbed = useIsEmbed();
+  const pathname = usePathname();
   const { t } = useLocale();
   const { data: user } = useMeQuery();
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [pathname]);
 
   const isTeamMode = user?.accountMode === "team" && Boolean(user?.teamSummary);
   const activeTeamName = user?.teamSummary?.name;

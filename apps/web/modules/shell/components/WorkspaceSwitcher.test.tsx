@@ -183,16 +183,16 @@ describe("WorkspaceSwitcher", () => {
     expect(mockPush).toHaveBeenCalledWith("/ekip");
   });
 
-  it("redirects Plus subscribers to the Pro upgrade paywall when clicking Ekip oluştur", () => {
+  it("redirects users without an active plan to billing when clicking Ekip oluştur", () => {
     mockUseMeQuery.mockReturnValue({
       isPending: false,
       data: {
         id: 92,
-        name: "Plus Kullanıcı",
-        username: "plususer",
+        name: "Plansız Kullanıcı",
+        username: "noplanuser",
         accountMode: "personal",
         canCreateTeam: false,
-        teamCreationReason: "plus_plan_upgrade_required",
+        teamCreationReason: "no_active_plan",
         teamSummary: null,
         teams: [],
       },
@@ -200,16 +200,16 @@ describe("WorkspaceSwitcher", () => {
     render(<WorkspaceSwitcher variant="popover" />);
     const createTeamBtn = screen.getByRole("menuitem", { name: /shell_create_team/i });
     fireEvent.click(createTeamBtn);
-    expect(mockPush).toHaveBeenCalledWith("/plan-bilgi?plan=pro-monthly&upgrade=team");
+    expect(mockPush).toHaveBeenCalledWith("/settings/my-account/billing?locked=1");
   });
 
-  it("redirects Pro subscribers who already own 1 team to the team-limit paywall", () => {
+  it("redirects subscribers who already own 1 team to the team-limit paywall", () => {
     mockUseMeQuery.mockReturnValue({
       isPending: false,
       data: {
         id: 93,
-        name: "Pro Kullanıcı",
-        username: "prouser",
+        name: "Ekip Sahibi",
+        username: "teamowner",
         accountMode: "team",
         canCreateTeam: false,
         teamCreationReason: "pro_team_limit_reached",
@@ -235,7 +235,7 @@ describe("WorkspaceSwitcher", () => {
     render(<WorkspaceSwitcher variant="popover" />);
     const createTeamBtn = screen.getByRole("menuitem", { name: /shell_create_team/i });
     fireEvent.click(createTeamBtn);
-    expect(mockPush).toHaveBeenCalledWith("/plan-bilgi?plan=pro-monthly&reason=team-limit");
+    expect(mockPush).toHaveBeenCalledWith("/plan-bilgi?plan=monthly&reason=team-limit");
   });
 
   it("redirects staff members without personal access to billing paywall when clicking personal workspace", () => {

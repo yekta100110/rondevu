@@ -407,6 +407,11 @@ export const MobileNavigationMoreItem: React.FC<{
                     <li key={childItem.name} className="border-subtle border-t">
                       <Link
                         href={childItem.href}
+                        onClick={(e) => {
+                          triggerHaptic("selection");
+                          childItem.onClick?.(e);
+                          item.onClick?.(e);
+                        }}
                         className="hover:bg-muted flex items-center p-4 pl-12 transition">
                         <span className="text-default font-medium">
                           {isLocaleReady ? t(childItem.name) : <SkeletonText />}
@@ -429,6 +434,10 @@ export const MobileNavigationMoreItem: React.FC<{
         <Link
           href={item.href}
           target={item.target}
+          onClick={(e) => {
+            triggerHaptic("selection");
+            item.onClick?.(e);
+          }}
           className="hover:bg-accent flex items-center justify-between p-5 transition">
           {itemContent}
         </Link>

@@ -6,8 +6,9 @@ import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
 import classNames from "@rondevu/ui/classNames";
 import { FluidSheet, triggerHaptic } from "@rondevu/ui/components/fluid";
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { UnconfirmedCountBadge } from "./NavCountBadge";
 import type { NavigationItemType } from "./NavigationItem";
 import { MobileNavigationItem, MobileNavigationMoreItem, NavigationItem } from "./NavigationItem";
@@ -189,9 +190,14 @@ export function MobileNavigationContainer() {
 
 const MobileNavigation = () => {
   const isEmbed = useIsEmbed();
+  const pathname = usePathname();
   const { t } = useLocale();
   const { mobileNavigationBottomItems } = useNavigationItems();
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+
+  useEffect(() => {
+    setMoreSheetOpen(false);
+  }, [pathname]);
 
   return (
     <>

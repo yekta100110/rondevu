@@ -573,25 +573,9 @@ describe("BillingService", () => {
   });
 
   describe("plan tier & team creation paywall", () => {
-    it("blocks Plus subscribers from creating any team", async () => {
+    it("grants team creation (up to 1 team) to any active unified-plan subscriber", async () => {
       await service.applySubscriptionSnapshot(
         subscriptionSnapshot({ externalCustomerId: "1", productId: MONTHLY_PRODUCT })
-      );
-
-      expect(await service.getPlanTier(1, MID_PERIOD)).toBe("plus");
-      expect(await service.getTeamCreationEntitlement(1, MID_PERIOD)).toEqual({
-        planTier: "plus",
-        maxOwnedTeams: 0,
-        ownedTeamCount: 0,
-        canCreateTeam: false,
-        reason: "plus_plan_upgrade_required",
-      });
-      await expect(service.assertCanCreateTeam(1, MID_PERIOD)).rejects.toThrow("team_plan_upgrade_required");
-    });
-
-    it("allows Pro subscribers to create at most 1 team and blocks the 2nd team", async () => {
-      await service.applySubscriptionSnapshot(
-        subscriptionSnapshot({ externalCustomerId: "1", productId: PRO_MONTHLY_PRODUCT })
       );
 
       expect(await service.getPlanTier(1, MID_PERIOD)).toBe("pro");
@@ -615,6 +599,15 @@ describe("BillingService", () => {
       await expect(service.assertCanCreateTeam(1, MID_PERIOD)).rejects.toThrow("team_limit_reached");
     });
 
+    it("grants team creation to trialing subscribers on the unified plan", async () => {
+      await service.applySubscriptionSnapshot(
+        subscriptionSnapshot({ externalCustomerId: "1", productId: YEARLY_PRODUCT, status: "trialing" })
+      );
+
+      expect(await service.getPlanTier(1, MID_PERIOD)).toBe("pro");
+      await expect(service.assertCanCreateTeam(1, MID_PERIOD)).resolves.toBeUndefined();
+    });
+
     it("blocks staff accounts without a personal plan from creating teams", async () => {
       repo.addUser({ id: 2, email: "staff@example.com" });
       repo.addTeamMember(2, 50, 1);
@@ -631,6 +624,44 @@ describe("BillingService", () => {
         reason: "no_active_plan",
       });
       await expect(service.assertCanCreateTeam(2, MID_PERIOD)).rejects.toThrow("billing_access_required");
+    });
+  });
+
+  describe("7-day free trial checkout", () => {
+    it("requests a 7-day trial on checkout for first-time subscribers", async () => {
+      await service.createCheckout({ userId: 1, plan: "MONTHLY" });
+
+      expect(gateway.createCheckout).toHaveBeenCalledWith(
+        expect.objectContaining({
+          productId: MONTHLY_PRODUCT,
+          allowTrial: true,
+          trialInterval: "day",
+          trialIntervalCount: 7,
+        })
+      );
+    });
+
+    it("disables trial on checkout for returning subscribers who already had a subscription", async () => {
+      await service.applySubscriptionSnapshot(
+        subscriptionSnapshot({
+          externalCustomerId: "1",
+          productId: MONTHLY_PRODUCT,
+          status: "revoked",
+          endedAt: d("2026-11-10T00:00:00Z"),
+        })
+      );
+
+      await service.createCheckout({ userId: 1, plan: "YEARLY" });
+
+      expect(gateway.createCheckout).toHaveBeenCalledWith(
+        expect.objectContaining({
+          productId: YEARLY_PRODUCT,
+          allowTrial: false,
+        })
+      );
+      const lastCall = gateway.createCheckout.mock.calls.at(-1)?.[0];
+      expect(lastCall?.trialInterval).toBeUndefined();
+      expect(lastCall?.trialIntervalCount).toBeUndefined();
     });
   });
 });

@@ -3,7 +3,7 @@ import { ErrorCode } from "@rondevu/lib/errorCodes";
 import { ErrorWithCode } from "@rondevu/lib/errors";
 import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import { computeAccessEndsAt, isLiveSubscription } from "../lib/access";
-import { isProProduct, planForProduct } from "../lib/config";
+import { planForProduct } from "../lib/config";
 import type {
   AccessDecision,
   BillingPlanKey,
@@ -110,9 +110,14 @@ export class BillingService {
     const user = await this.deps.billingRepository.findUserById(input.userId);
     if (!user) throw notFound("billing_user_not_found");
 
+    const subscriptions = await this.deps.billingRepository.findSubscriptionsByUserId(input.userId);
     // Polar would happily open a second subscription; a plan switch must go through changePlan.
-    const live = await this.findLiveSubscription(input.userId);
+    const live = subscriptions.find(isLiveSubscription) ?? null;
     if (live) throw badRequest("billing_subscription_exists");
+
+    // First-time subscribers receive a 7-day free trial via Polar Checkout API; returning
+    // subscribers skip the trial so Polar never blocks checkout for already-redeemed trials.
+    const eligibleForTrial = subscriptions.length === 0;
 
     return this.deps.polarGateway.createCheckout({
       productId,
@@ -122,6 +127,8 @@ export class BillingService {
       successUrl: `${WEBAPP_URL}/billing/success?checkout_id={CHECKOUT_ID}`,
       returnUrl: `${WEBAPP_URL}${SETTINGS_BILLING_PATH}`,
       locale: user.locale === "en" ? "en" : "tr",
+      allowTrial: eligibleForTrial,
+      ...(eligibleForTrial ? { trialInterval: "day" as const, trialIntervalCount: 7 } : {}),
     });
   }
 
@@ -260,40 +267,14 @@ export class BillingService {
   }
 
   /**
-   * Resolves the user's commercial plan tier:
+   * Resolves the user's commercial plan tier under the unified single-plan model:
    * - `none`: no active personal plan (including invited staff without a personal subscription).
-   * - `plus`: individual Plus plan (cannot create teams).
-   * - `pro`: Pro / Team plan (can create up to 1 team).
+   * - `pro`: any active personal access (paid/trialing subscription, outreach demo, manual access, or admin)
+   *   which includes full access to both personal and team workspaces (up to 1 owned team).
    */
   async getPlanTier(userId: number, now: Date = new Date()): Promise<BillingPlanTier> {
-    const user = await this.deps.billingRepository.findUserById(userId);
-    if (!user) return "none";
-    if (user.role === "ADMIN") return "pro";
-
-    const metadataTier =
-      isPlainObject(user.metadata) && (user.metadata.planTier === "plus" || user.metadata.planTier === "pro")
-        ? user.metadata.planTier
-        : null;
-
-    const demoUntil = activeDemoUntil(user.metadata, now);
-    if (demoUntil) return metadataTier ?? "plus";
-
-    const manual = await this.deps.billingRepository.findManualAccess(userId);
-    if (manual && (manual.until === null || manual.until > now)) {
-      if (metadataTier) return metadataTier;
-      const note = manual.note?.toLowerCase() ?? "";
-      if (/\bplus\b/.test(note) && !/\bpro\b/.test(note)) return "plus";
-      return "pro";
-    }
-
-    const evaluated = await this.evaluateSubscriptions(userId);
-    const activeSub = evaluated.find((sub) => sub.accessEndsAt !== null && sub.accessEndsAt > now);
-    if (!activeSub) return "none";
-
-    if (isProProduct(this.deps.config, activeSub.record.productId) || metadataTier === "pro") {
-      return "pro";
-    }
-    return "plus";
+    const access = await this.getAccess(userId, now);
+    return access.hasAccess ? "pro" : "none";
   }
 
   async getTeamCreationEntitlement(userId: number, now: Date = new Date()): Promise<TeamCreationEntitlement> {

@@ -128,11 +128,16 @@ function SubscriptionDetails({ status }: { status: BillingStatus }) {
     badge = { label: t("plan_billing_status_past_due"), variant: "error" };
   else if (status.cancelAtPeriodEnd)
     badge = { label: t("plan_billing_status_cancel_scheduled"), variant: "warning" };
+  else if (status.status === "trialing")
+    badge = { label: t("plan_billing_status_trialing"), variant: "success" };
   else badge = { label: t("plan_billing_status_active"), variant: "success" };
 
   let periodLine = "";
   if (status.isLive && status.hasAccess && !status.cancelAtPeriodEnd) {
-    periodLine = t("plan_billing_renews_on", { date: formatDate(status.currentPeriodEnd) });
+    periodLine =
+      status.status === "trialing"
+        ? t("plan_billing_trial_ends_on", { date: formatDate(status.currentPeriodEnd) })
+        : t("plan_billing_renews_on", { date: formatDate(status.currentPeriodEnd) });
   } else if (status.hasAccess) {
     periodLine = t("plan_billing_access_until", { date: formatDate(status.accessEndsAt) });
   } else if (!status.isLive && status.accessEndsAt) {

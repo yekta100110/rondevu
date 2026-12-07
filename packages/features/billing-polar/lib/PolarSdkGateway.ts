@@ -58,6 +58,7 @@ export class PolarSdkGateway implements PolarGateway {
   }
 
   async createCheckout(input: CreateCheckoutRequest): Promise<{ url: string }> {
+    const allowTrial = input.allowTrial ?? true;
     const checkout = await callPolar("checkouts.create", () =>
       this.getClient().checkouts.create({
         products: [input.productId],
@@ -67,8 +68,13 @@ export class PolarSdkGateway implements PolarGateway {
         success_url: input.successUrl,
         return_url: input.returnUrl,
         locale: input.locale,
-        // The 7-day trial is configured on the Polar product; never switch it off per checkout.
-        allow_trial: true,
+        allow_trial: allowTrial,
+        ...(allowTrial && input.trialInterval && input.trialIntervalCount
+          ? {
+              trial_interval: input.trialInterval,
+              trial_interval_count: input.trialIntervalCount,
+            }
+          : {}),
         metadata: { userId: input.externalCustomerId },
       })
     );

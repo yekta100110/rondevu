@@ -65,6 +65,9 @@ export type CreateCheckoutRequest = {
   successUrl: string;
   returnUrl: string;
   locale: "tr" | "en";
+  allowTrial?: boolean;
+  trialInterval?: "day" | "week" | "month" | "year";
+  trialIntervalCount?: number;
 };
 
 /** The subset of the Polar API the billing feature depends on; mocked in unit tests. */

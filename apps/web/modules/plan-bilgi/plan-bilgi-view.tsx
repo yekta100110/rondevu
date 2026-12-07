@@ -141,20 +141,20 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
                 <p className="font-semibold text-foreground">
                   {isTeamLimitPaywall
                     ? isEn
-                      ? "Pro plan team limit reached (1/1)"
-                      : "Pro plan ekip sınırına ulaştınız (1/1)"
+                      ? "Team limit reached (1/1)"
+                      : "Ekip sınırına ulaştınız (1/1)"
                     : isEn
-                      ? "Upgrade to Pro to create a team"
-                      : "Ekip oluşturmak için Pro plana geçin"}
+                      ? "Active plan required to create a team"
+                      : "Ekip oluşturmak için plan seçin"}
                 </p>
                 <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
                   {isTeamLimitPaywall
                     ? isEn
-                      ? "The Pro plan includes 1 team workspace. If you run multiple branches or need additional teams, reach out via the channels below so we can set up a multi-team package."
-                      : "Pro planda 1 ekip oluşturabilirsiniz. Birden fazla şubeniz varsa veya ek ekip gerekiyorsa aşağıdaki kanallardan bize yazın, çoklu ekip paketi tanımlayalım."
+                      ? "Your plan includes 1 team workspace. If you run multiple branches or need additional teams, reach out via the channels below."
+                      : "Planınızda 1 ekip oluşturabilirsiniz. Birden fazla şubeniz varsa veya ek ekip gerekiyorsa aşağıdaki kanallardan bize yazın."
                     : isEn
-                      ? "Your Plus plan covers individual scheduling. Switch to Pro to create a team workspace, invite staff with custom roles, and manage shared bookings."
-                      : "Plus planı bireysel kullanım içindir. Ekip kurmak, personel davet etmek ve rol bazlı yetkileri yönetmek için Pro plana geçebilirsiniz."}
+                      ? "Start your 7-day free trial to create a team workspace, invite staff, and manage shared bookings."
+                      : "Ekip kurmak, personel davet etmek ve ortak randevuları yönetmek için 7 günlük ücretsiz denemenizi başlatın."}
                 </p>
               </div>
             )}
@@ -166,28 +166,21 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
                   ? isEn
                     ? "Additional Team Request"
                     : "Ek Ekip Talebi"
-                  : isTeamUpgradePaywall
-                    ? isEn
-                      ? "Upgrade to Pro Plan"
-                      : "Pro Plana Geçiş"
-                    : isEn
-                      ? "Account Activation"
-                      : "Hesap Aktivasyonu"}
+                  : isEn
+                    ? "Account Activation"
+                    : "Hesap Aktivasyonu"}
               </h1>
               <p className="type-body mt-3 text-muted-foreground">
                 {isEn
-                  ? "rOndevu is a commission-free online appointment and calendar management platform. Both monthly and yearly plans include every feature without restrictions and start with a 7-day free trial."
-                  : "rOndevu, komisyonsuz çalışan çevrimiçi randevu ve takvim yönetim platformudur. Aylık ve yıllık planlarda tüm özellikler kısıtlamasız sunulur ve ilk 7 gün ücretsiz deneme ile başlar."}
+                  ? "Choose monthly or yearly to start your 7-day free trial. All features are included in one plan."
+                  : "Aylık veya yıllık planı seçerek 7 günlük ücretsiz denemenizi başlatın. Tüm özellikler tek planda sunulur."}
               </p>
             </div>
 
             {/* Plan Summary */}
             <div className="mb-8 rounded-xl border border-border bg-background p-5">
               <div className="mb-3 flex items-baseline justify-between gap-3 border-border border-b pb-3">
-                <span className="font-medium text-foreground text-sm">
-                  {planTitle}
-                  {isYearly ? (isEn ? " (2 Months Free)" : " (2 Ay Ücretsiz)") : ""}
-                </span>
+                <span className="font-medium text-foreground text-sm">{planTitle}</span>
                 <span className="font-mono font-semibold text-base text-foreground tabular-nums">
                   {isEn ? (isYearly ? "₺9,900 / yr" : "₺990 / mo") : isYearly ? "₺9.900 / yıl" : "₺990 / ay"}
                 </span>
@@ -225,16 +218,6 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
                       : "Bireysel ve ekip randevu sayfası, grup ve tekrarlanan randevular"}
                   </span>
                 </li>
-                {isYearly && (
-                  <li className="flex items-center gap-2">
-                    <Check className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span>
-                      {isEn
-                        ? "2 months free usage and 12-month fixed price guarantee"
-                        : "2 ay ücretsiz kullanım ve 12 ay sabit fiyat garantisi"}
-                    </span>
-                  </li>
-                )}
               </ul>
             </div>
 
@@ -368,8 +351,8 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
                     </dt>
                     <dd className="mt-0.5 text-muted-foreground leading-relaxed">
                       {isEn
-                        ? "No. Every feature, including SMS OTP verification, SMS and email notifications, calendar sync, and team management, is identical in both plans; the yearly plan gives you 2 months free."
-                        : "Hayır. SMS koduyla doğrulama, SMS ve e-posta bildirimleri, takvim eşitleme ve ekip yönetimi dahil tüm özellikler iki planda da aynıdır; yıllık planda 2 ay ücretsiz olur."}
+                        ? "No. Every feature is identical in both monthly and yearly plans."
+                        : "Hayır. Aylık ve yıllık planda tüm özellikler birebir aynıdır."}
                     </dd>
                   </div>
                   <div>

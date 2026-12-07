@@ -105,12 +105,8 @@ export function WorkspaceSwitcher({
 
   const personalLocked = user?.hasPersonalAccess === false;
   const createTeamBadge =
-    user?.canCreateTeam === false
-      ? user.teamCreationReason === "plus_plan_upgrade_required"
-        ? "Pro"
-        : user.teamCreationReason === "pro_team_limit_reached"
-          ? `${user.ownedTeamCount ?? 1}/${user.maxOwnedTeams ?? 1}`
-          : null
+    user?.canCreateTeam === false && user.teamCreationReason === "pro_team_limit_reached"
+      ? `${user.ownedTeamCount ?? 1}/${user.maxOwnedTeams ?? 1}`
       : null;
 
   const switchToPersonal = useCallback(
@@ -162,12 +158,8 @@ export function WorkspaceSwitcher({
       close();
       onNavigate?.();
       if (user?.canCreateTeam === false) {
-        if (user.teamCreationReason === "plus_plan_upgrade_required") {
-          router.push("/plan-bilgi?plan=pro-monthly&upgrade=team");
-          return;
-        }
         if (user.teamCreationReason === "pro_team_limit_reached") {
-          router.push("/plan-bilgi?plan=pro-monthly&reason=team-limit");
+          router.push("/plan-bilgi?plan=monthly&reason=team-limit");
           return;
         }
         router.push("/settings/my-account/billing?locked=1");

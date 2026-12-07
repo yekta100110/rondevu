@@ -22,25 +22,14 @@ type PageProps = { searchParams: Promise<Record<string, string | string[] | unde
 
 const Page = async ({ searchParams }: PageProps) => {
   const planParam = (await searchParams).plan;
-  const isProPlan = planParam === "pro-monthly" || planParam === "pro-yearly";
   // Monthly is the default: it is the smallest commitment after the 7-day trial.
-  const planSlug =
-    planParam === "pro-yearly"
-      ? "pro-yearly"
-      : planParam === "pro-monthly"
-        ? "pro-monthly"
-        : planParam === "yearly"
-          ? "yearly"
-          : "monthly";
+  // Legacy pro-* slugs map to the unified plan so old links never dead-end.
+  const planSlug = planParam === "yearly" || planParam === "pro-yearly" ? "yearly" : "monthly";
 
   const session = await getServerSession({ req: buildLegacyRequest(await headers(), await cookies()) });
   if (!session?.user?.id) {
     // Signup carries the plan through and lands back here; it links to login for existing accounts.
     redirect(`/signup?plan=${planSlug}`);
-  }
-
-  if (isProPlan) {
-    redirect(`/plan-bilgi?plan=${planSlug}`);
   }
 
   let checkoutUrl: string | null = null;

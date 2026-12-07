@@ -6,8 +6,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 export const BILLING_LOCKED_PATH = "/settings/my-account/billing?locked=1";
-export const TEAM_UPGRADE_PAYWALL_PATH = "/plan-bilgi?plan=pro-monthly&upgrade=team";
-export const TEAM_LIMIT_PAYWALL_PATH = "/plan-bilgi?plan=pro-monthly&reason=team-limit";
+export const TEAM_LIMIT_PAYWALL_PATH = "/plan-bilgi?plan=monthly&reason=team-limit";
 
 /**
  * Panel pages call this from page.tsx (layouts do not re-run on client navigation). Signed-out
@@ -30,7 +29,6 @@ export async function requirePaidAccess(options?: { isTeamLanding?: boolean }): 
   if (isTeamOnboarding) {
     const entitlement = await billing.getTeamCreationEntitlement(userId);
     if (!entitlement.canCreateTeam) {
-      if (entitlement.reason === "plus_plan_upgrade_required") redirect(TEAM_UPGRADE_PAYWALL_PATH);
       if (entitlement.reason === "pro_team_limit_reached") redirect(TEAM_LIMIT_PAYWALL_PATH);
       redirect(BILLING_LOCKED_PATH);
     }
