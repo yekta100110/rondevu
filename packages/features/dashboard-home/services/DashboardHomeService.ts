@@ -1,5 +1,10 @@
 import crypto from "node:crypto";
 import dayjs from "@rondevu/dayjs";
+import { parseAppliedCouponFromMetadata } from "@rondevu/features/coupons/lib/couponMath";
+import {
+  CouponService,
+  type DiscountCouponWithStats,
+} from "@rondevu/features/coupons/services/CouponService";
 import {
   type AvailabilityRule,
   bookingDisplayStatus,
@@ -23,7 +28,19 @@ import {
 import { ErrorCode } from "@rondevu/lib/errorCodes";
 import { ErrorWithCode } from "@rondevu/lib/errors";
 import type { WorkspacePreference } from "@rondevu/lib/workspace";
+import { PeriodType } from "@rondevu/prisma/enums";
+import {
+  type DashboardRecurringExpense,
+  type DefaultBookingLimits,
+  defaultBookingLimitsSchema,
+  type RecurringExpenseFrequency,
+} from "@rondevu/prisma/zod-utils";
 import { computeHomeFinance, resolveHomePeriodWindow } from "../lib/financeMath";
+import {
+  computeCurrentDueOccurrence,
+  enrichRecurringExpenses,
+  isPeriodAlreadyPosted,
+} from "../lib/recurringExpenseMath";
 import {
   type DashboardHomeRepository,
   extractContactKeys,
@@ -42,6 +59,7 @@ import type {
   LedgerEntryKind,
   LedgerEntryStatus,
   LedgerListResultDto,
+  RecurringExpenseDto,
   TopNoShowClientDto,
 } from "../types";
 
@@ -272,7 +290,13 @@ export class DashboardHomeService {
       clientEmail: attendee?.email ?? null,
       clientPhone: attendee?.phoneNumber ?? null,
       service: row.eventType?.title ?? row.title,
-      price: ctx.canViewFinance && row.eventType ? priceFromMetadata(row.eventType.metadata, ctx.now) : null,
+      price: (() => {
+        if (!ctx.canViewFinance) return null;
+        const coupon = parseAppliedCouponFromMetadata(row.metadata);
+        if (coupon) return coupon.netAmount;
+        return row.eventType ? priceFromMetadata(row.eventType.metadata, ctx.now) : null;
+      })(),
+      appliedCoupon: ctx.canViewFinance ? parseAppliedCouponFromMetadata(row.metadata) : null,
       visits: attendee ? (ctx.visits.get(attendee.email) ?? 1) : 1,
       note: row.description,
       isOwn: row.userId === ctx.viewerId,
@@ -475,10 +499,13 @@ export class DashboardHomeService {
     }
 
     const now = new Date();
-    const fallbackPrice = booking.eventType ? priceFromMetadata(booking.eventType.metadata, now) : null;
+    const appliedCoupon = parseAppliedCouponFromMetadata(booking.metadata);
+    const fallbackPrice =
+      appliedCoupon?.netAmount ??
+      (booking.eventType ? priceFromMetadata(booking.eventType.metadata, now) : null);
     const resolvedAmount = input.amount !== undefined ? input.amount : (fallbackPrice ?? 0);
     if (!Number.isFinite(resolvedAmount) || resolvedAmount <= 0) {
-      throw new ErrorWithCode(ErrorCode.BadRequest, "Veresiye tutarı 0'dan büyük olmalıdır.");
+      throw new ErrorWithCode(ErrorCode.BadRequest, "Alacak tutarı 0'dan büyük olmalıdır.");
     }
 
     const attendee = booking.attendees[0] ?? null;
@@ -498,7 +525,7 @@ export class DashboardHomeService {
       status: "open",
       amount: roundMoney(resolvedAmount),
       title: attendee?.name ?? booking.eventType?.title ?? booking.title,
-      category: normalizeCategory(input.category) ?? "Veresiye",
+      category: normalizeCategory(input.category) ?? "Alacak",
       note: input.note?.trim() || booking.eventType?.title || booking.title,
       dateKey: localDateKey(booking.startTime, viewer.timeZone),
       occurredAt: booking.startTime.toISOString(),
@@ -800,7 +827,10 @@ export class DashboardHomeService {
 
       totalBookings += 1;
       const dateKey = localDateKey(row.startTime, tz);
-      const price = row.eventType ? (priceFromMetadata(row.eventType.metadata, now) ?? 0) : 0;
+      const appliedCoupon = parseAppliedCouponFromMetadata(row.metadata);
+      const price =
+        appliedCoupon?.netAmount ??
+        (row.eventType ? (priceFromMetadata(row.eventType.metadata, now) ?? 0) : 0);
       const linkedCredit = creditByBookingId.get(row.id);
       const realizedAmount =
         !noShow && displayStatus !== "pending" && (!linkedCredit || linkedCredit.status !== "open")
@@ -963,6 +993,448 @@ export class DashboardHomeService {
         : null,
       ledgerByCategory: permissions.canViewFinance ? summarizeLedgerByCategory(periodLedger) : [],
       topNoShowClients,
+    };
+  }
+
+  async listRecurringExpenses(viewer: DashboardHomeViewer): Promise<{
+    expenses: RecurringExpenseDto[];
+    dueCount: number;
+    monthlyEstimate: number;
+  }> {
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canViewFinance) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+
+    const todayDateKey = localDateKey(new Date(), viewer.timeZone || "UTC");
+    const [rawExpenses, ledgerEntries] = await Promise.all([
+      this.repo.getRecurringExpenses(ctx.ledgerOwnerId),
+      this.repo.getUserLedger(ctx.ledgerOwnerId),
+    ]);
+
+    const enriched = enrichRecurringExpenses(rawExpenses, ledgerEntries, todayDateKey);
+    const expenses: RecurringExpenseDto[] = enriched.map((e) => ({
+      id: e.id,
+      title: e.title,
+      amount: e.amount,
+      category: e.category ?? null,
+      frequency: e.frequency,
+      dayOfMonth: e.dayOfMonth ?? null,
+      dayOfWeek: e.dayOfWeek ?? null,
+      monthOfYear: e.monthOfYear ?? null,
+      startDateKey: e.startDateKey,
+      active: e.active,
+      note: e.note ?? null,
+      lastPostedDateKey: e.lastPostedDateKey ?? null,
+      createdAt: e.createdAt,
+      currentPeriodKey: e.currentPeriodKey,
+      currentDueDateKey: e.currentDueDateKey,
+      isDueNow: e.isDueNow,
+      isPostedForCurrentPeriod: e.isPostedForCurrentPeriod,
+      nextDueDateKey: e.nextDueDateKey,
+    }));
+
+    const dueCount = expenses.filter((e) => e.isDueNow).length;
+    const monthlyEstimate = roundMoney(
+      expenses
+        .filter((e) => e.active)
+        .reduce((acc, e) => {
+          if (e.frequency === "monthly") return acc + e.amount;
+          if (e.frequency === "weekly") return acc + e.amount * 4.33;
+          return acc + e.amount / 12;
+        }, 0)
+    );
+
+    return { expenses, dueCount, monthlyEstimate };
+  }
+
+  async createRecurringExpense(
+    viewer: DashboardHomeViewer,
+    input: {
+      title: string;
+      amount: number;
+      category?: string | null;
+      frequency: RecurringExpenseFrequency;
+      dayOfMonth?: number | null;
+      dayOfWeek?: number | null;
+      monthOfYear?: number | null;
+      startDateKey?: string;
+      note?: string | null;
+    }
+  ): Promise<DashboardRecurringExpense> {
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canManageFinance) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+    if (!Number.isFinite(input.amount) || input.amount <= 0) {
+      throw new ErrorWithCode(ErrorCode.BadRequest, "Tutar 0'dan büyük olmalıdır.");
+    }
+
+    const now = new Date();
+    const startDateKey = input.startDateKey ?? localDateKey(now, viewer.timeZone || "UTC");
+    const entry: DashboardRecurringExpense = {
+      id: crypto.randomUUID(),
+      title: input.title.trim(),
+      amount: roundMoney(input.amount),
+      category: normalizeCategory(input.category) ?? "Sabit Gider",
+      frequency: input.frequency,
+      dayOfMonth:
+        input.frequency === "weekly" ? null : (input.dayOfMonth ?? Number(startDateKey.slice(8, 10))),
+      dayOfWeek: input.frequency === "weekly" ? (input.dayOfWeek ?? 1) : null,
+      monthOfYear:
+        input.frequency === "yearly" ? (input.monthOfYear ?? Number(startDateKey.slice(5, 7))) : null,
+      startDateKey,
+      active: true,
+      note: input.note?.trim() || null,
+      lastPostedDateKey: null,
+      createdAt: now.toISOString(),
+    };
+
+    const existing = await this.repo.getRecurringExpenses(ctx.ledgerOwnerId);
+    await this.repo.saveRecurringExpenses(ctx.ledgerOwnerId, [entry, ...existing]);
+    return entry;
+  }
+
+  async updateRecurringExpense(
+    viewer: DashboardHomeViewer,
+    input: {
+      expenseId: string;
+      title?: string;
+      amount?: number;
+      category?: string | null;
+      frequency?: RecurringExpenseFrequency;
+      dayOfMonth?: number | null;
+      dayOfWeek?: number | null;
+      monthOfYear?: number | null;
+      startDateKey?: string;
+      note?: string | null;
+      active?: boolean;
+    }
+  ): Promise<DashboardRecurringExpense> {
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canManageFinance) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+
+    const existing = await this.repo.getRecurringExpenses(ctx.ledgerOwnerId);
+    const idx = existing.findIndex((e) => e.id === input.expenseId);
+    if (idx === -1) {
+      throw new ErrorWithCode(ErrorCode.NotFound, "Tekrarlayan gider bulunamadı.");
+    }
+    if (input.amount !== undefined && (!Number.isFinite(input.amount) || input.amount <= 0)) {
+      throw new ErrorWithCode(ErrorCode.BadRequest, "Tutar 0'dan büyük olmalıdır.");
+    }
+
+    const current = existing[idx];
+    const nextFreq = input.frequency ?? current.frequency;
+    const updated: DashboardRecurringExpense = {
+      ...current,
+      title: input.title !== undefined ? input.title.trim() : current.title,
+      amount: input.amount !== undefined ? roundMoney(input.amount) : current.amount,
+      category: input.category !== undefined ? normalizeCategory(input.category) : current.category,
+      frequency: nextFreq,
+      dayOfMonth:
+        nextFreq === "weekly" ? null : input.dayOfMonth !== undefined ? input.dayOfMonth : current.dayOfMonth,
+      dayOfWeek:
+        nextFreq === "weekly"
+          ? input.dayOfWeek !== undefined
+            ? input.dayOfWeek
+            : (current.dayOfWeek ?? 1)
+          : null,
+      monthOfYear:
+        nextFreq === "yearly"
+          ? input.monthOfYear !== undefined
+            ? input.monthOfYear
+            : current.monthOfYear
+          : null,
+      startDateKey: input.startDateKey ?? current.startDateKey,
+      note: input.note !== undefined ? input.note?.trim() || null : current.note,
+      active: input.active !== undefined ? input.active : current.active,
+    };
+
+    const next = [...existing];
+    next[idx] = updated;
+    await this.repo.saveRecurringExpenses(ctx.ledgerOwnerId, next);
+    return updated;
+  }
+
+  async deleteRecurringExpense(viewer: DashboardHomeViewer, expenseId: string): Promise<{ deleted: true }> {
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canManageFinance) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+
+    const existing = await this.repo.getRecurringExpenses(ctx.ledgerOwnerId);
+    const next = existing.filter((e) => e.id !== expenseId);
+    if (next.length === existing.length) {
+      throw new ErrorWithCode(ErrorCode.NotFound, "Tekrarlayan gider bulunamadı.");
+    }
+    await this.repo.saveRecurringExpenses(ctx.ledgerOwnerId, next);
+    return { deleted: true };
+  }
+
+  async postDueRecurringExpenses(
+    viewer: DashboardHomeViewer,
+    input?: { expenseId?: string; forceCurrentPeriod?: boolean }
+  ): Promise<{ postedCount: number; entries: LedgerEntryDto[] }> {
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canManageFinance) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+
+    const now = new Date();
+    const todayDateKey = localDateKey(now, viewer.timeZone || "UTC");
+    const [expenses, ledgerEntries] = await Promise.all([
+      this.repo.getRecurringExpenses(ctx.ledgerOwnerId),
+      this.repo.getUserLedger(ctx.ledgerOwnerId),
+    ]);
+
+    const targets = input?.expenseId
+      ? expenses.filter((e) => e.id === input.expenseId)
+      : expenses.filter((e) => e.active);
+
+    const created: LedgerEntryDto[] = [];
+    const updatedExpenses = [...expenses];
+
+    for (const expense of targets) {
+      if (!expense.active && !input?.expenseId) continue;
+      const due = computeCurrentDueOccurrence(expense, todayDateKey);
+      const periodKey =
+        due?.periodKey ??
+        (input?.forceCurrentPeriod
+          ? expense.frequency === "monthly"
+            ? todayDateKey.slice(0, 7)
+            : expense.frequency === "yearly"
+              ? todayDateKey.slice(0, 4)
+              : todayDateKey
+          : null);
+      const dueDateKey = due?.dueDateKey ?? (input?.forceCurrentPeriod ? todayDateKey : null);
+      if (!periodKey || !dueDateKey) continue;
+
+      if (isPeriodAlreadyPosted(expense.id, periodKey, [...created, ...ledgerEntries])) {
+        continue;
+      }
+
+      const newEntry: LedgerEntryDto = {
+        id: crypto.randomUUID(),
+        kind: "expense",
+        status: "settled",
+        amount: roundMoney(expense.amount),
+        title: expense.title,
+        category: normalizeCategory(expense.category) ?? "Sabit Gider",
+        note: expense.note ?? null,
+        dateKey: dueDateKey,
+        occurredAt: now.toISOString(),
+        settledAt: now.toISOString(),
+        settledDateKey: dueDateKey,
+        bookingId: null,
+        bookingUid: null,
+        clientName: null,
+        clientPhone: null,
+        recurringExpenseId: expense.id,
+        recurringPeriodKey: periodKey,
+      };
+      created.push(newEntry);
+
+      const expIdx = updatedExpenses.findIndex((e) => e.id === expense.id);
+      if (expIdx !== -1) {
+        updatedExpenses[expIdx] = {
+          ...updatedExpenses[expIdx],
+          lastPostedDateKey: dueDateKey,
+        };
+      }
+    }
+
+    if (created.length > 0) {
+      await Promise.all([
+        this.repo.saveUserLedger(ctx.ledgerOwnerId, [...created, ...ledgerEntries]),
+        this.repo.saveRecurringExpenses(ctx.ledgerOwnerId, updatedExpenses),
+      ]);
+    }
+
+    return { postedCount: created.length, entries: created };
+  }
+
+  async listCoupons(viewer: DashboardHomeViewer): Promise<DiscountCouponWithStats[]> {
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canViewFinance) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+    const couponService = new CouponService(this.repo.getPrismaClient());
+    return couponService.listCoupons(ctx.ledgerOwnerId);
+  }
+
+  async createCoupon(
+    viewer: DashboardHomeViewer,
+    input: {
+      code: string;
+      discountType: "percent" | "amount";
+      discountValue: number;
+      active?: boolean;
+      expiresAt?: string | null;
+      allowRepeatPerCustomer?: boolean;
+      maxTotalUses?: number | null;
+    }
+  ) {
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canManageFinance) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+    const couponService = new CouponService(this.repo.getPrismaClient());
+    return couponService.createCoupon(ctx.ledgerOwnerId, input);
+  }
+
+  async updateCoupon(
+    viewer: DashboardHomeViewer,
+    input: {
+      couponId: string;
+      code?: string;
+      discountType?: "percent" | "amount";
+      discountValue?: number;
+      active?: boolean;
+      expiresAt?: string | null;
+      allowRepeatPerCustomer?: boolean;
+      maxTotalUses?: number | null;
+    }
+  ) {
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canManageFinance) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+    const couponService = new CouponService(this.repo.getPrismaClient());
+    return couponService.updateCoupon(ctx.ledgerOwnerId, input);
+  }
+
+  async deleteCoupon(viewer: DashboardHomeViewer, couponId: string) {
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canManageFinance) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "finance_permission_forbidden");
+    }
+    const couponService = new CouponService(this.repo.getPrismaClient());
+    return couponService.deleteCoupon(ctx.ledgerOwnerId, couponId);
+  }
+
+  async getBookingLimits(viewer: DashboardHomeViewer): Promise<{
+    minimumBookingNoticeHours: number;
+    maxAdvanceDays: number | null;
+    serviceCount: number;
+  }> {
+    const ctx = await this.resolveContext(viewer);
+    const prisma = this.repo.getPrismaClient();
+    const [ownerUser, services] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: ctx.ledgerOwnerId },
+        select: { metadata: true },
+      }),
+      prisma.eventType.findMany({
+        where: {
+          OR: [
+            { userId: viewer.id },
+            ...(ctx.scope.eventTypeIds.length > 0 ? [{ id: { in: ctx.scope.eventTypeIds } }] : []),
+          ],
+        },
+        select: {
+          id: true,
+          minimumBookingNotice: true,
+          periodType: true,
+          periodDays: true,
+        },
+        orderBy: { id: "asc" },
+      }),
+    ]);
+
+    const rawMeta =
+      ownerUser?.metadata && typeof ownerUser.metadata === "object" && !Array.isArray(ownerUser.metadata)
+        ? (ownerUser.metadata as Record<string, unknown>)
+        : {};
+    const parsedDefault = defaultBookingLimitsSchema.safeParse(rawMeta.defaultBookingLimits);
+
+    if (parsedDefault.success) {
+      return {
+        minimumBookingNoticeHours: parsedDefault.data.minimumBookingNoticeHours,
+        maxAdvanceDays: parsedDefault.data.maxAdvanceDays,
+        serviceCount: services.length,
+      };
+    }
+
+    const first = services[0];
+    const noticeHours = first ? Math.round((first.minimumBookingNotice ?? 0) / 60) : 2;
+    const maxDays =
+      first && first.periodType === PeriodType.ROLLING && first.periodDays ? first.periodDays : 30;
+
+    return {
+      minimumBookingNoticeHours: Math.max(0, Math.min(720, noticeHours)),
+      maxAdvanceDays: maxDays,
+      serviceCount: services.length,
+    };
+  }
+
+  async updateBookingLimits(
+    viewer: DashboardHomeViewer,
+    input: {
+      minimumBookingNoticeHours: number;
+      maxAdvanceDays: number | null;
+      applyToAllServices?: boolean;
+    }
+  ): Promise<{
+    minimumBookingNoticeHours: number;
+    maxAdvanceDays: number | null;
+    updatedServiceCount: number;
+  }> {
+    const ctx = await this.resolveContext(viewer);
+    const prisma = this.repo.getPrismaClient();
+
+    const hours = Math.max(0, Math.min(720, Math.round(input.minimumBookingNoticeHours)));
+    const maxDays =
+      input.maxAdvanceDays !== null ? Math.max(1, Math.min(365, Math.round(input.maxAdvanceDays))) : null;
+
+    const ownerUser = await prisma.user.findUnique({
+      where: { id: ctx.ledgerOwnerId },
+      select: { metadata: true },
+    });
+    const baseMeta =
+      ownerUser?.metadata && typeof ownerUser.metadata === "object" && !Array.isArray(ownerUser.metadata)
+        ? (ownerUser.metadata as Record<string, unknown>)
+        : {};
+
+    const nextLimits: DefaultBookingLimits = {
+      minimumBookingNoticeHours: hours,
+      maxAdvanceDays: maxDays,
+    };
+
+    await prisma.user.update({
+      where: { id: ctx.ledgerOwnerId },
+      data: {
+        metadata: {
+          ...baseMeta,
+          defaultBookingLimits: nextLimits,
+        },
+      },
+      select: { id: true },
+    });
+
+    let updatedServiceCount = 0;
+    if (input.applyToAllServices !== false) {
+      const updateResult = await prisma.eventType.updateMany({
+        where: {
+          OR: [
+            { userId: viewer.id },
+            ...(ctx.scope.eventTypeIds.length > 0 ? [{ id: { in: ctx.scope.eventTypeIds } }] : []),
+          ],
+        },
+        data: {
+          minimumBookingNotice: hours * 60,
+          periodType: maxDays !== null ? PeriodType.ROLLING : PeriodType.UNLIMITED,
+          periodDays: maxDays,
+        },
+      });
+      updatedServiceCount = updateResult.count;
+    }
+
+    return {
+      minimumBookingNoticeHours: hours,
+      maxAdvanceDays: maxDays,
+      updatedServiceCount,
     };
   }
 }

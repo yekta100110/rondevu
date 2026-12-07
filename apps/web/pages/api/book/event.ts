@@ -2,10 +2,13 @@ import process from "node:process";
 import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
 import { getRegularBookingService } from "@rondevu/features/bookings/di/RegularBookingService.container";
 import { BotDetectionService } from "@rondevu/features/bot-detection";
+import { serializeAppliedCoupon } from "@rondevu/features/coupons/lib/couponMath";
+import { CouponService } from "@rondevu/features/coupons/services/CouponService";
 import { EventTypeRepository } from "@rondevu/features/eventtypes/repositories/eventTypeRepository";
 import { FeaturesRepository } from "@rondevu/features/flags/features.repository";
 import { checkRateLimitAndThrowError } from "@rondevu/lib/checkRateLimitAndThrowError";
 import getIP from "@rondevu/lib/getIP";
+import { HttpError } from "@rondevu/lib/http-error";
 import { checkCfTurnstileToken } from "@rondevu/lib/server/checkCfTurnstileToken";
 import { defaultResponder } from "@rondevu/lib/server/defaultResponder";
 import { piiHasher } from "@rondevu/lib/server/PiiHasher";
@@ -40,9 +43,51 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
   });
 
   const session = await getServerSession({ req });
+
+  // Validate and resolve any couponCode server-side; strip untrusted client-supplied appliedCoupon.
+  const rawMetadata =
+    req.body?.metadata && typeof req.body.metadata === "object" && !Array.isArray(req.body.metadata)
+      ? { ...(req.body.metadata as Record<string, unknown>) }
+      : undefined;
+
+  if (rawMetadata) {
+    delete rawMetadata.appliedCoupon;
+    const rawCouponCode = typeof rawMetadata.couponCode === "string" ? rawMetadata.couponCode.trim() : "";
+    delete rawMetadata.couponCode;
+
+    if (rawCouponCode && typeof req.body?.eventTypeId === "number") {
+      const couponService = new CouponService(prisma);
+      const attendeeEmail =
+        typeof req.body?.responses?.email === "string"
+          ? req.body.responses.email
+          : typeof req.body?.email === "string"
+            ? req.body.email
+            : null;
+      const attendeePhone =
+        typeof req.body?.responses?.attendeePhoneNumber === "string"
+          ? req.body.responses.attendeePhoneNumber
+          : typeof req.body?.smsReminderNumber === "string"
+            ? req.body.smsReminderNumber
+            : null;
+
+      const validation = await couponService.validateCouponForEventType({
+        eventTypeId: req.body.eventTypeId,
+        code: rawCouponCode,
+        attendeeEmail,
+        attendeePhone,
+      });
+
+      if (!validation.valid) {
+        throw new HttpError({ statusCode: 400, message: `coupon_invalid_${validation.reason}` });
+      }
+      rawMetadata.appliedCoupon = serializeAppliedCoupon(validation.appliedCoupon);
+    }
+  }
+
   /* To mimic API behavior and comply with types */
   req.body = {
     ...req.body,
+    ...(rawMetadata ? { metadata: rawMetadata } : {}),
     creationSource: CreationSource.WEBAPP,
   };
 

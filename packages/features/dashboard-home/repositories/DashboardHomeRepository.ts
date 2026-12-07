@@ -3,7 +3,11 @@ import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import type { PrismaClient } from "@rondevu/prisma";
 import type { Prisma } from "@rondevu/prisma/client";
 import { BookingStatus, MembershipRole } from "@rondevu/prisma/enums";
-import { dashboardLedgerEntrySchema } from "@rondevu/prisma/zod-utils";
+import {
+  type DashboardRecurringExpense,
+  dashboardLedgerEntrySchema,
+  dashboardRecurringExpenseSchema,
+} from "@rondevu/prisma/zod-utils";
 import { z } from "zod";
 import type { LedgerEntryDto } from "../types";
 
@@ -20,6 +24,7 @@ const homeBookingSelect = {
   userId: true,
   noShowHost: true,
   eventTypeId: true,
+  metadata: true,
   user: { select: { id: true, name: true, username: true } },
   eventType: { select: { title: true, metadata: true } },
   attendees: {
@@ -72,6 +77,7 @@ function scopeWhere(scope: DashboardScope): Prisma.BookingWhereInput {
 }
 
 const ledgerArraySchema = z.array(dashboardLedgerEntrySchema);
+const recurringExpensesArraySchema = z.array(dashboardRecurringExpenseSchema);
 
 function normalizeLedgerEntries(raw: unknown): LedgerEntryDto[] {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
@@ -94,7 +100,17 @@ function normalizeLedgerEntries(raw: unknown): LedgerEntryDto[] {
     bookingUid: e.bookingUid ?? null,
     clientName: e.clientName ?? null,
     clientPhone: e.clientPhone ?? null,
+    recurringExpenseId: e.recurringExpenseId ?? null,
+    recurringPeriodKey: e.recurringPeriodKey ?? null,
   }));
+}
+
+function normalizeRecurringExpenses(raw: unknown): DashboardRecurringExpense[] {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+  const record = raw as Record<string, unknown>;
+  const parsed = recurringExpensesArraySchema.safeParse(record.dashboardRecurringExpenses);
+  if (!parsed.success) return [];
+  return parsed.data;
 }
 
 export class DashboardHomeRepository {
@@ -404,5 +420,40 @@ export class DashboardHomeRepository {
     });
 
     return entries;
+  }
+
+  async getRecurringExpenses(userId: number): Promise<DashboardRecurringExpense[]> {
+    const user = await this.prismaClient.user.findUnique({
+      where: { id: userId },
+      select: { metadata: true },
+    });
+    return normalizeRecurringExpenses(user?.metadata);
+  }
+
+  async saveRecurringExpenses(
+    userId: number,
+    expenses: DashboardRecurringExpense[]
+  ): Promise<DashboardRecurringExpense[]> {
+    const user = await this.prismaClient.user.findUnique({
+      where: { id: userId },
+      select: { metadata: true },
+    });
+    const baseMeta =
+      user?.metadata && typeof user.metadata === "object" && !Array.isArray(user.metadata)
+        ? (user.metadata as Record<string, unknown>)
+        : {};
+
+    const nextMeta: Prisma.InputJsonObject = {
+      ...baseMeta,
+      dashboardRecurringExpenses: expenses.map((e) => ({ ...e })),
+    };
+
+    await this.prismaClient.user.update({
+      where: { id: userId },
+      data: { metadata: nextMeta },
+      select: { id: true },
+    });
+
+    return expenses;
   }
 }

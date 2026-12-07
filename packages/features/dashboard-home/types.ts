@@ -23,6 +23,41 @@ export interface LedgerEntryDto {
   bookingUid: string | null;
   clientName: string | null;
   clientPhone: string | null;
+  recurringExpenseId?: string | null;
+  recurringPeriodKey?: string | null;
+}
+
+export type RecurringExpenseFrequencyDto = "weekly" | "monthly" | "yearly";
+
+export interface RecurringExpenseDto {
+  id: string;
+  title: string;
+  amount: number;
+  category: string | null;
+  frequency: RecurringExpenseFrequencyDto;
+  dayOfMonth: number | null;
+  dayOfWeek: number | null;
+  monthOfYear: number | null;
+  startDateKey: string;
+  active: boolean;
+  note: string | null;
+  lastPostedDateKey: string | null;
+  createdAt: string;
+  currentPeriodKey: string | null;
+  currentDueDateKey: string | null;
+  isDueNow: boolean;
+  isPostedForCurrentPeriod: boolean;
+  nextDueDateKey: string | null;
+}
+
+export interface AppliedCouponDto {
+  couponId: string;
+  code: string;
+  discountType: "percent" | "amount";
+  discountValue: number;
+  originalAmount: number;
+  discountAmount: number;
+  netAmount: number;
 }
 
 export interface HomeBookingDto {
@@ -48,6 +83,7 @@ export interface HomeBookingDto {
   clientPhone: string | null;
   service: string;
   price: number | null;
+  appliedCoupon?: AppliedCouponDto | null;
   visits: number;
   note: string | null;
   isOwn: boolean;

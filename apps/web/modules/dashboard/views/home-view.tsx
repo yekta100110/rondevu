@@ -644,8 +644,13 @@ function HomeAppointmentDetail({
             {canViewFinance && booking.price !== null && (
               <>
                 <dt className="text-muted-foreground">{t("dash_price")}</dt>
-                <dd className="tnum font-mono text-foreground">
-                  {booking.price === 0 ? t("dash_free") : formatLira(booking.price)}
+                <dd className="tnum flex flex-wrap items-center gap-1.5 font-mono text-foreground">
+                  <span>{booking.price === 0 ? t("dash_free") : formatLira(booking.price)}</span>
+                  {booking.appliedCoupon && (
+                    <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                      {booking.appliedCoupon.code} · -{formatLira(booking.appliedCoupon.discountAmount)}
+                    </span>
+                  )}
                 </dd>
               </>
             )}

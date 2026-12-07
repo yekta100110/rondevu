@@ -41,9 +41,10 @@ import type {
 } from "@rondevu/features/teams/services/TeamService";
 import { DEFAULT_DARK_BRAND_COLOR, DEFAULT_LIGHT_BRAND_COLOR } from "@rondevu/lib/constants";
 import { contructEmailFromPhoneNumber } from "@rondevu/lib/contructEmailFromPhoneNumber";
+import { formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
-import type { GalleryPhoto } from "@rondevu/prisma/zod-utils";
+import type { AppliedCouponMetadata, GalleryPhoto } from "@rondevu/prisma/zod-utils";
 import { trpc } from "@rondevu/trpc/react";
 import {
   REDUCED_TRANSITION,
@@ -51,6 +52,7 @@ import {
   triggerHaptic,
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
+import { CouponCodeInput } from "@rondevu/web/modules/bookings/components/CouponCodeInput";
 import { BusinessPhotoShowcase } from "@rondevu/web/modules/gallery/BusinessPhotoShowcase";
 import { ServiceCoverThumbnail, ServicePhotoStrip } from "@rondevu/web/modules/gallery/ServicePhotoShowcase";
 import { AnimatePresence, domMax, LayoutGroup, LazyMotion, motion } from "framer-motion";
@@ -390,6 +392,11 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
 
   const [teamGalleryPhotos, setTeamGalleryPhotos] = useState<GalleryPhoto[]>([]);
   const [servicePhotosById, setServicePhotosById] = useState<Record<number, GalleryPhoto[]>>({});
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponMetadata | null>(null);
+
+  useEffect(() => {
+    setAppliedCoupon(null);
+  }, [selectedService?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -662,7 +669,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
         end: dayjs(selectedSlotIso).add(selectedService.length, "minute").format(),
         timeZone,
         language: locale,
-        metadata: {},
+        metadata: appliedCoupon ? { couponCode: appliedCoupon.code } : {},
         routedTeamMemberIds,
         rrHostSubsetIds,
         ...(rescheduleUidParam ? { rescheduleUid: rescheduleUidParam } : {}),
@@ -1241,6 +1248,19 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                         )}
                       </AnimatePresence>
 
+                      {selectedService?.price && (
+                        <div className="lg:hidden">
+                          <CouponCodeInput
+                            eventTypeId={selectedService.id}
+                            hasPrice={Boolean(selectedService.price)}
+                            attendeeEmail={emailInput}
+                            attendeePhone={phoneInput}
+                            appliedCoupon={appliedCoupon}
+                            onApply={setAppliedCoupon}
+                          />
+                        </div>
+                      )}
+
                       <div className="flex items-center justify-between gap-3 pt-1">
                         <Button variant="ghost" disabled={isSubmittingDetails} onClick={goBack}>
                           <ArrowLeftIcon />
@@ -1288,8 +1308,20 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                 </div>
 
                 <div className="mt-auto grid gap-3 border-t bg-[color-mix(in_oklab,var(--brand)_5%,transparent)] p-5">
+                  {selectedService?.price && (
+                    <CouponCodeInput
+                      eventTypeId={selectedService.id}
+                      hasPrice={Boolean(selectedService.price)}
+                      attendeeEmail={emailInput}
+                      attendeePhone={phoneInput}
+                      appliedCoupon={appliedCoupon}
+                      onApply={setAppliedCoupon}
+                    />
+                  )}
                   <div className="flex items-end justify-between gap-2">
-                    <span className="text-muted-foreground text-sm">{t("book_summary_fee")}</span>
+                    <span className="text-muted-foreground text-sm">
+                      {appliedCoupon ? t("coupon_net_payable") : t("book_summary_fee")}
+                    </span>
                     <AnimatePresence mode="popLayout">
                       {selectedService?.price ? (
                         <motion.span
@@ -1299,8 +1331,16 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                           animate={{ opacity: 1, y: 0 }}
                           exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
                           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
-                          <PriceTag price={selectedService.price} className="text-base" />
-                          <DiscountChip price={selectedService.price} brand />
+                          {appliedCoupon ? (
+                            <span className="font-mono font-semibold text-base text-foreground tabular-nums">
+                              {formatLira(appliedCoupon.netAmount)}
+                            </span>
+                          ) : (
+                            <>
+                              <PriceTag price={selectedService.price} className="text-base" />
+                              <DiscountChip price={selectedService.price} brand />
+                            </>
+                          )}
                         </motion.span>
                       ) : (
                         <span className="text-muted-foreground text-sm">—</span>

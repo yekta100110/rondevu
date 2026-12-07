@@ -20,7 +20,9 @@ import { showToast } from "@rondevu/ui/components/toast";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { CouponsSection } from "../components/coupons-section";
 import { SectionCard } from "../components/primitives";
+import { RecurringExpensesSection } from "../components/recurring-expenses-section";
 import { TodaySkeleton } from "../components/skeletons";
 
 type KindFilter = "all" | LedgerEntryKind;
@@ -678,6 +680,16 @@ export function CashView() {
           </div>
         )}
       </SectionCard>
+
+      {/* Recurring Fixed Expenses (Rent, Bills, Salaries) */}
+      <RecurringExpensesSection
+        canViewFinance={canViewFinance}
+        canManageFinance={canManageFinance}
+        onLedgerChanged={invalidateAll}
+      />
+
+      {/* Discount Coupons */}
+      <CouponsSection canViewFinance={canViewFinance} canManageFinance={canManageFinance} />
 
       {/* Add / Edit Entry Sheet */}
       <FluidSheet

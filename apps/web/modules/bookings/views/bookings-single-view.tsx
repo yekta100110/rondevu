@@ -19,12 +19,14 @@ import { Price } from "@rondevu/features/bookings/components/event-meta/Price";
 import { CalendarLinkType, getCalendarLinks } from "@rondevu/features/bookings/lib/getCalendarLinks";
 import { RATING_OPTIONS, validateRating } from "@rondevu/features/bookings/lib/rating";
 import { isWithinMinimumRescheduleNotice as isWithinMinimumRescheduleNoticeUtil } from "@rondevu/features/bookings/lib/reschedule/isWithinMinimumRescheduleNotice";
+import { parseAppliedCouponFromMetadata } from "@rondevu/features/coupons/lib/couponMath";
 import { DiscountChip, PriceTag } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
 import type { nameObjectSchema } from "@rondevu/features/eventtypes/lib/eventNaming";
 import { getEventName } from "@rondevu/features/eventtypes/lib/eventNaming";
 import { shouldShowFieldInCustomResponses } from "@rondevu/lib/bookings/SystemField";
 import { APP_NAME } from "@rondevu/lib/constants";
 import { formatToLocalizedDate, formatToLocalizedTime, formatToLocalizedTimezone } from "@rondevu/lib/dayjs";
+import { formatLira } from "@rondevu/lib/displayPrice";
 import useGetBrandingColours from "@rondevu/lib/getBrandColours";
 import { useCompatSearchParams } from "@rondevu/lib/hooks/useCompatSearchParams";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
@@ -278,6 +280,7 @@ export default function Success(props: PageProps) {
   const userIsOwner = !!(session?.user?.id && eventType.owner?.id === session.user.id);
   const isLoggedIn = session?.user;
   const displayPrice = eventType?.metadata?.displayPrice;
+  const appliedCoupon = parseAppliedCouponFromMetadata(bookingInfo?.metadata);
   const isCancelled =
     status === "CANCELLED" ||
     status === "REJECTED" ||
@@ -600,15 +603,38 @@ export default function Success(props: PageProps) {
                               : eventName
                             : eventName}
                         </dd>
-                        {displayPrice && !isCancelled && (
+                        {(appliedCoupon || displayPrice) && !isCancelled && (
                           <>
                             <dt className="text-subtle">{t("price")}</dt>
                             <dd className="col-span-2 mb-6 last:mb-0" data-testid="booking-price">
-                              <span className="flex flex-wrap items-center gap-2">
-                                <PriceTag price={displayPrice} className="sm:items-baseline" />
-                                <DiscountChip price={displayPrice} brand />
-                              </span>
-                              <p className="mt-1 text-muted-foreground text-xs">{t("book_pay_at_venue")}</p>
+                              {appliedCoupon ? (
+                                <div className="grid gap-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-mono font-semibold text-base text-foreground tabular-nums">
+                                      {formatLira(appliedCoupon.netAmount)}
+                                    </span>
+                                    <span className="font-mono text-muted-foreground text-xs line-through tabular-nums">
+                                      {formatLira(appliedCoupon.originalAmount)}
+                                    </span>
+                                    <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono font-medium text-[11px] text-emerald-600 dark:text-emerald-400">
+                                      {appliedCoupon.code} · -{formatLira(appliedCoupon.discountAmount)}
+                                    </span>
+                                  </div>
+                                  <p className="text-muted-foreground text-xs">
+                                    {t("coupon_net_payable")} · {t("book_pay_at_venue")}
+                                  </p>
+                                </div>
+                              ) : displayPrice ? (
+                                <>
+                                  <span className="flex flex-wrap items-center gap-2">
+                                    <PriceTag price={displayPrice} className="sm:items-baseline" />
+                                    <DiscountChip price={displayPrice} brand />
+                                  </span>
+                                  <p className="mt-1 text-muted-foreground text-xs">
+                                    {t("book_pay_at_venue")}
+                                  </p>
+                                </>
+                              ) : null}
                             </dd>
                           </>
                         )}

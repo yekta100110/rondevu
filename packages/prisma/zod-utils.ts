@@ -452,9 +452,69 @@ export const dashboardLedgerEntrySchema = z.object({
   bookingUid: z.string().nullable().optional(),
   clientName: z.string().nullable().optional(),
   clientPhone: z.string().nullable().optional(),
+  recurringExpenseId: z.string().nullable().optional(),
+  recurringPeriodKey: z.string().nullable().optional(),
 });
 
 export type DashboardLedgerEntry = z.infer<typeof dashboardLedgerEntrySchema>;
+
+export const recurringExpenseFrequencySchema = z.enum(["weekly", "monthly", "yearly"]);
+export type RecurringExpenseFrequency = z.infer<typeof recurringExpenseFrequencySchema>;
+
+export const dashboardRecurringExpenseSchema = z.object({
+  id: z.string(),
+  title: z.string().min(1).max(120),
+  amount: z.number().positive(),
+  category: z.string().max(60).nullable().optional(),
+  frequency: recurringExpenseFrequencySchema,
+  dayOfMonth: z.number().int().min(1).max(31).nullable().optional(),
+  dayOfWeek: z.number().int().min(0).max(6).nullable().optional(),
+  monthOfYear: z.number().int().min(1).max(12).nullable().optional(),
+  startDateKey: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  active: z.boolean(),
+  note: z.string().max(240).nullable().optional(),
+  lastPostedDateKey: z.string().nullable().optional(),
+  createdAt: z.string(),
+});
+
+export type DashboardRecurringExpense = z.infer<typeof dashboardRecurringExpenseSchema>;
+
+export const discountCouponSchema = z.object({
+  id: z.string(),
+  code: z.string().min(2).max(32),
+  discountType: z.enum(["percent", "amount"]),
+  discountValue: z.number().positive(),
+  active: z.boolean(),
+  expiresAt: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
+  allowRepeatPerCustomer: z.boolean(),
+  maxTotalUses: z.number().int().positive().nullable().optional(),
+  createdAt: z.string(),
+});
+
+export type DiscountCoupon = z.infer<typeof discountCouponSchema>;
+
+export const appliedCouponMetadataSchema = z.object({
+  couponId: z.string(),
+  code: z.string(),
+  discountType: z.enum(["percent", "amount"]),
+  discountValue: z.number().positive(),
+  originalAmount: z.number().nonnegative(),
+  discountAmount: z.number().nonnegative(),
+  netAmount: z.number().nonnegative(),
+});
+
+export type AppliedCouponMetadata = z.infer<typeof appliedCouponMetadataSchema>;
+
+export const defaultBookingLimitsSchema = z.object({
+  minimumBookingNoticeHours: z.number().int().min(0).max(720),
+  maxAdvanceDays: z.number().int().min(1).max(365).nullable(),
+});
+
+export type DefaultBookingLimits = z.infer<typeof defaultBookingLimitsSchema>;
 
 export const userMetadata = z
   .object({
@@ -464,6 +524,9 @@ export const userMetadata = z
     isPremium: z.boolean().optional(),
     accountType: z.enum(["personal", "team"]).optional(),
     dashboardLedger: z.array(dashboardLedgerEntrySchema).optional(),
+    dashboardRecurringExpenses: z.array(dashboardRecurringExpenseSchema).optional(),
+    discountCoupons: z.array(discountCouponSchema).optional(),
+    defaultBookingLimits: defaultBookingLimitsSchema.optional(),
     sessionTimeout: z.number().optional(), // Minutes
     defaultConferencingApp: schemaDefaultConferencingApp.optional(),
     defaultBookerLayouts: bookerLayouts.optional(),
@@ -544,6 +607,7 @@ export const bookingMetadataSchema = z
   .object({
     videoCallUrl: z.string().optional(),
     platformClientId: z.string().optional(),
+    appliedCoupon: z.string().optional(),
   })
   .and(z.record(z.string()))
   .nullable()

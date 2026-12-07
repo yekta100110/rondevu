@@ -17,12 +17,13 @@ import type { getPublicEvent } from "@rondevu/features/eventtypes/lib/getPublicE
 import { DEFAULT_DARK_BRAND_COLOR, DEFAULT_LIGHT_BRAND_COLOR, WEBAPP_URL } from "@rondevu/lib/constants";
 import { useRouterQuery } from "@rondevu/lib/hooks/useRouterQuery";
 import { localStorage } from "@rondevu/lib/webstorage";
+import type { AppliedCouponMetadata } from "@rondevu/prisma/zod-utils";
 import { useEvent, useScheduleForEvent } from "@rondevu/web/modules/schedules/hooks/useEvent";
 import { useNonEmptyScheduleDays } from "@rondevu/web/modules/schedules/hooks/useNonEmptyScheduleDays";
 import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { getProviders, signIn, useSession } from "next-auth/react";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { shallow } from "zustand/shallow";
 import { useBookings } from "../hooks/useBookings";
 import { getLastVisibleDate, useCalendars } from "../hooks/useCalendars";
@@ -169,11 +170,16 @@ const BookerWebWrapperComponent = (props: BookerWebWrapperAtomProps): JSX.Elemen
       availableDays,
     }),
   });
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponMetadata | null>(null);
+  const bookingMetadata = useMemo(
+    () => (appliedCoupon ? { ...(metadata ?? {}), couponCode: appliedCoupon.code } : (metadata ?? {})),
+    [metadata, appliedCoupon]
+  );
   const bookings = useBookings({
     event,
     hashedLink: props.hashedLink,
     bookingForm: bookerForm.bookingForm,
-    metadata: metadata ?? {},
+    metadata: bookingMetadata,
     teamMemberEmail: props.teamMemberEmail,
   });
 
@@ -275,6 +281,8 @@ const BookerWebWrapperComponent = (props: BookerWebWrapperAtomProps): JSX.Elemen
       verifyCode={verifyCode}
       isPlatform={false}
       userLocale={session?.user.locale}
+      appliedCoupon={appliedCoupon}
+      onApplyCoupon={setAppliedCoupon}
       renderCaptcha
     />
   );

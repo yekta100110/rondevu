@@ -66,6 +66,76 @@ const ZDeleteLedgerEntrySchema = z.object({
   entryId: z.string().min(1),
 });
 
+const ZRecurringFrequencySchema = z.enum(["weekly", "monthly", "yearly"]);
+
+const ZCreateRecurringExpenseSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  amount: z.number().positive(),
+  category: z.string().trim().max(60).nullable().optional(),
+  frequency: ZRecurringFrequencySchema,
+  dayOfMonth: z.number().int().min(1).max(31).nullable().optional(),
+  dayOfWeek: z.number().int().min(0).max(6).nullable().optional(),
+  monthOfYear: z.number().int().min(1).max(12).nullable().optional(),
+  startDateKey: ZDateKeySchema.optional(),
+  note: z.string().max(240).nullable().optional(),
+});
+
+const ZUpdateRecurringExpenseSchema = z.object({
+  expenseId: z.string().min(1),
+  title: z.string().trim().min(1).max(120).optional(),
+  amount: z.number().positive().optional(),
+  category: z.string().trim().max(60).nullable().optional(),
+  frequency: ZRecurringFrequencySchema.optional(),
+  dayOfMonth: z.number().int().min(1).max(31).nullable().optional(),
+  dayOfWeek: z.number().int().min(0).max(6).nullable().optional(),
+  monthOfYear: z.number().int().min(1).max(12).nullable().optional(),
+  startDateKey: ZDateKeySchema.optional(),
+  note: z.string().max(240).nullable().optional(),
+  active: z.boolean().optional(),
+});
+
+const ZDeleteRecurringExpenseSchema = z.object({
+  expenseId: z.string().min(1),
+});
+
+const ZPostRecurringExpensesSchema = z
+  .object({
+    expenseId: z.string().min(1).optional(),
+    forceCurrentPeriod: z.boolean().optional(),
+  })
+  .optional();
+
+const ZCreateCouponSchema = z.object({
+  code: z.string().trim().min(2).max(32),
+  discountType: z.enum(["percent", "amount"]),
+  discountValue: z.number().positive(),
+  active: z.boolean().optional(),
+  expiresAt: ZDateKeySchema.nullable().optional(),
+  allowRepeatPerCustomer: z.boolean().optional(),
+  maxTotalUses: z.number().int().positive().nullable().optional(),
+});
+
+const ZUpdateCouponSchema = z.object({
+  couponId: z.string().min(1),
+  code: z.string().trim().min(2).max(32).optional(),
+  discountType: z.enum(["percent", "amount"]).optional(),
+  discountValue: z.number().positive().optional(),
+  active: z.boolean().optional(),
+  expiresAt: ZDateKeySchema.nullable().optional(),
+  allowRepeatPerCustomer: z.boolean().optional(),
+  maxTotalUses: z.number().int().positive().nullable().optional(),
+});
+
+const ZDeleteCouponSchema = z.object({
+  couponId: z.string().min(1),
+});
+
+const ZUpdateBookingLimitsSchema = z.object({
+  minimumBookingNoticeHours: z.number().int().min(0).max(720),
+  maxAdvanceDays: z.number().int().min(1).max(365).nullable(),
+  applyToAllServices: z.boolean().optional(),
+});
+
 const ZDetailedStatsSchema = z.object({
   range: z.enum(["7d", "30d", "90d", "1y", "custom"]).default("30d"),
   fromDateKey: ZDateKeySchema.optional(),
@@ -176,6 +246,102 @@ export const dashboardHomeRouter = router({
   deleteLedgerEntry: authedProcedure.input(ZDeleteLedgerEntrySchema).mutation(async ({ ctx, input }) => {
     try {
       return await getDashboardHomeService().deleteLedgerEntry(buildViewer(ctx), input);
+    } catch (err) {
+      toTrpcError(err);
+    }
+  }),
+
+  listRecurringExpenses: authedProcedure.query(async ({ ctx }) => {
+    try {
+      return await getDashboardHomeService().listRecurringExpenses(buildViewer(ctx));
+    } catch (err) {
+      toTrpcError(err);
+    }
+  }),
+
+  createRecurringExpense: authedProcedure
+    .input(ZCreateRecurringExpenseSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await getDashboardHomeService().createRecurringExpense(buildViewer(ctx), input);
+      } catch (err) {
+        toTrpcError(err);
+      }
+    }),
+
+  updateRecurringExpense: authedProcedure
+    .input(ZUpdateRecurringExpenseSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await getDashboardHomeService().updateRecurringExpense(buildViewer(ctx), input);
+      } catch (err) {
+        toTrpcError(err);
+      }
+    }),
+
+  deleteRecurringExpense: authedProcedure
+    .input(ZDeleteRecurringExpenseSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await getDashboardHomeService().deleteRecurringExpense(buildViewer(ctx), input.expenseId);
+      } catch (err) {
+        toTrpcError(err);
+      }
+    }),
+
+  postDueRecurringExpenses: authedProcedure
+    .input(ZPostRecurringExpensesSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await getDashboardHomeService().postDueRecurringExpenses(buildViewer(ctx), input);
+      } catch (err) {
+        toTrpcError(err);
+      }
+    }),
+
+  listCoupons: authedProcedure.query(async ({ ctx }) => {
+    try {
+      return await getDashboardHomeService().listCoupons(buildViewer(ctx));
+    } catch (err) {
+      toTrpcError(err);
+    }
+  }),
+
+  createCoupon: authedProcedure.input(ZCreateCouponSchema).mutation(async ({ ctx, input }) => {
+    try {
+      return await getDashboardHomeService().createCoupon(buildViewer(ctx), input);
+    } catch (err) {
+      toTrpcError(err);
+    }
+  }),
+
+  updateCoupon: authedProcedure.input(ZUpdateCouponSchema).mutation(async ({ ctx, input }) => {
+    try {
+      return await getDashboardHomeService().updateCoupon(buildViewer(ctx), input);
+    } catch (err) {
+      toTrpcError(err);
+    }
+  }),
+
+  deleteCoupon: authedProcedure.input(ZDeleteCouponSchema).mutation(async ({ ctx, input }) => {
+    try {
+      return await getDashboardHomeService().deleteCoupon(buildViewer(ctx), input.couponId);
+    } catch (err) {
+      toTrpcError(err);
+    }
+  }),
+
+  getBookingLimits: authedProcedure.query(async ({ ctx }) => {
+    try {
+      return await getDashboardHomeService().getBookingLimits(buildViewer(ctx));
+    } catch (err) {
+      toTrpcError(err);
+    }
+  }),
+
+  updateBookingLimits: authedProcedure.input(ZUpdateBookingLimitsSchema).mutation(async ({ ctx, input }) => {
+    try {
+      return await getDashboardHomeService().updateBookingLimits(buildViewer(ctx), input);
     } catch (err) {
       toTrpcError(err);
     }

@@ -34,6 +34,7 @@ import { markdownToSafeHTMLClient } from "@rondevu/lib/markdownToSafeHTMLClient"
 import { CURRENT_TIMEZONE } from "@rondevu/lib/timezoneConstants";
 import type { EventTypeTranslation } from "@rondevu/prisma/client";
 import { EventTypeAutoTranslatedField, SchedulingType } from "@rondevu/prisma/enums";
+import type { AppliedCouponMetadata } from "@rondevu/prisma/zod-utils";
 import { BookerLayouts } from "@rondevu/prisma/zod-utils";
 import classNames from "@rondevu/ui/classNames";
 import { UserAvatar } from "@rondevu/ui/components/avatar";
@@ -132,7 +133,13 @@ const BookerComponent = ({
   roundRobinHideOrgAndTeam,
   hideOrgTeamAvatar,
   showNoAvailabilityDialog,
-}: BookerProps & WrappedBookerProps): JSX.Element | null => {
+  appliedCoupon,
+  onApplyCoupon,
+}: BookerProps &
+  WrappedBookerProps & {
+    appliedCoupon?: AppliedCouponMetadata | null;
+    onApplyCoupon?: (coupon: AppliedCouponMetadata | null) => void;
+  }): JSX.Element | null => {
   const searchParams = useCompatSearchParams();
   const { t, i18n } = useLocale();
   const { timeFormat, timezone } = useBookerTime();
@@ -781,6 +788,14 @@ const BookerComponent = ({
                   selectedDate={selectedDate}
                   roundRobinHideOrgAndTeam={roundRobinHideOrgAndTeam}
                   userLocale={userLocale}
+                  appliedCoupon={appliedCoupon}
+                  onApplyCoupon={onApplyCoupon}
+                  attendeeEmail={bookerForm.formEmail}
+                  attendeePhone={
+                    typeof bookerForm.bookingForm.watch("responses.attendeePhoneNumber") === "string"
+                      ? (bookerForm.bookingForm.watch("responses.attendeePhoneNumber") as string)
+                      : null
+                  }
                 />
               )}
             </div>
@@ -812,6 +827,14 @@ const BookerComponent = ({
                 selectedDate={selectedDate}
                 roundRobinHideOrgAndTeam={roundRobinHideOrgAndTeam}
                 userLocale={userLocale}
+                appliedCoupon={appliedCoupon}
+                onApplyCoupon={onApplyCoupon}
+                attendeeEmail={bookerForm.formEmail}
+                attendeePhone={
+                  typeof bookerForm.bookingForm.watch("responses.attendeePhoneNumber") === "string"
+                    ? (bookerForm.bookingForm.watch("responses.attendeePhoneNumber") as string)
+                    : null
+                }
               />
             )}
 
@@ -1035,7 +1058,13 @@ const BookerComponent = ({
   );
 };
 
-export const Booker = (props: BookerProps & WrappedBookerProps) => {
+export const Booker = (
+  props: BookerProps &
+    WrappedBookerProps & {
+      appliedCoupon?: AppliedCouponMetadata | null;
+      onApplyCoupon?: (coupon: AppliedCouponMetadata | null) => void;
+    }
+) => {
   return (
     <LazyMotion strict features={framerFeatures}>
       <MotionConfig reducedMotion="user">

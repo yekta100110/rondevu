@@ -97,6 +97,7 @@ export interface FinanceBookingInput {
   displayStatus: "confirmed" | "pending" | "completed" | "no_show" | "cancelled";
   noShow: boolean;
   price: number | null;
+  appliedCoupon?: { code: string; discountAmount: number } | null;
   clientName: string | null;
   service: string;
 }
@@ -155,6 +156,9 @@ export function computeHomeFinance({
     bookingCount += 1;
     const linkedCredit = creditByBookingId.get(b.id) ?? null;
 
+    const couponSuffix = b.appliedCoupon ? ` · ${b.appliedCoupon.code}` : "";
+    const bookingSubtitle = `${b.clientName ? b.service : ""}${couponSuffix}`.trim() || null;
+
     if (b.noShow || b.displayStatus === "no_show") {
       noShowCount += 1;
       cashRows.push({
@@ -165,7 +169,7 @@ export function computeHomeFinance({
         occurredAt: b.start,
         startMinute: b.startMinute,
         title: b.clientName ?? b.service,
-        subtitle: b.clientName ? b.service : null,
+        subtitle: bookingSubtitle,
         amount: b.price ?? 0,
         bookingId: b.id,
         bookingUid: b.uid,
@@ -230,7 +234,7 @@ export function computeHomeFinance({
       occurredAt: b.start,
       startMinute: b.startMinute,
       title: b.clientName ?? b.service,
-      subtitle: b.clientName ? b.service : null,
+      subtitle: bookingSubtitle,
       amount,
       bookingId: b.id,
       bookingUid: b.uid,
@@ -240,7 +244,12 @@ export function computeHomeFinance({
 
   let prevRevenue = 0;
   for (const b of prevBookings) {
-    if (b.displayStatus === "cancelled" || b.displayStatus === "pending" || b.noShow || b.displayStatus === "no_show") {
+    if (
+      b.displayStatus === "cancelled" ||
+      b.displayStatus === "pending" ||
+      b.noShow ||
+      b.displayStatus === "no_show"
+    ) {
       continue;
     }
     const linkedCredit = creditByBookingId.get(b.id);
@@ -277,7 +286,8 @@ export function computeHomeFinance({
             occurredAt: entry.occurredAt,
             startMinute: null,
             title: entry.clientName ?? entry.title,
-            subtitle: entry.note ?? (entry.clientName && entry.title !== entry.clientName ? entry.title : null),
+            subtitle:
+              entry.note ?? (entry.clientName && entry.title !== entry.clientName ? entry.title : null),
             amount: entry.amount,
             bookingId: entry.bookingId,
             bookingUid: entry.bookingUid,

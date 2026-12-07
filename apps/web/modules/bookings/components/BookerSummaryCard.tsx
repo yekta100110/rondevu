@@ -12,17 +12,21 @@ import {
   usePriceText,
 } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
 import { formatDateTime } from "@rondevu/lib/dateTimeFormatter";
+import { formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { EventTypeAutoTranslatedField, SchedulingType } from "@rondevu/prisma/enums";
+import type { AppliedCouponMetadata } from "@rondevu/prisma/zod-utils";
 import { FluidSheet, triggerHaptic } from "@rondevu/ui/components/fluid";
 import { ServicePhotoStrip } from "@rondevu/web/modules/gallery/ServicePhotoShowcase";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import i18nConfiguration from "../../../../../i18n.json";
+import { CouponCodeInput } from "./CouponCodeInput";
 import { getDurationFormatted } from "./event-meta/Duration";
 
 type SummaryEvent = Pick<
   BookerEvent,
+  | "id"
   | "title"
   | "length"
   | "locations"
@@ -150,12 +154,20 @@ export function BookerSummaryCard({
   selectedDate,
   roundRobinHideOrgAndTeam,
   userLocale,
+  appliedCoupon,
+  onApplyCoupon,
+  attendeeEmail,
+  attendeePhone,
 }: {
   event: SummaryEvent;
   selectedTimeslot: string | null;
   selectedDate: string | null;
   roundRobinHideOrgAndTeam?: boolean;
   userLocale?: string | null;
+  appliedCoupon?: AppliedCouponMetadata | null;
+  onApplyCoupon?: (coupon: AppliedCouponMetadata | null) => void;
+  attendeeEmail?: string | null;
+  attendeePhone?: string | null;
 }) {
   const { t, i18n } = useLocale();
   const { timeFormat, timezone } = useBookerTime();
@@ -225,11 +237,31 @@ export function BookerSummaryCard({
         <div
           data-testid="booker-summary-price"
           className="mt-auto grid gap-3 border-border border-t bg-[color-mix(in_oklab,var(--brand)_5%,transparent)] p-5">
+          {onApplyCoupon && (
+            <CouponCodeInput
+              eventTypeId={event.id}
+              hasPrice={Boolean(displayPrice)}
+              attendeeEmail={attendeeEmail}
+              attendeePhone={attendeePhone}
+              appliedCoupon={appliedCoupon ?? null}
+              onApply={onApplyCoupon}
+            />
+          )}
           <div className="flex items-end justify-between gap-3">
-            <span className="type-callout text-muted-foreground">{t("book_summary_fee")}</span>
+            <span className="type-callout text-muted-foreground">
+              {appliedCoupon ? t("coupon_net_payable") : t("book_summary_fee")}
+            </span>
             <span className="grid justify-items-end gap-1.5">
-              <PriceTag price={displayPrice} className="text-base" />
-              <DiscountChip price={displayPrice} brand />
+              {appliedCoupon ? (
+                <span className="font-mono font-semibold text-base text-foreground tabular-nums">
+                  {formatLira(appliedCoupon.netAmount)}
+                </span>
+              ) : (
+                <>
+                  <PriceTag price={displayPrice} className="text-base" />
+                  <DiscountChip price={displayPrice} brand />
+                </>
+              )}
             </span>
           </div>
           <p className="type-caption text-muted-foreground">{t("book_pay_at_venue")}</p>
@@ -252,12 +284,20 @@ export function BookerMobileSummaryBar({
   selectedDate,
   roundRobinHideOrgAndTeam,
   userLocale,
+  appliedCoupon,
+  onApplyCoupon,
+  attendeeEmail,
+  attendeePhone,
 }: {
   event: SummaryEvent;
   selectedTimeslot: string | null;
   selectedDate?: string | null;
   roundRobinHideOrgAndTeam?: boolean;
   userLocale?: string | null;
+  appliedCoupon?: AppliedCouponMetadata | null;
+  onApplyCoupon?: (coupon: AppliedCouponMetadata | null) => void;
+  attendeeEmail?: string | null;
+  attendeePhone?: string | null;
 }) {
   const { t, i18n } = useLocale();
   const { timeFormat, timezone } = useBookerTime();
@@ -318,7 +358,7 @@ export function BookerMobileSummaryBar({
           )}
         </span>
         <span className="flex shrink-0 items-center gap-1.5 font-mono font-medium text-foreground tnum">
-          <span>{priceText ?? durationLabel}</span>
+          <span>{appliedCoupon ? formatLira(appliedCoupon.netAmount) : (priceText ?? durationLabel)}</span>
           <ChevronUpIcon className="size-4 text-muted-foreground" aria-hidden="true" />
         </span>
       </button>
@@ -341,6 +381,18 @@ export function BookerMobileSummaryBar({
           requiresConfirmation={event.requiresConfirmation}
           t={t}
         />
+        {displayPrice && onApplyCoupon && (
+          <div className="mt-4 border-border border-t pt-4">
+            <CouponCodeInput
+              eventTypeId={event.id}
+              hasPrice={Boolean(displayPrice)}
+              attendeeEmail={attendeeEmail}
+              attendeePhone={attendeePhone}
+              appliedCoupon={appliedCoupon ?? null}
+              onApply={onApplyCoupon}
+            />
+          </div>
+        )}
       </FluidSheet>
     </>
   );
