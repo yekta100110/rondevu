@@ -14,7 +14,6 @@ import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
 import SectionBottomActions from "@rondevu/features/settings/SectionBottomActions";
 import { APP_NAME, FULL_NAME_LENGTH_MAX_LIMIT } from "@rondevu/lib/constants";
 import { emailSchema } from "@rondevu/lib/emailSchema";
-import { getUserAvatarUrl } from "@rondevu/lib/getAvatarUrl";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { md } from "@rondevu/lib/markdownIt";
 import turndown from "@rondevu/lib/turndownService";
@@ -28,13 +27,12 @@ import type { RouterOutputs } from "@rondevu/trpc/react";
 import { trpc } from "@rondevu/trpc/react";
 import type { AppRouter } from "@rondevu/trpc/types/server/routers/_app";
 import { Alert } from "@rondevu/ui/components/alert";
-import { UserAvatar } from "@rondevu/ui/components/avatar";
 import { Button } from "@rondevu/ui/components/button";
 import { DialogClose, DialogContent, DialogFooter, DialogTrigger } from "@rondevu/ui/components/dialog";
 import { Editor } from "@rondevu/ui/components/editor";
 import { Form, Label, PasswordField, TextField } from "@rondevu/ui/components/form";
-import { ImageUploader } from "@rondevu/ui/components/image-uploader";
 import { showToast } from "@rondevu/ui/components/toast";
+import { AvatarPicker } from "@rondevu/web/components/avatar/AvatarPicker";
 import { BannerUploader } from "@rondevu/web/modules/gallery/BannerUploader";
 import { PhotoGalleryManager } from "@rondevu/web/modules/gallery/PhotoGalleryManager";
 import { ReviewSettingsSection } from "@rondevu/web/modules/reviews/ReviewSettingsSection";
@@ -671,43 +669,13 @@ const ProfileForm = ({
   return (
     <Form form={formMethods} handleSubmit={handleFormSubmit}>
       <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
-        <div className="flex items-center">
+        <div className="mb-2">
           <Controller
             control={formMethods.control}
             name="avatarUrl"
-            render={({ field: { value, onChange } }) => {
-              const showRemoveAvatarButton = value !== null;
-              return (
-                <>
-                  <UserAvatar data-testid="profile-upload-avatar" previewSrc={value} size="lg" user={user} />
-                  <div className="ms-4">
-                    <h2 className="mb-2 font-medium text-sm">{t("profile_picture")}</h2>
-                    <div className="flex gap-2">
-                      <ImageUploader
-                        target="avatar"
-                        id="avatar-upload"
-                        buttonMsg={t("upload_avatar")}
-                        handleAvatarChange={(newAvatar) => {
-                          onChange(newAvatar);
-                        }}
-                        imageSrc={getUserAvatarUrl({ avatarUrl: value })}
-                        triggerButtonColor={showRemoveAvatarButton ? "secondary" : "secondary"}
-                      />
-
-                      {showRemoveAvatarButton && (
-                        <Button
-                          color="minimal"
-                          onClick={() => {
-                            onChange(null);
-                          }}>
-                          {t("remove")}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </>
-              );
-            }}
+            render={({ field: { value, onChange } }) => (
+              <AvatarPicker value={value} seed={user.id} onChange={(nextAvatar) => onChange(nextAvatar)} />
+            )}
           />
         </div>
         {extraField}

@@ -2,6 +2,7 @@
 
 import { Button } from "@coss/ui/components/button";
 import { ClockIcon } from "@coss/ui/icons";
+import { cn } from "@coss/ui/lib/utils";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import type { TimeRange } from "@rondevu/types/schedule";
 import { triggerHaptic } from "@rondevu/ui/components/fluid";
@@ -11,7 +12,13 @@ interface LunchBreakQuickCardProps {
   availability: TimeRange[][];
   isSaving: boolean;
   onApplyBreak: (nextAvailability: TimeRange[][]) => void;
+  className?: string;
 }
+
+const BREAK_PRESETS = [
+  { start: "12:00", end: "13:00", label: "12:00 – 13:00" },
+  { start: "12:30", end: "13:30", label: "12:30 – 13:30" },
+] as const;
 
 function parseHHMM(hhmm: string): { h: number; m: number } {
   const [hStr, mStr] = hhmm.split(":");
@@ -67,7 +74,12 @@ export function splitAvailabilityWithBreak(
   });
 }
 
-export function LunchBreakQuickCard({ availability, isSaving, onApplyBreak }: LunchBreakQuickCardProps) {
+export function LunchBreakQuickCard({
+  availability,
+  isSaving,
+  onApplyBreak,
+  className,
+}: LunchBreakQuickCardProps) {
   const { t } = useLocale();
   const [breakStart, setBreakStart] = useState("12:00");
   const [breakEnd, setBreakEnd] = useState("13:00");
@@ -83,37 +95,74 @@ export function LunchBreakQuickCard({ availability, isSaving, onApplyBreak }: Lu
 
   return (
     <section
-      className="rounded-2xl border border-border bg-card p-5 shadow-[inset_0_1px_0_var(--glass-specular)] sm:p-6"
+      className={cn("rounded-2xl border border-border bg-card p-4 font-sans antialiased", className)}
       data-testid="lunch-break-quick-card">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
+      <div className="space-y-3">
+        <div>
           <div className="flex items-center gap-2">
-            <ClockIcon className="size-4 text-muted-foreground" />
-            <h3 className="font-semibold text-foreground text-sm">{t("avail_break_title")}</h3>
+            <ClockIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <h3 className="font-semibold text-[14px] text-foreground leading-tight">
+              {t("avail_break_title")}
+            </h3>
           </div>
-          <p className="mt-1 text-muted-foreground text-xs">{t("avail_break_desc")}</p>
+          <p className="mt-1 text-[12px] text-muted-foreground leading-[1.4]">{t("avail_break_desc")}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Quick presets */}
+        <div className="grid grid-cols-2 gap-1.5">
+          {BREAK_PRESETS.map((preset) => {
+            const active = breakStart === preset.start && breakEnd === preset.end;
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => {
+                  triggerHaptic("selection");
+                  setBreakStart(preset.start);
+                  setBreakEnd(preset.end);
+                }}
+                className={cn(
+                  "tactile h-8 rounded-lg border px-2 font-medium text-[12px] tabular-nums transition-colors",
+                  active
+                    ? "border-foreground/50 bg-foreground/[0.06] text-foreground"
+                    : "border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+                )}>
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Compact 2-column time inputs (never overflows 320px rail) */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <input
             type="time"
             value={breakStart}
             onChange={(e) => setBreakStart(e.target.value)}
             aria-label={t("avail_break_start")}
-            className="h-9 rounded-lg border border-border bg-background px-2.5 font-mono text-foreground text-xs outline-none focus:ring-2 focus:ring-ring"
+            className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2.5 text-[13px] text-foreground tabular-nums outline-none focus:border-foreground"
           />
-          <span className="text-muted-foreground text-xs">–</span>
+          <span className="text-[12px] text-muted-foreground" aria-hidden="true">
+            –
+          </span>
           <input
             type="time"
             value={breakEnd}
             onChange={(e) => setBreakEnd(e.target.value)}
             aria-label={t("avail_break_end")}
-            className="h-9 rounded-lg border border-border bg-background px-2.5 font-mono text-foreground text-xs outline-none focus:ring-2 focus:ring-ring"
+            className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2.5 text-[13px] text-foreground tabular-nums outline-none focus:border-foreground"
           />
-          <Button size="sm" variant="outline" disabled={isSaving} onClick={handleApply}>
-            {t("avail_break_apply")}
-          </Button>
         </div>
+
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={isSaving}
+          onClick={handleApply}
+          className="w-full">
+          {t("avail_break_apply")}
+        </Button>
       </div>
     </section>
   );

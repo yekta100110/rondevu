@@ -98,11 +98,12 @@ export function CouponCodeInput({
       </label>
 
       {appliedCoupon ? (
-        <div className="rounded-xl border border-border bg-muted/30 p-3 text-sm">
+        <div className="rounded-xl border border-border bg-muted/30 p-3 font-sans text-sm antialiased">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-medium text-foreground text-xs">
-              <span className="rounded bg-foreground/10 px-1.5 py-0.5 font-mono font-semibold">
-                {appliedCoupon.code}
+            <span className="inline-flex items-center gap-1.5 font-medium text-[12px] text-foreground">
+              <span className="font-semibold tracking-[0.04em]">{appliedCoupon.code}</span>
+              <span aria-hidden="true" className="text-muted-foreground/45">
+                ·
               </span>
               <span className="text-emerald-600 dark:text-emerald-400">{t("coupon_booker_applied")}</span>
             </span>
@@ -114,19 +115,15 @@ export function CouponCodeInput({
               <XIcon className="size-3.5" />
             </button>
           </div>
-          <dl className="mt-2.5 grid grid-cols-[1fr_auto] gap-y-1 border-t border-border/60 pt-2 text-xs">
+          <dl className="mt-2.5 grid grid-cols-[1fr_auto] gap-y-1 border-t border-border/60 pt-2 text-[12px] leading-[1.38] tabular-nums">
             <dt className="text-muted-foreground">{t("coupon_original_price")}</dt>
-            <dd className="font-mono text-muted-foreground line-through tabular-nums">
-              {formatLira(appliedCoupon.originalAmount)}
-            </dd>
+            <dd className="text-muted-foreground line-through">{formatLira(appliedCoupon.originalAmount)}</dd>
             <dt className="text-emerald-600 dark:text-emerald-400">{t("coupon_discount_amount")}</dt>
-            <dd className="font-mono text-emerald-600 tabular-nums dark:text-emerald-400">
-              -{formatLira(appliedCoupon.discountAmount)}
+            <dd className="font-medium text-emerald-600 dark:text-emerald-400">
+              −{formatLira(appliedCoupon.discountAmount)}
             </dd>
             <dt className="font-semibold text-foreground">{t("coupon_net_payable")}</dt>
-            <dd className="font-mono font-semibold text-foreground tabular-nums">
-              {formatLira(appliedCoupon.netAmount)}
-            </dd>
+            <dd className="font-semibold text-foreground">{formatLira(appliedCoupon.netAmount)}</dd>
           </dl>
         </div>
       ) : (

@@ -501,17 +501,23 @@ function HomeAppointmentDetail({
           exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
           <div className="flex items-start justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans antialiased">
               <StatusBadge status={booking.displayStatus} />
               {booking.historicalNoShowCount > 0 && (
                 <span
                   data-testid="detail-no-show-history-badge"
-                  className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2 py-0.5 font-mono text-[11px] text-[#F59E0B]">
+                  className="inline-flex items-center gap-1.5 font-medium text-[12px] text-amber-600 tabular-nums dark:text-amber-400">
+                  <span aria-hidden="true" className="text-muted-foreground/45">
+                    ·
+                  </span>
                   {t("dash_no_show_history_badge", { count: booking.historicalNoShowCount })}
                 </span>
               )}
               {canViewFinance && booking.creditStatus === "open" && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2 py-0.5 font-mono text-[11px] text-[#F59E0B]">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[12px] text-amber-600 tabular-nums dark:text-amber-400">
+                  <span aria-hidden="true" className="text-muted-foreground/45">
+                    ·
+                  </span>
                   {t("dash_credit_badge")} · {formatLira(booking.creditAmount ?? booking.price ?? 0)}
                 </span>
               )}
@@ -706,21 +712,28 @@ function HomeAppointmentDetail({
             )}
           </div>
 
-          <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 border-t border-border/60 pt-3 text-xs">
-            <dt className="text-muted-foreground">{t("dash_time")}</dt>
-            <dd className="tnum font-mono text-foreground">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 border-t border-border/60 pt-3 font-sans text-[13px] leading-[1.42] tracking-[0.002em] tabular-nums antialiased">
+            <dt className="font-normal text-muted-foreground">{t("dash_time")}</dt>
+            <dd className="font-medium text-foreground">
               {fmtClock(booking.startMinute)} – {fmtClock(booking.startMinute + booking.durationMinutes)}
             </dd>
-            <dt className="text-muted-foreground">{t("dash_duration")}</dt>
-            <dd className="text-foreground">{formatDuration(booking.durationMinutes)}</dd>
+            <dt className="font-normal text-muted-foreground">{t("dash_duration")}</dt>
+            <dd className="font-medium text-foreground">{formatDuration(booking.durationMinutes)}</dd>
             {canViewFinance && booking.price !== null && (
               <>
-                <dt className="text-muted-foreground">{t("dash_price")}</dt>
-                <dd className="tnum flex flex-wrap items-center gap-1.5 font-mono text-foreground">
+                <dt className="font-normal text-muted-foreground">{t("dash_price")}</dt>
+                <dd className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-medium text-foreground">
                   <span>{booking.price === 0 ? t("dash_free") : formatLira(booking.price)}</span>
                   {booking.appliedCoupon && (
-                    <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
-                      {booking.appliedCoupon.code} · -{formatLira(booking.appliedCoupon.discountAmount)}
+                    <span className="inline-flex items-baseline gap-1 text-[12px] font-medium text-emerald-600 dark:text-emerald-400">
+                      <span aria-hidden="true" className="text-muted-foreground/45">
+                        ·
+                      </span>
+                      <span className="text-muted-foreground">{booking.appliedCoupon.code}</span>
+                      <span aria-hidden="true" className="text-muted-foreground/45">
+                        ·
+                      </span>
+                      <span>−{formatLira(booking.appliedCoupon.discountAmount)}</span>
                     </span>
                   )}
                 </dd>

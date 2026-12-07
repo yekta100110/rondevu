@@ -609,15 +609,22 @@ export default function Success(props: PageProps) {
                             <dd className="col-span-2 mb-6 last:mb-0" data-testid="booking-price">
                               {appliedCoupon ? (
                                 <div className="grid gap-1">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-mono font-semibold text-base text-foreground tabular-nums">
+                                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-sans tabular-nums antialiased">
+                                    <span className="font-semibold text-[15px] text-foreground tracking-[-0.006em]">
                                       {formatLira(appliedCoupon.netAmount)}
                                     </span>
-                                    <span className="font-mono text-muted-foreground text-xs line-through tabular-nums">
+                                    <span className="text-[12px] text-muted-foreground/75 line-through decoration-muted-foreground/50">
                                       {formatLira(appliedCoupon.originalAmount)}
                                     </span>
-                                    <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono font-medium text-[11px] text-emerald-600 dark:text-emerald-400">
-                                      {appliedCoupon.code} · -{formatLira(appliedCoupon.discountAmount)}
+                                    <span className="inline-flex items-baseline gap-1 font-medium text-[12px] text-emerald-600 dark:text-emerald-400">
+                                      <span aria-hidden="true" className="text-muted-foreground/45">
+                                        ·
+                                      </span>
+                                      <span className="text-muted-foreground">{appliedCoupon.code}</span>
+                                      <span aria-hidden="true" className="text-muted-foreground/45">
+                                        ·
+                                      </span>
+                                      <span>−{formatLira(appliedCoupon.discountAmount)}</span>
                                     </span>
                                   </div>
                                   <p className="text-muted-foreground text-xs">

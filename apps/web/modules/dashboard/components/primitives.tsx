@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@coss/ui/components/badge";
 import { Card, CardDescription, CardHeader, CardPanel } from "@coss/ui/components/card";
 import { cn } from "@coss/ui/lib/utils";
 import type { BookingDisplayStatus } from "@rondevu/features/dashboard/types";
@@ -91,31 +90,32 @@ const STATUS_LABEL: Record<BookingDisplayStatus, string> = {
   cancelled: "dash_status_cancelled",
 };
 
-/** Monochrome: filled dot = confirmed, grey = completed, hollow ring = pending, struck = cancelled. */
+/** Zero-pill status indicator: 6px dot + clean sans typography. */
 export function StatusBadge({ status, className }: { status: BookingDisplayStatus; className?: string }) {
   const { t } = useLocale();
   return (
-    <Badge
-      variant="outline"
+    <span
       className={cn(
-        "gap-1.5 font-mono font-normal text-[11px]",
-        status === "cancelled" && "text-muted-foreground line-through",
-        (status === "completed" || status === "no_show") && "text-muted-foreground",
+        "inline-flex shrink-0 items-center gap-1.5 font-sans font-medium text-[12px] leading-[1.35] tracking-[0.005em] antialiased",
+        status === "confirmed" && "text-foreground",
+        status === "pending" && "text-foreground/90",
+        (status === "completed" || status === "no_show" || status === "cancelled") && "text-muted-foreground",
+        status === "cancelled" && "line-through decoration-muted-foreground/50",
         className
       )}>
       <span
         aria-hidden="true"
         className={cn(
-          "size-1.5 rounded-full",
-          status === "confirmed" && "bg-foreground",
-          status === "completed" && "bg-muted-foreground",
+          "size-1.5 shrink-0 rounded-full",
+          status === "confirmed" && "bg-emerald-500/90",
+          status === "completed" && "bg-muted-foreground/60",
           status === "no_show" && "border border-muted-foreground border-dashed",
-          status === "pending" && "ring-1 ring-foreground",
-          status === "cancelled" && "bg-muted-foreground/50"
+          status === "pending" && "bg-transparent ring-[1.5px] ring-amber-400/90 ring-inset",
+          status === "cancelled" && "bg-muted-foreground/35"
         )}
       />
       {t(STATUS_LABEL[status])}
-    </Badge>
+    </span>
   );
 }
 

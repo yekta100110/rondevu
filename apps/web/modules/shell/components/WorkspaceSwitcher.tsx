@@ -2,6 +2,7 @@
 
 import { CheckIcon, ChevronsUpDownIcon, LockIcon, PlusIcon } from "@coss/ui/icons";
 import { WEBAPP_URL } from "@rondevu/lib/constants";
+import { getDefaultAvatarUrl } from "@rondevu/lib/defaultAvatars";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import {
   serializeWorkspaceCookie,
@@ -193,16 +194,14 @@ export function WorkspaceSwitcher({
     </span>
   ) : (
     <span className="flex size-[26px] shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-foreground/[0.07] font-medium text-[11px] text-foreground">
-      {user?.avatarUrl || user?.avatar ? (
-        <Avatar
-          size="sm"
-          imageSrc={user?.avatarUrl ?? user?.avatar}
-          alt={displayName}
-          className="size-[26px] rounded-[7px]"
-        />
-      ) : (
-        getInitials(displayName)
-      )}
+      <Avatar
+        size="sm"
+        imageSrc={
+          user?.avatarUrl ?? user?.avatar ?? getDefaultAvatarUrl(user?.id ?? user?.username ?? displayName)
+        }
+        alt={displayName}
+        className="size-[26px] rounded-[7px]"
+      />
     </span>
   );
 

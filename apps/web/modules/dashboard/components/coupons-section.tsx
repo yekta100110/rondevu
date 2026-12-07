@@ -1,7 +1,6 @@
 "use client";
 
 import { PanelEmptyState } from "@components/ui/PanelEmptyState";
-import { Badge } from "@coss/ui/components/badge";
 import { Button } from "@coss/ui/components/button";
 import { PencilIcon, PlusIcon, TagsIcon, Trash2Icon } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
@@ -172,18 +171,35 @@ export function CouponsSection({ canViewFinance, canManageFinance }: CouponsSect
                     !item.active && "opacity-60"
                   )}>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md border border-border bg-muted/60 px-2 py-0.5 font-mono font-semibold text-foreground text-xs tracking-wide">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans antialiased">
+                      <span className="font-semibold text-[13px] text-foreground tracking-[0.04em]">
                         {item.code}
                       </span>
-                      <Badge variant="outline" className="font-mono text-[11px]">
-                        -{valueLabel}
-                      </Badge>
-                      <Badge variant={item.active ? "success" : "secondary"} className="text-[11px]">
+                      <span aria-hidden="true" className="text-muted-foreground/45 select-none">
+                        ·
+                      </span>
+                      <span className="font-medium text-[13px] text-emerald-600 tabular-nums dark:text-emerald-400">
+                        −{valueLabel}
+                      </span>
+                      <span aria-hidden="true" className="text-muted-foreground/45 select-none">
+                        ·
+                      </span>
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 font-medium text-[12px] leading-[1.35] tracking-[0.005em]",
+                          item.active ? "text-foreground" : "text-muted-foreground"
+                        )}>
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "size-1.5 shrink-0 rounded-full",
+                            item.active ? "bg-emerald-500/90" : "bg-muted-foreground/45"
+                          )}
+                        />
                         {item.active ? t("coupon_status_active") : t("coupon_status_inactive")}
-                      </Badge>
+                      </span>
                     </div>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground text-xs">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-sans text-[12px] text-muted-foreground leading-[1.38] tracking-[0.008em] tabular-nums antialiased">
                       <span className="tabular-nums">
                         {item.maxTotalUses != null
                           ? t("coupon_usage_limited", {

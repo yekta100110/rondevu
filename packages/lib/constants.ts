@@ -3,6 +3,8 @@
  * prepends https:// to make it valid for URL parsing.
  * This handles cases where environment variables have their protocol stripped
  */
+import process from "node:process";
+
 function ensureProtocol(url: string | undefined): string {
   if (!url) return "";
   if (url.startsWith("http://") || url.startsWith("https://")) return url;
@@ -101,7 +103,7 @@ export const NEXT_PUBLIC_BASE_URL = process.env.NEXT_PUBLIC_WEBAPP_URL || `https
 export const LOGO = "/rondevu-logo-dark.svg";
 export const LOGO_DARK = "/rondevu-logo-white.svg";
 export const LOGO_ICON = "/rondevu-icon-white.svg";
-export const AVATAR_FALLBACK = "/avatar.svg";
+export const AVATAR_FALLBACK = "/avatars/defaults/avatar-1.svg";
 export const FAVICON_16 = "/favicon-16x16.png";
 export const FAVICON_32 = "/favicon-32x32.png";
 export const APPLE_TOUCH_ICON = "/apple-touch-icon.png";

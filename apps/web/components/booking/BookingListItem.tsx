@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 // TODO: Use browser locale, implement Intl in Dayjs maybe?
 import "@rondevu/dayjs/locales";
+import assignmentReasonBadgeTitleMap from "@lib/booking/assignmentReasonBadgeTitleMap";
 import { formatTime } from "@rondevu/lib/dayjs";
 import { useCopy } from "@rondevu/lib/hooks/useCopy";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
@@ -35,8 +36,6 @@ import { Icon } from "@rondevu/ui/components/icon";
 import { MeetingTimeInTimezones } from "@rondevu/ui/components/popover";
 import { showToast } from "@rondevu/ui/components/toast";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
-import { BookingStatusBadge, getBookingDisplayStatus } from "./BookingStatusBadge";
-import assignmentReasonBadgeTitleMap from "@lib/booking/assignmentReasonBadgeTitleMap";
 import { buildBookingLink } from "../../modules/bookings/lib/buildBookingLink";
 import { useBookingDetailsSheetStore } from "../../modules/bookings/store/bookingDetailsSheetStore";
 import type { BookingAttendee } from "../../modules/bookings/types";
@@ -55,6 +54,7 @@ import {
   shouldShowPendingActions,
   shouldShowRecurringCancelAction,
 } from "./actions/bookingActions";
+import { BookingStatusBadge, getBookingDisplayStatus } from "./BookingStatusBadge";
 import { RejectBookingButton } from "./RejectBookingButton";
 import type { BookingItemProps } from "./types";
 
@@ -300,10 +300,10 @@ function BookingListItem(booking: BookingItemProps) {
             />
             <ConditionalLink onClick={onClick} bookingLink={bookingLink} className="ml-3">
               <div className="cursor-pointer py-4">
-                <div className="font-medium font-mono text-[13px] text-foreground tabular-nums leading-6">
+                <div className="font-sans font-medium text-[13px] text-foreground tabular-nums leading-6 antialiased">
                   {startTime}
                 </div>
-                <div className="font-mono text-muted-foreground text-xs tabular-nums">
+                <div className="font-sans text-[12px] text-muted-foreground tabular-nums antialiased">
                   {formatTime(booking.startTime, userTimeFormat, userTimeZone)} -{" "}
                   {formatTime(booking.endTime, userTimeFormat, userTimeZone)}
                   <MeetingTimeInTimezones
@@ -356,10 +356,10 @@ function BookingListItem(booking: BookingItemProps) {
             {/* Time and Badges for mobile */}
             <div className="w-full pb-2 pt-4 sm:hidden">
               <div className="flex w-full items-center justify-between sm:hidden">
-                <div className="font-medium font-mono text-[13px] text-foreground tabular-nums leading-6">
+                <div className="font-sans font-medium text-[13px] text-foreground tabular-nums leading-6 antialiased">
                   {startTime}
                 </div>
-                <div className="pr-2 font-mono text-muted-foreground text-xs tabular-nums">
+                <div className="pr-2 font-sans text-[12px] text-muted-foreground tabular-nums antialiased">
                   {formatTime(booking.startTime, userTimeFormat, userTimeZone)} -{" "}
                   {formatTime(booking.endTime, userTimeFormat, userTimeZone)}
                   <MeetingTimeInTimezones
@@ -372,7 +372,7 @@ function BookingListItem(booking: BookingItemProps) {
                 </div>
               </div>
 
-              <BookingStatusBadge status={displayStatus} className="font-mono text-[11px] ltr:mr-2 rtl:ml-2 sm:hidden" />
+              <BookingStatusBadge status={displayStatus} className="ltr:mr-2 rtl:ml-2 sm:hidden" />
               {booking.eventType?.team && (
                 <Badge className="font-mono text-[11px] ltr:mr-2 rtl:ml-2 sm:hidden" variant="gray">
                   {booking.eventType.team.name}
@@ -997,7 +997,9 @@ const GroupedGuests = ({ guests }: { guests: BookingAttendee[] }) => {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="min-w-[300px]">
-        <DropdownMenuLabel className="font-medium text-muted-foreground text-xs">{t("guests")}</DropdownMenuLabel>
+        <DropdownMenuLabel className="font-medium text-muted-foreground text-xs">
+          {t("guests")}
+        </DropdownMenuLabel>
         {guests.slice(1).map((guest) => {
           const displayName = guest.user?.name || guest.name || guest.user?.email || guest.email;
           const hasName = guest.name || guest.user?.name;

@@ -208,7 +208,7 @@ const Item = ({
         <span className="break-words" data-testid={`event-type-title-${type.id}`}>
           {type.title}
         </span>
-        <DiscountChip price={displayPrice} withIcon className="py-0.5 font-normal text-[11px]" />
+        <DiscountChip price={displayPrice} withIcon />
         {!isManagedEventType && type.hidden && (
           <span className="font-normal text-muted-foreground text-sm sm:hidden">{t("hidden")}</span>
         )}

@@ -18,6 +18,7 @@ import { Form, Label, Select, SettingsToggle } from "@rondevu/ui/components/form
 import { Icon } from "@rondevu/ui/components/icon";
 import { showToast } from "@rondevu/ui/components/toast";
 import { revalidateTravelSchedules } from "@rondevu/web/app/cache/travelSchedule";
+import { AccountSwitchWizard } from "@rondevu/web/modules/onboarding/components/AccountSwitchWizard";
 import { TimezoneSelect } from "@rondevu/web/modules/timezone/components/TimezoneSelect";
 import { revalidateSettingsGeneral } from "app/(use-page-wrapper)/settings/(settings-layout)/my-account/general/actions";
 import { CheckIcon, UserRoundIcon, UsersIcon } from "lucide-react";
@@ -71,6 +72,7 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
   const [isUpdateBtnLoading, setIsUpdateBtnLoading] = useState<boolean>(false);
   const [isTZScheduleOpen, setIsTZScheduleOpen] = useState<boolean>(false);
   const [pendingAccountMode, setPendingAccountMode] = useState<"personal" | "team" | null>(null);
+  const [switchWizardTarget, setSwitchWizardTarget] = useState<"personal" | "team" | null>(null);
 
   const accountModeMutation = trpc.viewer.me.updateProfile.useMutation({
     onSuccess: async (_res, variables) => {
@@ -494,25 +496,7 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
                       return;
                     }
                     triggerHaptic("selection");
-                    setPendingAccountMode(opt.type);
-                    const currentMeta = (liveMe?.metadata ?? user.metadata ?? {}) as z.infer<
-                      typeof userMetadata
-                    >;
-                    if (typeof document !== "undefined") {
-                      if (opt.type === "personal") {
-                        document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "personal" })}; path=/; max-age=31536000; samesite=lax`;
-                      } else if (activeTeamSummary?.id) {
-                        document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "team", teamId: activeTeamSummary.id })}; path=/; max-age=31536000; samesite=lax`;
-                      } else {
-                        document.cookie = `${WORKSPACE_COOKIE_NAME}=; path=/; max-age=0; samesite=lax`;
-                      }
-                    }
-                    accountModeMutation.mutate({
-                      metadata: {
-                        ...currentMeta,
-                        accountType: opt.type,
-                      },
-                    });
+                    setSwitchWizardTarget(opt.type);
                   }}
                   className={classNames(
                     "tactile flex items-start gap-3.5 rounded-xl border p-4 text-left transition-colors disabled:opacity-60",
@@ -539,6 +523,33 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
             })}
           </div>
         </div>
+
+        <AccountSwitchWizard
+          open={switchWizardTarget !== null}
+          onClose={() => setSwitchWizardTarget(null)}
+          targetMode={switchWizardTarget ?? "team"}
+          currentMeta={(liveMe?.metadata ?? user.metadata ?? {}) as Record<string, unknown>}
+          username={liveMe?.username ?? user.username}
+          activeTeam={
+            activeTeamSummary
+              ? {
+                  id: activeTeamSummary.id,
+                  name: activeTeamSummary.name,
+                  slug: activeTeamSummary.slug ?? null,
+                }
+              : null
+          }
+          onCompleted={(nextMode, destination) => {
+            setPendingAccountMode(nextMode);
+            setSwitchWizardTarget(null);
+            revalidateSettingsGeneral();
+            if (typeof window !== "undefined") {
+              window.location.assign(destination);
+              return;
+            }
+            router.push(destination);
+          }}
+        />
 
         <TravelScheduleModal
           open={isTZScheduleOpen}

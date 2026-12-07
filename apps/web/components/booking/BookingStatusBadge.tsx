@@ -1,4 +1,3 @@
-import { Badge } from "@coss/ui/components/badge";
 import { cn } from "@coss/ui/lib/utils";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 
@@ -40,7 +39,7 @@ export function getBookingDisplayStatus({
   return "confirmed";
 }
 
-/** Monochrome status per docs/design-system.md §7: filled dot, hollow ring or struck-through text. */
+/** Zero-pill status indicator: 6px dot + clean sans typography. */
 export function BookingStatusBadge({
   status,
   className,
@@ -51,27 +50,28 @@ export function BookingStatusBadge({
   const { t } = useLocale();
   const isStruck = status === "cancelled" || status === "rejected";
   return (
-    <Badge
-      variant="outline"
+    <span
       data-testid={`booking-status-${status}`}
       className={cn(
-        "shrink-0 gap-1.5 font-mono font-normal text-[11px]",
+        "inline-flex shrink-0 items-center gap-1.5 font-sans font-medium text-[12px] leading-[1.35] tracking-[0.005em] antialiased",
+        status === "confirmed" && "text-foreground",
+        status === "pending" && "text-foreground/90",
         (isStruck || status === "completed" || status === "no_show") && "text-muted-foreground",
-        isStruck && "line-through",
+        isStruck && "line-through decoration-muted-foreground/50",
         className
       )}>
       <span
         aria-hidden="true"
         className={cn(
           "size-1.5 shrink-0 rounded-full",
-          status === "confirmed" && "bg-foreground",
-          status === "completed" && "bg-muted-foreground",
+          status === "confirmed" && "bg-emerald-500/90",
+          status === "completed" && "bg-muted-foreground/60",
           status === "no_show" && "border border-muted-foreground border-dashed",
-          status === "pending" && "ring-1 ring-foreground ring-inset",
-          isStruck && "bg-muted-foreground/50"
+          status === "pending" && "bg-transparent ring-[1.5px] ring-amber-400/90 ring-inset",
+          isStruck && "bg-muted-foreground/35"
         )}
       />
       {t(LABEL_KEYS[status])}
-    </Badge>
+    </span>
   );
 }

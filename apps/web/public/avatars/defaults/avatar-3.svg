@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="a3-bg" x1="12" y1="0" x2="116" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1E24"/>
+      <stop offset="100%" stop-color="#111114"/>
+    </linearGradient>
+    <linearGradient id="a3-card1" x1="34" y1="30" x2="94" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+    </linearGradient>
+    <linearGradient id="a3-card2" x1="42" y1="38" x2="88" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F4F4F2"/>
+      <stop offset="100%" stop-color="#B4B4BC"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" fill="url(#a3-bg)"/>
+  <rect x="28" y="32" width="46" height="58" rx="12" fill="url(#a3-card1)" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+  <rect x="44" y="40" width="46" height="58" rx="12" fill="#18181C" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
+  <rect x="56" y="48" width="42" height="50" rx="11" fill="url(#a3-card2)"/>
+  <circle cx="77" cy="73" r="6" fill="#141416"/>
+</svg>

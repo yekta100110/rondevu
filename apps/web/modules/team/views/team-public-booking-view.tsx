@@ -745,30 +745,36 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const isEmptyCatalog = bookableServices.length === 0 || team.staff.length === 0;
 
   return (
-    <div className={cn("min-h-[calc(100dvh)] bg-background", BRAND_SCOPE_CLASS)}>
-      <main className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-8 sm:py-12">
+    <div className={cn("min-h-[calc(100dvh)] bg-background font-sans antialiased", BRAND_SCOPE_CLASS)}>
+      <main className="mx-auto grid w-full max-w-[960px] gap-3.5 px-4 py-4 lg:py-5">
         <motion.header
           className="overflow-hidden rounded-xl border bg-card"
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
           <BookingCoverBanner bannerUrl={teamBannerUrl} alt={team.name} />
-          <div className="flex flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6">
+          <div
+            className={cn(
+              "flex flex-col gap-3 px-4 pb-3.5 sm:flex-row sm:items-center sm:px-5",
+              !teamBannerUrl && "pt-3.5"
+            )}>
             <Avatar className={getCoverAvatarClass(Boolean(teamBannerUrl))}>
               {team.logoUrl && <AvatarImage src={team.logoUrl} alt={team.name} />}
               <AvatarFallback className="bg-foreground font-medium text-background text-lg">
                 {getInitials(team.name)}
               </AvatarFallback>
             </Avatar>
-            <div className="min-w-0 flex-1 sm:pb-1">
-              <h1 className="type-title-2">{team.name}</h1>
-              <p className="text-muted-foreground text-sm">
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate font-semibold text-lg text-foreground tracking-tight lg:text-xl">
+                {team.name}
+              </h1>
+              <p className="text-[12px] text-muted-foreground">
                 {t("team_public_subtitle", { count: team.staff.length })} ·{" "}
-                <span className="font-mono text-xs">rondevu.org/{team.slug}</span>
+                <span>rondevu.org/{team.slug}</span>
               </p>
             </div>
             {publicReviewsQuery.data?.enabled && publicReviewsQuery.data.totalCount > 0 ? (
-              <div className="sm:ml-auto sm:self-end sm:pb-1">
+              <div className="sm:ml-auto">
                 <ReviewsTriggerPill
                   averageRating={publicReviewsQuery.data.averageRating}
                   totalCount={publicReviewsQuery.data.totalCount}
@@ -780,7 +786,11 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
               </div>
             ) : null}
           </div>
-          {team.bio && <p className="border-t px-5 py-3 text-muted-foreground text-sm sm:px-6">{team.bio}</p>}
+          {team.bio && (
+            <p className="line-clamp-1 border-t px-4 py-2 text-[13px] text-muted-foreground sm:px-5">
+              {team.bio}
+            </p>
+          )}
         </motion.header>
 
         <BusinessPhotoShowcase photos={teamGalleryPhotos} businessName={team.name} />
@@ -799,7 +809,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
               ariaLabel={t("team_steps_aria")}
             />
 
-            <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
               <div className="overflow-hidden rounded-xl border bg-card">
                 <AnimatePresence mode="wait" initial={false}>
                   {currentStep === "staff" ? (

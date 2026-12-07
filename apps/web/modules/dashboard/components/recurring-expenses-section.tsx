@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@coss/ui/components/badge";
 import { Button } from "@coss/ui/components/button";
 import { CheckIcon, PencilIcon, PlusIcon, RepeatIcon, Trash2Icon } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
@@ -239,35 +238,60 @@ export function RecurringExpensesSection({
                   !item.active && "opacity-60"
                 )}>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-foreground text-sm">{item.title}</span>
-                    <Badge variant="outline" className="text-[11px]">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans antialiased">
+                    <span className="font-medium text-[14px] text-foreground">{item.title}</span>
+                    <span aria-hidden="true" className="text-muted-foreground/45 select-none">
+                      ·
+                    </span>
+                    <span className="text-[12px] text-muted-foreground">
                       {frequencyLabel(item.frequency)}
-                    </Badge>
+                    </span>
                     {item.category && (
-                      <Badge variant="secondary" className="text-[11px]">
-                        {item.category}
-                      </Badge>
+                      <>
+                        <span aria-hidden="true" className="text-muted-foreground/45 select-none">
+                          ·
+                        </span>
+                        <span className="text-[12px] text-muted-foreground">{item.category}</span>
+                      </>
                     )}
+                    <span aria-hidden="true" className="text-muted-foreground/45 select-none">
+                      ·
+                    </span>
                     {!item.active ? (
-                      <Badge variant="secondary" className="text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[12px] text-muted-foreground">
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 shrink-0 rounded-full bg-muted-foreground/45"
+                        />
                         {t("dash_recurring_status_inactive")}
-                      </Badge>
+                      </span>
                     ) : item.isDueNow ? (
-                      <Badge variant="warning" className="text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[12px] text-foreground/90">
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 shrink-0 rounded-full bg-transparent ring-[1.5px] ring-amber-400/90 ring-inset"
+                        />
                         {t("dash_recurring_status_due")}
-                      </Badge>
+                      </span>
                     ) : item.isPostedForCurrentPeriod ? (
-                      <Badge variant="success" className="text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[12px] text-foreground">
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 shrink-0 rounded-full bg-emerald-500/90"
+                        />
                         {t("dash_recurring_status_posted")}
-                      </Badge>
+                      </span>
                     ) : (
-                      <Badge variant="outline" className="text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[12px] text-muted-foreground">
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 shrink-0 rounded-full bg-muted-foreground/60"
+                        />
                         {t("dash_recurring_status_scheduled")}
-                      </Badge>
+                      </span>
                     )}
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground text-xs">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-sans text-[12px] text-muted-foreground leading-[1.38] tracking-[0.008em] tabular-nums antialiased">
                     {item.nextDueDateKey && (
                       <span className="tabular-nums">
                         {t("dash_recurring_next_due")}: {item.nextDueDateKey}

@@ -1,4 +1,5 @@
-import { AVATAR_FALLBACK, RONDEVU_URL } from "@rondevu/lib/constants";
+import { RONDEVU_URL } from "@rondevu/lib/constants";
+import { getDefaultAvatarUrl } from "@rondevu/lib/defaultAvatars";
 import type { User } from "@rondevu/prisma/client";
 import { z } from "zod";
 
@@ -8,13 +9,14 @@ export const getAbsoluteAvatarUrl = (url: string): string => {
 };
 
 /**
- * Gives an organization aware avatar url for a user
- * It ensures that the wrong avatar isn't fetched by ensuring that organizationId is always passed
- * It should always return a fully formed url
+ * Gives an organization aware avatar url for a user.
+ * Falls back deterministically to one of the 6 architectural default SVG avatars.
  */
-export const getUserAvatarUrl = (user: Pick<User, "avatarUrl"> | undefined): string => {
+export const getUserAvatarUrl = (
+  user: (Pick<User, "avatarUrl"> & Partial<Pick<User, "id" | "username" | "name">>) | undefined
+): string => {
   if (user?.avatarUrl) {
     return getAbsoluteAvatarUrl(user.avatarUrl);
   }
-  return RONDEVU_URL + AVATAR_FALLBACK;
+  return RONDEVU_URL + getDefaultAvatarUrl(user?.id ?? user?.username ?? user?.name);
 };

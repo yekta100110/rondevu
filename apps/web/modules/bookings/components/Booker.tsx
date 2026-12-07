@@ -525,8 +525,8 @@ const BookerComponent = ({
         {isHeaderLayout ? (
           <div
             className={classNames(
-              "mx-auto grid w-full max-w-5xl gap-6",
-              !isEmbed && "px-4 pt-8 pb-20 sm:pt-12 lg:pb-12"
+              "mx-auto grid w-full max-w-[960px] gap-3.5",
+              !isEmbed && "px-4 pt-4 pb-16 sm:pt-5 lg:py-4"
             )}>
             {!hideEventTypeDetails && event.data && (
               <header
@@ -541,12 +541,13 @@ const BookerComponent = ({
                 />
                 <div
                   className={classNames(
-                    "flex flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6",
-                    !showHeaderAvatar && "pt-4"
+                    "flex flex-col gap-3 px-4 pb-3.5 sm:flex-row sm:items-center sm:px-5",
+                    !showHeaderAvatar && "pt-3.5",
+                    !effectiveBannerUrl && showHeaderAvatar && "pt-3.5"
                   )}>
                   {showHeaderAvatar && (
                     <UserAvatar
-                      size="lg"
+                      size="mdLg"
                       previewSrc={event.data.profile.image}
                       noOrganizationIndicator={Boolean(event.data.team) || Boolean(hideOrgTeamAvatar)}
                       user={{
@@ -563,16 +564,16 @@ const BookerComponent = ({
                       className={getCoverAvatarClass(Boolean(effectiveBannerUrl))}
                     />
                   )}
-                  <div className="min-w-0 flex-1 sm:pb-1">
+                  <div className="min-w-0 flex-1">
                     <h1
                       className={classNames(
-                        "truncate font-semibold text-2xl text-foreground tracking-tight",
+                        "truncate font-semibold text-lg text-foreground tracking-tight lg:text-xl",
                         customClassNames?.eventMetaCustomClassNames?.eventMetaTitle
                       )}>
                       {hideHostIdentity ? headerServiceTitle : event.data.profile.name || headerServiceTitle}
                     </h1>
                     {!hideHostIdentity && profileSlug && (
-                      <p className="truncate font-mono text-muted-foreground text-xs">
+                      <p className="truncate font-sans text-[12px] text-muted-foreground antialiased">
                         {`rondevu.org/${profileSlug}`}
                       </p>
                     )}
@@ -610,7 +611,7 @@ const BookerComponent = ({
                 {headerBioHtml && (
                   // biome-ignore lint/security/noDangerouslySetInnerHtml: Content is sanitized via markdownToSafeHTMLClient
                   <div
-                    className="wrap-break-word border-border border-t px-5 py-3 text-muted-foreground text-sm sm:px-6 [&_a]:!text-foreground [&_a]:underline"
+                    className="wrap-break-word line-clamp-1 border-border border-t px-4 py-2 text-[13px] text-muted-foreground sm:px-5 [&_a]:!text-foreground [&_a]:underline"
                     dangerouslySetInnerHTML={{ __html: headerBioHtml }}
                   />
                 )}
@@ -618,17 +619,17 @@ const BookerComponent = ({
                   // biome-ignore lint/security/noDangerouslySetInnerHtml: Content is sanitized via markdownToSafeHTMLClient
                   <div
                     data-testid="event-meta-description"
-                    className="wrap-break-word border-border border-t px-5 py-3 text-muted-foreground text-sm sm:px-6 [&_a]:!text-foreground [&_a]:underline"
+                    className="wrap-break-word line-clamp-2 border-border border-t px-4 py-2 text-[13px] text-muted-foreground sm:px-5 [&_a]:!text-foreground [&_a]:underline"
                     dangerouslySetInnerHTML={{ __html: headerDescriptionHtml }}
                   />
                 )}
                 {eventMetaChildren && (
-                  <div className="border-border border-t px-5 py-3 sm:px-6">{eventMetaChildren}</div>
+                  <div className="border-border border-t px-4 py-2 sm:px-5">{eventMetaChildren}</div>
                 )}
               </header>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <BookerStepper isBooking={bookerState === "booking"} />
               {hideEventTypeDetails && !isPlatform && (
                 <Header
@@ -646,7 +647,7 @@ const BookerComponent = ({
             <div
               className={classNames(
                 "grid items-stretch gap-4",
-                !isEmbed && "lg:grid-cols-[minmax(0,1fr)_300px]"
+                !isEmbed && "lg:grid-cols-[minmax(0,1fr)_280px]"
               )}>
               <div
                 ref={animationScope}
@@ -705,7 +706,7 @@ const BookerComponent = ({
                     {...fadeInLeft}
                     initial="visible"
                     className={classNames(
-                      "flex h-full w-full shrink flex-col px-5 py-4 md:w-(--booker-main-width)",
+                      "flex h-full w-full shrink flex-col px-4 py-3 md:w-(--booker-main-width)",
                       showHeaderTimeslots && "border-border border-b md:border-r md:border-b-0"
                     )}>
                     <DatePicker
@@ -779,7 +780,7 @@ const BookerComponent = ({
                     area={{ default: "timeslots", month_view: "timeslots" }}
                     visible={showHeaderTimeslots}
                     className={classNames(
-                      "flex h-full w-full flex-col overflow-x-auto p-4 pb-0 sm:p-6 sm:pb-0",
+                      "flex h-full w-full flex-col overflow-x-auto p-3.5 pb-0 sm:p-4 sm:pb-0 lg:max-h-[420px]",
                       isMonthView && "overflow-hidden"
                     )}
                     ref={timeslotsRef}

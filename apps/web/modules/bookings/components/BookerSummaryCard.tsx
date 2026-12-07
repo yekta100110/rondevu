@@ -202,41 +202,41 @@ export function BookerSummaryCard({
   return (
     <aside
       data-testid="booker-summary-card"
-      className="hidden flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-xs)] lg:flex">
-      <div className="grid gap-4 p-5">
-        <p className="type-callout font-medium text-foreground">{t("book_summary")}</p>
+      className="hidden flex-col overflow-hidden rounded-2xl border border-border bg-card font-sans shadow-[var(--elev-xs)] antialiased lg:flex">
+      <div className="grid gap-3 p-4">
+        <p className="font-medium text-[13px] text-foreground">{t("book_summary")}</p>
         <ServicePhotoStrip photos={galleryPhotos} serviceTitle={serviceTitle} />
-        <dl className="type-callout grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-[13px] leading-[1.42] tabular-nums">
           {hostLabel && (
             <>
               <dt className="text-muted-foreground">{t("book_summary_host")}</dt>
-              <dd className="truncate text-foreground">{hostLabel}</dd>
+              <dd className="truncate font-medium text-foreground">{hostLabel}</dd>
             </>
           )}
           <dt className="text-muted-foreground">{t("booker_step_service")}</dt>
           <dd className="min-w-0 text-foreground">
             <span className="block truncate font-medium">{serviceTitle}</span>
             {durationLabel && (
-              <span className="type-caption tnum font-mono text-muted-foreground">{durationLabel}</span>
+              <span className="text-[12px] text-muted-foreground tabular-nums">{durationLabel}</span>
             )}
           </dd>
           <dt className="text-muted-foreground">{t("booker_step_time")}</dt>
-          <dd className="tnum text-foreground">{formattedWhen ?? "—"}</dd>
+          <dd className="font-medium text-foreground tabular-nums">{formattedWhen ?? "—"}</dd>
           {locationLabel && (
             <>
               <dt className="text-muted-foreground">{t("book_summary_location")}</dt>
-              <dd className="truncate text-foreground">{locationLabel}</dd>
+              <dd className="truncate font-medium text-foreground">{locationLabel}</dd>
             </>
           )}
           <dt className="text-muted-foreground">{t("timezone")}</dt>
-          <dd className="type-caption truncate font-mono text-muted-foreground">{timezone}</dd>
+          <dd className="truncate text-[12px] text-muted-foreground">{timezone}</dd>
         </dl>
       </div>
 
       {displayPrice ? (
         <div
           data-testid="booker-summary-price"
-          className="mt-auto grid gap-3 border-border border-t bg-[color-mix(in_oklab,var(--brand)_5%,transparent)] p-5">
+          className="mt-auto grid gap-2.5 border-border border-t bg-[color-mix(in_oklab,var(--brand)_5%,transparent)] p-4">
           {onApplyCoupon && (
             <CouponCodeInput
               eventTypeId={event.id}
@@ -248,27 +248,27 @@ export function BookerSummaryCard({
             />
           )}
           <div className="flex items-end justify-between gap-3">
-            <span className="type-callout text-muted-foreground">
+            <span className="text-[13px] text-muted-foreground">
               {appliedCoupon ? t("coupon_net_payable") : t("book_summary_fee")}
             </span>
-            <span className="grid justify-items-end gap-1.5">
+            <span className="grid justify-items-end gap-1">
               {appliedCoupon ? (
-                <span className="font-mono font-semibold text-base text-foreground tabular-nums">
+                <span className="font-semibold text-[15px] text-foreground tabular-nums">
                   {formatLira(appliedCoupon.netAmount)}
                 </span>
               ) : (
                 <>
-                  <PriceTag price={displayPrice} className="text-base" />
+                  <PriceTag price={displayPrice} />
                   <DiscountChip price={displayPrice} brand />
                 </>
               )}
             </span>
           </div>
-          <p className="type-caption text-muted-foreground">{t("book_pay_at_venue")}</p>
+          <p className="text-[12px] text-muted-foreground">{t("book_pay_at_venue")}</p>
         </div>
       ) : event.requiresConfirmation ? (
-        <div className="mt-auto border-border border-t p-5">
-          <p className="type-caption text-muted-foreground">{t("requires_confirmation")}</p>
+        <div className="mt-auto border-border border-t p-4">
+          <p className="text-[12px] text-muted-foreground">{t("requires_confirmation")}</p>
         </div>
       ) : null}
     </aside>
