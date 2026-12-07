@@ -30,11 +30,14 @@ import { ErrorWithCode } from "@rondevu/lib/errors";
 import type { WorkspacePreference } from "@rondevu/lib/workspace";
 import { PeriodType } from "@rondevu/prisma/enums";
 import {
+  type CustomerLoyaltySettings,
+  type CustomerNoteEntry,
   type DashboardRecurringExpense,
   type DefaultBookingLimits,
   defaultBookingLimitsSchema,
   type RecurringExpenseFrequency,
 } from "@rondevu/prisma/zod-utils";
+import { buildCustomerCrmRecords, DEFAULT_LOYALTY_SETTINGS } from "../lib/customerCrmMath";
 import { computeHomeFinance, resolveHomePeriodWindow } from "../lib/financeMath";
 import {
   computeCurrentDueOccurrence,
@@ -47,6 +50,8 @@ import {
   type HomeBookingRow,
 } from "../repositories/DashboardHomeRepository";
 import type {
+  CustomerCrmListResultDto,
+  CustomerLoyaltySettingsDto,
   DashboardHomeDto,
   DashboardPeriod,
   DetailedStatsDto,
@@ -60,6 +65,7 @@ import type {
   LedgerEntryStatus,
   LedgerListResultDto,
   RecurringExpenseDto,
+  StatsHeatmapDto,
   TopNoShowClientDto,
 } from "../types";
 
@@ -417,6 +423,30 @@ export class DashboardHomeService {
       };
     });
 
+    const periodDateKeys =
+      period === "today"
+        ? [win.todayDateKey]
+        : period === "week"
+          ? win.weekKeys
+          : monthCells.filter((c) => c.inCurrentMonth).map((c) => c.dateKey);
+
+    let periodWorkingMinutes = 0;
+    let periodBookedMinutes = 0;
+    for (const dk of periodDateKeys) {
+      periodWorkingMinutes += workingIntervalsFor(rules, dk).reduce(
+        (acc, interval) => acc + (interval.end - interval.start),
+        0
+      );
+      periodBookedMinutes += bookingsByDate.get(dk)?.minutes ?? 0;
+    }
+
+    const rawKpis: HomeKpisDto = {
+      ...finance.kpis,
+      bookedMinutes: periodBookedMinutes,
+      workingMinutes: periodWorkingMinutes,
+      occupancyPercent: cappedPercent(periodBookedMinutes, periodWorkingMinutes),
+    };
+
     return {
       period,
       timeZone: tz,
@@ -431,7 +461,7 @@ export class DashboardHomeService {
       workingIntervals,
       weekKeys: win.weekKeys,
       monthCells,
-      kpis: permissions.canViewFinance ? finance.kpis : redactFinanceKpis(finance.kpis),
+      kpis: permissions.canViewFinance ? rawKpis : redactFinanceKpis(rawKpis),
       bookings,
       ledgerEntries: permissions.canViewFinance ? ledgerEntries : [],
       cashRows: permissions.canViewFinance ? finance.cashRows : [],
@@ -790,7 +820,13 @@ export class DashboardHomeService {
     const to = endDayExclusive.toDate();
 
     const [bookingRows, ledgerEntries, noShowRows] = await Promise.all([
-      this.repo.findBookingsInRange({ scope, from, to, take: STATS_BOOKING_LIMIT }),
+      this.repo.findBookingsInRange({
+        scope,
+        from,
+        to,
+        take: STATS_BOOKING_LIMIT,
+        includeInactive: true,
+      }),
       permissions.canViewFinance ? this.repo.getUserLedger(ledgerOwnerId) : Promise.resolve([]),
       typeof this.repo.findNoShowAttendeesInRange === "function"
         ? this.repo.findNoShowAttendeesInRange({ scope, from, to })
@@ -806,12 +842,18 @@ export class DashboardHomeService {
 
     let totalBookings = 0;
     let completedBookings = 0;
+    let cancelledBookings = 0;
     let noShowBookings = 0;
     let bookingRevenue = 0;
 
+    // 7 days (0=Mon .. 6=Sun) x 24 hours bucket matrix for heatmap
+    const hourBuckets: number[][] = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
+    let minActiveHour = 9;
+    let maxActiveHour = 20;
+
     const trendByDate = new Map<
       string,
-      { bookings: number; completed: number; noShow: number; revenue: number }
+      { bookings: number; completed: number; cancelled: number; noShow: number; revenue: number }
     >();
     const serviceMap = new Map<string, { bookings: number; noShow: number; revenue: number }>();
     const staffMap = new Map<
@@ -823,10 +865,32 @@ export class DashboardHomeService {
       const attendee = row.attendees[0];
       const noShow = row.noShowHost === true || attendee?.noShow === true;
       const displayStatus = bookingDisplayStatus({ status: row.status, endTime: row.endTime, noShow }, now);
-      if (displayStatus === "cancelled") continue;
+      const dateKey = localDateKey(row.startTime, tz);
+
+      if (displayStatus === "cancelled") {
+        cancelledBookings += 1;
+        const dayEntry = trendByDate.get(dateKey) ?? {
+          bookings: 0,
+          completed: 0,
+          cancelled: 0,
+          noShow: 0,
+          revenue: 0,
+        };
+        dayEntry.cancelled += 1;
+        trendByDate.set(dateKey, dayEntry);
+        continue;
+      }
 
       totalBookings += 1;
-      const dateKey = localDateKey(row.startTime, tz);
+      const localStart = dayjs(row.startTime).tz(tz);
+      const dayIndex = (localStart.day() + 6) % 7; // Mon=0 .. Sun=6
+      const hour = localStart.hour();
+      if (dayIndex >= 0 && dayIndex < 7 && hour >= 0 && hour < 24) {
+        hourBuckets[dayIndex][hour] += 1;
+        if (hour < minActiveHour) minActiveHour = hour;
+        if (hour > maxActiveHour) maxActiveHour = hour;
+      }
+
       const appliedCoupon = parseAppliedCouponFromMetadata(row.metadata);
       const price =
         appliedCoupon?.netAmount ??
@@ -841,7 +905,13 @@ export class DashboardHomeService {
       else if (displayStatus === "completed") completedBookings += 1;
       if (permissions.canViewFinance) bookingRevenue += realizedAmount;
 
-      const dayEntry = trendByDate.get(dateKey) ?? { bookings: 0, completed: 0, noShow: 0, revenue: 0 };
+      const dayEntry = trendByDate.get(dateKey) ?? {
+        bookings: 0,
+        completed: 0,
+        cancelled: 0,
+        noShow: 0,
+        revenue: 0,
+      };
       dayEntry.bookings += 1;
       if (noShow) dayEntry.noShow += 1;
       else if (displayStatus === "completed") dayEntry.completed += 1;
@@ -943,6 +1013,28 @@ export class DashboardHomeService {
       .sort((a, b) => b.noShowCount - a.noShowCount || b.lastNoShowAt.localeCompare(a.lastNoShowAt))
       .slice(0, 20);
 
+    const startHour = Math.max(0, Math.min(9, minActiveHour));
+    const endHour = Math.min(23, Math.max(20, maxActiveHour));
+    const hours: number[] = [];
+    for (let h = startHour; h <= endHour; h++) {
+      hours.push(h);
+    }
+
+    let maxCount = 0;
+    let peak: StatsHeatmapDto["peak"] = null;
+    const grid = hourBuckets.map((dayRow, dayIndex) =>
+      hours.map((h) => {
+        const count = dayRow[h] ?? 0;
+        if (count > maxCount) {
+          maxCount = count;
+          peak = { dayIndex, hour: h, count };
+        }
+        return count;
+      })
+    );
+
+    const totalWithCancelled = totalBookings + cancelledBookings;
+
     return {
       range: input.range,
       fromDateKey,
@@ -953,8 +1045,11 @@ export class DashboardHomeService {
       kpis: {
         totalBookings,
         completedBookings,
+        cancelledBookings,
         noShowBookings,
         noShowRate: rateOneDecimal(noShowBookings, noShowBookings + completedBookings),
+        cancelRate: rateOneDecimal(cancelledBookings, totalWithCancelled),
+        lossRate: rateOneDecimal(cancelledBookings + noShowBookings, totalWithCancelled),
         revenue: permissions.canViewFinance ? roundMoney(bookingRevenue) : null,
         totalIncome: permissions.canViewFinance ? totalIncome : null,
         totalExpense: permissions.canViewFinance ? roundMoney(totalExpense) : null,
@@ -968,9 +1063,16 @@ export class DashboardHomeService {
           dateKey,
           bookings: v.bookings,
           completed: v.completed,
+          cancelled: v.cancelled,
           noShow: v.noShow,
           revenue: permissions.canViewFinance ? roundMoney(v.revenue) : null,
         })),
+      heatmap: {
+        hours,
+        grid,
+        maxCount,
+        peak,
+      },
       services: Array.from(serviceMap.entries())
         .map(([title, v]) => ({
           title,
@@ -1436,5 +1538,149 @@ export class DashboardHomeService {
       maxAdvanceDays: maxDays,
       updatedServiceCount,
     };
+  }
+
+  async listCustomers(viewer: DashboardHomeViewer): Promise<CustomerCrmListResultDto> {
+    const ctx = await this.resolveContext(viewer);
+    const { scope, ledgerOwnerId, permissions } = ctx;
+    const tz = viewer.timeZone || "Europe/Istanbul";
+    const now = new Date();
+
+    const [bookingRows, ledgerEntries, savedLoyalty, savedNotes] = await Promise.all([
+      this.repo.findBookingsForCustomers({ scope, take: 4000 }),
+      permissions.canViewFinance ? this.repo.getUserLedger(ledgerOwnerId) : Promise.resolve([]),
+      this.repo.getLoyaltySettings(ledgerOwnerId),
+      this.repo.getCustomerNotes(ledgerOwnerId),
+    ]);
+
+    const loyaltySettings: CustomerLoyaltySettings = savedLoyalty ?? DEFAULT_LOYALTY_SETTINGS;
+
+    const customers = buildCustomerCrmRecords({
+      bookings: bookingRows,
+      ledgerEntries,
+      notes: savedNotes,
+      loyaltySettings,
+      now,
+      formatDateKey: (d) => localDateKey(d, tz),
+      canViewFinance: permissions.canViewFinance,
+    });
+
+    let regularCount = 0;
+    let openCreditCustomerCount = 0;
+    let noShowCustomerCount = 0;
+    let rewardReadyCount = 0;
+    let mergedCustomerCount = 0;
+
+    for (const c of customers) {
+      if (c.completedBookings >= 2) regularCount += 1;
+      if ((c.openCreditTotal ?? 0) > 0) openCreditCustomerCount += 1;
+      if (c.noShowCount > 0) noShowCustomerCount += 1;
+      if (c.loyalty.isRewardReady) rewardReadyCount += 1;
+      if (c.hasMergedIdentities) mergedCustomerCount += 1;
+    }
+
+    return {
+      customers,
+      loyaltySettings: {
+        enabled: loyaltySettings.enabled,
+        targetVisits: loyaltySettings.targetVisits,
+        rewardTitle: loyaltySettings.rewardTitle,
+        discountPercent: loyaltySettings.discountPercent ?? null,
+      },
+      summary: {
+        totalCustomers: customers.length,
+        regularCount,
+        openCreditCustomerCount,
+        noShowCustomerCount,
+        rewardReadyCount,
+        mergedCustomerCount,
+      },
+      workspaceMode: ctx.workspaceMode,
+      permissions,
+    };
+  }
+
+  async updateLoyaltySettings(
+    viewer: DashboardHomeViewer,
+    input: {
+      enabled: boolean;
+      targetVisits: number;
+      rewardTitle: string;
+      discountPercent?: number | null;
+    }
+  ): Promise<CustomerLoyaltySettingsDto> {
+    const ctx = await this.resolveContext(viewer);
+    if (!ctx.permissions.canManageFinance && ctx.workspaceMode === "team") {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "loyalty_permission_forbidden");
+    }
+
+    const cleanedTitle = input.rewardTitle.trim();
+    if (!cleanedTitle) {
+      throw new ErrorWithCode(ErrorCode.BadRequest, "Ödül açıklaması boş olamaz.");
+    }
+
+    const nextSettings: CustomerLoyaltySettings = {
+      enabled: input.enabled,
+      targetVisits: Math.max(2, Math.min(50, Math.round(input.targetVisits))),
+      rewardTitle: cleanedTitle.slice(0, 120),
+      discountPercent:
+        input.discountPercent !== null && input.discountPercent !== undefined
+          ? Math.max(1, Math.min(100, Math.round(input.discountPercent)))
+          : null,
+    };
+
+    const saved = await this.repo.saveLoyaltySettings(ctx.ledgerOwnerId, nextSettings);
+    return {
+      enabled: saved.enabled,
+      targetVisits: saved.targetVisits,
+      rewardTitle: saved.rewardTitle,
+      discountPercent: saved.discountPercent ?? null,
+    };
+  }
+
+  async saveCustomerNote(
+    viewer: DashboardHomeViewer,
+    input: {
+      customerKey: string;
+      contactKeys?: string[];
+      note: string;
+    }
+  ): Promise<{ customerKey: string; note: string; updatedAt: string }> {
+    const ctx = await this.resolveContext(viewer);
+    const key = input.customerKey.trim().slice(0, 200);
+    if (!key) {
+      throw new ErrorWithCode(ErrorCode.BadRequest, "Geçersiz müşteri anahtarı.");
+    }
+
+    const cleanedNote = input.note.trim().slice(0, 1000);
+    const normalizedContactKeys = Array.from(
+      new Set([key, ...(input.contactKeys ?? []).map((k) => k.trim()).filter(Boolean)])
+    ).slice(0, 24);
+    const contactKeySet = new Set(normalizedContactKeys);
+
+    const existingNotes = await this.repo.getCustomerNotes(ctx.ledgerOwnerId);
+    const filtered = existingNotes.filter((entry) => {
+      if (entry.customerKey === key || contactKeySet.has(entry.customerKey)) return false;
+      for (const ck of entry.contactKeys ?? []) {
+        if (contactKeySet.has(ck)) return false;
+      }
+      return true;
+    });
+
+    const updatedAt = new Date().toISOString();
+    const nextNotes: CustomerNoteEntry[] = cleanedNote
+      ? [
+          {
+            customerKey: key,
+            contactKeys: normalizedContactKeys,
+            note: cleanedNote,
+            updatedAt,
+          },
+          ...filtered,
+        ].slice(0, 2000)
+      : filtered;
+
+    await this.repo.saveCustomerNotes(ctx.ledgerOwnerId, nextNotes);
+    return { customerKey: key, note: cleanedNote, updatedAt };
   }
 }

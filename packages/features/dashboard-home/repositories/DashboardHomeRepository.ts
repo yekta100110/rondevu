@@ -4,6 +4,10 @@ import type { PrismaClient } from "@rondevu/prisma";
 import type { Prisma } from "@rondevu/prisma/client";
 import { BookingStatus, MembershipRole } from "@rondevu/prisma/enums";
 import {
+  type CustomerLoyaltySettings,
+  type CustomerNoteEntry,
+  customerLoyaltySettingsSchema,
+  customerNoteSchema,
   type DashboardRecurringExpense,
   dashboardLedgerEntrySchema,
   dashboardRecurringExpenseSchema,
@@ -78,6 +82,21 @@ function scopeWhere(scope: DashboardScope): Prisma.BookingWhereInput {
 
 const ledgerArraySchema = z.array(dashboardLedgerEntrySchema);
 const recurringExpensesArraySchema = z.array(dashboardRecurringExpenseSchema);
+const customerNotesArraySchema = z.array(customerNoteSchema);
+
+function normalizeLoyaltySettings(raw: unknown): CustomerLoyaltySettings | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const record = raw as Record<string, unknown>;
+  const parsed = customerLoyaltySettingsSchema.safeParse(record.loyaltySettings);
+  return parsed.success ? parsed.data : null;
+}
+
+function normalizeCustomerNotes(raw: unknown): CustomerNoteEntry[] {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+  const record = raw as Record<string, unknown>;
+  const parsed = customerNotesArraySchema.safeParse(record.customerNotes);
+  return parsed.success ? parsed.data : [];
+}
 
 function normalizeLedgerEntries(raw: unknown): LedgerEntryDto[] {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
@@ -149,20 +168,37 @@ export class DashboardHomeRepository {
     from,
     to,
     take,
+    includeInactive = false,
   }: {
     scope: DashboardScope;
     from: Date;
     to: Date;
     take: number;
+    includeInactive?: boolean;
   }): Promise<HomeBookingRow[]> {
     return this.prismaClient.booking.findMany({
       where: {
         ...scopeWhere(scope),
         startTime: { gte: from, lt: to },
-        status: { notIn: INACTIVE_STATUSES },
+        ...(includeInactive ? {} : { status: { notIn: INACTIVE_STATUSES } }),
       },
       select: homeBookingSelect,
       orderBy: { startTime: "asc" },
+      take,
+    });
+  }
+
+  async findBookingsForCustomers({
+    scope,
+    take = 4000,
+  }: {
+    scope: DashboardScope;
+    take?: number;
+  }): Promise<HomeBookingRow[]> {
+    return this.prismaClient.booking.findMany({
+      where: scopeWhere(scope),
+      select: homeBookingSelect,
+      orderBy: { startTime: "desc" },
       take,
     });
   }
@@ -455,5 +491,72 @@ export class DashboardHomeRepository {
     });
 
     return expenses;
+  }
+
+  async getLoyaltySettings(userId: number): Promise<CustomerLoyaltySettings | null> {
+    const user = await this.prismaClient.user.findUnique({
+      where: { id: userId },
+      select: { metadata: true },
+    });
+    return normalizeLoyaltySettings(user?.metadata);
+  }
+
+  async saveLoyaltySettings(
+    userId: number,
+    settings: CustomerLoyaltySettings
+  ): Promise<CustomerLoyaltySettings> {
+    const user = await this.prismaClient.user.findUnique({
+      where: { id: userId },
+      select: { metadata: true },
+    });
+    const baseMeta =
+      user?.metadata && typeof user.metadata === "object" && !Array.isArray(user.metadata)
+        ? (user.metadata as Record<string, unknown>)
+        : {};
+
+    const nextMeta: Prisma.InputJsonObject = {
+      ...baseMeta,
+      loyaltySettings: { ...settings },
+    };
+
+    await this.prismaClient.user.update({
+      where: { id: userId },
+      data: { metadata: nextMeta },
+      select: { id: true },
+    });
+
+    return settings;
+  }
+
+  async getCustomerNotes(userId: number): Promise<CustomerNoteEntry[]> {
+    const user = await this.prismaClient.user.findUnique({
+      where: { id: userId },
+      select: { metadata: true },
+    });
+    return normalizeCustomerNotes(user?.metadata);
+  }
+
+  async saveCustomerNotes(userId: number, notes: CustomerNoteEntry[]): Promise<CustomerNoteEntry[]> {
+    const user = await this.prismaClient.user.findUnique({
+      where: { id: userId },
+      select: { metadata: true },
+    });
+    const baseMeta =
+      user?.metadata && typeof user.metadata === "object" && !Array.isArray(user.metadata)
+        ? (user.metadata as Record<string, unknown>)
+        : {};
+
+    const nextMeta: Prisma.InputJsonObject = {
+      ...baseMeta,
+      customerNotes: notes.map((n) => ({ ...n })),
+    };
+
+    await this.prismaClient.user.update({
+      where: { id: userId },
+      data: { metadata: nextMeta },
+      select: { id: true },
+    });
+
+    return notes;
   }
 }

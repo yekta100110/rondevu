@@ -142,6 +142,19 @@ const ZDetailedStatsSchema = z.object({
   toDateKey: ZDateKeySchema.optional(),
 });
 
+const ZUpdateLoyaltySettingsSchema = z.object({
+  enabled: z.boolean(),
+  targetVisits: z.number().int().min(2).max(50),
+  rewardTitle: z.string().trim().min(1).max(120),
+  discountPercent: z.number().int().min(1).max(100).nullable().optional(),
+});
+
+const ZSaveCustomerNoteSchema = z.object({
+  customerKey: z.string().trim().min(1).max(200),
+  contactKeys: z.array(z.string().trim().min(1).max(200)).max(24).optional(),
+  note: z.string().max(1000),
+});
+
 function toTrpcError(err: unknown): never {
   if (err instanceof ErrorWithCode) {
     const code =
@@ -342,6 +355,32 @@ export const dashboardHomeRouter = router({
   updateBookingLimits: authedProcedure.input(ZUpdateBookingLimitsSchema).mutation(async ({ ctx, input }) => {
     try {
       return await getDashboardHomeService().updateBookingLimits(buildViewer(ctx), input);
+    } catch (err) {
+      toTrpcError(err);
+    }
+  }),
+
+  listCustomers: authedProcedure.query(async ({ ctx }) => {
+    try {
+      return await getDashboardHomeService().listCustomers(buildViewer(ctx));
+    } catch (err) {
+      toTrpcError(err);
+    }
+  }),
+
+  updateLoyaltySettings: authedProcedure
+    .input(ZUpdateLoyaltySettingsSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await getDashboardHomeService().updateLoyaltySettings(buildViewer(ctx), input);
+      } catch (err) {
+        toTrpcError(err);
+      }
+    }),
+
+  saveCustomerNote: authedProcedure.input(ZSaveCustomerNoteSchema).mutation(async ({ ctx, input }) => {
+    try {
+      return await getDashboardHomeService().saveCustomerNote(buildViewer(ctx), input);
     } catch (err) {
       toTrpcError(err);
     }

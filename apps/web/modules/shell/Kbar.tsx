@@ -56,6 +56,13 @@ const STATIC_ACTIONS: ActionConfig[] = [
     href: "/bookings/cancelled",
   },
   {
+    id: "customers",
+    name: "dash_nav_customers",
+    groupKey: "shell_group_workspace",
+    meta: "/musteriler",
+    href: "/musteriler",
+  },
+  {
     id: "stats",
     name: "dash_nav_stats",
     groupKey: "shell_group_workspace",

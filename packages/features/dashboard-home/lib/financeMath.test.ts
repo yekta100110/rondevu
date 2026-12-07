@@ -140,9 +140,30 @@ describe("computeHomeFinance", () => {
   it("computes net income/expense including manual income, expense, and settled debt", () => {
     const b1 = makeBooking({ id: 1, price: 1000 });
     const entries: LedgerEntryDto[] = [
-      makeLedger({ id: "inc-1", kind: "income", status: "settled", amount: 250, bookingId: null, title: "Ürün satışı" }),
-      makeLedger({ id: "exp-1", kind: "expense", status: "settled", amount: 400, bookingId: null, title: "Kira payı" }),
-      makeLedger({ id: "debt-1", kind: "debt", status: "open", amount: 300, bookingId: null, title: "Tedarikçi" }),
+      makeLedger({
+        id: "inc-1",
+        kind: "income",
+        status: "settled",
+        amount: 250,
+        bookingId: null,
+        title: "Ürün satışı",
+      }),
+      makeLedger({
+        id: "exp-1",
+        kind: "expense",
+        status: "settled",
+        amount: 400,
+        bookingId: null,
+        title: "Kira payı",
+      }),
+      makeLedger({
+        id: "debt-1",
+        kind: "debt",
+        status: "open",
+        amount: 300,
+        bookingId: null,
+        title: "Tedarikçi",
+      }),
     ];
 
     const res = computeHomeFinance({

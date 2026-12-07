@@ -145,6 +145,7 @@ export function computeHomeFinance({
 
   let bookingCount = 0;
   let completedCount = 0;
+  let pendingCount = 0;
   let noShowCount = 0;
   let bookingRevenue = 0;
   let periodOpenCredit = 0;
@@ -154,6 +155,7 @@ export function computeHomeFinance({
   for (const b of bookings) {
     if (b.displayStatus === "cancelled") continue;
     bookingCount += 1;
+    if (b.displayStatus === "pending") pendingCount += 1;
     const linkedCredit = creditByBookingId.get(b.id) ?? null;
 
     const couponSuffix = b.appliedCoupon ? ` · ${b.appliedCoupon.code}` : "";
@@ -425,8 +427,12 @@ export function computeHomeFinance({
       revenueDeltaPercent: relativeChange(revenue, previousRevenue),
       bookingCount,
       completedCount,
+      pendingCount,
       noShowCount,
       noShowRate: rateOneDecimal(noShowCount, bookingCount),
+      bookedMinutes: 0,
+      workingMinutes: 0,
+      occupancyPercent: null,
       totalIncome,
       totalExpense,
       netCash,

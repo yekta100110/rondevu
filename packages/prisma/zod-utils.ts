@@ -516,6 +516,24 @@ export const defaultBookingLimitsSchema = z.object({
 
 export type DefaultBookingLimits = z.infer<typeof defaultBookingLimitsSchema>;
 
+export const customerLoyaltySettingsSchema = z.object({
+  enabled: z.boolean(),
+  targetVisits: z.number().int().min(2).max(50),
+  rewardTitle: z.string().trim().min(1).max(120),
+  discountPercent: z.number().int().min(1).max(100).nullable().optional(),
+});
+
+export type CustomerLoyaltySettings = z.infer<typeof customerLoyaltySettingsSchema>;
+
+export const customerNoteSchema = z.object({
+  customerKey: z.string().min(1).max(200),
+  contactKeys: z.array(z.string().min(1).max(200)).max(24).optional(),
+  note: z.string().max(1000),
+  updatedAt: z.string(),
+});
+
+export type CustomerNoteEntry = z.infer<typeof customerNoteSchema>;
+
 export const userMetadata = z
   .object({
     proPaidForByTeamId: z.number().optional(),
@@ -527,6 +545,8 @@ export const userMetadata = z
     dashboardRecurringExpenses: z.array(dashboardRecurringExpenseSchema).optional(),
     discountCoupons: z.array(discountCouponSchema).optional(),
     defaultBookingLimits: defaultBookingLimitsSchema.optional(),
+    loyaltySettings: customerLoyaltySettingsSchema.optional(),
+    customerNotes: z.array(customerNoteSchema).optional(),
     sessionTimeout: z.number().optional(), // Minutes
     defaultConferencingApp: schemaDefaultConferencingApp.optional(),
     defaultBookerLayouts: bookerLayouts.optional(),

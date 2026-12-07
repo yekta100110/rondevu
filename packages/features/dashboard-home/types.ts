@@ -121,8 +121,12 @@ export interface HomeKpisDto {
   revenueDeltaPercent: number | null;
   bookingCount: number;
   completedCount: number;
+  pendingCount: number;
   noShowCount: number;
   noShowRate: number | null;
+  bookedMinutes: number;
+  workingMinutes: number;
+  occupancyPercent: number | null;
   totalIncome: number;
   totalExpense: number;
   netCash: number;
@@ -190,6 +194,19 @@ export interface TopNoShowClientDto {
   lastNoShowAt: string;
 }
 
+export interface StatsHeatmapDto {
+  /** Active hour columns (e.g. [9, 10, ..., 20]). */
+  hours: number[];
+  /** 7 rows (0 = Monday .. 6 = Sunday), each row has counts matching `hours`. */
+  grid: number[][];
+  maxCount: number;
+  peak: {
+    dayIndex: number;
+    hour: number;
+    count: number;
+  } | null;
+}
+
 export interface DetailedStatsDto {
   range: DetailedStatsRange;
   fromDateKey: string;
@@ -200,8 +217,11 @@ export interface DetailedStatsDto {
   kpis: {
     totalBookings: number;
     completedBookings: number;
+    cancelledBookings: number;
     noShowBookings: number;
     noShowRate: number | null;
+    cancelRate: number | null;
+    lossRate: number | null;
     revenue: number | null;
     totalIncome: number | null;
     totalExpense: number | null;
@@ -213,9 +233,11 @@ export interface DetailedStatsDto {
     dateKey: string;
     bookings: number;
     completed: number;
+    cancelled: number;
     noShow: number;
     revenue: number | null;
   }[];
+  heatmap: StatsHeatmapDto;
   services: {
     title: string;
     bookings: number;
@@ -234,4 +256,88 @@ export interface DetailedStatsDto {
     | null;
   ledgerByCategory: LedgerCategorySummaryDto[];
   topNoShowClients: TopNoShowClientDto[];
+}
+
+export interface CustomerCrmContactDto {
+  value: string;
+  normalizedKey: string;
+  isPrimary: boolean;
+  bookingCount: number;
+}
+
+export interface CustomerCrmBookingDto {
+  id: number;
+  uid: string;
+  dateKey: string;
+  start: string;
+  service: string;
+  displayStatus: BookingDisplayStatus;
+  price: number | null;
+  noShow: boolean;
+  creditStatus: "none" | "open" | "settled";
+  creditAmount: number | null;
+  note: string | null;
+}
+
+export interface CustomerLoyaltySettingsDto {
+  enabled: boolean;
+  targetVisits: number;
+  rewardTitle: string;
+  discountPercent: number | null;
+}
+
+export interface CustomerLoyaltyProgressDto {
+  enabled: boolean;
+  completedCount: number;
+  targetVisits: number;
+  cycleProgress: number;
+  remainingVisits: number;
+  rewardsEarned: number;
+  isRewardReady: boolean;
+  rewardTitle: string;
+  discountPercent: number | null;
+  tier: "new" | "regular" | "loyal";
+}
+
+export interface CustomerCrmDto {
+  id: string;
+  contactKeys: string[];
+  name: string;
+  primaryPhone: string | null;
+  primaryEmail: string | null;
+  phones: CustomerCrmContactDto[];
+  emails: CustomerCrmContactDto[];
+  extraContactsCount: number;
+  hasMergedIdentities: boolean;
+  totalBookings: number;
+  completedBookings: number;
+  upcomingBookings: number;
+  cancelledBookings: number;
+  noShowCount: number;
+  totalSpend: number | null;
+  openCreditTotal: number | null;
+  openCreditCount: number;
+  settledCreditTotal: number | null;
+  lastBookingAt: string | null;
+  lastBookingDateKey: string | null;
+  firstBookingAt: string | null;
+  loyalty: CustomerLoyaltyProgressDto;
+  note: string;
+  noteUpdatedAt: string | null;
+  recentBookings: CustomerCrmBookingDto[];
+}
+
+export interface CustomerCrmListResultDto {
+  customers: CustomerCrmDto[];
+  loyaltySettings: CustomerLoyaltySettingsDto;
+  summary: {
+    totalCustomers: number;
+    regularCount: number;
+    openCreditCustomerCount: number;
+    noShowCustomerCount: number;
+    rewardReadyCount: number;
+    mergedCustomerCount: number;
+  };
+  workspaceMode: "personal" | "team";
+  permissions: TeamPermissions;
 }

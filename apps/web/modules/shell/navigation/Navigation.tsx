@@ -45,6 +45,14 @@ const getNavigationItems = ({
     isCurrent: ({ pathname }) => pathname?.startsWith("/bookings") ?? false,
   },
   {
+    name: "dash_nav_customers",
+    href: "/musteriler",
+    icon: "user-check",
+    group: "workspace",
+    moreOnMobile: true,
+    isCurrent: ({ pathname }) => pathname === "/musteriler",
+  },
+  {
     name: "dash_nav_stats",
     href: "/istatistik",
     icon: "chart-bar",
