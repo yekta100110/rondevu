@@ -1,114 +1,228 @@
 "use client";
 
+import { PanelEmptyState } from "@components/ui/PanelEmptyState";
 import { Badge } from "@coss/ui/components/badge";
 import { Button } from "@coss/ui/components/button";
-import { Card } from "@coss/ui/components/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@coss/ui/components/table";
-import { ArrowUpRightIcon, DownloadIcon, RefreshCwIcon } from "@coss/ui/icons";
+import { ArrowUpRightIcon, DownloadIcon, MessageCircleIcon, RefreshCwIcon } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
 import { toCsv } from "@rondevu/features/dashboard/lib/viewUtils";
 import type { DetailedStatsDto, DetailedStatsRange } from "@rondevu/features/dashboard-home/types";
 import { formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
-import { triggerHaptic } from "@rondevu/ui/components/fluid";
+import {
+  FluidSegmentedControl,
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { SectionCard, Segmented } from "../components/primitives";
 import { TodaySkeleton } from "../components/skeletons";
 
+function toWhatsAppDigits(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("0") && digits.length === 11) return `90${digits.slice(1)}`;
+  if (digits.length === 10 && digits.startsWith("5")) return `90${digits}`;
+  return digits;
+}
+
 function DailyTrendChart({
   data,
   metric,
   onMetricChange,
+  onSelectLongerRange,
 }: {
   data: DetailedStatsDto;
   metric: "bookings" | "revenue";
   onMetricChange: (next: "bookings" | "revenue") => void;
+  onSelectLongerRange: () => void;
 }) {
   const { t, i18n } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const canViewFinance = data.permissions.canViewFinance;
   const effectiveMetric = canViewFinance ? metric : "bookings";
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const dayFmt = useMemo(
     () => new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "short", timeZone: "UTC" }),
     [i18n.language]
   );
 
-  const values = data.dailyTrend.map((d) => (effectiveMetric === "revenue" ? (d.revenue ?? 0) : d.bookings));
+  const values = useMemo(
+    () => data.dailyTrend.map((d) => (effectiveMetric === "revenue" ? (d.revenue ?? 0) : d.bookings)),
+    [data.dailyTrend, effectiveMetric]
+  );
+
+  const periodTotal = useMemo(() => values.reduce((acc, v) => acc + v, 0), [values]);
+  const dailyAvg = data.dailyTrend.length > 0 ? periodTotal / data.dailyTrend.length : 0;
   const maxVal = Math.max(1, ...values);
   const labelStride =
-    data.dailyTrend.length > 20 ? Math.ceil(data.dailyTrend.length / 8) : data.dailyTrend.length > 10 ? 2 : 1;
+    data.dailyTrend.length > 24 ? Math.ceil(data.dailyTrend.length / 8) : data.dailyTrend.length > 10 ? 2 : 1;
+
+  const hoveredPoint = hoveredIdx !== null ? data.dailyTrend[hoveredIdx] : null;
+  const hoveredPct =
+    hoveredIdx !== null && data.dailyTrend.length > 1
+      ? (hoveredIdx / (data.dailyTrend.length - 1)) * 100
+      : 50;
+
+  const yTicks = [maxVal, Math.round(maxVal * 0.66), Math.round(maxVal * 0.33), 0];
+
+  const hasAnyActivity = periodTotal > 0;
 
   return (
     <SectionCard
       title={t("dash_stats_trend_title")}
+      description={
+        hasAnyActivity
+          ? effectiveMetric === "revenue"
+            ? `${formatLira(periodTotal)} · ${t("panel_daily_avg")}: ${formatLira(Math.round(dailyAvg))}`
+            : `${periodTotal} · ${t("panel_daily_avg")}: ${dailyAvg.toFixed(1)}`
+          : undefined
+      }
       action={
         canViewFinance ? (
-          <div className="inline-flex h-8 items-center gap-0.5 rounded-lg bg-foreground/[0.06] p-0.5 dark:bg-white/[0.06]">
-            {(
-              [
-                { value: "bookings", label: t("dash_stats_metric_bookings") },
-                { value: "revenue", label: t("dash_kpi_revenue") },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => {
-                  triggerHaptic("selection");
-                  onMetricChange(opt.value);
-                }}
-                className={cn(
-                  "h-full rounded-[6px] px-2.5 text-xs font-medium transition-colors",
-                  effectiveMetric === opt.value
-                    ? "bg-card text-foreground shadow-xs dark:bg-[#222226] dark:text-[#F4F4F2]"
-                    : "text-muted-foreground hover:text-foreground"
-                )}>
-                {opt.label}
-              </button>
-            ))}
-          </div>
+          <FluidSegmentedControl
+            id="stats-trend-metric"
+            size="sm"
+            value={effectiveMetric}
+            onChange={(next) => onMetricChange(next)}
+            options={[
+              { value: "revenue", label: t("dash_kpi_revenue") },
+              { value: "bookings", label: t("dash_stats_metric_bookings") },
+            ]}
+          />
         ) : undefined
       }>
-      {data.dailyTrend.length === 0 ? (
-        <p className="py-8 text-center text-muted-foreground text-sm">{t("dash_stats_empty_range")}</p>
+      {data.dailyTrend.length === 0 || !hasAnyActivity ? (
+        <PanelEmptyState
+          variant="first-use"
+          sketch="stats"
+          compact
+          title={t("panel_empty_stats_title")}
+          description={t("panel_empty_stats_desc")}
+          primaryAction={
+            <Button size="sm" variant="outline" onClick={onSelectLongerRange}>
+              {t("panel_empty_stats_cta_90d")}
+            </Button>
+          }
+          className="border-0 bg-transparent shadow-none"
+        />
       ) : (
-        <div className="grid gap-2">
-          <div
-            className="flex h-44 items-end gap-1 pt-2 sm:gap-1.5"
-            role="img"
-            aria-label={t("dash_stats_trend_title")}>
-            {data.dailyTrend.map((point, idx) => {
-              const val = effectiveMetric === "revenue" ? (point.revenue ?? 0) : point.bookings;
-              const pct = val > 0 ? Math.max(6, Math.round((val / maxVal) * 100)) : 2;
-              const dateLabel = dayFmt.format(new Date(`${point.dateKey}T12:00:00Z`));
-              const tooltipText =
-                effectiveMetric === "revenue"
-                  ? `${dateLabel}: ${formatLira(val)} (${point.bookings})`
-                  : `${dateLabel}: ${point.bookings} · ${t("dash_status_no_show")}: ${point.noShow}`;
-              return (
-                <div
-                  key={point.dateKey}
-                  className="group relative flex h-full min-w-0 flex-1 flex-col justify-end">
-                  <div
-                    title={tooltipText}
-                    className={cn(
-                      "w-full rounded-t-[5px] transition-all duration-150",
-                      val > 0
-                        ? "bg-foreground/80 group-hover:bg-foreground dark:bg-[#F4F4F2]/80 dark:group-hover:bg-[#F4F4F2]"
-                        : "bg-foreground/[0.08] dark:bg-white/[0.08]"
-                    )}
-                    style={{ height: `${pct}%` }}
-                  />
-                  {idx % labelStride === 0 && (
-                    <span className="mt-1.5 truncate text-center font-mono text-[10px] text-muted-foreground tabular-nums">
-                      {dateLabel}
+        <div className="relative grid gap-2 pt-2">
+          {/* Floating .material-thin hover tooltip */}
+          {hoveredPoint && (
+            <div
+              className="material-thin pointer-events-none absolute -top-1 z-20 min-w-[170px] rounded-xl border border-border/80 px-3 py-2 shadow-[var(--elev-md)]"
+              style={{
+                left: `clamp(0px, calc(${hoveredPct}% - 85px), calc(100% - 180px))`,
+              }}>
+              <p className="type-micro font-semibold text-foreground">
+                {dayFmt.format(new Date(`${hoveredPoint.dateKey}T12:00:00Z`))}
+              </p>
+              <div className="type-caption tnum mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-muted-foreground">
+                <span>{t("dash_stats_metric_bookings")}</span>
+                <span className="text-right font-medium text-foreground">{hoveredPoint.bookings}</span>
+                <span>{t("dash_kpi_completed")}</span>
+                <span className="text-right font-medium text-foreground">{hoveredPoint.completed}</span>
+                {hoveredPoint.noShow > 0 && (
+                  <>
+                    <span>{t("dash_status_no_show")}</span>
+                    <span className="text-right font-medium text-destructive">{hoveredPoint.noShow}</span>
+                  </>
+                )}
+                {canViewFinance && (
+                  <>
+                    <span>{t("dash_kpi_revenue")}</span>
+                    <span className="text-right font-semibold text-foreground">
+                      {formatLira(hoveredPoint.revenue ?? 0)}
                     </span>
-                  )}
-                </div>
-              );
-            })}
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-stretch gap-3">
+            {/* Y-axis ticks */}
+            <div className="hidden w-12 shrink-0 flex-col justify-between pb-5 text-right sm:flex">
+              {yTicks.map((tick, i) => (
+                <span key={i} className="type-micro tnum text-muted-foreground/70">
+                  {effectiveMetric === "revenue"
+                    ? tick >= 1000
+                      ? `₺${Math.round(tick / 1000)}b`
+                      : `₺${tick}`
+                    : tick}
+                </span>
+              ))}
+            </div>
+
+            {/* Bars + horizontal guide lines */}
+            <div
+              className="relative flex h-52 min-w-0 flex-1 items-end gap-1 pb-5 sm:gap-1.5"
+              role="img"
+              aria-label={t("dash_stats_trend_title")}
+              onMouseLeave={() => setHoveredIdx(null)}>
+              {/* 4 subtle horizontal guide lines */}
+              <div className="pointer-events-none absolute inset-x-0 top-0 bottom-5 flex flex-col justify-between">
+                {[0, 1, 2, 3].map((line) => (
+                  <div key={line} className="h-px w-full bg-border/40" />
+                ))}
+              </div>
+
+              {data.dailyTrend.map((point, idx) => {
+                const val = effectiveMetric === "revenue" ? (point.revenue ?? 0) : point.bookings;
+                const totalPct = val > 0 ? Math.max(5, Math.round((val / maxVal) * 100)) : 0;
+                const noShowRatio =
+                  effectiveMetric === "bookings" && point.bookings > 0 ? point.noShow / point.bookings : 0;
+                const dateLabel = dayFmt.format(new Date(`${point.dateKey}T12:00:00Z`));
+                const isHovered = hoveredIdx === idx;
+
+                return (
+                  <div
+                    key={point.dateKey}
+                    onMouseEnter={() => setHoveredIdx(idx)}
+                    onFocus={() => setHoveredIdx(idx)}
+                    className="group relative flex h-full min-w-0 flex-1 flex-col justify-end">
+                    {isHovered && (
+                      <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-foreground/25" />
+                    )}
+                    <div className="relative flex h-full w-full items-end">
+                      {val > 0 ? (
+                        <motion.div
+                          initial={reducedMotion ? false : { scaleY: 0 }}
+                          animate={{ scaleY: 1 }}
+                          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                          style={{ height: `${totalPct}%`, transformOrigin: "bottom" }}
+                          className={cn(
+                            "flex w-full flex-col overflow-hidden rounded-t-[5px] transition-opacity",
+                            isHovered ? "opacity-100" : "opacity-85 hover:opacity-100"
+                          )}>
+                          {noShowRatio > 0 && (
+                            <span
+                              className="w-full bg-destructive/75"
+                              style={{ height: `${Math.max(12, Math.round(noShowRatio * 100))}%` }}
+                            />
+                          )}
+                          <span className="w-full flex-1 bg-foreground/85" />
+                        </motion.div>
+                      ) : (
+                        <div className="h-[2px] w-full rounded-full bg-border/60" />
+                      )}
+                    </div>
+                    {idx % labelStride === 0 && (
+                      <span className="type-micro tnum pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-muted-foreground">
+                        {dateLabel}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
@@ -123,7 +237,8 @@ export function StatsView() {
   const [range, setRange] = useState<DetailedStatsRange>("30d");
   const [fromDateKey, setFromDateKey] = useState("");
   const [toDateKey, setToDateKey] = useState("");
-  const [chartMetric, setChartMetric] = useState<"bookings" | "revenue">("bookings");
+  const [chartMetric, setChartMetric] = useState<"bookings" | "revenue">("revenue");
+  const [showAllNoShow, setShowAllNoShow] = useState(false);
 
   const queryInput = useMemo(
     () => ({
@@ -162,13 +277,18 @@ export function StatsView() {
   if (isPending && !data) return <TodaySkeleton />;
   if (isError || !data) {
     return (
-      <Card className="mx-auto my-8 max-w-md items-center gap-3 px-6 py-10 text-center">
-        <p className="text-muted-foreground text-sm">{t("something_went_wrong")}</p>
-        <Button variant="outline" size="sm" onClick={() => void refetch()}>
-          <RefreshCwIcon />
-          {t("try_again")}
-        </Button>
-      </Card>
+      <PanelEmptyState
+        variant="error"
+        sketch="error"
+        title={t("something_went_wrong")}
+        primaryAction={
+          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            <RefreshCwIcon className="size-3.5" />
+            {t("try_again")}
+          </Button>
+        }
+        className="mx-auto my-8 max-w-md"
+      />
     );
   }
 
@@ -215,18 +335,26 @@ export function StatsView() {
     triggerHaptic("success");
   };
 
+  const totalServiceRevenue = Math.max(
+    1,
+    data.services.reduce((acc, s) => acc + (s.revenue ?? 0), 0)
+  );
   const totalServiceBookings = Math.max(
     1,
     data.services.reduce((acc, s) => acc + s.bookings, 0)
   );
 
+  const visibleNoShowClients = showAllNoShow ? data.topNoShowClients : data.topNoShowClients.slice(0, 6);
+
+  const kpiCardClass =
+    "flex flex-col gap-1.5 rounded-xl border border-border bg-card p-4 shadow-[inset_0_1px_0_var(--glass-specular)]";
+  const kpiLinkCardClass =
+    "tactile group flex flex-col gap-1.5 rounded-xl border border-border bg-card p-4 text-left shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors hover:border-foreground/25";
+
   return (
     <div
       data-testid="detailed-stats-view"
-      className={cn(
-        "mx-auto grid w-full max-w-6xl gap-4 transition-opacity duration-150",
-        isFetching && "opacity-90"
-      )}>
+      className={cn("grid w-full gap-4 transition-opacity duration-150", isFetching && "opacity-90")}>
       {/* Header */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
@@ -238,7 +366,7 @@ export function StatsView() {
               </Badge>
             )}
           </div>
-          <p className="text-muted-foreground text-xs">
+          <p className="type-footnote tnum text-muted-foreground">
             {dateFmt.format(new Date(`${data.fromDateKey}T12:00:00Z`))} –{" "}
             {dateFmt.format(new Date(`${data.toDateKey}T12:00:00Z`))}
           </p>
@@ -264,178 +392,350 @@ export function StatsView() {
             title={t("dash_csv")}>
             <DownloadIcon className="size-4" />
           </Button>
-          <Button variant="outline" size="sm" render={<Link href="/bugun" />}>
-            {t("dash_nav_home")}
-          </Button>
+          {canViewFinance && (
+            <Button variant="outline" size="sm" render={<Link href="/kasa" />}>
+              {t("dash_cash_detailed_link")}
+              <ArrowUpRightIcon className="size-3.5" />
+            </Button>
+          )}
         </div>
       </div>
 
       {range === "custom" && (
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/70 bg-card p-3 dark:border-white/[0.07] dark:bg-[#161618]">
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3">
+          <label className="type-caption flex items-center gap-2 text-muted-foreground">
             <span>{t("dash_stats_from")}</span>
             <input
               type="date"
               value={fromDateKey || data.fromDateKey}
               onChange={(e) => setFromDateKey(e.target.value)}
-              className="h-8 rounded-lg border border-border bg-background px-2 font-mono text-xs text-foreground"
+              className="tnum h-8 rounded-lg border border-border bg-background px-2 font-mono text-xs text-foreground"
             />
           </label>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <label className="type-caption flex items-center gap-2 text-muted-foreground">
             <span>{t("dash_stats_to")}</span>
             <input
               type="date"
               value={toDateKey || data.toDateKey}
               onChange={(e) => setToDateKey(e.target.value)}
-              className="h-8 rounded-lg border border-border bg-background px-2 font-mono text-xs text-foreground"
+              className="tnum h-8 rounded-lg border border-border bg-background px-2 font-mono text-xs text-foreground"
             />
           </label>
         </div>
       )}
 
-      {/* KPI Grid */}
-      <div
-        className={cn("grid grid-cols-2 gap-3", canViewFinance ? "lg:grid-cols-3" : "lg:grid-cols-4")}
-        data-testid="stats-kpi-grid">
-        <div className="flex flex-col gap-1.5 rounded-2xl border border-border/70 bg-card p-4 dark:border-white/[0.07] dark:bg-[#161618]">
-          <span className="text-xs font-medium text-muted-foreground">{t("dash_stats_total_bookings")}</span>
-          <span className="tnum font-medium text-2xl tracking-[-0.02em] text-foreground dark:text-[#F4F4F2]">
-            {data.kpis.totalBookings}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {t("dash_kpi_completed")}: {data.kpis.completedBookings}
-          </span>
-        </div>
-
-        <div className="flex flex-col gap-1.5 rounded-2xl border border-border/70 bg-card p-4 dark:border-white/[0.07] dark:bg-[#161618]">
-          <span className="text-xs font-medium text-muted-foreground">{t("dash_kpi_completion_rate")}</span>
-          <span className="tnum font-medium text-2xl tracking-[-0.02em] text-foreground dark:text-[#F4F4F2]">
-            {completionRate !== null ? (isTr ? `%${completionRate}` : `${completionRate}%`) : "—"}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {data.kpis.completedBookings} / {data.kpis.totalBookings}
-          </span>
-        </div>
-
-        <div className="flex flex-col gap-1.5 rounded-2xl border border-border/70 bg-card p-4 dark:border-white/[0.07] dark:bg-[#161618]">
-          <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            {t("dash_kpi_no_show")}
-            {data.kpis.noShowBookings > 0 && (
-              <span className="size-1.5 rounded-full bg-[#F59E0B]" aria-hidden="true" />
-            )}
-          </span>
-          <span className="tnum font-medium text-2xl tracking-[-0.02em] text-foreground dark:text-[#F4F4F2]">
-            {data.kpis.noShowBookings}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {formatPercent(data.kpis.noShowRate)} {t("dash_kpi_rate_suffix")}
-          </span>
-        </div>
-
-        {canViewFinance && (
+      {/* 4-Card Main Performance KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="stats-kpi-grid">
+        {canViewFinance ? (
           <>
-            <div className="flex flex-col gap-1.5 rounded-2xl border border-border/70 bg-card p-4 dark:border-white/[0.07] dark:bg-[#161618]">
-              <span className="text-xs font-medium text-muted-foreground">{t("dash_kpi_revenue")}</span>
-              <span className="tnum font-medium text-2xl tracking-[-0.02em] text-foreground dark:text-[#F4F4F2]">
+            <div className={kpiCardClass}>
+              <span className="type-caption font-medium text-muted-foreground">
+                {t("dash_stats_realized_revenue")}
+              </span>
+              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
                 {formatLira(data.kpis.revenue ?? 0)}
               </span>
-              <span className="text-xs text-muted-foreground">{t("dash_stats_realized_revenue")}</span>
+              <span className="type-micro text-muted-foreground">{t("panel_stats_revenue_disclaimer")}</span>
             </div>
 
-            <Link
-              href="/kasa"
-              className="tactile group flex flex-col gap-1.5 rounded-2xl border border-border/70 bg-card p-4 text-left transition-colors hover:border-foreground/25 dark:border-white/[0.07] dark:bg-[#161618] dark:hover:border-white/[0.16]">
-              <span className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+            <div className={kpiCardClass}>
+              <span className="type-caption font-medium text-muted-foreground">
+                {t("dash_stats_total_bookings")}
+              </span>
+              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                {data.kpis.totalBookings}
+              </span>
+              <div className="grid gap-1">
+                <span className="type-micro tnum text-muted-foreground">
+                  {data.kpis.completedBookings} {t("dash_kpi_completed").toLowerCase()} ·{" "}
+                  {formatPercent(data.kpis.noShowRate)} {t("dash_status_no_show").toLowerCase()}
+                </span>
+                <div className="h-1 w-full overflow-hidden rounded-full bg-muted/60">
+                  <div
+                    className="h-full rounded-full bg-foreground/75 transition-all"
+                    style={{ width: `${completionRate ?? 0}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <Link href="/kasa" className={kpiLinkCardClass}>
+              <span className="type-caption flex items-center justify-between font-medium text-muted-foreground">
                 <span>{t("dash_kpi_net_cash")}</span>
                 <ArrowUpRightIcon
-                  className="size-3.5 opacity-40 group-hover:opacity-100"
+                  className="size-3.5 opacity-40 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
                   aria-hidden="true"
                 />
               </span>
               <span
                 className={cn(
-                  "tnum font-medium text-2xl tracking-[-0.02em]",
-                  (data.kpis.netCash ?? 0) < 0 ? "text-[#F87171]" : "text-foreground dark:text-[#F4F4F2]"
+                  "tnum text-2xl font-semibold tracking-[-0.025em]",
+                  (data.kpis.netCash ?? 0) < 0 ? "text-destructive" : "text-foreground"
                 )}>
                 {(data.kpis.netCash ?? 0) < 0
                   ? `-${formatLira(Math.abs(data.kpis.netCash ?? 0))}`
                   : formatLira(data.kpis.netCash ?? 0)}
               </span>
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="type-micro tnum truncate text-muted-foreground">
                 {t("dash_kpi_income_short")} {formatLira(data.kpis.totalIncome ?? 0)} ·{" "}
                 {t("dash_kpi_expense_short")} {formatLira(data.kpis.totalExpense ?? 0)}
               </span>
             </Link>
 
-            <Link
-              href="/kasa?kind=credit&status=open"
-              className="tactile group flex flex-col gap-1.5 rounded-2xl border border-border/70 bg-card p-4 text-left transition-colors hover:border-foreground/25 dark:border-white/[0.07] dark:bg-[#161618] dark:hover:border-white/[0.16]">
-              <span className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-                <span>{t("dash_kpi_credit")}</span>
+            <Link href="/kasa?status=open" className={kpiLinkCardClass}>
+              <span className="type-caption flex items-center justify-between font-medium text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  {t("dash_kpi_credit")}
+                  {(data.kpis.openCreditTotal ?? 0) > 0 && (
+                    <span className="size-1.5 rounded-full bg-[var(--signal-warn)]" aria-hidden="true" />
+                  )}
+                </span>
                 <ArrowUpRightIcon
-                  className="size-3.5 opacity-40 group-hover:opacity-100"
+                  className="size-3.5 opacity-40 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
                   aria-hidden="true"
                 />
               </span>
-              <span className="tnum font-medium text-2xl tracking-[-0.02em] text-foreground dark:text-[#F4F4F2]">
+              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
                 {formatLira(data.kpis.openCreditTotal ?? 0)}
               </span>
-              <span className="text-xs text-muted-foreground">
-                {t("dash_cash_type_debt")}: {formatLira(data.kpis.openDebtTotal ?? 0)}
+              <span className="type-micro tnum text-muted-foreground">
+                {t("dash_cash_open_debt")}: {formatLira(data.kpis.openDebtTotal ?? 0)}
               </span>
             </Link>
+          </>
+        ) : (
+          <>
+            <div className={kpiCardClass}>
+              <span className="type-caption font-medium text-muted-foreground">
+                {t("dash_stats_total_bookings")}
+              </span>
+              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                {data.kpis.totalBookings}
+              </span>
+              <span className="type-micro text-muted-foreground">
+                {t("dash_kpi_completed")}: {data.kpis.completedBookings}
+              </span>
+            </div>
+            <div className={kpiCardClass}>
+              <span className="type-caption font-medium text-muted-foreground">
+                {t("dash_kpi_completed")}
+              </span>
+              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                {data.kpis.completedBookings}
+              </span>
+              <span className="type-micro tnum text-muted-foreground">
+                {data.kpis.completedBookings} / {data.kpis.totalBookings}
+              </span>
+            </div>
+            <div className={kpiCardClass}>
+              <span className="type-caption flex items-center gap-1.5 font-medium text-muted-foreground">
+                {t("dash_kpi_no_show")}
+                {data.kpis.noShowBookings > 0 && (
+                  <span className="size-1.5 rounded-full bg-[var(--signal-warn)]" aria-hidden="true" />
+                )}
+              </span>
+              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                {data.kpis.noShowBookings}
+              </span>
+              <span className="type-micro text-muted-foreground">
+                {formatPercent(data.kpis.noShowRate)} {t("dash_kpi_rate_suffix")}
+              </span>
+            </div>
+            <div className={kpiCardClass}>
+              <span className="type-caption font-medium text-muted-foreground">
+                {t("dash_kpi_completion_rate")}
+              </span>
+              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                {completionRate !== null ? (isTr ? `%${completionRate}` : `${completionRate}%`) : "—"}
+              </span>
+              <div className="h-1 w-full overflow-hidden rounded-full bg-muted/60">
+                <div
+                  className="h-full rounded-full bg-foreground/75"
+                  style={{ width: `${completionRate ?? 0}%` }}
+                />
+              </div>
+            </div>
           </>
         )}
       </div>
 
-      {/* Daily Trend */}
-      <DailyTrendChart data={data} metric={chartMetric} onMetricChange={setChartMetric} />
+      {/* Interactive Daily Trend Chart */}
+      <DailyTrendChart
+        data={data}
+        metric={chartMetric}
+        onMetricChange={setChartMetric}
+        onSelectLongerRange={() => setRange("90d")}
+      />
 
-      {/* Services + Top No-Show Clients */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SectionCard title={t("dash_stats_services_title")}>
-          {data.services.length === 0 ? (
-            <p className="py-6 text-center text-muted-foreground text-sm">{t("dash_stats_empty_range")}</p>
-          ) : (
+      {/* Middle Breakdown: 7/5 Grid (Services + Category Cash Summary) */}
+      <div className={cn("grid gap-4", canViewFinance ? "lg:grid-cols-12" : "grid-cols-1")}>
+        <div className={canViewFinance ? "lg:col-span-7" : ""}>
+          <SectionCard title={t("dash_stats_services_title")}>
+            {data.services.length === 0 ? (
+              <PanelEmptyState
+                variant="clear"
+                sketch="services"
+                compact
+                title={t("dash_stats_empty_range")}
+                className="border-0 bg-transparent shadow-none"
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("dash_stats_col_service")}</TableHead>
+                      <TableHead className="text-right">{t("dash_stats_metric_bookings")}</TableHead>
+                      <TableHead className="text-right">{t("dash_status_no_show")}</TableHead>
+                      {canViewFinance && (
+                        <TableHead className="text-right">{t("dash_kpi_revenue")}</TableHead>
+                      )}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.services.map((svc) => {
+                      const share =
+                        canViewFinance && totalServiceRevenue > 1
+                          ? Math.round(((svc.revenue ?? 0) / totalServiceRevenue) * 100)
+                          : Math.round((svc.bookings / totalServiceBookings) * 100);
+                      return (
+                        <TableRow key={svc.title}>
+                          <TableCell>
+                            <div className="grid gap-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="type-callout font-medium text-foreground">{svc.title}</span>
+                                <span className="type-micro tnum text-muted-foreground">
+                                  {isTr ? `%${share}` : `${share}%`}
+                                </span>
+                              </div>
+                              <span className="h-[3px] w-full overflow-hidden rounded-full bg-muted/60">
+                                <span
+                                  className="block h-full rounded-full bg-foreground/75"
+                                  style={{ width: `${Math.max(4, share)}%` }}
+                                />
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="tnum text-right font-mono text-xs">{svc.bookings}</TableCell>
+                          <TableCell className="tnum text-right font-mono text-xs">
+                            {svc.noShow > 0 ? (
+                              <span className="text-destructive">{svc.noShow}</span>
+                            ) : (
+                              <span className="text-muted-foreground">0</span>
+                            )}
+                          </TableCell>
+                          {canViewFinance && (
+                            <TableCell className="tnum text-right font-mono text-xs font-medium text-foreground">
+                              {formatLira(svc.revenue ?? 0)}
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </SectionCard>
+        </div>
+
+        {canViewFinance && (
+          <div className="lg:col-span-5">
+            <SectionCard
+              title={t("dash_stats_categories_title")}
+              action={
+                <Button size="xs" variant="ghost" render={<Link href="/kasa" />}>
+                  {t("dash_cash_detailed_link")}
+                  <ArrowUpRightIcon className="size-3" />
+                </Button>
+              }>
+              {data.ledgerByCategory.length === 0 ? (
+                <PanelEmptyState
+                  variant="clear"
+                  sketch="cash"
+                  compact
+                  title={t("dash_cash_empty")}
+                  className="border-0 bg-transparent shadow-none"
+                />
+              ) : (
+                <div className="grid gap-2">
+                  {data.ledgerByCategory.map((cat) => (
+                    <Link
+                      key={cat.category}
+                      href={`/kasa?category=${encodeURIComponent(cat.category)}`}
+                      className="tactile flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/25 px-3.5 py-2.5 transition-colors hover:border-foreground/25 hover:bg-muted/45">
+                      <div className="min-w-0">
+                        <p className="type-callout truncate font-medium text-foreground">{cat.category}</p>
+                        {cat.openCredit > 0 && (
+                          <p className="type-micro tnum text-[var(--signal-warn)]">
+                            {t("dash_cash_open_credit")}: {formatLira(cat.openCredit)}
+                          </p>
+                        )}
+                      </div>
+                      <div className="tnum flex shrink-0 flex-col items-end font-mono text-xs">
+                        {cat.income > 0 && (
+                          <span className="font-medium text-foreground">+{formatLira(cat.income)}</span>
+                        )}
+                        {cat.expense > 0 && (
+                          <span className="text-destructive">-{formatLira(cat.expense)}</span>
+                        )}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </SectionCard>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Breakdown: 2-Column (Team Staff + Top No-Show Clients) */}
+      <div
+        className={cn("grid gap-4", data.staff && data.staff.length > 0 ? "lg:grid-cols-2" : "grid-cols-1")}>
+        {data.staff && data.staff.length > 0 && (
+          <SectionCard title={t("dash_stats_staff_title")}>
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t("dash_stats_col_service")}</TableHead>
+                    <TableHead>{t("team_step_staff")}</TableHead>
                     <TableHead className="text-right">{t("dash_stats_metric_bookings")}</TableHead>
+                    <TableHead className="text-right">{t("dash_kpi_completed")}</TableHead>
                     <TableHead className="text-right">{t("dash_status_no_show")}</TableHead>
                     {canViewFinance && <TableHead className="text-right">{t("dash_kpi_revenue")}</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.services.map((svc) => {
-                    const share = Math.round((svc.bookings / totalServiceBookings) * 100);
+                  {data.staff.map((member) => {
+                    const memberRate =
+                      member.bookings > 0 ? Math.round((member.completed / member.bookings) * 100) : 0;
                     return (
-                      <TableRow key={svc.title}>
+                      <TableRow key={member.userId}>
                         <TableCell>
                           <div className="grid gap-1">
-                            <span className="font-medium text-sm">{svc.title}</span>
-                            <span className="h-1 w-24 overflow-hidden rounded-full bg-foreground/[0.08] dark:bg-white/[0.08]">
-                              <span
-                                className="block h-full rounded-full bg-foreground/75 dark:bg-[#F4F4F2]/75"
-                                style={{ width: `${Math.max(8, share)}%` }}
+                            <span className="type-callout font-medium text-foreground">{member.name}</span>
+                            <div className="h-1 w-20 overflow-hidden rounded-full bg-muted/60">
+                              <div
+                                className="h-full rounded-full bg-foreground/75"
+                                style={{ width: `${memberRate}%` }}
                               />
-                            </span>
+                            </div>
                           </div>
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs tabular-nums">
-                          {svc.bookings}
+                        <TableCell className="tnum text-right font-mono text-xs">{member.bookings}</TableCell>
+                        <TableCell className="tnum text-right font-mono text-xs">
+                          {member.completed}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs tabular-nums">
-                          {svc.noShow > 0 ? (
-                            <span className="text-[#F59E0B]">{svc.noShow}</span>
+                        <TableCell className="tnum text-right font-mono text-xs">
+                          {member.noShow > 0 ? (
+                            <span className="text-destructive">{member.noShow}</span>
                           ) : (
                             <span className="text-muted-foreground">0</span>
                           )}
                         </TableCell>
                         {canViewFinance && (
-                          <TableCell className="text-right font-mono text-xs tabular-nums">
-                            {formatLira(svc.revenue ?? 0)}
+                          <TableCell className="tnum text-right font-mono text-xs font-medium text-foreground">
+                            {formatLira(member.revenue ?? 0)}
                           </TableCell>
                         )}
                       </TableRow>
@@ -444,36 +744,63 @@ export function StatsView() {
                 </TableBody>
               </Table>
             </div>
-          )}
-        </SectionCard>
+          </SectionCard>
+        )}
 
         <div id="no-show">
-          <SectionCard title={t("dash_stats_top_no_show_title")}>
+          <SectionCard
+            title={t("dash_stats_top_no_show_title")}
+            action={
+              data.topNoShowClients.length > 6 ? (
+                <Button size="xs" variant="ghost" onClick={() => setShowAllNoShow((prev) => !prev)}>
+                  {showAllNoShow ? t("show_less") : t("show_all")}
+                </Button>
+              ) : undefined
+            }>
             {data.topNoShowClients.length === 0 ? (
-              <p className="py-6 text-center text-muted-foreground text-sm">
-                {t("dash_stats_no_show_empty")}
-              </p>
+              <PanelEmptyState
+                variant="clear"
+                sketch="stats"
+                compact
+                title={t("panel_empty_noshow_title")}
+                description={t("panel_empty_noshow_desc")}
+                className="border-0 bg-transparent shadow-none"
+              />
             ) : (
               <div className="grid gap-2">
-                {data.topNoShowClients.map((client) => (
+                {visibleNoShowClients.map((client) => (
                   <div
                     key={client.clientKey}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-background/60 px-3.5 py-2.5 dark:border-white/[0.06] dark:bg-[#131315]">
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/25 px-3.5 py-2.5">
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-sm text-foreground">
+                      <p className="type-callout truncate font-medium text-foreground">
                         {client.clientName ?? t("dash_unknown_client")}
                       </p>
-                      <p className="truncate font-mono text-[11px] text-muted-foreground">
+                      <p className="tnum truncate font-mono text-[11px] text-muted-foreground">
                         {client.clientPhone ?? client.clientEmail ?? "—"}
                       </p>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-0.5">
-                      <span className="rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2 py-0.5 font-mono text-[11px] text-[#F59E0B]">
-                        {t("dash_no_show_history_badge", { count: client.noShowCount })}
-                      </span>
-                      <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
-                        {dateFmt.format(new Date(client.lastNoShowAt))}
-                      </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {client.clientPhone && (
+                        <a
+                          href={`https://wa.me/${toWhatsAppDigits(client.clientPhone)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label="WhatsApp"
+                          title="WhatsApp"
+                          className="tactile flex size-7 items-center justify-center rounded-lg border border-border/70 bg-background/70 text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground">
+                          <MessageCircleIcon className="size-3.5" aria-hidden="true" />
+                        </a>
+                      )}
+                      <div className="flex flex-col items-end gap-0.5">
+                        <span className="type-micro tnum inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-2 py-0.5 font-medium text-destructive">
+                          <span className="size-1.5 rounded-full bg-destructive" aria-hidden="true" />
+                          {t("dash_no_show_history_badge", { count: client.noShowCount })}
+                        </span>
+                        <span className="type-micro tnum text-muted-foreground">
+                          {dateFmt.format(new Date(client.lastNoShowAt))}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -482,91 +809,6 @@ export function StatsView() {
           </SectionCard>
         </div>
       </div>
-
-      {/* Team Staff Performance (only if viewer has team stats permission) */}
-      {data.staff && data.staff.length > 0 && (
-        <SectionCard title={t("dash_stats_staff_title")}>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("team_step_staff")}</TableHead>
-                  <TableHead className="text-right">{t("dash_stats_metric_bookings")}</TableHead>
-                  <TableHead className="text-right">{t("dash_kpi_completed")}</TableHead>
-                  <TableHead className="text-right">{t("dash_status_no_show")}</TableHead>
-                  {canViewFinance && <TableHead className="text-right">{t("dash_kpi_revenue")}</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.staff.map((member) => (
-                  <TableRow key={member.userId}>
-                    <TableCell className="font-medium text-sm">{member.name}</TableCell>
-                    <TableCell className="text-right font-mono text-xs tabular-nums">
-                      {member.bookings}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs tabular-nums">
-                      {member.completed}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs tabular-nums">
-                      {member.noShow > 0 ? (
-                        <span className="text-[#F59E0B]">{member.noShow}</span>
-                      ) : (
-                        <span className="text-muted-foreground">0</span>
-                      )}
-                    </TableCell>
-                    {canViewFinance && (
-                      <TableCell className="text-right font-mono text-xs tabular-nums">
-                        {formatLira(member.revenue ?? 0)}
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </SectionCard>
-      )}
-
-      {/* Ledger by Category (only if viewer has finance permission) */}
-      {canViewFinance && data.ledgerByCategory.length > 0 && (
-        <SectionCard
-          title={t("dash_stats_categories_title")}
-          action={
-            <Button size="xs" variant="ghost" render={<Link href="/kasa" />}>
-              {t("dash_cash_detailed_link")}
-              <ArrowUpRightIcon className="size-3" />
-            </Button>
-          }>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("dash_cash_col_category")}</TableHead>
-                  <TableHead className="text-right">{t("dash_cash_type_income")}</TableHead>
-                  <TableHead className="text-right">{t("dash_cash_type_expense")}</TableHead>
-                  <TableHead className="text-right">{t("dash_cash_open_credit")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.ledgerByCategory.map((cat) => (
-                  <TableRow key={cat.category}>
-                    <TableCell className="font-medium text-sm">{cat.category}</TableCell>
-                    <TableCell className="text-right font-mono text-xs tabular-nums">
-                      {cat.income > 0 ? formatLira(cat.income) : "—"}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs text-[#F87171] tabular-nums">
-                      {cat.expense > 0 ? `-${formatLira(cat.expense)}` : "—"}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs text-[#F59E0B] tabular-nums">
-                      {cat.openCredit > 0 ? formatLira(cat.openCredit) : "—"}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </SectionCard>
-      )}
     </div>
   );
 }

@@ -206,8 +206,8 @@ function MainContainer({
       <DesktopTopBarContainer />
       <div
         className={classNames(
-          "flex w-full flex-1 flex-col p-4 md:p-6",
-          !props.withoutMain && "mx-auto max-w-6xl"
+          "flex w-full flex-1 flex-col p-4 md:px-6 md:py-6 lg:px-8",
+          !props.withoutMain && "mx-auto max-w-[1360px]"
         )}>
         <ErrorBoundary>
           {!props.withoutMain ? <ShellMain {...props}>{props.children}</ShellMain> : props.children}

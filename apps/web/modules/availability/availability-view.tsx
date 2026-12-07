@@ -1,5 +1,7 @@
 "use client";
 
+import { PanelEmptyState } from "@components/ui/PanelEmptyState";
+import { GlobeIcon } from "@coss/ui/icons";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import type { BulkUpdatParams } from "@rondevu/features/eventtypes/components/BulkEditDefaultForEventsModal";
 import { BulkEditDefaultForEventsModal } from "@rondevu/features/eventtypes/components/BulkEditDefaultForEventsModal";
@@ -9,19 +11,81 @@ import { HttpError } from "@rondevu/lib/http-error";
 import type { RouterOutputs } from "@rondevu/trpc/react";
 import { trpc } from "@rondevu/trpc/react";
 import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
-import { EmptyScreen } from "@rondevu/ui/components/empty-screen";
+import { FluidSegmentedControl } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
 import { NewScheduleButton } from "@rondevu/web/modules/schedules/components/NewScheduleButton";
 import { revalidateAvailabilityList } from "app/(use-page-wrapper)/(main-nav)/availability/actions";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+
+type ScheduleItem = RouterOutputs["viewer"]["availability"]["list"]["schedules"][number];
+
+function MiniWeekStrip({ schedule, isTr }: { schedule: ScheduleItem; isTr: boolean }) {
+  const { t } = useLocale();
+  const weekDays = isTr
+    ? [
+        { day: 1, label: "Pzt" },
+        { day: 2, label: "Sal" },
+        { day: 3, label: "Çar" },
+        { day: 4, label: "Per" },
+        { day: 5, label: "Cum" },
+        { day: 6, label: "Cmt" },
+        { day: 0, label: "Paz" },
+      ]
+    : [
+        { day: 1, label: "Mon" },
+        { day: 2, label: "Tue" },
+        { day: 3, label: "Wed" },
+        { day: 4, label: "Thu" },
+        { day: 5, label: "Fri" },
+        { day: 6, label: "Sat" },
+        { day: 0, label: "Sun" },
+      ];
+
+  const activeDays = new Set<number>();
+  let overrideCount = 0;
+  for (const item of schedule.availability) {
+    if (item.date) {
+      overrideCount += 1;
+    } else {
+      for (const d of item.days) activeDays.add(d);
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 bg-muted/20 px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {weekDays.map((wd) => {
+          const isOpen = activeDays.has(wd.day);
+          return (
+            <span
+              key={wd.day}
+              className={
+                isOpen
+                  ? "type-micro rounded-md border border-border bg-muted px-2 py-0.5 font-medium text-foreground"
+                  : "type-micro rounded-md border border-border/40 bg-transparent px-2 py-0.5 text-muted-foreground/45"
+              }>
+              {wd.label}
+            </span>
+          );
+        })}
+      </div>
+      {overrideCount > 0 && (
+        <span className="type-micro tnum inline-flex items-center gap-1 text-muted-foreground">
+          <GlobeIcon className="size-3" aria-hidden="true" />
+          {t("panel_date_overrides_count", { count: overrideCount })}
+        </span>
+      )}
+    </div>
+  );
+}
 
 type AvailabilityListProps = {
   availabilities: RouterOutputs["viewer"]["availability"]["list"];
 };
 export function AvailabilityList({ availabilities }: AvailabilityListProps) {
-  const { t } = useLocale();
+  const { t, i18n } = useLocale();
+  const isTr = i18n.language.startsWith("tr");
   const [bulkUpdateModal, setBulkUpdateModal] = useState(false);
   const utils = trpc.useUtils();
   const router = useRouter();
@@ -124,52 +188,59 @@ export function AvailabilityList({ availabilities }: AvailabilityListProps) {
 
   // Adds smooth delete button - item fades and old item slides into place
 
-  const [animationParentRef] = useAutoAnimate<HTMLUListElement>();
+  const [animationParentRef] = useAutoAnimate<HTMLDivElement>();
 
   return (
-    <>
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <FluidSegmentedControl
+          id="availability-context-tabs"
+          value="schedules"
+          onChange={(next) => {
+            if (next === "ooo") {
+              router.push("/settings/my-account/out-of-office");
+            }
+          }}
+          options={[
+            { value: "schedules", label: t("panel_availability_tab_schedules") },
+            { value: "ooo", label: t("out_of_office") },
+          ]}
+        />
+      </div>
+
       {availabilities.schedules.length === 0 ? (
-        <div className="flex justify-center">
-          <EmptyScreen
-            Icon="clock"
-            headline={t("new_schedule_heading")}
-            description={t("new_schedule_description")}
-            className="w-full"
-            buttonRaw={<NewScheduleButton />}
-          />
-        </div>
+        <PanelEmptyState
+          variant="first-use"
+          sketch="availability"
+          title={t("panel_empty_availability_title")}
+          description={t("panel_empty_availability_desc")}
+          primaryAction={<NewScheduleButton />}
+        />
       ) : (
         <>
-          <div className="overflow-hidden rounded-2xl border border-[var(--hairline)] bg-card">
-            <ul
-              className="divide-[var(--hairline)] divide-y"
-              data-testid="schedules"
-              ref={animationParentRef}>
-              {availabilities.schedules.map((schedule) => (
-                <ScheduleListItem
-                  redirectUrl={`/availability/${schedule.id}`}
-                  displayOptions={{
-                    hour12: user?.timeFormat ? user.timeFormat === 12 : undefined,
-                    timeZone: user?.timeZone,
-                    weekStart: user?.weekStart || "Sunday",
-                  }}
-                  key={schedule.id}
-                  schedule={schedule}
-                  isDeletable={availabilities.schedules.length !== 1}
-                  updateDefault={updateMutation.mutate}
-                  deleteFunction={deleteMutation.mutate}
-                  duplicateFunction={duplicateMutation.mutate}
-                />
-              ))}
-            </ul>
-          </div>
-          <div className="mt-4 mb-16 block text-center text-muted-foreground text-sm">
-            {t("temporarily_out_of_office")}{" "}
-            <Link
-              href="/settings/my-account/out-of-office"
-              className="text-foreground underline underline-offset-4">
-              {t("add_a_redirect")}
-            </Link>
+          <div className="space-y-3" data-testid="schedules" ref={animationParentRef}>
+            {availabilities.schedules.map((schedule) => (
+              <div
+                key={schedule.id}
+                className="overflow-hidden rounded-xl border border-border bg-card shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors hover:border-foreground/25">
+                <ul className="list-none">
+                  <ScheduleListItem
+                    redirectUrl={`/availability/${schedule.id}`}
+                    displayOptions={{
+                      hour12: user?.timeFormat ? user.timeFormat === 12 : undefined,
+                      timeZone: user?.timeZone,
+                      weekStart: user?.weekStart || "Sunday",
+                    }}
+                    schedule={schedule}
+                    isDeletable={availabilities.schedules.length !== 1}
+                    updateDefault={updateMutation.mutate}
+                    deleteFunction={deleteMutation.mutate}
+                    duplicateFunction={duplicateMutation.mutate}
+                  />
+                </ul>
+                <MiniWeekStrip schedule={schedule} isTr={isTr} />
+              </div>
+            ))}
           </div>
           {bulkUpdateModal && (
             <BulkEditDefaultForEventsModal
@@ -185,7 +256,7 @@ export function AvailabilityList({ availabilities }: AvailabilityListProps) {
           )}
         </>
       )}
-    </>
+    </div>
   );
 }
 

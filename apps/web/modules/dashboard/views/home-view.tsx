@@ -1,9 +1,19 @@
 "use client";
 
 import { RescheduleDialog } from "@components/dialog/RescheduleDialog";
+import { PanelEmptyState } from "@components/ui/PanelEmptyState";
 import { Button } from "@coss/ui/components/button";
-import { Card } from "@coss/ui/components/card";
-import { ArrowUpRightIcon, CopyIcon, EllipsisIcon, PlusIcon, RefreshCwIcon } from "@coss/ui/icons";
+import {
+  ArrowUpRightIcon,
+  CheckIcon,
+  CopyIcon,
+  EllipsisIcon,
+  MailIcon,
+  MessageCircleIcon,
+  PhoneIcon,
+  PlusIcon,
+  RefreshCwIcon,
+} from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
 import type {
   DashboardHomeDto,
@@ -14,6 +24,7 @@ import type {
 import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import { trpc } from "@rondevu/trpc/react";
 import {
   FluidSheet,
@@ -76,22 +87,25 @@ function formatPeriodSubtitle(data: DashboardHomeDto, language: string): string 
   }).format(nowDate);
 }
 
+function toWhatsAppDigits(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("0") && digits.length === 11) return `90${digits.slice(1)}`;
+  if (digits.length === 10 && digits.startsWith("5")) return `90${digits}`;
+  return digits;
+}
+
 function EmptyState({ username, teamSlug }: { username: string | null; teamSlug?: string | null }) {
   const { t } = useLocale();
   const url = teamSlug ? `${WEBAPP_URL}/team/${teamSlug}` : publicPageUrl(username);
-  const display = url.replace(/^https?:\/\//, "");
   return (
-    <Card className="items-center gap-5 px-4 py-12 text-center sm:px-6">
-      <div className="grid max-w-md gap-2">
-        <h2 className="type-title-2">{t("dash_empty_title")}</h2>
-        <p className="text-muted-foreground text-sm">{t("dash_empty_description")}</p>
-      </div>
-      <div className="flex w-full max-w-md min-w-0 items-center gap-2 rounded-lg border bg-background p-1 pl-3">
-        <span className="min-w-0 flex-1 truncate text-left font-mono text-xs sm:text-sm">{display}</span>
+    <PanelEmptyState
+      variant="first-use"
+      sketch="timeline"
+      title={t("dash_empty_title")}
+      description={t("dash_empty_description")}
+      primaryAction={
         <Button
           size="sm"
-          variant="outline"
-          className="shrink-0"
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(url);
@@ -101,19 +115,16 @@ function EmptyState({ username, teamSlug }: { username: string | null; teamSlug?
               showToast(t("something_went_wrong"), "error");
             }
           }}>
-          <CopyIcon />
+          <CopyIcon className="size-3.5" />
           {t("dash_copy_link")}
         </Button>
-      </div>
-      <div className="flex flex-wrap justify-center gap-2">
-        <Button variant="outline" size="sm" render={<a href={url} target="_blank" rel="noreferrer" />}>
-          {t("dash_open_page")}
-        </Button>
-        <Button variant="ghost" size="sm" render={<Link href="/event-types" />}>
+      }
+      secondaryAction={
+        <Button variant="outline" size="sm" render={<Link href="/event-types" />}>
           {t("dash_edit_services")}
         </Button>
-      </div>
-    </Card>
+      }
+    />
   );
 }
 
@@ -142,7 +153,7 @@ function HomeKpiStrip({ data }: { data: DashboardHomeDto }) {
     kpis.bookingCount > 0 ? Math.round((kpis.completedCount / kpis.bookingCount) * 100) : null;
 
   const cardClass =
-    "tactile group flex flex-col gap-1.5 rounded-2xl border border-border/70 bg-card p-4 text-left transition-colors hover:border-foreground/25 dark:border-white/[0.07] dark:bg-[#161618] dark:hover:border-white/[0.16]";
+    "tactile group flex flex-col gap-1.5 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-foreground/25 shadow-[inset_0_1px_0_var(--glass-specular)]";
 
   if (!permissions.canViewFinance) {
     return (
@@ -357,22 +368,31 @@ function HomeAppointmentDetail({
     },
   });
 
+  const [phoneCopied, setPhoneCopied] = useState(false);
+
   useEffect(() => {
     setShowCreditPrompt(false);
     setCreditInput("");
+    setPhoneCopied(false);
   }, [booking?.id]);
 
   if (!booking) {
     return (
-      <div className="grid h-full place-content-center gap-1 py-8 text-center">
-        <p className="font-medium text-sm">{t("dash_detail_empty_title")}</p>
-        <p className="text-muted-foreground text-xs">{t("dash_detail_empty_description")}</p>
-      </div>
+      <PanelEmptyState
+        variant="clear"
+        sketch="timeline"
+        compact
+        title={t("dash_detail_empty_title")}
+        description={t("dash_detail_empty_description")}
+        className="border-0 bg-transparent shadow-none"
+      />
     );
   }
 
   const isActive = booking.displayStatus === "confirmed" || booking.displayStatus === "pending";
-  const contact = booking.clientPhone ?? booking.clientEmail;
+  const visibleEmail =
+    booking.clientEmail && !isSmsCalEmail(booking.clientEmail) ? booking.clientEmail : null;
+  const whatsappHref = booking.clientPhone ? `https://wa.me/${toWhatsAppDigits(booking.clientPhone)}` : null;
   const hasPrice = booking.price !== null && booking.price > 0;
   const canShowNoShowAction = canMarkNoShowOrDebt && booking.displayStatus !== "cancelled";
   const canShowCreditActions =
@@ -538,37 +558,113 @@ function HomeAppointmentDetail({
             )}
           </div>
 
-          <div className="min-w-0">
-            <p className="truncate font-medium text-base tracking-tight">
-              {booking.clientName ?? t("dash_unknown_client")}
-            </p>
-            <p className="text-muted-foreground text-xs">
-              {booking.service} · {t("dash_visit_n", { count: booking.visits })}
-            </p>
+          <div className="grid gap-2.5 rounded-xl border border-border/60 bg-muted/35 p-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="type-callout truncate font-semibold text-foreground">
+                  {booking.clientName ?? t("dash_unknown_client")}
+                </p>
+                <p className="type-footnote truncate text-muted-foreground">{booking.service}</p>
+              </div>
+              {booking.visits > 1 && (
+                <span className="type-micro tnum shrink-0 rounded-full border border-border/70 bg-background/60 px-2 py-0.5 text-muted-foreground">
+                  {t("dash_visit_n", { count: booking.visits })}
+                </span>
+              )}
+            </div>
+
+            {booking.clientPhone && (
+              <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2">
+                <span className="tnum type-caption truncate font-mono text-foreground">
+                  {booking.clientPhone}
+                </span>
+                <div className="flex shrink-0 items-center gap-1">
+                  {whatsappHref && (
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label="WhatsApp"
+                      title="WhatsApp"
+                      onClick={() => triggerHaptic("selection")}
+                      className="tactile flex size-7 items-center justify-center rounded-lg border border-border/70 bg-background/70 text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground">
+                      <MessageCircleIcon className="size-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                  <a
+                    href={`tel:${booking.clientPhone}`}
+                    aria-label={t("call")}
+                    title={t("call")}
+                    onClick={() => triggerHaptic("selection")}
+                    className="tactile flex size-7 items-center justify-center rounded-lg border border-border/70 bg-background/70 text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground">
+                    <PhoneIcon className="size-3.5" aria-hidden="true" />
+                  </a>
+                  <button
+                    type="button"
+                    aria-label={t("copy")}
+                    title={t("copy")}
+                    onClick={async () => {
+                      if (!booking.clientPhone) return;
+                      try {
+                        await navigator.clipboard.writeText(booking.clientPhone);
+                        triggerHaptic("success");
+                        showToast(t("copied_to_clipboard"), "success");
+                        setPhoneCopied(true);
+                        setTimeout(() => setPhoneCopied(false), 1500);
+                      } catch {
+                        showToast(t("something_went_wrong"), "error");
+                      }
+                    }}
+                    className="tactile flex size-7 items-center justify-center rounded-lg border border-border/70 bg-background/70 text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground">
+                    {phoneCopied ? (
+                      <CheckIcon className="size-3.5 text-[var(--signal-ok)]" aria-hidden="true" />
+                    ) : (
+                      <CopyIcon className="size-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {visibleEmail && (
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                <MailIcon className="size-3 shrink-0" aria-hidden="true" />
+                <span className="type-caption truncate">{visibleEmail}</span>
+              </div>
+            )}
           </div>
 
           <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 border-t border-border/60 pt-3 text-xs">
             <dt className="text-muted-foreground">{t("dash_time")}</dt>
-            <dd className="font-mono tabular-nums">
+            <dd className="tnum font-mono text-foreground">
               {fmtClock(booking.startMinute)} – {fmtClock(booking.startMinute + booking.durationMinutes)}
             </dd>
             <dt className="text-muted-foreground">{t("dash_duration")}</dt>
-            <dd>{formatDuration(booking.durationMinutes)}</dd>
+            <dd className="text-foreground">{formatDuration(booking.durationMinutes)}</dd>
             {canViewFinance && booking.price !== null && (
               <>
                 <dt className="text-muted-foreground">{t("dash_price")}</dt>
-                <dd className="font-mono tabular-nums">
+                <dd className="tnum font-mono text-foreground">
                   {booking.price === 0 ? t("dash_free") : formatLira(booking.price)}
                 </dd>
               </>
             )}
-            {contact && (
-              <>
-                <dt className="text-muted-foreground">{t("dash_contact")}</dt>
-                <dd className="truncate font-mono text-[11px]">{contact}</dd>
-              </>
-            )}
           </dl>
+
+          {canViewFinance && booking.creditStatus === "open" && booking.creditEntryId && canManageFinance && (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--signal-warn)]/35 bg-[var(--signal-warn)]/10 px-3 py-2">
+              <span className="type-caption tnum font-medium text-foreground">
+                {t("dash_credit_badge")}: {formatLira(booking.creditAmount ?? booking.price ?? 0)}
+              </span>
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={isMutating}
+                onClick={() => onSettleCredit(booking.creditEntryId!)}>
+                {t("dash_action_collect")}
+              </Button>
+            </div>
+          )}
 
           {booking.note && (
             <p className="whitespace-pre-wrap rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-xs">
@@ -800,15 +896,22 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
   if (isPending && !data) return <TodaySkeleton />;
   if (isError || !data) {
     return (
-      <Card className="mx-auto my-8 max-w-md items-center gap-3 px-6 py-10 text-center">
-        <p className="text-muted-foreground text-sm">{t("something_went_wrong")}</p>
-        <Button variant="outline" size="sm" onClick={() => void refetch()}>
-          <RefreshCwIcon />
-          {t("try_again")}
-        </Button>
-      </Card>
+      <PanelEmptyState
+        variant="error"
+        sketch="error"
+        title={t("something_went_wrong")}
+        primaryAction={
+          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            <RefreshCwIcon className="size-3.5" />
+            {t("try_again")}
+          </Button>
+        }
+        className="mx-auto my-8 max-w-md"
+      />
     );
   }
+
+  const pendingBookings = data.bookings.filter((b) => b.displayStatus === "pending");
 
   const dayBookings = selectedDateKey
     ? data.bookings.filter((b) => b.dateKey === selectedDateKey)
@@ -846,18 +949,37 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
         ? t("dash_week_timeline")
         : t("dash_month_matrix");
 
+  const headerTitle =
+    period === "today"
+      ? t("dash_nav_home")
+      : period === "week"
+        ? t("dash_period_week_title")
+        : t("dash_period_month_title");
+
   return (
-    <div
-      className={cn(
-        "mx-auto grid w-full max-w-6xl gap-4 transition-opacity duration-150",
-        isFetching && "opacity-90"
-      )}>
+    <div className={cn("grid w-full gap-4 transition-opacity duration-150", isFetching && "opacity-90")}>
       {/* A. Header & Period Switcher */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h1 className="type-title-2">{t("dash_nav_home")}</h1>
-            <p className="text-muted-foreground text-xs">{formatPeriodSubtitle(data, i18n.language)}</p>
+            <h1 className="type-title-2">{headerTitle}</h1>
+            <p className="type-footnote tnum text-muted-foreground">
+              {formatPeriodSubtitle(data, i18n.language)}
+              {data.hasAnyBooking && (
+                <>
+                  {" · "}
+                  {t("dash_bookings_count", { count: data.kpis.bookingCount })}
+                  {pendingBookings.length > 0 && (
+                    <>
+                      {" · "}
+                      <span className="text-[var(--signal-warn)]">
+                        {t("panel_pending_short", { count: pendingBookings.length })}
+                      </span>
+                    </>
+                  )}
+                </>
+              )}
+            </p>
           </div>
           <div className="flex items-center gap-1.5 md:hidden">
             <Button
@@ -921,7 +1043,8 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            className="flex items-center justify-between gap-3 rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-3.5 py-2 text-xs text-foreground">
+            transition={SPRINGS.reposition}
+            className="material-regular flex items-center justify-between gap-3 rounded-xl border border-[var(--signal-warn)]/35 px-4 py-2.5 text-xs text-foreground">
             <span>{undoBanner.message}</span>
             <Button
               size="xs"
@@ -936,6 +1059,30 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
         )}
       </AnimatePresence>
 
+      {/* Conditional Pending Attention Band */}
+      {data.hasAnyBooking && pendingBookings.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--signal-warn)]/35 bg-card px-4 py-2.5">
+          <div className="flex items-center gap-2.5">
+            <span
+              className="size-2 shrink-0 rounded-full border-2 border-[var(--signal-warn)]"
+              aria-hidden="true"
+            />
+            <span className="type-footnote font-medium text-foreground">
+              {t("panel_pending_attention", { count: pendingBookings.length })}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="xs" variant="ghost" onClick={() => handleSelectBooking(pendingBookings[0])}>
+              {t("panel_select_first_pending")}
+            </Button>
+            <Button size="xs" variant="outline" render={<Link href="/bookings/unconfirmed" />}>
+              {t("panel_review_pending")}
+              <ArrowUpRightIcon className="size-3" />
+            </Button>
+          </div>
+        </div>
+      )}
+
       {!data.hasAnyBooking ? (
         <EmptyState
           username={data.username}
@@ -947,7 +1094,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
           <HomeKpiStrip data={data} />
 
           {/* C. Region 1: Full-Day Timeline + Selected Appointment Detail */}
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
             <SectionCard
               title={timelineTitle}
               action={
@@ -988,7 +1135,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
               )}
             </SectionCard>
 
-            <aside className="hidden rounded-2xl border border-border/70 bg-card p-4 lg:block dark:border-white/[0.07] dark:bg-[#161618]">
+            <aside className="hidden rounded-xl border border-border bg-card p-4 shadow-[inset_0_1px_0_var(--glass-specular)] lg:block">
               <HomeAppointmentDetail
                 booking={selectedBooking}
                 dayBookings={selectedDateKey ? dayBookings : undefined}

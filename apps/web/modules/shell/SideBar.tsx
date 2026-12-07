@@ -137,7 +137,7 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
         style={sidebarStylingAttributes}
         data-collapsed={collapsed ? "true" : "false"}
         className={classNames(
-          "material-thick sticky left-0 flex h-screen max-h-screen shrink-0 flex-col overflow-x-hidden text-sidebar-foreground"
+          "material-thick sticky left-0 flex h-screen max-h-screen shrink-0 flex-col overflow-x-hidden border-r border-border/60 text-sidebar-foreground"
         )}>
         <div
           className={classNames(

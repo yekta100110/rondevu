@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelEmptyState } from "@components/ui/PanelEmptyState";
 import { ClockIcon, MapPinIcon, RepeatIcon, SearchIcon, UserCheckIcon, UsersIcon } from "@coss/ui/icons";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { getHumanReadableLocationValue } from "@rondevu/app-store/locations";
@@ -32,7 +33,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@rondevu/ui/components/dropdown";
-import { EmptyScreen } from "@rondevu/ui/components/empty-screen";
 import { Label, Switch, TextField } from "@rondevu/ui/components/form";
 import { HorizontalTabs } from "@rondevu/ui/components/navigation";
 import { Skeleton } from "@rondevu/ui/components/skeleton";
@@ -888,14 +888,15 @@ const CreateFirstEventTypeView = ({ slug, searchTerm }: { slug: string; searchTe
   const { t } = useLocale();
 
   return (
-    <EmptyScreen
-      Icon="link"
-      headline={searchTerm ? t("no_result_found_for", { searchTerm }) : t("new_event_type_heading")}
-      description={t("new_event_type_description")}
+    <PanelEmptyState
+      variant={searchTerm ? "no-results" : "first-use"}
+      sketch={searchTerm ? "search" : "services"}
+      title={searchTerm ? t("no_result_found_for", { searchTerm }) : t("panel_empty_services_title")}
+      description={t("panel_empty_services_desc")}
       className="mb-16"
-      buttonRaw={
+      primaryAction={
         <Button href={`?dialog=new&eventPage=${slug}`} variant="button">
-          {t("create")}
+          {t("panel_empty_services_cta")}
         </Button>
       }
     />
@@ -950,14 +951,15 @@ const EmptyEventTypeList = ({
 }) => {
   const { t } = useLocale();
   return (
-    <EmptyScreen
-      Icon="link"
-      headline={searchTerm ? t("no_result_found_for", { searchTerm }) : t("team_no_event_types")}
+    <PanelEmptyState
+      variant={searchTerm ? "no-results" : "first-use"}
+      sketch={searchTerm ? "search" : "services"}
+      title={searchTerm ? t("no_result_found_for", { searchTerm }) : t("team_no_event_types")}
       description={t("new_team_event_type_description")}
       className="mb-16"
-      buttonRaw={
+      primaryAction={
         <Button href={`?dialog=new&eventPage=${group.profile.slug}&teamId=${group.teamId}`} variant="button">
-          {t("create")}
+          {t("panel_empty_services_cta")}
         </Button>
       }
     />

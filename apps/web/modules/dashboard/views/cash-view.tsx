@@ -1,10 +1,10 @@
 "use client";
 
+import { PanelEmptyState } from "@components/ui/PanelEmptyState";
 import { Badge } from "@coss/ui/components/badge";
 import { Button } from "@coss/ui/components/button";
-import { Card } from "@coss/ui/components/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@coss/ui/components/table";
-import { DownloadIcon, LockIcon, PencilIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "@coss/ui/icons";
+import { DownloadIcon, PencilIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
 import { toCsv } from "@rondevu/features/dashboard/lib/viewUtils";
 import type {
@@ -15,7 +15,7 @@ import type {
 import { formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
-import { FluidSheet, triggerHaptic } from "@rondevu/ui/components/fluid";
+import { FluidSegmentedControl, FluidSheet, triggerHaptic } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -47,7 +47,7 @@ export function CashView() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(() =>
     parseStatusParam(searchParams?.get("status") ?? null)
   );
-  const [categoryFilter, setCategoryFilter] = useState<string>("");
+  const [categoryFilter, setCategoryFilter] = useState<string>(() => searchParams?.get("category") ?? "");
   const [fromDateKey, setFromDateKey] = useState<string>("");
   const [toDateKey, setToDateKey] = useState<string>("");
 
@@ -63,8 +63,10 @@ export function CashView() {
   useEffect(() => {
     const nextKind = parseKindParam(searchParams?.get("kind") ?? null);
     const nextStatus = parseStatusParam(searchParams?.get("status") ?? null);
+    const nextCat = searchParams?.get("category") ?? "";
     setKindFilter(nextKind);
     setStatusFilter(nextStatus);
+    if (nextCat) setCategoryFilter(nextCat);
   }, [searchParams]);
 
   const { data: me, isPending: isMePending } = trpc.viewer.me.get.useQuery();
@@ -165,31 +167,37 @@ export function CashView() {
 
   if (!canViewFinance || error?.data?.code === "FORBIDDEN") {
     return (
-      <Card
+      <PanelEmptyState
         data-testid="cash-forbidden-card"
-        className="mx-auto my-8 max-w-md items-center gap-3 px-6 py-10 text-center">
-        <span className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground">
-          <LockIcon className="size-5" />
-        </span>
-        <h1 className="font-medium text-base text-foreground">{t("dash_cash_forbidden_title")}</h1>
-        <p className="text-muted-foreground text-xs leading-relaxed">{t("dash_cash_forbidden_desc")}</p>
-        <Button size="sm" variant="outline" render={<Link href="/bugun" />}>
-          {t("dash_nav_home")}
-        </Button>
-      </Card>
+        variant="restricted"
+        sketch="lock"
+        title={t("dash_cash_forbidden_title")}
+        description={t("dash_cash_forbidden_desc")}
+        primaryAction={
+          <Button size="sm" variant="outline" render={<Link href="/bugun" />}>
+            {t("dash_nav_home")}
+          </Button>
+        }
+        className="mx-auto my-8 max-w-md"
+      />
     );
   }
 
   if (isPending && !data) return <TodaySkeleton />;
   if (isError || !data) {
     return (
-      <Card className="mx-auto my-8 max-w-md items-center gap-3 px-6 py-10 text-center">
-        <p className="text-muted-foreground text-sm">{t("something_went_wrong")}</p>
-        <Button variant="outline" size="sm" onClick={() => void refetch()}>
-          <RefreshCwIcon />
-          {t("try_again")}
-        </Button>
-      </Card>
+      <PanelEmptyState
+        variant="error"
+        sketch="error"
+        title={t("something_went_wrong")}
+        primaryAction={
+          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            <RefreshCwIcon className="size-3.5" />
+            {t("try_again")}
+          </Button>
+        }
+        className="mx-auto my-8 max-w-md"
+      />
     );
   }
 
@@ -277,18 +285,27 @@ export function CashView() {
     triggerHaptic("success");
   };
 
+  const hasActiveFilter = Boolean(
+    kindFilter !== "all" || statusFilter !== "all" || categoryFilter || fromDateKey || toDateKey
+  );
+
+  const resetFilters = () => {
+    setKindFilter("all");
+    setStatusFilter("all");
+    setCategoryFilter("");
+    setFromDateKey("");
+    setToDateKey("");
+  };
+
   return (
     <div
       data-testid="detailed-cash-view"
-      className={cn(
-        "mx-auto grid w-full max-w-6xl gap-4 transition-opacity duration-150",
-        isFetching && "opacity-90"
-      )}>
+      className={cn("grid w-full gap-4 transition-opacity duration-150", isFetching && "opacity-90")}>
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="type-title-2">{t("dash_cash_page_title")}</h1>
-          <p className="text-muted-foreground text-xs">{t("dash_cash_page_desc")}</p>
+          <p className="type-footnote text-muted-foreground">{t("dash_cash_page_desc")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canManageFinance && (
@@ -310,105 +327,125 @@ export function CashView() {
           <Button variant="outline" size="sm" render={<Link href="/istatistik" />}>
             {t("dash_nav_stats")}
           </Button>
-          <Button variant="ghost" size="sm" render={<Link href="/bugun" />}>
-            {t("dash_nav_home")}
-          </Button>
         </div>
       </div>
 
-      {/* 5 Summary KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5" data-testid="cash-summary-cards">
-        <div className="flex flex-col gap-1 rounded-2xl border border-border/70 bg-card p-4 dark:border-white/[0.07] dark:bg-[#161618]">
-          <span className="text-xs font-medium text-muted-foreground">{t("dash_cash_type_income")}</span>
-          <span className="tnum font-medium text-xl tracking-[-0.02em] text-foreground dark:text-[#F4F4F2]">
+      {/* 4 Interactive Summary Filter Cards */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="cash-summary-cards">
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic("selection");
+            setKindFilter(kindFilter === "income" ? "all" : "income");
+          }}
+          className={cn(
+            "tactile flex flex-col gap-1 rounded-xl border bg-card p-4 text-left shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors",
+            kindFilter === "income"
+              ? "border-foreground/40 ring-1 ring-foreground/30"
+              : "border-border hover:border-foreground/25"
+          )}>
+          <span className="type-caption font-medium text-muted-foreground">{t("dash_cash_type_income")}</span>
+          <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
             {formatLira(data.totals.income)}
           </span>
-        </div>
-        <div className="flex flex-col gap-1 rounded-2xl border border-border/70 bg-card p-4 dark:border-white/[0.07] dark:bg-[#161618]">
-          <span className="text-xs font-medium text-muted-foreground">{t("dash_cash_type_expense")}</span>
-          <span className="tnum font-medium text-xl tracking-[-0.02em] text-[#F87171]">
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic("selection");
+            setKindFilter(kindFilter === "expense" ? "all" : "expense");
+          }}
+          className={cn(
+            "tactile flex flex-col gap-1 rounded-xl border bg-card p-4 text-left shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors",
+            kindFilter === "expense"
+              ? "border-foreground/40 ring-1 ring-foreground/30"
+              : "border-border hover:border-foreground/25"
+          )}>
+          <span className="type-caption font-medium text-muted-foreground">
+            {t("dash_cash_type_expense")}
+          </span>
+          <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-destructive">
             {data.totals.expense > 0 ? `-${formatLira(data.totals.expense)}` : formatLira(0)}
           </span>
-        </div>
-        <div className="flex flex-col gap-1 rounded-2xl border border-border/70 bg-card p-4 dark:border-white/[0.07] dark:bg-[#161618]">
-          <span className="text-xs font-medium text-muted-foreground">{t("dash_kpi_net_cash")}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic("selection");
+            setKindFilter("all");
+          }}
+          className={cn(
+            "tactile flex flex-col gap-1 rounded-xl border bg-card p-4 text-left shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors",
+            kindFilter === "all"
+              ? "border-foreground/40 ring-1 ring-foreground/30"
+              : "border-border hover:border-foreground/25"
+          )}>
+          <span className="type-caption font-medium text-muted-foreground">{t("dash_kpi_net_cash")}</span>
           <span
             className={cn(
-              "tnum font-medium text-xl tracking-[-0.02em]",
-              data.totals.net < 0 ? "text-[#F87171]" : "text-foreground dark:text-[#F4F4F2]"
+              "tnum text-2xl font-semibold tracking-[-0.025em]",
+              data.totals.net < 0 ? "text-destructive" : "text-foreground"
             )}>
             {data.totals.net < 0 ? `-${formatLira(Math.abs(data.totals.net))}` : formatLira(data.totals.net)}
           </span>
-        </div>
-        <div className="flex flex-col gap-1 rounded-2xl border border-border/70 bg-card p-4 dark:border-white/[0.07] dark:bg-[#161618]">
-          <span className="text-xs font-medium text-muted-foreground">{t("dash_cash_open_credit")}</span>
-          <span className="tnum font-medium text-xl tracking-[-0.02em] text-[#F59E0B]">
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic("selection");
+            setKindFilter(kindFilter === "credit" ? "all" : "credit");
+          }}
+          className={cn(
+            "tactile flex flex-col gap-1 rounded-xl border bg-card p-4 text-left shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors",
+            kindFilter === "credit" || kindFilter === "debt"
+              ? "border-foreground/40 ring-1 ring-foreground/30"
+              : "border-border hover:border-foreground/25"
+          )}>
+          <span className="type-caption inline-flex items-center gap-1.5 font-medium text-muted-foreground">
+            {t("dash_cash_open_credit")}
+            {data.totals.openCredit > 0 && (
+              <span className="size-1.5 rounded-full bg-[var(--signal-warn)]" aria-hidden="true" />
+            )}
+          </span>
+          <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
             {formatLira(data.totals.openCredit)}
           </span>
-        </div>
-        <div className="col-span-2 flex flex-col gap-1 rounded-2xl border border-border/70 bg-card p-4 lg:col-span-1 dark:border-white/[0.07] dark:bg-[#161618]">
-          <span className="text-xs font-medium text-muted-foreground">{t("dash_cash_open_debt")}</span>
-          <span className="tnum font-medium text-xl tracking-[-0.02em] text-foreground dark:text-[#F4F4F2]">
-            {formatLira(data.totals.openDebt)}
+          <span className="type-micro tnum text-muted-foreground">
+            {t("dash_cash_open_debt")}: {formatLira(data.totals.openDebt)}
           </span>
-        </div>
+        </button>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/70 bg-card p-3 dark:border-white/[0.07] dark:bg-[#161618]">
-        <div className="inline-flex h-8 items-center gap-0.5 rounded-lg bg-foreground/[0.06] p-0.5 dark:bg-white/[0.06]">
-          {(
-            [
-              { value: "all", label: t("dash_cash_filter_all") },
-              { value: "income", label: t("dash_cash_type_income") },
-              { value: "expense", label: t("dash_cash_type_expense") },
-              { value: "credit", label: t("dash_credit_badge") },
-              { value: "debt", label: t("dash_cash_type_debt") },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => {
-                triggerHaptic("selection");
-                setKindFilter(opt.value);
-              }}
-              className={cn(
-                "h-full rounded-[6px] px-2.5 text-xs font-medium transition-colors",
-                kindFilter === opt.value
-                  ? "bg-card text-foreground shadow-xs dark:bg-[#222226] dark:text-[#F4F4F2]"
-                  : "text-muted-foreground hover:text-foreground"
-              )}>
-              {opt.label}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
+        <FluidSegmentedControl
+          id="cash-kind-filter"
+          size="sm"
+          value={kindFilter}
+          onChange={setKindFilter}
+          options={[
+            { value: "all", label: t("dash_cash_filter_all") },
+            { value: "income", label: t("dash_cash_type_income") },
+            { value: "expense", label: t("dash_cash_type_expense") },
+            { value: "credit", label: t("dash_credit_badge") },
+            { value: "debt", label: t("dash_cash_type_debt") },
+          ]}
+        />
 
-        <div className="inline-flex h-8 items-center gap-0.5 rounded-lg bg-foreground/[0.06] p-0.5 dark:bg-white/[0.06]">
-          {(
-            [
-              { value: "all", label: t("dash_cash_status_all") },
-              { value: "open", label: t("dash_cash_status_open") },
-              { value: "settled", label: t("dash_credit_settled") },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => {
-                triggerHaptic("selection");
-                setStatusFilter(opt.value);
-              }}
-              className={cn(
-                "h-full rounded-[6px] px-2.5 text-xs font-medium transition-colors",
-                statusFilter === opt.value
-                  ? "bg-card text-foreground shadow-xs dark:bg-[#222226] dark:text-[#F4F4F2]"
-                  : "text-muted-foreground hover:text-foreground"
-              )}>
-              {opt.label}
-            </button>
-          ))}
-        </div>
+        <FluidSegmentedControl
+          id="cash-status-filter"
+          size="sm"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: "all", label: t("dash_cash_status_all") },
+            { value: "open", label: t("dash_cash_status_open") },
+            { value: "settled", label: t("dash_credit_settled") },
+          ]}
+        />
 
         {data.categories.length > 0 && (
           <select
@@ -495,7 +532,50 @@ export function CashView() {
           </span>
         }>
         {data.entries.length === 0 ? (
-          <p className="py-8 text-center text-muted-foreground text-sm">{t("dash_cash_empty")}</p>
+          hasActiveFilter ? (
+            <PanelEmptyState
+              variant="no-results"
+              sketch="search"
+              compact
+              title={t("panel_empty_cash_filtered_title")}
+              description={t("panel_empty_cash_filtered_desc")}
+              primaryAction={
+                <Button size="sm" variant="outline" onClick={resetFilters}>
+                  {t("panel_clear_filters")}
+                </Button>
+              }
+              secondaryAction={
+                canManageFinance ? (
+                  <Button size="sm" onClick={openCreateSheet}>
+                    <PlusIcon className="size-3.5" />
+                    {t("dash_cash_add_entry")}
+                  </Button>
+                ) : undefined
+              }
+              className="border-0 bg-transparent shadow-none"
+            />
+          ) : (
+            <PanelEmptyState
+              variant="first-use"
+              sketch="cash"
+              title={t("panel_empty_cash_title")}
+              description={t("panel_empty_cash_desc")}
+              primaryAction={
+                canManageFinance ? (
+                  <Button size="sm" onClick={openCreateSheet}>
+                    <PlusIcon className="size-3.5" />
+                    {t("panel_empty_cash_cta")}
+                  </Button>
+                ) : undefined
+              }
+              secondaryAction={
+                <Button size="sm" variant="outline" render={<Link href="/istatistik" />}>
+                  {t("dash_nav_stats")}
+                </Button>
+              }
+              className="border-0 bg-transparent shadow-none"
+            />
+          )
         ) : (
           <div className="overflow-x-auto">
             <Table>

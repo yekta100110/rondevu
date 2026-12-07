@@ -1,5 +1,7 @@
 "use client";
 
+import { PanelEmptyState } from "@components/ui/PanelEmptyState";
+import { Button as CossButton } from "@coss/ui/components/button";
 import dayjs from "@rondevu/dayjs";
 import { ColumnFilterType, ZDateRangeFilterValue } from "@rondevu/features/data-table";
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
@@ -8,7 +10,6 @@ import { useCompatSearchParams } from "@rondevu/lib/hooks/useCompatSearchParams"
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
 import { Button } from "@rondevu/ui/components/button";
-import { EmptyScreen } from "@rondevu/ui/components/empty-screen";
 import { SkeletonText } from "@rondevu/ui/components/skeleton";
 import { showToast } from "@rondevu/ui/components/toast";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
@@ -19,6 +20,7 @@ import {
   getFilteredRowModel,
   useReactTable,
 } from "@tanstack/react-table";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -344,12 +346,23 @@ function OutOfOfficeEntriesListContent({
           </>
         }
         EmptyView={
-          <EmptyScreen
+          <PanelEmptyState
             className="mt-6"
-            headline={searchTerm ? t("no_result_found_for", { searchTerm }) : t("ooo_empty_title")}
-            description={t("ooo_empty_description")}
-            buttonRaw={<CreateNewOutOfOfficeEntryButton size="sm" onClick={onOpenCreateDialog} />}
-            Icon="calendar-x-2"
+            variant={searchTerm ? "no-results" : "clear"}
+            sketch={searchTerm ? "search" : "availability"}
+            title={searchTerm ? t("no_result_found_for", { searchTerm }) : t("panel_empty_ooo_title")}
+            description={t("panel_empty_ooo_desc")}
+            primaryAction={<CreateNewOutOfOfficeEntryButton size="sm" onClick={onOpenCreateDialog} />}
+            secondaryAction={
+              !searchTerm ? (
+                <CossButton
+                  size="sm"
+                  variant="outline"
+                  render={<Link href="/settings/my-account/out-of-office?type=holidays" />}>
+                  {t("panel_manage_holidays")}
+                </CossButton>
+              ) : undefined
+            }
           />
         }
       />

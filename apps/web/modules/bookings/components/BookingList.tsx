@@ -1,21 +1,30 @@
 "use client";
 
-import type { Table as ReactTable } from "@tanstack/react-table";
-
-import { DataTableWrapper } from "~/data-table/components";
-import { useLocale } from "@rondevu/lib/hooks/useLocale";
-import { Icon } from "@rondevu/ui/components/icon";
-
 import SkeletonLoader from "@components/booking/SkeletonLoader";
+import { PanelEmptyState } from "@components/ui/PanelEmptyState";
+import { Button } from "@coss/ui/components/button";
+import { CopyIcon } from "@coss/ui/icons";
+import { WEBAPP_URL } from "@rondevu/lib/constants";
+import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
+import { triggerHaptic } from "@rondevu/ui/components/fluid";
+import { showToast } from "@rondevu/ui/components/toast";
+import type { Table as ReactTable } from "@tanstack/react-table";
+import Link from "next/link";
+import { DataTableWrapper } from "~/data-table/components";
+import { useDataTable } from "~/data-table/hooks/useDataTable";
+import { useDisplayedFilterCount } from "~/data-table/hooks/useDisplayedFilterCount";
+import type { BookingListingStatus, RowData } from "../types";
 
-import type { RowData, BookingListingStatus } from "../types";
-
-const descriptionByStatus: Record<BookingListingStatus, string> = {
-  upcoming: "upcoming_bookings",
-  recurring: "recurring_bookings",
-  past: "past_bookings",
-  cancelled: "cancelled_bookings",
-  unconfirmed: "unconfirmed_bookings",
+const EMPTY_KEYS: Record<BookingListingStatus, { title: string; desc: string }> = {
+  upcoming: { title: "panel_empty_bookings_upcoming_title", desc: "panel_empty_bookings_upcoming_desc" },
+  unconfirmed: {
+    title: "panel_empty_bookings_unconfirmed_title",
+    desc: "panel_empty_bookings_unconfirmed_desc",
+  },
+  past: { title: "panel_empty_bookings_past_title", desc: "panel_empty_bookings_past_desc" },
+  cancelled: { title: "panel_empty_bookings_cancelled_title", desc: "panel_empty_bookings_cancelled_desc" },
+  recurring: { title: "panel_empty_bookings_recurring_title", desc: "panel_empty_bookings_recurring_desc" },
 };
 
 type BookingListViewProps = {
@@ -36,6 +45,76 @@ export function BookingList({
   hasError,
 }: BookingListViewProps) {
   const { t } = useLocale();
+  const { data: me } = useMeQuery();
+  const displayedFilterCount = useDisplayedFilterCount();
+  const { clearAll } = useDataTable();
+
+  const isTeamMode = me?.accountMode === "team" && Boolean(me?.teamSummary?.slug);
+  const publicUrl = isTeamMode
+    ? `${WEBAPP_URL}/${me?.teamSummary?.slug}`
+    : me?.username
+      ? `${WEBAPP_URL}/${me.username}`
+      : "";
+
+  const handleCopyLink = async () => {
+    if (!publicUrl) return;
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      triggerHaptic("success");
+      showToast(t("link_copied"), "success");
+    } catch {
+      showToast(t("something_went_wrong"), "error");
+    }
+  };
+
+  const emptyConfig = EMPTY_KEYS[status];
+
+  const emptyView =
+    displayedFilterCount > 0 ? (
+      <PanelEmptyState
+        variant="no-results"
+        sketch="search"
+        title={t("panel_empty_bookings_filtered_title")}
+        description={t("panel_empty_bookings_filtered_desc")}
+        primaryAction={
+          <Button size="sm" variant="outline" onClick={() => clearAll()}>
+            {t("panel_clear_filters")}
+          </Button>
+        }
+      />
+    ) : status === "upcoming" ? (
+      <PanelEmptyState
+        variant="clear"
+        sketch="timeline"
+        title={t(emptyConfig.title)}
+        description={t(emptyConfig.desc)}
+        primaryAction={
+          publicUrl ? (
+            <Button size="sm" onClick={() => void handleCopyLink()}>
+              <CopyIcon className="size-3.5" />
+              {t("dash_copy_link")}
+            </Button>
+          ) : undefined
+        }
+        secondaryAction={
+          <Button size="sm" variant="outline" render={<Link href="/bookings/past" />}>
+            {t("past")}
+          </Button>
+        }
+      />
+    ) : (
+      <PanelEmptyState
+        variant="clear"
+        sketch="timeline"
+        title={t(emptyConfig.title)}
+        description={t(emptyConfig.desc)}
+        primaryAction={
+          <Button size="sm" variant="outline" render={<Link href="/bookings/upcoming" />}>
+            {t("upcoming")}
+          </Button>
+        }
+      />
+    );
 
   return (
     <DataTableWrapper
@@ -48,24 +127,9 @@ export function BookingList({
       totalRowCount={totalRowCount}
       variant="compact"
       paginationMode="standard"
-      separatorClassName="bg-muted/40 py-2.5 pl-4 font-mono text-[11px] text-muted-foreground leading-4"
+      separatorClassName="bg-muted/35 py-2 pl-4 type-caption font-medium text-muted-foreground"
       LoaderView={<SkeletonLoader />}
-      EmptyView={
-        <div className="flex flex-col items-center rounded-xl border border-subtle border-dashed px-6 py-14 text-center">
-          <div className="mb-4 flex size-10 items-center justify-center rounded-md border border-subtle bg-default">
-            <Icon name="calendar" className="size-5 text-muted-foreground" />
-          </div>
-          <p className="font-medium text-foreground text-sm">
-            {t("no_status_bookings_yet", { status: t(status).toLowerCase() })}
-          </p>
-          <p className="mt-1 max-w-sm text-balance text-muted-foreground text-sm">
-            {t("no_status_bookings_yet_description", {
-              status: t(status).toLowerCase(),
-              description: t(descriptionByStatus[status]),
-            })}
-          </p>
-        </div>
-      }
+      EmptyView={emptyView}
       ErrorView={ErrorView}
       hasError={hasError}
     />

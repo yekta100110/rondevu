@@ -1,5 +1,7 @@
 "use client";
 
+import { PanelEmptyState } from "@components/ui/PanelEmptyState";
+import { TriangleAlertIcon } from "@coss/ui/icons";
 import dayjs from "@rondevu/dayjs";
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
 import { getHolidayEmoji } from "@rondevu/lib/holidays/getHolidayEmoji";
@@ -10,7 +12,6 @@ import { Alert } from "@rondevu/ui/components/alert";
 import { Select, Switch } from "@rondevu/ui/components/form";
 import { Icon } from "@rondevu/ui/components/icon";
 import { SkeletonContainer, SkeletonText } from "@rondevu/ui/components/skeleton";
-import { TriangleAlertIcon } from "@coss/ui/icons";
 import { showToast } from "@rondevu/ui/components/toast";
 import { memo, useCallback, useMemo } from "react";
 
@@ -301,13 +302,13 @@ export function HolidaysView() {
                 )}
               </div>
             ) : (
-              <div className="flex flex-col items-center rounded-lg border border-subtle border-dashed py-12 text-center">
-                <div className="mb-3 flex size-10 items-center justify-center rounded-md border border-subtle">
-                  <Icon name="calendar" className="size-5 text-muted-foreground" />
-                </div>
-                <h4 className="mb-1 font-medium text-sm">{t("no_holidays_selected")}</h4>
-                <p className="text-muted-foreground text-sm">{t("select_country_to_see_holidays")}</p>
-              </div>
+              <PanelEmptyState
+                variant="clear"
+                sketch="availability"
+                compact
+                title={t("no_holidays_selected")}
+                description={t("select_country_to_see_holidays")}
+              />
             )}
           </div>
         </div>

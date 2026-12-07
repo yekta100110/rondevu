@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelEmptyState } from "@components/ui/PanelEmptyState";
 import { Avatar, AvatarFallback, AvatarImage } from "@coss/ui/components/avatar";
 import { Badge } from "@coss/ui/components/badge";
 import { Button } from "@coss/ui/components/button";
@@ -267,7 +268,7 @@ export function TeamView() {
   const [editingStaff, setEditingStaff] = useState<TeamStaffWithRbacDto | null>(null);
   const [serviceSheet, setServiceSheet] = useState<ServiceSheetState>({ open: false });
   const [busyCellKey, setBusyCellKey] = useState<string | null>(null);
-  const [showAdvancedSettings, setShowAdvancedSettings] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const setStaffServicesMutation = trpc.viewer.teams.setStaffServices.useMutation({
     onSettled: async () => {
@@ -301,7 +302,14 @@ export function TeamView() {
 
   if (isPending) return <TeamSkeleton />;
   if (isError) {
-    return <p className="py-12 text-center text-muted-foreground text-sm">{t("something_went_wrong")}</p>;
+    return (
+      <PanelEmptyState
+        variant="error"
+        sketch="error"
+        title={t("something_went_wrong")}
+        className="mx-auto my-8 max-w-md"
+      />
+    );
   }
 
   if (!overview) {
@@ -430,43 +438,75 @@ export function TeamView() {
     },
   ];
 
+  const serviceTitleById = new Map(services.map((s) => [s.id, s.title]));
+
   return (
-    <div className="mx-auto grid min-w-0 grid-cols-1 w-full max-w-6xl gap-4">
+    <div className="grid w-full min-w-0 grid-cols-1 gap-5">
       <PendingInvitesList invites={invites} />
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="type-title-2">{t("team")}</h1>
-          <p className="truncate text-muted-foreground text-sm">
-            {team.name} · <span className="font-mono text-xs">rondevu.org/{team.slug}</span>
-          </p>
+      {/* 1. Business & Team Showcase Card */}
+      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-[inset_0_1px_0_var(--glass-specular)] lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <Avatar className="size-12 shrink-0 rounded-xl">
+            {team.logoUrl && <AvatarImage src={team.logoUrl} alt={team.name} />}
+            <AvatarFallback className="rounded-xl text-sm font-semibold">
+              {getInitials(team.name)}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="type-title-2 truncate text-foreground">{team.name}</h1>
+              <span className="type-micro tnum rounded-full border border-border/70 bg-muted/50 px-2 py-0.5 text-muted-foreground">
+                {t("panel_team_staff_count", { count: staff.length })}
+              </span>
+              <span className="type-micro tnum rounded-full border border-border/70 bg-muted/50 px-2 py-0.5 text-muted-foreground">
+                {t("panel_team_services_count", { count: services.length })}
+              </span>
+            </div>
+            {team.bio && <p className="type-footnote mt-0.5 truncate text-muted-foreground">{team.bio}</p>}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              navigator.clipboard.writeText(publicUrl);
-              triggerHaptic("success");
-              showToast(t("link_copied"), "success");
-            }}>
-            <CopyIcon />
-            {t("team_copy_link")}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            render={<a href={publicUrl} target="_blank" rel="noreferrer" />}>
-            <ExternalLinkIcon />
-            {t("team_open_public_page")}
-          </Button>
+          <div className="flex h-9 items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2.5">
+            <span className="type-caption max-w-[180px] truncate font-mono text-muted-foreground">
+              rondevu.org/{team.slug}
+            </span>
+            <button
+              type="button"
+              aria-label={t("team_copy_link")}
+              title={t("team_copy_link")}
+              onClick={() => {
+                navigator.clipboard.writeText(publicUrl);
+                triggerHaptic("success");
+                showToast(t("link_copied"), "success");
+                setCopiedLink(true);
+                setTimeout(() => setCopiedLink(false), 1600);
+              }}
+              className="tactile flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground">
+              {copiedLink ? (
+                <CheckIcon className="size-3.5 text-[var(--signal-ok)]" aria-hidden="true" />
+              ) : (
+                <CopyIcon className="size-3.5" aria-hidden="true" />
+              )}
+            </button>
+            <a
+              href={publicUrl}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={t("team_open_public_page")}
+              title={t("team_open_public_page")}
+              className="tactile flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground">
+              <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+            </a>
+          </div>
           <TeamEditSheet team={team} />
           <AddStaffSheet teamId={team.id} viewerRole={viewerRole} services={services} />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* 2. Staff Cards (3-column spacious layout) */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {staff.map((person, idx) => {
           const subtitle =
             person.title ||
@@ -476,6 +516,12 @@ export function TeamView() {
               : person.kind === "managed"
                 ? t("team_managed_no_login_sub")
                 : "");
+
+          const assignedNames = person.serviceIds
+            .map((id) => serviceTitleById.get(id))
+            .filter((name): name is string => Boolean(name));
+          const visibleServices = assignedNames.slice(0, 3);
+          const overflowCount = Math.max(0, assignedNames.length - visibleServices.length);
 
           return (
             <motion.div
@@ -493,31 +539,33 @@ export function TeamView() {
                     }}
                   />
                 }
-                className="tactile h-full w-full cursor-pointer gap-3 p-4 text-left transition-colors hover:border-foreground/40">
-                <div className="flex w-full items-center gap-3">
-                  <Avatar className="size-9">
-                    {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt={person.name} />}
-                    <AvatarFallback className="text-xs">{getInitials(person.name)}</AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-sm">{person.name}</p>
-                    <p className="truncate text-muted-foreground text-xs">{subtitle}</p>
+                className="tactile flex h-full w-full cursor-pointer flex-col gap-3.5 rounded-xl border border-border bg-card p-4 text-left shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors hover:border-foreground/30">
+                <div className="flex w-full items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar className="size-10 shrink-0">
+                      {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt={person.name} />}
+                      <AvatarFallback className="text-xs font-medium">
+                        {getInitials(person.name)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <p className="type-callout truncate font-semibold text-foreground">{person.name}</p>
+                      <p className="type-caption truncate text-muted-foreground">{subtitle}</p>
+                    </div>
                   </div>
-                </div>
-
-                <div className="flex w-full items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex shrink-0 flex-wrap justify-end gap-1">
                     {person.pending ? (
-                      <Badge
-                        variant="outline"
-                        className="gap-1.5 border-dashed font-mono font-normal text-[11px]">
-                        <span aria-hidden="true" className="size-1.5 rounded-full ring-1 ring-foreground" />
+                      <span className="type-micro inline-flex items-center gap-1.5 rounded-full border border-[var(--signal-warn)]/35 bg-[var(--signal-warn)]/10 px-2 py-0.5 text-foreground">
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 rounded-full border-[1.5px] border-[var(--signal-warn)]"
+                        />
                         {t("team_badge_pending")}
-                      </Badge>
+                      </span>
                     ) : (
                       <Badge
                         variant={person.kind === "managed" ? "outline" : "secondary"}
-                        className="font-normal">
+                        className="type-micro font-normal">
                         {person.kind === "owner"
                           ? t("team_badge_owner")
                           : person.kind === "managed"
@@ -530,14 +578,51 @@ export function TeamView() {
                       </Badge>
                     )}
                     {person.permissionOverrides && Object.keys(person.permissionOverrides).length > 0 && (
-                      <Badge variant="outline" size="sm" className="font-mono font-normal text-[10px]">
+                      <Badge variant="outline" size="sm" className="type-micro font-mono font-normal">
                         {t("team_permissions_custom_short")}
                       </Badge>
                     )}
                   </div>
-                  <span className="font-mono text-muted-foreground text-xs tabular-nums">
-                    {t("team_today_count", { count: person.todayCount })}
-                  </span>
+                </div>
+
+                {/* Operation Summary */}
+                <div className="grid grid-cols-2 gap-2 rounded-lg border border-border/50 bg-muted/35 p-2.5">
+                  <div>
+                    <span className="type-micro block text-muted-foreground">{t("dash_nav_home")}</span>
+                    <span className="type-callout tnum font-semibold text-foreground">
+                      {t("team_today_count", { count: person.todayCount })}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="type-micro block text-muted-foreground">{t("shell_team_services")}</span>
+                    <span className="type-callout tnum font-semibold text-foreground">
+                      {t("panel_team_services_count", { count: assignedNames.length })}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Assigned Services */}
+                <div className="flex min-h-[24px] flex-wrap items-center gap-1.5">
+                  {visibleServices.length > 0 ? (
+                    <>
+                      {visibleServices.map((svcName) => (
+                        <span
+                          key={svcName}
+                          className="type-micro max-w-[140px] truncate rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-muted-foreground">
+                          {svcName}
+                        </span>
+                      ))}
+                      {overflowCount > 0 && (
+                        <span className="type-micro tnum rounded-md bg-muted/60 px-1.5 py-0.5 font-medium text-foreground">
+                          +{overflowCount}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="type-caption text-muted-foreground/70">
+                      {t("panel_team_no_assigned_services")}
+                    </span>
+                  )}
                 </div>
               </Card>
             </motion.div>
@@ -545,9 +630,10 @@ export function TeamView() {
         })}
       </div>
 
-      <Card>
+      {/* 3. Service Matrix */}
+      <Card className="rounded-xl border border-border bg-card shadow-[inset_0_1px_0_var(--glass-specular)]">
         <CardHeader>
-          <CardTitle className="font-medium text-sm">{t("team_matrix_title")}</CardTitle>
+          <CardTitle className="type-title-3">{t("team_matrix_title")}</CardTitle>
           <CardDescription>{t("team_matrix_desc")}</CardDescription>
           <CardAction>
             <Button
@@ -561,215 +647,219 @@ export function TeamView() {
         </CardHeader>
         <CardPanel>
           {services.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 py-10 text-center">
-              <div className="grid max-w-sm gap-1">
-                <p className="font-medium text-sm">{t("team_services_empty_title")}</p>
-                <p className="text-muted-foreground text-xs">{t("team_services_empty_desc")}</p>
-              </div>
-              <Button size="sm" onClick={() => setServiceSheet({ open: true, mode: "create" })}>
-                <PlusIcon />
-                {t("team_add_first_service")}
-              </Button>
-            </div>
+            <PanelEmptyState
+              variant="first-use"
+              sketch="team"
+              compact
+              title={t("team_services_empty_title")}
+              description={t("team_services_empty_desc")}
+              primaryAction={
+                <Button size="sm" onClick={() => setServiceSheet({ open: true, mode: "create" })}>
+                  <PlusIcon className="size-3.5" />
+                  {t("team_add_first_service")}
+                </Button>
+              }
+              className="border-0 bg-transparent shadow-none"
+            />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("team_step_staff")}</TableHead>
-                  {services.map((svc) => (
-                    <TableHead key={svc.id} className="py-2 text-center font-normal">
-                      <div className="inline-flex flex-col items-center gap-0.5">
-                        <span className="inline-flex items-center gap-1 font-medium text-foreground">
-                          <span>{svc.title}</span>
-                          {svc.hidden && (
-                            <Badge variant="outline" size="sm" className="font-mono font-normal">
-                              {t("team_hidden_badge")}
-                            </Badge>
-                          )}
-                          <button
-                            type="button"
-                            aria-label={`${svc.title} — ${t("team_edit_service_title")}`}
-                            onClick={() => setServiceSheet({ open: true, mode: "edit", service: svc })}
-                            className="inline-grid size-5 place-items-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-                            <PencilIcon className="size-3" />
-                          </button>
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
-                          <span>
-                            {svc.length} {t("minute_timeUnit")}
-                          </span>
-                          {svc.price !== null && (
-                            <>
-                              <span>·</span>
-                              <PriceTag price={svc.price} className="text-[11px]" />
-                            </>
-                          )}
-                        </span>
-                      </div>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="sticky left-0 z-10 min-w-[180px] bg-card">
+                      {t("team_step_staff")}
                     </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {activeStaff.map((person) => {
-                  const assignedServiceIds = new Set(person.serviceIds);
-                  return (
-                    <TableRow key={person.id}>
-                      <TableCell className="font-medium">{person.name}</TableCell>
-                      {services.map((svc) => {
-                        const on = assignedServiceIds.has(svc.id);
-                        const cellBusy = busyCellKey === `${person.id}:${svc.id}`;
-                        return (
-                          <TableCell key={svc.id} className="text-center">
+                    {services.map((svc) => (
+                      <TableHead key={svc.id} className="py-2 text-center font-normal">
+                        <div className="inline-flex flex-col items-center gap-0.5">
+                          <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                            <span>{svc.title}</span>
+                            {svc.hidden && (
+                              <Badge variant="outline" size="sm" className="font-mono font-normal">
+                                {t("team_hidden_badge")}
+                              </Badge>
+                            )}
                             <button
                               type="button"
-                              aria-pressed={on}
-                              aria-label={`${person.name}: ${svc.title}`}
-                              disabled={cellBusy}
-                              onClick={() => toggleMatrixCell(person, svc.id)}
-                              className={cn(
-                                "tactile mx-auto grid size-6 place-items-center rounded-md border transition-colors disabled:opacity-50",
-                                on
-                                  ? "border-foreground bg-foreground text-background"
-                                  : "hover:border-foreground/40"
-                              )}>
-                              {on && (
-                                <motion.span
-                                  initial={reducedMotion ? false : { scale: 0.4, opacity: 0 }}
-                                  animate={{ scale: 1, opacity: 1 }}
-                                  transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
-                                  <CheckIcon className="size-3.5" />
-                                </motion.span>
-                              )}
+                              aria-label={`${svc.title} — ${t("team_edit_service_title")}`}
+                              onClick={() => setServiceSheet({ open: true, mode: "edit", service: svc })}
+                              className="inline-grid size-5 place-items-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                              <PencilIcon className="size-3" />
                             </button>
-                          </TableCell>
-                        );
-                      })}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                          </span>
+                          <span className="tnum inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+                            <span>
+                              {svc.length} {t("minute_timeUnit")}
+                            </span>
+                            {svc.price !== null && (
+                              <>
+                                <span>·</span>
+                                <PriceTag price={svc.price} className="text-[11px]" />
+                              </>
+                            )}
+                          </span>
+                        </div>
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {activeStaff.map((person) => {
+                    const assignedServiceIds = new Set(person.serviceIds);
+                    return (
+                      <TableRow key={person.id}>
+                        <TableCell className="sticky left-0 z-10 bg-card font-medium">
+                          <div className="flex items-center gap-2.5">
+                            <Avatar className="size-7 shrink-0">
+                              {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt={person.name} />}
+                              <AvatarFallback className="text-[10px]">
+                                {getInitials(person.name)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <span className="truncate">{person.name}</span>
+                          </div>
+                        </TableCell>
+                        {services.map((svc) => {
+                          const on = assignedServiceIds.has(svc.id);
+                          const cellBusy = busyCellKey === `${person.id}:${svc.id}`;
+                          return (
+                            <TableCell key={svc.id} className="p-1 text-center">
+                              <button
+                                type="button"
+                                aria-pressed={on}
+                                aria-label={`${person.name}: ${svc.title}`}
+                                disabled={cellBusy}
+                                onClick={() => toggleMatrixCell(person, svc.id)}
+                                className="mx-auto flex size-11 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
+                                <span
+                                  className={cn(
+                                    "tactile grid size-7 place-items-center rounded-lg border transition-colors",
+                                    on
+                                      ? "border-foreground bg-foreground text-background"
+                                      : "border-border bg-muted/30 hover:border-foreground/40"
+                                  )}>
+                                  {on && (
+                                    <motion.span
+                                      initial={reducedMotion ? false : { scale: 0.4, opacity: 0 }}
+                                      animate={{ scale: 1, opacity: 1 }}
+                                      transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
+                                      <CheckIcon className="size-3.5" />
+                                    </motion.span>
+                                  )}
+                                </span>
+                              </button>
+                            </TableCell>
+                          );
+                        })}
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardPanel>
       </Card>
 
-      <div className="rounded-xl border border-border/70 bg-card/50">
-        <button
-          type="button"
-          aria-expanded={showAdvancedSettings}
-          onClick={() => setShowAdvancedSettings((prev) => !prev)}
-          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/30">
-          <div className="min-w-0">
-            <p className="font-medium text-muted-foreground text-xs">
-              {t("team_booking_page_settings_title")}
-            </p>
-            <p className="truncate text-muted-foreground/80 text-xs">
-              {t("team_booking_page_settings_subtitle")}
-            </p>
-          </div>
-          <ChevronDownIcon
-            className={cn(
-              "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
-              showAdvancedSettings && "rotate-180"
-            )}
-          />
-        </button>
-
-        {showAdvancedSettings && (
-          <div className="grid gap-5 border-t px-4 py-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="grid gap-0.5">
-                <label htmlFor="team-allow-any-staff" className="font-medium text-foreground text-sm">
-                  {t("team_allow_any_staff_title")}
-                </label>
-                <p className="text-muted-foreground text-xs">{t("team_allow_any_staff_desc")}</p>
-              </div>
-              <Switch
-                id="team-allow-any-staff"
-                checked={team.allowAnyStaff !== false}
-                disabled={updateAllowAnyStaffMutation.isPending}
-                onCheckedChange={(checked) => {
-                  triggerHaptic("selection");
-                  updateAllowAnyStaffMutation.mutate({
-                    teamId: team.id,
-                    allowAnyStaff: checked,
-                  });
-                }}
-              />
+      {/* 4. Public Team Booking Flow (always visible, no hidden collapsible) */}
+      <Card className="rounded-xl border border-border bg-card shadow-[inset_0_1px_0_var(--glass-specular)]">
+        <CardHeader>
+          <CardTitle className="type-title-3">{t("team_booking_page_settings_title")}</CardTitle>
+          <CardDescription>{t("team_booking_page_settings_subtitle")}</CardDescription>
+          <CardAction>
+            <Button variant="outline" size="xs" render={<Link href={previewHref} target="_blank" />}>
+              <ExternalLinkIcon className="size-3.5" />
+              {t("team_preview")}
+            </Button>
+          </CardAction>
+        </CardHeader>
+        <CardPanel className="grid gap-5">
+          <div className="grid gap-2.5">
+            <div className="grid gap-0.5">
+              <span className="type-callout font-medium text-foreground">{t("team_order_title")}</span>
+              <span className="type-footnote text-muted-foreground">{t("team_order_desc")}</span>
             </div>
 
-            <div className="grid gap-2.5 border-t pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="grid gap-0.5">
-                  <span className="font-medium text-foreground text-sm">{t("team_order_title")}</span>
-                  <span className="text-muted-foreground text-xs">{t("team_order_desc")}</span>
-                </div>
-                <Button variant="ghost" size="xs" render={<Link href={previewHref} target="_blank" />}>
-                  <ExternalLinkIcon />
-                  {t("team_preview")}
-                </Button>
+            <LayoutGroup id="panel-booking-order">
+              <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t("team_order_title")}>
+                {orderOptions.map((opt) => {
+                  const on = opt.id === team.bookingOrder;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      disabled={updateOrderMutation.isPending}
+                      onClick={() => {
+                        if (on) return;
+                        triggerHaptic("selection");
+                        updateOrderMutation.mutate({ teamId: team.id, bookingOrder: opt.id });
+                      }}
+                      className={cn(
+                        "tactile relative grid gap-2.5 rounded-xl border p-4 text-left transition-colors disabled:opacity-60",
+                        on
+                          ? "border-foreground bg-muted/40"
+                          : "border-border bg-muted/15 hover:border-foreground/30"
+                      )}>
+                      {on && (
+                        <motion.span
+                          layoutId="team-order-ring"
+                          className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-foreground"
+                          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                        />
+                      )}
+                      <span className="grid gap-0.5">
+                        <span className="type-callout font-semibold text-foreground">{opt.title}</span>
+                        <span className="type-footnote text-muted-foreground">{opt.description}</span>
+                      </span>
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        {opt.flow.map((f, i) => (
+                          <Fragment key={f}>
+                            <motion.span
+                              layout
+                              className={cn(
+                                "type-micro rounded-md px-2 py-0.5 font-mono",
+                                on ? "bg-foreground text-background" : "bg-muted text-foreground"
+                              )}
+                              transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
+                              {f}
+                            </motion.span>
+                            {i < opt.flow.length - 1 && (
+                              <span className="type-micro text-muted-foreground">→</span>
+                            )}
+                          </Fragment>
+                        ))}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-
-              <LayoutGroup id="panel-booking-order">
-                <div
-                  className="grid gap-2 sm:grid-cols-2"
-                  role="radiogroup"
-                  aria-label={t("team_order_title")}>
-                  {orderOptions.map((opt) => {
-                    const on = opt.id === team.bookingOrder;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        disabled={updateOrderMutation.isPending}
-                        onClick={() => {
-                          if (on) return;
-                          triggerHaptic("selection");
-                          updateOrderMutation.mutate({ teamId: team.id, bookingOrder: opt.id });
-                        }}
-                        className={cn(
-                          "tactile relative grid gap-2 rounded-lg border p-3 text-left transition-colors disabled:opacity-60",
-                          on ? "border-foreground bg-accent/25" : "hover:border-foreground/30"
-                        )}>
-                        {on && (
-                          <motion.span
-                            layoutId="team-order-ring"
-                            className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-foreground"
-                            transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
-                          />
-                        )}
-                        <span className="grid gap-0.5">
-                          <span className="font-medium text-xs">{opt.title}</span>
-                          <span className="text-muted-foreground text-[11px]">{opt.description}</span>
-                        </span>
-                        <span className="flex flex-wrap items-center gap-1">
-                          {opt.flow.map((f, i) => (
-                            <Fragment key={f}>
-                              <motion.span
-                                layout
-                                className={cn(
-                                  "rounded px-1.5 py-0.5 font-mono text-[10px]",
-                                  on ? "bg-foreground text-background" : "bg-muted text-foreground"
-                                )}
-                                transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
-                                {f}
-                              </motion.span>
-                              {i < opt.flow.length - 1 && <span className="h-px w-2 bg-border" />}
-                            </Fragment>
-                          ))}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </LayoutGroup>
-            </div>
+            </LayoutGroup>
           </div>
-        )}
-      </div>
+
+          <div className="flex items-start justify-between gap-4 border-t border-border/60 pt-4">
+            <div className="grid gap-0.5">
+              <label htmlFor="team-allow-any-staff" className="type-callout font-medium text-foreground">
+                {t("team_allow_any_staff_title")}
+              </label>
+              <p className="type-footnote text-muted-foreground">{t("team_allow_any_staff_desc")}</p>
+            </div>
+            <Switch
+              id="team-allow-any-staff"
+              checked={team.allowAnyStaff !== false}
+              disabled={updateAllowAnyStaffMutation.isPending}
+              onCheckedChange={(checked) => {
+                triggerHaptic("selection");
+                updateAllowAnyStaffMutation.mutate({
+                  teamId: team.id,
+                  allowAnyStaff: checked,
+                });
+              }}
+            />
+          </div>
+        </CardPanel>
+      </Card>
 
       <EditStaffSheet
         teamId={team.id}

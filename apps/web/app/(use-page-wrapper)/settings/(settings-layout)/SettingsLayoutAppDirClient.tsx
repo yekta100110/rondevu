@@ -118,9 +118,7 @@ const SettingsNav = () => {
       <LayoutGroup id="settings-nav">
         {groups.map((group) => (
           <div key={group.name} className="contents lg:flex lg:flex-col lg:gap-0.5">
-            <p className="type-micro hidden px-2.5 pb-1 uppercase text-muted-foreground/85 lg:block">
-              {t(group.name)}
-            </p>
+            <p className="type-micro hidden px-2.5 pb-1 text-muted-foreground/75 lg:block">{t(group.name)}</p>
             {group.items.map((item) => {
               const active = isItemActive(item, pathname, type);
               return (

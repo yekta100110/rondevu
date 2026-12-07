@@ -156,6 +156,9 @@ export const Navigation = ({ collapsed = false }: { collapsed?: boolean }) => {
       <nav
         className={classNames("flex flex-col", collapsed ? "gap-1" : "gap-0.5")}
         aria-label={t("shell_group_workspace")}>
+        {!collapsed && (
+          <p className="type-micro px-2.5 pb-1.5 text-muted-foreground/70">{t("shell_group_workspace")}</p>
+        )}
         {workspaceItems.map((item) => (
           <NavigationItem key={item.name} item={item} collapsed={collapsed} />
         ))}
@@ -167,9 +170,7 @@ export const Navigation = ({ collapsed = false }: { collapsed?: boolean }) => {
         {collapsed ? (
           <div className="mx-auto mb-1.5 h-px w-5 bg-[var(--hairline)]" aria-hidden="true" />
         ) : (
-          <p className="px-2.5 pb-1.5 text-[11px] font-medium tracking-[0.015em] text-muted-foreground">
-            {setupGroupLabel}
-          </p>
+          <p className="type-micro px-2.5 pb-1.5 text-muted-foreground/70">{setupGroupLabel}</p>
         )}
         {setupItems.map((item) => (
           <NavigationItem key={item.name} item={item} collapsed={collapsed} />
