@@ -5,19 +5,144 @@ import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import type { BookingStatus } from "@rondevu/prisma/enums";
 import type { CustomerLoyaltySettings, CustomerNoteEntry } from "@rondevu/prisma/zod-utils";
 import type {
+  AppliedLoyaltyDto,
   CustomerCrmBookingDto,
   CustomerCrmContactDto,
   CustomerCrmDto,
   CustomerLoyaltyProgressDto,
+  CustomerLoyaltySettingsDto,
   LedgerEntryDto,
 } from "../types";
 
-export const DEFAULT_LOYALTY_SETTINGS: CustomerLoyaltySettings = {
+export const DEFAULT_LOYALTY_SETTINGS: CustomerLoyaltySettingsDto = {
   enabled: false,
   targetVisits: 5,
   rewardTitle: "5. randevuda %20 indirim",
+  discountType: "percent",
+  discountValue: 20,
   discountPercent: 20,
+  eventTypeIds: [],
 };
+
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export function normalizeLoyaltySettings(
+  raw?: Partial<CustomerLoyaltySettings> | null
+): CustomerLoyaltySettingsDto {
+  if (!raw) return { ...DEFAULT_LOYALTY_SETTINGS, eventTypeIds: [] };
+  const discountType: "percent" | "amount" = raw.discountType === "amount" ? "amount" : "percent";
+  const rawValue =
+    raw.discountValue !== undefined && raw.discountValue !== null
+      ? raw.discountValue
+      : raw.discountPercent !== undefined && raw.discountPercent !== null
+        ? raw.discountPercent
+        : null;
+  const discountValue =
+    rawValue !== null && Number.isFinite(rawValue) && rawValue > 0
+      ? discountType === "percent"
+        ? Math.max(1, Math.min(100, Math.round(rawValue)))
+        : roundMoney(rawValue)
+      : null;
+
+  const eventTypeIds = Array.isArray(raw.eventTypeIds)
+    ? Array.from(new Set(raw.eventTypeIds.filter((id) => Number.isInteger(id) && id > 0)))
+    : [];
+
+  return {
+    enabled: Boolean(raw.enabled),
+    targetVisits: Math.max(
+      2,
+      Math.min(50, Math.round(raw.targetVisits ?? DEFAULT_LOYALTY_SETTINGS.targetVisits))
+    ),
+    rewardTitle: (raw.rewardTitle?.trim() || DEFAULT_LOYALTY_SETTINGS.rewardTitle).slice(0, 120),
+    discountType,
+    discountValue,
+    discountPercent: discountType === "percent" ? discountValue : null,
+    eventTypeIds,
+  };
+}
+
+export function isEventTypeEligibleForLoyalty(
+  eventTypeId: number | null | undefined,
+  settings: Pick<CustomerLoyaltySettingsDto, "eventTypeIds">
+): boolean {
+  if (!settings.eventTypeIds || settings.eventTypeIds.length === 0) return true;
+  if (!eventTypeId) return false;
+  return settings.eventTypeIds.includes(eventTypeId);
+}
+
+export function calculateLoyaltyDiscount(
+  originalAmount: number,
+  settings: CustomerLoyaltySettingsDto
+): AppliedLoyaltyDto | null {
+  if (!settings.enabled || !settings.discountValue || settings.discountValue <= 0) return null;
+  const safeOriginal = Math.max(0, roundMoney(originalAmount));
+  if (safeOriginal <= 0) return null;
+
+  const discountAmount =
+    settings.discountType === "percent"
+      ? roundMoney((safeOriginal * Math.max(1, Math.min(100, settings.discountValue))) / 100)
+      : roundMoney(Math.min(safeOriginal, Math.max(0, settings.discountValue)));
+
+  if (discountAmount <= 0) return null;
+
+  return {
+    discountType: settings.discountType,
+    discountValue: settings.discountValue,
+    originalAmount: safeOriginal,
+    discountAmount,
+    netAmount: roundMoney(Math.max(0, safeOriginal - discountAmount)),
+    rewardTitle: settings.rewardTitle,
+    targetVisits: settings.targetVisits,
+  };
+}
+
+export function parseAppliedLoyaltyFromMetadata(metadata: unknown): AppliedLoyaltyDto | null {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
+  const raw = (metadata as Record<string, unknown>).appliedLoyalty;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const discountType =
+    r.discountType === "amount" ? "amount" : r.discountType === "percent" ? "percent" : null;
+  if (!discountType) return null;
+  const discountValue = typeof r.discountValue === "number" ? r.discountValue : NaN;
+  const originalAmount = typeof r.originalAmount === "number" ? r.originalAmount : NaN;
+  const discountAmount = typeof r.discountAmount === "number" ? r.discountAmount : NaN;
+  const netAmount = typeof r.netAmount === "number" ? r.netAmount : NaN;
+  const targetVisits = typeof r.targetVisits === "number" ? r.targetVisits : 5;
+  const rewardTitle = typeof r.rewardTitle === "string" ? r.rewardTitle : "";
+  if (
+    !Number.isFinite(discountValue) ||
+    !Number.isFinite(originalAmount) ||
+    !Number.isFinite(discountAmount) ||
+    !Number.isFinite(netAmount)
+  ) {
+    return null;
+  }
+  return {
+    discountType,
+    discountValue,
+    originalAmount,
+    discountAmount,
+    netAmount,
+    rewardTitle,
+    targetVisits,
+  };
+}
+
+export function serializeAppliedLoyalty(applied: AppliedLoyaltyDto): Record<string, unknown> {
+  return {
+    discountType: applied.discountType,
+    discountValue: applied.discountValue,
+    originalAmount: applied.originalAmount,
+    discountAmount: applied.discountAmount,
+    netAmount: applied.netAmount,
+    rewardTitle: applied.rewardTitle,
+    targetVisits: applied.targetVisits,
+  };
+}
 
 export interface RawCustomerBooking {
   id: number;
@@ -28,6 +153,7 @@ export interface RawCustomerBooking {
   endTime: Date;
   status: BookingStatus;
   noShowHost: boolean | null;
+  eventTypeId?: number | null;
   metadata: unknown;
   eventType: { title: string; metadata: unknown } | null;
   attendees: ReadonlyArray<{
@@ -140,13 +266,17 @@ class UnionFind {
 
 export function computeLoyaltyProgress(
   completedBookings: number,
-  settings: CustomerLoyaltySettings
+  rawSettings: Partial<CustomerLoyaltySettings>,
+  usedRewardsCount = 0
 ): CustomerLoyaltyProgressDto {
-  const target = Math.max(2, settings.targetVisits);
+  const settings = normalizeLoyaltySettings(rawSettings);
+  const target = settings.targetVisits;
   const completed = Math.max(0, completedBookings);
   const rewardsEarned = Math.floor(completed / target);
+  const used = Math.max(0, usedRewardsCount);
+  const availableRewards = Math.max(0, rewardsEarned - used);
   const remainder = completed % target;
-  const isRewardReady = settings.enabled && completed > 0 && remainder === 0;
+  const isRewardReady = settings.enabled && availableRewards > 0;
   const cycleProgress = isRewardReady ? target : remainder;
   const remainingVisits = isRewardReady ? 0 : target - remainder;
 
@@ -164,16 +294,22 @@ export function computeLoyaltyProgress(
     cycleProgress,
     remainingVisits,
     rewardsEarned,
+    availableRewards,
     isRewardReady,
     rewardTitle: settings.rewardTitle,
-    discountPercent: settings.discountPercent ?? null,
+    discountType: settings.discountType,
+    discountValue: settings.discountValue,
+    discountPercent: settings.discountPercent,
+    eventTypeIds: settings.eventTypeIds,
     tier,
   };
 }
 
 function resolveBookingNetPrice(booking: RawCustomerBooking, now: Date): number | null {
-  const applied = parseAppliedCouponFromMetadata(booking.metadata);
-  if (applied) return applied.netAmount;
+  const appliedCoupon = parseAppliedCouponFromMetadata(booking.metadata);
+  if (appliedCoupon) return appliedCoupon.netAmount;
+  const appliedLoyalty = parseAppliedLoyaltyFromMetadata(booking.metadata);
+  if (appliedLoyalty) return appliedLoyalty.netAmount;
   return priceFromMetadata(booking.eventType?.metadata, now);
 }
 
@@ -283,6 +419,8 @@ export function buildCustomerCrmRecords({
 
   const results: CustomerCrmDto[] = [];
 
+  const normalizedLoyalty = normalizeLoyaltySettings(loyaltySettings);
+
   for (const indices of Array.from(clusters.values())) {
     // Sort cluster bookings newest-first so primary name/phone/email reflect latest info.
     indices.sort(
@@ -296,6 +434,8 @@ export function buildCustomerCrmRecords({
 
     let totalBookings = 0;
     let completedBookings = 0;
+    let loyaltyEligibleCompleted = 0;
+    let usedLoyaltyRewards = 0;
     let upcomingBookings = 0;
     let cancelledBookings = 0;
     let noShowCount = 0;
@@ -362,10 +502,16 @@ export function buildCustomerCrmRecords({
         cancelledBookings += 1;
       } else {
         totalBookings += 1;
+        if (parseAppliedLoyaltyFromMetadata(b.metadata)) {
+          usedLoyaltyRewards += 1;
+        }
         if (noShow) {
           noShowCount += 1;
         } else if (displayStatus === "completed") {
           completedBookings += 1;
+          if (isEventTypeEligibleForLoyalty(b.eventTypeId, normalizedLoyalty)) {
+            loyaltyEligibleCompleted += 1;
+          }
           if (price !== null) totalSpend += price;
         } else {
           upcomingBookings += 1;
@@ -467,7 +613,7 @@ export function buildCustomerCrmRecords({
       lastBookingAt: lastBookingAt ? lastBookingAt.toISOString() : null,
       lastBookingDateKey: lastBookingAt ? formatDateKey(lastBookingAt) : null,
       firstBookingAt: firstBookingAt ? firstBookingAt.toISOString() : null,
-      loyalty: computeLoyaltyProgress(completedBookings, loyaltySettings),
+      loyalty: computeLoyaltyProgress(loyaltyEligibleCompleted, normalizedLoyalty, usedLoyaltyRewards),
       note: matchedNote?.note ?? "",
       noteUpdatedAt: matchedNote?.updatedAt ?? null,
       recentBookings,

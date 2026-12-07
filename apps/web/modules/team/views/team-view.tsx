@@ -24,6 +24,7 @@ import type { BookingOrder } from "@rondevu/features/teams/lib/teamSettings";
 import type { PendingInviteDto, TeamStaffDto } from "@rondevu/features/teams/services/TeamService";
 import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import { serializeWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
 import { trpc } from "@rondevu/trpc/react";
 import {
   REDUCED_TRANSITION,
@@ -100,8 +101,15 @@ function CreateTeamEmptyState() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const createMutation = trpc.viewer.teams.create.useMutation({
-    onSuccess: async () => {
-      await Promise.all([utils.viewer.teams.get.invalidate(), utils.viewer.me.invalidate()]);
+    onSuccess: async (created) => {
+      if (typeof document !== "undefined" && created?.id) {
+        document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "team", teamId: created.id })}; path=/; max-age=31536000; samesite=lax`;
+      }
+      await Promise.all([
+        utils.viewer.teams.get.invalidate(),
+        utils.viewer.me.invalidate(),
+        utils.viewer.dashboardHome.invalidate(),
+      ]);
       showToast(t("team_toast_created"), "success");
     },
     onError: (err) => {

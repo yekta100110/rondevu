@@ -25,9 +25,13 @@ import {
   type ActiveWorkspaceAccess,
   TeamPermissionService,
 } from "@rondevu/features/team-rbac/services/TeamPermissionService";
+import { contructEmailFromPhoneNumber } from "@rondevu/lib/contructEmailFromPhoneNumber";
 import { ErrorCode } from "@rondevu/lib/errorCodes";
 import { ErrorWithCode } from "@rondevu/lib/errors";
+import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
+import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
 import type { WorkspacePreference } from "@rondevu/lib/workspace";
+import type { Prisma } from "@rondevu/prisma/client";
 import { PeriodType } from "@rondevu/prisma/enums";
 import {
   type CustomerLoyaltySettings,
@@ -37,7 +41,15 @@ import {
   defaultBookingLimitsSchema,
   type RecurringExpenseFrequency,
 } from "@rondevu/prisma/zod-utils";
-import { buildCustomerCrmRecords, DEFAULT_LOYALTY_SETTINGS } from "../lib/customerCrmMath";
+import {
+  buildCustomerCrmRecords,
+  calculateLoyaltyDiscount,
+  DEFAULT_LOYALTY_SETTINGS,
+  isEventTypeEligibleForLoyalty,
+  normalizeLoyaltySettings,
+  parseAppliedLoyaltyFromMetadata,
+  serializeAppliedLoyalty,
+} from "../lib/customerCrmMath";
 import { computeHomeFinance, resolveHomePeriodWindow } from "../lib/financeMath";
 import {
   computeCurrentDueOccurrence,
@@ -50,6 +62,7 @@ import {
   type HomeBookingRow,
 } from "../repositories/DashboardHomeRepository";
 import type {
+  AppliedLoyaltyDto,
   CustomerCrmListResultDto,
   CustomerLoyaltySettingsDto,
   DashboardHomeDto,
@@ -293,16 +306,19 @@ export class DashboardHomeService {
       creditEntryId: credit?.id ?? null,
       creditAmount: credit?.amount ?? null,
       clientName: attendee?.name ?? null,
-      clientEmail: attendee?.email ?? null,
+      clientEmail: attendee?.email && !isSmsCalEmail(attendee.email) ? attendee.email : null,
       clientPhone: attendee?.phoneNumber ?? null,
       service: row.eventType?.title ?? row.title,
       price: (() => {
         if (!ctx.canViewFinance) return null;
         const coupon = parseAppliedCouponFromMetadata(row.metadata);
         if (coupon) return coupon.netAmount;
+        const loyalty = parseAppliedLoyaltyFromMetadata(row.metadata);
+        if (loyalty) return loyalty.netAmount;
         return row.eventType ? priceFromMetadata(row.eventType.metadata, ctx.now) : null;
       })(),
       appliedCoupon: ctx.canViewFinance ? parseAppliedCouponFromMetadata(row.metadata) : null,
+      appliedLoyalty: ctx.canViewFinance ? parseAppliedLoyaltyFromMetadata(row.metadata) : null,
       visits: attendee ? (ctx.visits.get(attendee.email) ?? 1) : 1,
       note: row.description,
       isOwn: row.userId === ctx.viewerId,
@@ -530,8 +546,10 @@ export class DashboardHomeService {
 
     const now = new Date();
     const appliedCoupon = parseAppliedCouponFromMetadata(booking.metadata);
+    const appliedLoyalty = parseAppliedLoyaltyFromMetadata(booking.metadata);
     const fallbackPrice =
       appliedCoupon?.netAmount ??
+      appliedLoyalty?.netAmount ??
       (booking.eventType ? priceFromMetadata(booking.eventType.metadata, now) : null);
     const resolvedAmount = input.amount !== undefined ? input.amount : (fallbackPrice ?? 0);
     if (!Number.isFinite(resolvedAmount) || resolvedAmount <= 0) {
@@ -892,8 +910,10 @@ export class DashboardHomeService {
       }
 
       const appliedCoupon = parseAppliedCouponFromMetadata(row.metadata);
+      const appliedLoyalty = parseAppliedLoyaltyFromMetadata(row.metadata);
       const price =
         appliedCoupon?.netAmount ??
+        appliedLoyalty?.netAmount ??
         (row.eventType ? (priceFromMetadata(row.eventType.metadata, now) ?? 0) : 0);
       const linkedCredit = creditByBookingId.get(row.id);
       const realizedAmount =
@@ -1546,14 +1566,20 @@ export class DashboardHomeService {
     const tz = viewer.timeZone || "Europe/Istanbul";
     const now = new Date();
 
-    const [bookingRows, ledgerEntries, savedLoyalty, savedNotes] = await Promise.all([
+    const [bookingRows, ledgerEntries, savedLoyalty, savedNotes, scopeServices] = await Promise.all([
       this.repo.findBookingsForCustomers({ scope, take: 4000 }),
       permissions.canViewFinance ? this.repo.getUserLedger(ledgerOwnerId) : Promise.resolve([]),
       this.repo.getLoyaltySettings(ledgerOwnerId),
       this.repo.getCustomerNotes(ledgerOwnerId),
+      this.repo.findServicesForScope(scope),
     ]);
 
-    const loyaltySettings: CustomerLoyaltySettings = savedLoyalty ?? DEFAULT_LOYALTY_SETTINGS;
+    const loyaltySettings = normalizeLoyaltySettings(savedLoyalty ?? DEFAULT_LOYALTY_SETTINGS);
+    const availableServices = scopeServices.map((s) => ({
+      id: s.id,
+      title: s.title,
+      price: priceFromMetadata(s.metadata, now),
+    }));
 
     const customers = buildCustomerCrmRecords({
       bookings: bookingRows,
@@ -1581,12 +1607,8 @@ export class DashboardHomeService {
 
     return {
       customers,
-      loyaltySettings: {
-        enabled: loyaltySettings.enabled,
-        targetVisits: loyaltySettings.targetVisits,
-        rewardTitle: loyaltySettings.rewardTitle,
-        discountPercent: loyaltySettings.discountPercent ?? null,
-      },
+      loyaltySettings,
+      availableServices,
       summary: {
         totalCustomers: customers.length,
         regularCount,
@@ -1606,7 +1628,10 @@ export class DashboardHomeService {
       enabled: boolean;
       targetVisits: number;
       rewardTitle: string;
+      discountType?: "percent" | "amount";
+      discountValue?: number | null;
       discountPercent?: number | null;
+      eventTypeIds?: number[];
     }
   ): Promise<CustomerLoyaltySettingsDto> {
     const ctx = await this.resolveContext(viewer);
@@ -1619,23 +1644,32 @@ export class DashboardHomeService {
       throw new ErrorWithCode(ErrorCode.BadRequest, "Ödül açıklaması boş olamaz.");
     }
 
-    const nextSettings: CustomerLoyaltySettings = {
+    const normalized = normalizeLoyaltySettings({
       enabled: input.enabled,
-      targetVisits: Math.max(2, Math.min(50, Math.round(input.targetVisits))),
-      rewardTitle: cleanedTitle.slice(0, 120),
+      targetVisits: input.targetVisits,
+      rewardTitle: cleanedTitle,
+      discountType: input.discountType ?? "percent",
+      discountValue:
+        input.discountValue !== undefined ? input.discountValue : (input.discountPercent ?? null),
       discountPercent:
-        input.discountPercent !== null && input.discountPercent !== undefined
-          ? Math.max(1, Math.min(100, Math.round(input.discountPercent)))
+        (input.discountType ?? "percent") === "percent"
+          ? (input.discountValue ?? input.discountPercent ?? null)
           : null,
+      eventTypeIds: input.eventTypeIds ?? [],
+    });
+
+    const toSave: CustomerLoyaltySettings = {
+      enabled: normalized.enabled,
+      targetVisits: normalized.targetVisits,
+      rewardTitle: normalized.rewardTitle,
+      discountType: normalized.discountType,
+      discountValue: normalized.discountValue,
+      discountPercent: normalized.discountPercent,
+      eventTypeIds: normalized.eventTypeIds,
     };
 
-    const saved = await this.repo.saveLoyaltySettings(ctx.ledgerOwnerId, nextSettings);
-    return {
-      enabled: saved.enabled,
-      targetVisits: saved.targetVisits,
-      rewardTitle: saved.rewardTitle,
-      discountPercent: saved.discountPercent ?? null,
-    };
+    await this.repo.saveLoyaltySettings(ctx.ledgerOwnerId, toSave);
+    return normalized;
   }
 
   async saveCustomerNote(
@@ -1682,5 +1716,191 @@ export class DashboardHomeService {
 
     await this.repo.saveCustomerNotes(ctx.ledgerOwnerId, nextNotes);
     return { customerKey: key, note: cleanedNote, updatedAt };
+  }
+
+  async resolveLoyaltyDiscountForEventType(input: {
+    eventTypeId: number;
+    attendeeEmail?: string | null;
+    attendeePhone?: string | null;
+  }): Promise<AppliedLoyaltyDto | null> {
+    const et = await this.repo.findEventTypeForLoyalty(input.eventTypeId);
+    if (!et || !et.ownerUserId) return null;
+
+    const savedLoyalty = await this.repo.getLoyaltySettings(et.ownerUserId);
+    const settings = normalizeLoyaltySettings(savedLoyalty);
+    if (!settings.enabled || !settings.discountValue) return null;
+    if (!isEventTypeEligibleForLoyalty(et.id, settings)) return null;
+
+    const now = new Date();
+    const originalPrice = priceFromMetadata(et.metadata, now);
+    if (!originalPrice || originalPrice <= 0) return null;
+
+    const contact = extractContactKeys({
+      email: input.attendeeEmail,
+      phoneNumber: input.attendeePhone,
+    });
+    if (!contact.emailKey && !contact.phoneKey) return null;
+
+    const scope: DashboardScope = {
+      userId: et.ownerUserId,
+      eventTypeIds: et.teamEventTypeIds,
+    };
+    const bookings = await this.repo.findBookingsForCustomers({ scope, take: 4000 });
+    const customers = buildCustomerCrmRecords({
+      bookings,
+      ledgerEntries: [],
+      notes: [],
+      loyaltySettings: settings,
+      now,
+      formatDateKey: (d) => localDateKey(d, "Europe/Istanbul"),
+      canViewFinance: false,
+    });
+
+    const targetKeys = new Set<string>();
+    if (contact.phoneKey) targetKeys.add(`p:${contact.phoneKey}`);
+    if (contact.emailKey) targetKeys.add(`e:${contact.emailKey}`);
+
+    const matched = customers.find((c) => c.contactKeys.some((ck) => targetKeys.has(ck)));
+    if (!matched || !matched.loyalty.isRewardReady) return null;
+
+    return calculateLoyaltyDiscount(originalPrice, settings);
+  }
+
+  async listManualBookingOptions(viewer: DashboardHomeViewer): Promise<{
+    services: Array<{ id: number; title: string; length: number; price: number | null }>;
+    customers: Array<{
+      id: string;
+      name: string;
+      phone: string | null;
+      email: string | null;
+      isLoyaltyRewardReady: boolean;
+    }>;
+    loyaltySettings: CustomerLoyaltySettingsDto;
+    timeZone: string;
+  }> {
+    const ctx = await this.resolveContext(viewer);
+    const tz = viewer.timeZone || "Europe/Istanbul";
+    const now = new Date();
+
+    const [scopeServices, bookingRows, savedLoyalty] = await Promise.all([
+      this.repo.findServicesForScope(ctx.scope),
+      this.repo.findBookingsForCustomers({ scope: ctx.scope, take: 1500 }),
+      this.repo.getLoyaltySettings(ctx.ledgerOwnerId),
+    ]);
+
+    const loyaltySettings = normalizeLoyaltySettings(savedLoyalty ?? DEFAULT_LOYALTY_SETTINGS);
+    const crmCustomers = buildCustomerCrmRecords({
+      bookings: bookingRows,
+      ledgerEntries: [],
+      notes: [],
+      loyaltySettings,
+      now,
+      formatDateKey: (d) => localDateKey(d, tz),
+      canViewFinance: false,
+    });
+
+    return {
+      services: scopeServices.map((s) => ({
+        id: s.id,
+        title: s.title,
+        length: s.length,
+        price: priceFromMetadata(s.metadata, now),
+      })),
+      customers: crmCustomers.slice(0, 120).map((c) => ({
+        id: c.id,
+        name: c.name,
+        phone: c.primaryPhone,
+        email: c.primaryEmail,
+        isLoyaltyRewardReady: c.loyalty.isRewardReady,
+      })),
+      loyaltySettings,
+      timeZone: tz,
+    };
+  }
+
+  async createManualBooking(
+    viewer: DashboardHomeViewer,
+    input: {
+      eventTypeId: number;
+      dateKey: string;
+      startTimeHHMM: string;
+      customerName: string;
+      customerPhone?: string | null;
+      customerEmail?: string | null;
+      note?: string | null;
+      applyLoyaltyDiscount?: boolean;
+    }
+  ): Promise<{ id: number; uid: string; appliedLoyalty: AppliedLoyaltyDto | null }> {
+    const ctx = await this.resolveContext(viewer);
+    const tz = viewer.timeZone || "Europe/Istanbul";
+
+    const services = await this.repo.findServicesForScope(ctx.scope);
+    const service = services.find((s) => s.id === input.eventTypeId);
+    if (!service) {
+      throw new ErrorWithCode(ErrorCode.BadRequest, "Seçilen hizmet bulunamadı.");
+    }
+
+    const cleanedName = input.customerName.trim();
+    if (!cleanedName) {
+      throw new ErrorWithCode(ErrorCode.BadRequest, "Müşteri adı zorunludur.");
+    }
+
+    const rawPhone = input.customerPhone?.trim() || null;
+    const normalizedPhone = rawPhone ? (normalizePhoneNumber(rawPhone, "twilio") ?? rawPhone) : null;
+    const rawEmail = input.customerEmail?.trim().toLowerCase() || null;
+    const cleanEmail = rawEmail && !isSmsCalEmail(rawEmail) ? rawEmail : null;
+
+    if (!normalizedPhone && !cleanEmail) {
+      throw new ErrorWithCode(ErrorCode.BadRequest, "Telefon numarası veya e-posta adresi gereklidir.");
+    }
+
+    const attendeeEmail = cleanEmail ?? contructEmailFromPhoneNumber(normalizedPhone!);
+
+    const localStart = dayjs.tz(`${input.dateKey} ${input.startTimeHHMM}`, "YYYY-MM-DD HH:mm", tz);
+    if (!localStart.isValid()) {
+      throw new ErrorWithCode(ErrorCode.BadRequest, "Geçersiz tarih veya saat.");
+    }
+    const startDate = localStart.toDate();
+    const durationMin = Math.max(5, service.length || 30);
+    const endDate = new Date(startDate.getTime() + durationMin * 60_000);
+
+    let appliedLoyalty: AppliedLoyaltyDto | null = null;
+    if (input.applyLoyaltyDiscount !== false) {
+      appliedLoyalty = await this.resolveLoyaltyDiscountForEventType({
+        eventTypeId: service.id,
+        attendeeEmail,
+        attendeePhone: normalizedPhone,
+      });
+    }
+
+    const metadata: Prisma.InputJsonObject = {
+      manualBooking: true,
+      ...(appliedLoyalty
+        ? { appliedLoyalty: serializeAppliedLoyalty(appliedLoyalty) as Prisma.InputJsonValue }
+        : {}),
+    };
+
+    const uid = `m_${crypto.randomBytes(9).toString("base64url")}`;
+    const hostUserId = service.userId ?? viewer.id;
+    const created = await this.repo.createManualBooking({
+      uid,
+      userId: hostUserId,
+      eventTypeId: service.id,
+      title: `${service.title} - ${cleanedName}`,
+      description: input.note?.trim() || null,
+      startTime: startDate,
+      endTime: endDate,
+      attendeeName: cleanedName,
+      attendeeEmail,
+      attendeePhone: normalizedPhone,
+      timeZone: tz,
+      metadata,
+    });
+
+    return {
+      id: created.id,
+      uid: created.uid,
+      appliedLoyalty,
+    };
   }
 }

@@ -120,7 +120,7 @@ const useNavigationItems = () => {
   const isTeamMode = user?.accountMode === "team";
   const permissions = user?.teamPermissions ?? null;
   const isTeamAdmin = user?.teamRole === "OWNER" || user?.teamRole === "ADMIN";
-  const canManageTeam = !isTeamMode || isTeamAdmin;
+  const canManageTeam = !isTeamMode || !user?.hasTeam || isTeamAdmin;
   const showFinance = !isTeamMode || !permissions || permissions.canViewFinance;
   const showAvailability = !isTeamMode || !permissions || permissions.canManageOwnAvailability;
   const showTeam = Boolean(user?.hasPendingTeamInvites || ((isTeamMode || user?.hasTeam) && canManageTeam));
@@ -153,39 +153,17 @@ const useNavigationItems = () => {
 };
 
 export const Navigation = ({ collapsed = false }: { collapsed?: boolean }) => {
-  const { desktopNavigationItems, isTeamMode } = useNavigationItems();
+  const { desktopNavigationItems } = useNavigationItems();
   const { t } = useLocale();
 
-  const workspaceItems = desktopNavigationItems.filter((item) => item.group === "workspace");
-  const setupItems = desktopNavigationItems.filter((item) => item.group === "setup");
-  const setupGroupLabel = isTeamMode ? t("shell_group_team_setup") : t("dash_nav_group_setup");
-
   return (
-    <div className="flex flex-col">
-      <nav
-        className={classNames("flex flex-col", collapsed ? "gap-1" : "gap-0.5")}
-        aria-label={t("shell_group_workspace")}>
-        {!collapsed && (
-          <p className="type-micro px-2.5 pb-1.5 text-muted-foreground/70">{t("shell_group_workspace")}</p>
-        )}
-        {workspaceItems.map((item) => (
-          <NavigationItem key={item.name} item={item} collapsed={collapsed} />
-        ))}
-      </nav>
-
-      <nav
-        className={classNames("flex flex-col", collapsed ? "mt-3 gap-1" : "mt-4 gap-0.5")}
-        aria-label={setupGroupLabel}>
-        {collapsed ? (
-          <div className="mx-auto mb-1.5 h-px w-5 bg-[var(--hairline)]" aria-hidden="true" />
-        ) : (
-          <p className="type-micro px-2.5 pb-1.5 text-muted-foreground/70">{setupGroupLabel}</p>
-        )}
-        {setupItems.map((item) => (
-          <NavigationItem key={item.name} item={item} collapsed={collapsed} />
-        ))}
-      </nav>
-    </div>
+    <nav
+      className={classNames("flex flex-col", collapsed ? "gap-1" : "gap-0.5")}
+      aria-label={t("navigation")}>
+      {desktopNavigationItems.map((item) => (
+        <NavigationItem key={item.name} item={item} collapsed={collapsed} />
+      ))}
+    </nav>
   );
 };
 

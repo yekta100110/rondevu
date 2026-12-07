@@ -559,4 +559,143 @@ export class DashboardHomeRepository {
 
     return notes;
   }
+
+  async findServicesForScope(scope: DashboardScope): Promise<
+    Array<{
+      id: number;
+      title: string;
+      length: number;
+      metadata: unknown;
+      userId: number | null;
+      teamId: number | null;
+    }>
+  > {
+    const where: Prisma.EventTypeWhereInput =
+      scope.eventTypeIds.length > 0
+        ? {
+            OR: [{ id: { in: scope.eventTypeIds } }, { userId: scope.userId, teamId: null }],
+            hidden: false,
+          }
+        : { userId: scope.userId, teamId: null, hidden: false };
+
+    return this.prismaClient.eventType.findMany({
+      where,
+      select: {
+        id: true,
+        title: true,
+        length: true,
+        metadata: true,
+        userId: true,
+        teamId: true,
+      },
+      orderBy: [{ position: "desc" }, { id: "asc" }],
+      take: 100,
+    });
+  }
+
+  async findEventTypeForLoyalty(eventTypeId: number): Promise<{
+    id: number;
+    title: string;
+    length: number;
+    metadata: unknown;
+    userId: number | null;
+    teamId: number | null;
+    ownerUserId: number | null;
+    teamEventTypeIds: number[];
+  } | null> {
+    const et = await this.prismaClient.eventType.findUnique({
+      where: { id: eventTypeId },
+      select: {
+        id: true,
+        title: true,
+        length: true,
+        metadata: true,
+        userId: true,
+        teamId: true,
+        team: {
+          select: {
+            members: {
+              where: { accepted: true, role: { in: [MembershipRole.OWNER, MembershipRole.ADMIN] } },
+              select: { userId: true, role: true },
+              orderBy: { id: "asc" },
+            },
+            eventTypes: {
+              select: { id: true },
+            },
+          },
+        },
+      },
+    });
+    if (!et) return null;
+
+    let ownerUserId = et.userId;
+    if (et.teamId && et.team) {
+      const owner =
+        et.team.members.find((m) => m.role === MembershipRole.OWNER) ?? et.team.members[0] ?? null;
+      if (owner) ownerUserId = owner.userId;
+    }
+
+    return {
+      id: et.id,
+      title: et.title,
+      length: et.length,
+      metadata: et.metadata,
+      userId: et.userId,
+      teamId: et.teamId,
+      ownerUserId,
+      teamEventTypeIds: et.team ? et.team.eventTypes.map((e) => e.id) : [],
+    };
+  }
+
+  async createManualBooking(input: {
+    uid: string;
+    userId: number;
+    eventTypeId: number;
+    title: string;
+    description: string | null;
+    startTime: Date;
+    endTime: Date;
+    attendeeName: string;
+    attendeeEmail: string;
+    attendeePhone: string | null;
+    timeZone: string;
+    metadata: Prisma.InputJsonObject;
+  }): Promise<{ id: number; uid: string; startTime: Date; endTime: Date; title: string }> {
+    return this.prismaClient.booking.create({
+      data: {
+        uid: input.uid,
+        userId: input.userId,
+        eventTypeId: input.eventTypeId,
+        title: input.title,
+        description: input.description,
+        startTime: input.startTime,
+        endTime: input.endTime,
+        status: BookingStatus.ACCEPTED,
+        smsReminderNumber: input.attendeePhone,
+        metadata: input.metadata,
+        responses: {
+          name: input.attendeeName,
+          email: input.attendeeEmail,
+          ...(input.attendeePhone ? { attendeePhoneNumber: input.attendeePhone } : {}),
+          ...(input.description ? { notes: input.description } : {}),
+        },
+        attendees: {
+          create: {
+            name: input.attendeeName,
+            email: input.attendeeEmail,
+            phoneNumber: input.attendeePhone,
+            timeZone: input.timeZone,
+            locale: "tr",
+          },
+        },
+      },
+      select: {
+        id: true,
+        uid: true,
+        startTime: true,
+        endTime: true,
+        title: true,
+      },
+    });
+  }
 }

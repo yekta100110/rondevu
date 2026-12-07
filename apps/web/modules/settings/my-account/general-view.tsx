@@ -22,6 +22,7 @@ import { TimezoneSelect } from "@rondevu/web/modules/timezone/components/Timezon
 import { revalidateSettingsGeneral } from "app/(use-page-wrapper)/settings/(settings-layout)/my-account/general/actions";
 import { CheckIcon, UserRoundIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -56,7 +57,12 @@ interface GeneralViewProps {
 
 const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
   const localeProp = user.locale ?? "en";
+  const router = useRouter();
   const utils = trpc.useContext();
+  const { data: liveMe } = trpc.viewer.me.get.useQuery(undefined, { staleTime: 30_000 });
+  const activeAccountMode = liveMe?.accountMode ?? user.accountMode;
+  const activeHasTeam = liveMe?.hasTeam ?? user.hasTeam;
+  const activeTeamSummary = liveMe?.teamSummary ?? user.teamSummary;
   const {
     t,
     i18n: { language },
@@ -64,6 +70,29 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
   const { update } = useSession();
   const [isUpdateBtnLoading, setIsUpdateBtnLoading] = useState<boolean>(false);
   const [isTZScheduleOpen, setIsTZScheduleOpen] = useState<boolean>(false);
+  const [pendingAccountMode, setPendingAccountMode] = useState<"personal" | "team" | null>(null);
+
+  const accountModeMutation = trpc.viewer.me.updateProfile.useMutation({
+    onSuccess: async (_res, variables) => {
+      const nextType = (variables.metadata as { accountType?: "personal" | "team" } | undefined)?.accountType;
+      await Promise.all([utils.viewer.me.invalidate(), utils.viewer.dashboardHome.invalidate()]);
+      revalidateSettingsGeneral();
+      router.refresh();
+      showToast(
+        nextType === "team" ? t("account_mode_switched_team") : t("account_mode_switched_personal"),
+        "success"
+      );
+      if (nextType === "team") {
+        router.push("/ekip");
+      }
+    },
+    onError: () => {
+      showToast(t("error_updating_settings"), "error");
+    },
+    onSettled: () => {
+      setPendingAccountMode(null);
+    },
+  });
 
   const mutation = trpc.viewer.me.updateProfile.useMutation({
     onSuccess: async (res) => {
@@ -405,17 +434,17 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
               <div className="flex items-center gap-2">
                 <p className="text-emphasis text-sm font-semibold">{t("account_mode_title")}</p>
                 <span className="border-subtle text-default rounded-md border px-2 py-0.5 text-xs font-medium">
-                  {user.accountMode === "team"
+                  {activeAccountMode === "team"
                     ? t("account_mode_team_badge")
                     : t("account_mode_personal_badge")}
                 </span>
               </div>
               <p className="text-subtle mt-1 text-sm">{t("account_mode_switch_description")}</p>
             </div>
-            {user.accountMode === "team" && (
+            {activeAccountMode === "team" && (
               <Link href="/ekip">
                 <Button color="secondary" type="button">
-                  {user.hasTeam ? t("account_mode_manage_team") : t("account_mode_create_team")}
+                  {activeHasTeam ? t("account_mode_manage_team") : t("account_mode_create_team")}
                 </Button>
               </Link>
             )}
@@ -441,7 +470,7 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
                 },
               ] as const
             ).map((opt) => {
-              const selected = user.accountMode === opt.type;
+              const selected = (pendingAccountMode ?? activeAccountMode) === opt.type;
               const OptIcon = opt.icon;
               return (
                 <button
@@ -449,22 +478,30 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  disabled={mutation.isPending}
+                  disabled={accountModeMutation.isPending}
                   data-testid={`settings-account-type-${opt.type}`}
                   onClick={() => {
-                    if (selected) return;
+                    if (activeAccountMode === opt.type) {
+                      if (opt.type === "team") {
+                        router.push("/ekip");
+                      }
+                      return;
+                    }
                     triggerHaptic("selection");
-                    const currentMeta = (user.metadata ?? {}) as z.infer<typeof userMetadata>;
+                    setPendingAccountMode(opt.type);
+                    const currentMeta = (liveMe?.metadata ?? user.metadata ?? {}) as z.infer<
+                      typeof userMetadata
+                    >;
                     if (typeof document !== "undefined") {
                       if (opt.type === "personal") {
                         document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "personal" })}; path=/; max-age=31536000; samesite=lax`;
-                      } else if (user.teamSummary?.id) {
-                        document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "team", teamId: user.teamSummary.id })}; path=/; max-age=31536000; samesite=lax`;
+                      } else if (activeTeamSummary?.id) {
+                        document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "team", teamId: activeTeamSummary.id })}; path=/; max-age=31536000; samesite=lax`;
                       } else {
                         document.cookie = `${WORKSPACE_COOKIE_NAME}=; path=/; max-age=0; samesite=lax`;
                       }
                     }
-                    mutation.mutate({
+                    accountModeMutation.mutate({
                       metadata: {
                         ...currentMeta,
                         accountType: opt.type,

@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import type { LedgerEntryDto } from "../types";
 import {
   buildCustomerCrmRecords,
+  calculateLoyaltyDiscount,
   computeLoyaltyProgress,
   DEFAULT_LOYALTY_SETTINGS,
+  normalizeLoyaltySettings,
   type RawCustomerBooking,
 } from "./customerCrmMath";
 
@@ -229,11 +231,97 @@ describe("customerCrmMath — Smart Identity Deduplication & Loyalty", () => {
       isRewardReady: true,
       tier: "loyal",
     });
-    expect(computeLoyaltyProgress(7, settings)).toMatchObject({
+    expect(computeLoyaltyProgress(7, settings, 1)).toMatchObject({
       cycleProgress: 2,
       remainingVisits: 3,
       rewardsEarned: 1,
+      availableRewards: 0,
       isRewardReady: false,
     });
+    expect(computeLoyaltyProgress(7, settings, 0)).toMatchObject({
+      rewardsEarned: 1,
+      availableRewards: 1,
+      isRewardReady: true,
+    });
+  });
+
+  it("hides synthetic @sms.rondevu.com.tr emails and extracts phone number instead", () => {
+    const bookings: RawCustomerBooking[] = [
+      makeBooking({
+        id: 31,
+        attendees: [
+          {
+            name: "Caner Öz",
+            email: "905521191987@sms.rondevu.com.tr",
+            phoneNumber: null,
+            noShow: false,
+          },
+        ],
+      }),
+    ];
+
+    const customers = buildCustomerCrmRecords({
+      bookings,
+      ledgerEntries: [],
+      notes: [],
+      loyaltySettings: DEFAULT_LOYALTY_SETTINGS,
+      now,
+      formatDateKey,
+      canViewFinance: true,
+    });
+
+    expect(customers).toHaveLength(1);
+    expect(customers[0].emails).toHaveLength(0);
+    expect(customers[0].primaryEmail).toBeNull();
+    expect(customers[0].phones).toHaveLength(1);
+    expect(customers[0].phones[0].normalizedKey).toBe("5521191987");
+  });
+
+  it("calculates fixed TL and percentage loyalty discounts and filters by eligible services", () => {
+    const fixedSettings = normalizeLoyaltySettings({
+      enabled: true,
+      targetVisits: 2,
+      rewardTitle: "2. randevuda 150 TL indirim",
+      discountType: "amount",
+      discountValue: 150,
+      eventTypeIds: [101],
+    });
+
+    expect(calculateLoyaltyDiscount(500, fixedSettings)).toMatchObject({
+      discountType: "amount",
+      discountValue: 150,
+      originalAmount: 500,
+      discountAmount: 150,
+      netAmount: 350,
+    });
+
+    // Fixed discount should never exceed original price
+    expect(calculateLoyaltyDiscount(100, fixedSettings)).toMatchObject({
+      discountAmount: 100,
+      netAmount: 0,
+    });
+
+    const bookings: RawCustomerBooking[] = [
+      makeBooking({ id: 41, eventTypeId: 101 }),
+      makeBooking({ id: 42, eventTypeId: 202 }), // non-eligible service
+      makeBooking({ id: 43, eventTypeId: 101 }),
+    ];
+
+    const customers = buildCustomerCrmRecords({
+      bookings,
+      ledgerEntries: [],
+      notes: [],
+      loyaltySettings: fixedSettings,
+      now,
+      formatDateKey,
+      canViewFinance: true,
+    });
+
+    expect(customers).toHaveLength(1);
+    expect(customers[0].completedBookings).toBe(3);
+    expect(customers[0].loyalty.completedCount).toBe(2);
+    expect(customers[0].loyalty.isRewardReady).toBe(true);
+    expect(customers[0].loyalty.discountType).toBe("amount");
+    expect(customers[0].loyalty.discountValue).toBe(150);
   });
 });

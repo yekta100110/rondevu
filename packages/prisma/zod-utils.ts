@@ -520,7 +520,10 @@ export const customerLoyaltySettingsSchema = z.object({
   enabled: z.boolean(),
   targetVisits: z.number().int().min(2).max(50),
   rewardTitle: z.string().trim().min(1).max(120),
+  discountType: z.enum(["percent", "amount"]).optional(),
+  discountValue: z.number().positive().nullable().optional(),
   discountPercent: z.number().int().min(1).max(100).nullable().optional(),
+  eventTypeIds: z.array(z.number().int().positive()).max(100).optional(),
 });
 
 export type CustomerLoyaltySettings = z.infer<typeof customerLoyaltySettingsSchema>;

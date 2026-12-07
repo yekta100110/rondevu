@@ -16,6 +16,7 @@ import { cn } from "@coss/ui/lib/utils";
 import type { CustomerCrmDto, CustomerLoyaltySettingsDto } from "@rondevu/features/dashboard-home/types";
 import { formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import { trpc } from "@rondevu/trpc/react";
 import {
   FluidSheet,
@@ -128,26 +129,28 @@ function MergedContactsBadge({
               </div>
             </div>
           ))}
-          {customer.emails.map((em) => (
-            <div key={em.normalizedKey} className="flex items-center justify-between gap-2 text-xs">
-              <div className="flex min-w-0 items-center gap-1.5">
-                <MailIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="truncate font-mono">{em.value}</span>
-                {em.isPrimary && (
-                  <span className="type-micro shrink-0 rounded-full border border-border px-1.5 py-0.5 text-muted-foreground">
-                    {t("dash_crm_primary_badge")}
-                  </span>
-                )}
+          {customer.emails
+            .filter((em) => !isSmsCalEmail(em.value))
+            .map((em) => (
+              <div key={em.normalizedKey} className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <MailIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span className="truncate font-mono">{em.value}</span>
+                  {em.isPrimary && (
+                    <span className="type-micro shrink-0 rounded-full border border-border px-1.5 py-0.5 text-muted-foreground">
+                      {t("dash_crm_primary_badge")}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onCopy(em.value)}
+                  aria-label={t("copy")}
+                  className="tactile shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <CopyIcon className="size-3.5" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => onCopy(em.value)}
-                aria-label={t("copy")}
-                className="tactile shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
-                <CopyIcon className="size-3.5" />
-              </button>
-            </div>
-          ))}
+            ))}
         </div>
       </div>
     </OriginPopover>
@@ -254,30 +257,33 @@ function CustomerDetailBody({
             </div>
           ))}
 
-          {customer.emails.map((email) => (
-            <div key={email.normalizedKey} className="flex items-center justify-between gap-2 text-xs">
-              <div className="flex min-w-0 items-center gap-2">
-                <MailIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="truncate font-mono">{email.value}</span>
-                {email.isPrimary && (
-                  <span className="type-micro shrink-0 rounded-full border border-border/80 px-1.5 py-0.5 text-muted-foreground">
-                    {t("dash_crm_primary_badge")}
-                  </span>
-                )}
+          {customer.emails
+            .filter((email) => !isSmsCalEmail(email.value))
+            .map((email) => (
+              <div key={email.normalizedKey} className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex min-w-0 items-center gap-2">
+                  <MailIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span className="truncate font-mono">{email.value}</span>
+                  {email.isPrimary && (
+                    <span className="type-micro shrink-0 rounded-full border border-border/80 px-1.5 py-0.5 text-muted-foreground">
+                      {t("dash_crm_primary_badge")}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onCopy(email.value)}
+                  aria-label={t("copy")}
+                  className="tactile inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border/60 text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <CopyIcon className="size-3.5" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => onCopy(email.value)}
-                aria-label={t("copy")}
-                className="tactile inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border/60 text-muted-foreground hover:bg-muted hover:text-foreground">
-                <CopyIcon className="size-3.5" />
-              </button>
-            </div>
-          ))}
+            ))}
 
-          {customer.phones.length === 0 && customer.emails.length === 0 && (
-            <p className="type-micro text-muted-foreground">{t("dash_crm_no_contact_info")}</p>
-          )}
+          {customer.phones.length === 0 &&
+            customer.emails.filter((email) => !isSmsCalEmail(email.value)).length === 0 && (
+              <p className="type-micro text-muted-foreground">{t("dash_crm_no_contact_info")}</p>
+            )}
         </div>
       </div>
 
@@ -345,6 +351,18 @@ function CustomerDetailBody({
                 current: customer.loyalty.cycleProgress,
                 target: customer.loyalty.targetVisits,
               })}
+              {customer.loyalty.discountValue
+                ? ` · ${
+                    customer.loyalty.discountType === "amount"
+                      ? formatLira(customer.loyalty.discountValue)
+                      : `%${customer.loyalty.discountValue}`
+                  }`
+                : ""}
+              {customer.loyalty.eventTypeIds.length > 0
+                ? ` · ${t("dash_crm_loyalty_selected_services_count", {
+                    count: customer.loyalty.eventTypeIds.length,
+                  })}`
+                : ""}
             </p>
           </div>
         )}
@@ -466,13 +484,31 @@ export default function CustomersView() {
   const [recency, setRecency] = useState<RecencyFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [loyaltySheetOpen, setLoyaltySheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const sync = () => {
+      setIsMobileViewport(mq.matches);
+      if (!mq.matches) {
+        setMobileDetailOpen(false);
+      }
+    };
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const [loyaltyDraft, setLoyaltyDraft] = useState<CustomerLoyaltySettingsDto>({
     enabled: false,
     targetVisits: 5,
     rewardTitle: "5. randevuda %20 indirim",
+    discountType: "percent",
+    discountValue: 20,
     discountPercent: 20,
+    eventTypeIds: [],
   });
 
   useEffect(() => {
@@ -755,13 +791,17 @@ export default function CustomersView() {
                         onClick={() => {
                           triggerHaptic("selection");
                           setSelectedId(customer.id);
-                          setMobileDetailOpen(true);
+                          if (isMobileViewport) {
+                            setMobileDetailOpen(true);
+                          }
                         }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
                             setSelectedId(customer.id);
-                            setMobileDetailOpen(true);
+                            if (isMobileViewport) {
+                              setMobileDetailOpen(true);
+                            }
                           }
                         }}
                         className={cn(
@@ -783,7 +823,11 @@ export default function CustomersView() {
                             </div>
                             <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                               <span className="tnum truncate font-mono text-muted-foreground text-xs">
-                                {customer.primaryPhone ?? customer.primaryEmail ?? "—"}
+                                {customer.primaryPhone ??
+                                  (customer.primaryEmail && !isSmsCalEmail(customer.primaryEmail)
+                                    ? customer.primaryEmail
+                                    : null) ??
+                                  "—"}
                               </span>
                               <MergedContactsBadge customer={customer} onCopy={handleCopy} />
                             </div>
@@ -859,9 +903,9 @@ export default function CustomersView() {
         </div>
       )}
 
-      {/* Mobile Detail Sheet */}
+      {/* Mobile Detail Sheet (strictly mobile/tablet < 1024px) */}
       <FluidSheet
-        open={mobileDetailOpen && selectedCustomer !== null}
+        open={isMobileViewport && mobileDetailOpen && selectedCustomer !== null}
         onOpenChange={setMobileDetailOpen}
         side="bottom"
         title={selectedCustomer?.name ?? t("dash_crm_detail_title")}
@@ -900,7 +944,10 @@ export default function CustomersView() {
               enabled: loyaltyDraft.enabled,
               targetVisits: loyaltyDraft.targetVisits,
               rewardTitle: loyaltyDraft.rewardTitle,
-              discountPercent: loyaltyDraft.discountPercent,
+              discountType: loyaltyDraft.discountType,
+              discountValue: loyaltyDraft.discountValue,
+              discountPercent: loyaltyDraft.discountType === "percent" ? loyaltyDraft.discountValue : null,
+              eventTypeIds: loyaltyDraft.eventTypeIds,
             });
           }}>
           <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3.5">
@@ -964,25 +1011,137 @@ export default function CustomersView() {
           </div>
 
           <div className="grid gap-1.5">
+            <span className="type-caption font-medium">{t("dash_crm_loyalty_discount_type_label")}</span>
+            <div
+              className="grid grid-cols-2 gap-2"
+              role="radiogroup"
+              aria-label={t("dash_crm_loyalty_discount_type_label")}>
+              {(["percent", "amount"] as const).map((dtype) => {
+                const active = loyaltyDraft.discountType === dtype;
+                return (
+                  <button
+                    key={dtype}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() =>
+                      setLoyaltyDraft((d) => ({
+                        ...d,
+                        discountType: dtype,
+                        discountValue:
+                          dtype === "percent"
+                            ? Math.min(100, Math.max(1, d.discountValue ?? 20))
+                            : Math.max(1, d.discountValue ?? 100),
+                      }))
+                    }
+                    className={cn(
+                      "tactile rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors",
+                      active
+                        ? "border-foreground bg-foreground/[0.06] text-foreground"
+                        : "border-border bg-background text-muted-foreground hover:text-foreground"
+                    )}>
+                    {dtype === "percent"
+                      ? t("dash_crm_loyalty_discount_type_percent")
+                      : t("dash_crm_loyalty_discount_type_amount")}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid gap-1.5">
             <label htmlFor="loyalty-discount" className="type-caption font-medium">
-              {t("dash_crm_loyalty_discount_label")}
+              {loyaltyDraft.discountType === "amount"
+                ? t("dash_crm_loyalty_discount_amount_label")
+                : t("dash_crm_loyalty_discount_label")}
             </label>
-            <input
-              id="loyalty-discount"
-              type="number"
-              min={1}
-              max={100}
-              value={loyaltyDraft.discountPercent ?? ""}
-              onChange={(e) => {
-                const raw = e.target.value.trim();
-                setLoyaltyDraft((d) => ({
-                  ...d,
-                  discountPercent: raw ? Math.max(1, Math.min(100, Number(raw) || 1)) : null,
-                }));
-              }}
-              placeholder="20"
-              className="tnum h-9 rounded-xl border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            />
+            <div className="relative">
+              <input
+                id="loyalty-discount"
+                type="number"
+                min={1}
+                max={loyaltyDraft.discountType === "percent" ? 100 : 100000}
+                step={loyaltyDraft.discountType === "percent" ? 1 : 5}
+                value={loyaltyDraft.discountValue ?? ""}
+                onChange={(e) => {
+                  const raw = e.target.value.trim();
+                  const parsed = raw ? Number(raw) : null;
+                  setLoyaltyDraft((d) => ({
+                    ...d,
+                    discountValue:
+                      parsed !== null && Number.isFinite(parsed)
+                        ? d.discountType === "percent"
+                          ? Math.max(1, Math.min(100, Math.round(parsed)))
+                          : Math.max(1, parsed)
+                        : null,
+                  }));
+                }}
+                placeholder={loyaltyDraft.discountType === "amount" ? "150" : "20"}
+                className="tnum h-9 w-full rounded-xl border border-border bg-background pr-10 pl-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              />
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 font-mono text-xs text-muted-foreground">
+                {loyaltyDraft.discountType === "amount" ? "₺" : "%"}
+              </span>
+            </div>
+          </div>
+
+          {/* Service scope selector */}
+          <div className="grid gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="type-caption font-medium">{t("dash_crm_loyalty_services_label")}</span>
+              {loyaltyDraft.eventTypeIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setLoyaltyDraft((d) => ({ ...d, eventTypeIds: [] }))}
+                  className="type-micro text-muted-foreground underline hover:text-foreground">
+                  {t("dash_crm_loyalty_services_all")}
+                </button>
+              )}
+            </div>
+            <p className="type-micro text-muted-foreground">
+              {loyaltyDraft.eventTypeIds.length === 0
+                ? t("dash_crm_loyalty_services_all_hint")
+                : t("dash_crm_loyalty_services_selected_hint", {
+                    count: loyaltyDraft.eventTypeIds.length,
+                  })}
+            </p>
+            {(data?.availableServices ?? []).length > 0 && (
+              <div className="grid max-h-44 gap-1.5 overflow-y-auto rounded-xl border border-border/70 bg-muted/15 p-2">
+                {(data?.availableServices ?? []).map((svc) => {
+                  const checked = loyaltyDraft.eventTypeIds.includes(svc.id);
+                  return (
+                    <label
+                      key={svc.id}
+                      className={cn(
+                        "flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors",
+                        checked ? "bg-foreground/[0.07] text-foreground" : "hover:bg-muted/40"
+                      )}>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setLoyaltyDraft((d) => ({
+                              ...d,
+                              eventTypeIds: checked
+                                ? d.eventTypeIds.filter((id) => id !== svc.id)
+                                : [...d.eventTypeIds, svc.id],
+                            }))
+                          }
+                          className="size-3.5 rounded border-border accent-foreground"
+                        />
+                        <span className="truncate font-medium">{svc.title}</span>
+                      </span>
+                      {svc.price !== null && (
+                        <span className="tnum shrink-0 font-mono text-[11px] text-muted-foreground">
+                          {formatLira(svc.price)}
+                        </span>
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 border-t border-border/60 pt-3">

@@ -60,6 +60,16 @@ export interface AppliedCouponDto {
   netAmount: number;
 }
 
+export interface AppliedLoyaltyDto {
+  discountType: "percent" | "amount";
+  discountValue: number;
+  originalAmount: number;
+  discountAmount: number;
+  netAmount: number;
+  rewardTitle: string;
+  targetVisits: number;
+}
+
 export interface HomeBookingDto {
   id: number;
   uid: string;
@@ -84,6 +94,7 @@ export interface HomeBookingDto {
   service: string;
   price: number | null;
   appliedCoupon?: AppliedCouponDto | null;
+  appliedLoyalty?: AppliedLoyaltyDto | null;
   visits: number;
   note: string | null;
   isOwn: boolean;
@@ -283,7 +294,10 @@ export interface CustomerLoyaltySettingsDto {
   enabled: boolean;
   targetVisits: number;
   rewardTitle: string;
+  discountType: "percent" | "amount";
+  discountValue: number | null;
   discountPercent: number | null;
+  eventTypeIds: number[];
 }
 
 export interface CustomerLoyaltyProgressDto {
@@ -293,10 +307,20 @@ export interface CustomerLoyaltyProgressDto {
   cycleProgress: number;
   remainingVisits: number;
   rewardsEarned: number;
+  availableRewards: number;
   isRewardReady: boolean;
   rewardTitle: string;
+  discountType: "percent" | "amount";
+  discountValue: number | null;
   discountPercent: number | null;
+  eventTypeIds: number[];
   tier: "new" | "regular" | "loyal";
+}
+
+export interface LoyaltyServiceOptionDto {
+  id: number;
+  title: string;
+  price: number | null;
 }
 
 export interface CustomerCrmDto {
@@ -330,6 +354,7 @@ export interface CustomerCrmDto {
 export interface CustomerCrmListResultDto {
   customers: CustomerCrmDto[];
   loyaltySettings: CustomerLoyaltySettingsDto;
+  availableServices: LoyaltyServiceOptionDto[];
   summary: {
     totalCustomers: number;
     regularCount: number;

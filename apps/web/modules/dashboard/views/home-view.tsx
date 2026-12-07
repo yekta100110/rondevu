@@ -41,6 +41,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type CashFilter, CashLedgerSection } from "../components/cash-ledger-section";
+import { ManualBookingSheet } from "../components/manual-booking-sheet";
 import {
   CompactMonthMatrix,
   NoScrollDayTimeline,
@@ -789,6 +790,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
   const [selectedBookingId, setSelectedBookingId] = useState<number | null>(null);
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [manualBookingOpen, setManualBookingOpen] = useState(false);
   const [cashFilter, setCashFilter] = useState<CashFilter>("all");
   const [undoBanner, setUndoBanner] = useState<{
     message: string;
@@ -1046,15 +1048,16 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
               aria-label={t("dash_refresh")}>
               <RefreshCwIcon className={cn("size-4", isFetching && "animate-spin")} />
             </Button>
-            {data.username && (
-              <Button
-                size="sm"
-                className="h-9 rounded-[10px] px-3"
-                render={<a href={publicPageUrl(data.username)} target="_blank" rel="noreferrer" />}>
-                <PlusIcon />
-                {t("dash_new_booking_short")}
-              </Button>
-            )}
+            <Button
+              size="sm"
+              className="h-9 rounded-[10px] px-3"
+              onClick={() => {
+                triggerHaptic("light");
+                setManualBookingOpen(true);
+              }}>
+              <PlusIcon />
+              {t("dash_new_booking_short")}
+            </Button>
           </div>
         </div>
 
@@ -1081,14 +1084,15 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
             title={t("dash_refresh")}>
             <RefreshCwIcon className={cn("size-4", isFetching && "animate-spin")} />
           </Button>
-          {data.username && (
-            <Button
-              className="h-9 rounded-[10px] px-3.5"
-              render={<a href={publicPageUrl(data.username)} target="_blank" rel="noreferrer" />}>
-              <PlusIcon />
-              {t("dash_new_booking")}
-            </Button>
-          )}
+          <Button
+            className="h-9 rounded-[10px] px-3.5"
+            onClick={() => {
+              triggerHaptic("light");
+              setManualBookingOpen(true);
+            }}>
+            <PlusIcon />
+            {t("dash_new_booking")}
+          </Button>
         </div>
       </div>
 
@@ -1406,6 +1410,11 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
           </div>
         </>
       )}
+      <ManualBookingSheet
+        open={manualBookingOpen}
+        onOpenChange={setManualBookingOpen}
+        defaultDateKey={selectedDateKey ?? data.todayDateKey}
+      />
     </div>
   );
 }

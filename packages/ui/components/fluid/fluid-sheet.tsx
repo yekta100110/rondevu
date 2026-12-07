@@ -131,7 +131,7 @@ export function FluidSheet({
   }, []);
 
   React.useEffect(() => {
-    if (!modal || !stage) return;
+    if (!modal || !stage || isHorizontalDrawer) return;
     const unsub = scrimOpacity.on("change", (v) => {
       if (rendered) stage.setDepth(v);
     });
@@ -139,7 +139,7 @@ export function FluidSheet({
       unsub();
       stage.setDepth(0);
     };
-  }, [modal, stage, scrimOpacity, rendered]);
+  }, [modal, stage, scrimOpacity, rendered, isHorizontalDrawer]);
 
   React.useEffect(() => {
     if (open) {
@@ -236,10 +236,10 @@ export function FluidSheet({
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (reducedMotion || e.button > 0) return;
     const target = e.target as HTMLElement | null;
-    const isHandle = Boolean(target?.closest("[data-sheet-handle]"));
-    if (!isHandle && target?.closest("input, textarea, select, button, a, [role='slider']")) {
+    if (target?.closest("input, textarea, select, button, a, [role='slider'], [data-sheet-no-drag]")) {
       return;
     }
+    const isHandle = Boolean(target?.closest("[data-sheet-handle]"));
     if (isBottom && !isHandle && scrollRef.current && scrollRef.current.scrollTop > 2) {
       return;
     }
@@ -373,9 +373,9 @@ export function FluidSheet({
         <motion.div
           aria-hidden="true"
           data-testid="fluid-sheet-scrim"
-          style={{ opacity: scrimOpacity }}
+          style={{ opacity: scrimOpacity, willChange: "opacity" }}
           onClick={() => onOpenChange(false)}
-          className="fixed inset-0 bg-[var(--scrim)] backdrop-blur-[2px]"
+          className="fixed inset-0 bg-[var(--scrim)]"
         />
       )}
 
@@ -386,15 +386,15 @@ export function FluidSheet({
           reducedMotion
             ? { opacity }
             : isBottom
-              ? { y: offset, willChange: dragging ? "transform" : "auto" }
-              : { x: signedX, willChange: dragging ? "transform" : "auto" }
+              ? { y: offset, willChange: "transform", contain: "layout style" }
+              : { x: signedX, willChange: "transform", contain: "layout style" }
         }
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
         className={classNames(
-          "material-thick pointer-events-auto relative z-10 flex flex-col border-default",
+          "pointer-events-auto relative z-10 flex flex-col border-default bg-popover shadow-[var(--elev-xl)]",
           isBottom
             ? "max-h-[90svh] w-full max-w-xl rounded-t-[1.75rem] border-x border-t"
             : isLeft
@@ -439,8 +439,13 @@ export function FluidSheet({
             {showCloseButton && (
               <button
                 type="button"
+                data-sheet-no-drag=""
                 aria-label={closeLabel}
-                onClick={() => onOpenChange(false)}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenChange(false);
+                }}
                 className="tactile text-emphasis -mr-1.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] hover:bg-foreground/[0.11] focus-visible:ring-2 focus-visible:ring-ring">
                 <XIcon className="size-4" />
               </button>

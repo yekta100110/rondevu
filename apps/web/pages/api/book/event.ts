@@ -4,6 +4,8 @@ import { getRegularBookingService } from "@rondevu/features/bookings/di/RegularB
 import { BotDetectionService } from "@rondevu/features/bot-detection";
 import { serializeAppliedCoupon } from "@rondevu/features/coupons/lib/couponMath";
 import { CouponService } from "@rondevu/features/coupons/services/CouponService";
+import { getDashboardHomeService } from "@rondevu/features/dashboard-home/di/DashboardHomeService.container";
+import { serializeAppliedLoyalty } from "@rondevu/features/dashboard-home/lib/customerCrmMath";
 import { EventTypeRepository } from "@rondevu/features/eventtypes/repositories/eventTypeRepository";
 import { FeaturesRepository } from "@rondevu/features/flags/features.repository";
 import { checkRateLimitAndThrowError } from "@rondevu/lib/checkRateLimitAndThrowError";
@@ -44,32 +46,33 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
 
   const session = await getServerSession({ req });
 
-  // Validate and resolve any couponCode server-side; strip untrusted client-supplied appliedCoupon.
-  const rawMetadata =
+  // Validate and resolve couponCode / loyalty discount server-side; strip untrusted client-supplied values.
+  const rawMetadata: Record<string, unknown> =
     req.body?.metadata && typeof req.body.metadata === "object" && !Array.isArray(req.body.metadata)
       ? { ...(req.body.metadata as Record<string, unknown>) }
-      : undefined;
+      : {};
 
-  if (rawMetadata) {
-    delete rawMetadata.appliedCoupon;
-    const rawCouponCode = typeof rawMetadata.couponCode === "string" ? rawMetadata.couponCode.trim() : "";
-    delete rawMetadata.couponCode;
+  delete rawMetadata.appliedCoupon;
+  delete rawMetadata.appliedLoyalty;
+  const rawCouponCode = typeof rawMetadata.couponCode === "string" ? rawMetadata.couponCode.trim() : "";
+  delete rawMetadata.couponCode;
 
-    if (rawCouponCode && typeof req.body?.eventTypeId === "number") {
+  const attendeeEmail =
+    typeof req.body?.responses?.email === "string"
+      ? req.body.responses.email
+      : typeof req.body?.email === "string"
+        ? req.body.email
+        : null;
+  const attendeePhone =
+    typeof req.body?.responses?.attendeePhoneNumber === "string"
+      ? req.body.responses.attendeePhoneNumber
+      : typeof req.body?.smsReminderNumber === "string"
+        ? req.body.smsReminderNumber
+        : null;
+
+  if (typeof req.body?.eventTypeId === "number") {
+    if (rawCouponCode) {
       const couponService = new CouponService(prisma);
-      const attendeeEmail =
-        typeof req.body?.responses?.email === "string"
-          ? req.body.responses.email
-          : typeof req.body?.email === "string"
-            ? req.body.email
-            : null;
-      const attendeePhone =
-        typeof req.body?.responses?.attendeePhoneNumber === "string"
-          ? req.body.responses.attendeePhoneNumber
-          : typeof req.body?.smsReminderNumber === "string"
-            ? req.body.smsReminderNumber
-            : null;
-
       const validation = await couponService.validateCouponForEventType({
         eventTypeId: req.body.eventTypeId,
         code: rawCouponCode,
@@ -81,13 +84,26 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
         throw new HttpError({ statusCode: 400, message: `coupon_invalid_${validation.reason}` });
       }
       rawMetadata.appliedCoupon = serializeAppliedCoupon(validation.appliedCoupon);
+    } else {
+      const appliedLoyalty = await getDashboardHomeService()
+        .resolveLoyaltyDiscountForEventType({
+          eventTypeId: req.body.eventTypeId,
+          attendeeEmail,
+          attendeePhone,
+        })
+        .catch(() => null);
+      if (appliedLoyalty) {
+        rawMetadata.appliedLoyalty = serializeAppliedLoyalty(appliedLoyalty);
+      }
     }
   }
+
+  const hasMetadata = Object.keys(rawMetadata).length > 0;
 
   /* To mimic API behavior and comply with types */
   req.body = {
     ...req.body,
-    ...(rawMetadata ? { metadata: rawMetadata } : {}),
+    ...(hasMetadata ? { metadata: rawMetadata } : {}),
     creationSource: CreationSource.WEBAPP,
   };
 
