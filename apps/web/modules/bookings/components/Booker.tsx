@@ -401,6 +401,39 @@ const BookerComponent = ({
    * - Ideally, we should allow rescheduling only for the event that has an old link(non-org link) but that's a bit complex and we are fine showing all reschedule links on unpublished organization
    */
   const considerUnpublished = entity.considerUnpublished && !rescheduleUid;
+  const skipPublicHeaderFetch = Boolean(
+    considerUnpublished || (event.isSuccess && !event.data) || bookerState === "loading"
+  );
+
+  const primaryUser = event.data?.subsetOfUsers?.[0];
+  const profileSlug = event.data?.profile?.username || username;
+  const [userBannerUrl, setUserBannerUrl] = useState<string | null>(null);
+  const [reviewsOpen, setReviewsOpen] = useState(false);
+
+  useEffect(() => {
+    if (skipPublicHeaderFetch || orgBannerUrl || !profileSlug || isPlatform) return;
+    let cancelled = false;
+    fetch(`/api/public/gallery?username=${encodeURIComponent(profileSlug)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { bannerUrl?: string | null } | null) => {
+        if (!cancelled && data && typeof data.bannerUrl === "string") {
+          setUserBannerUrl(data.bannerUrl);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [skipPublicHeaderFetch, orgBannerUrl, profileSlug, isPlatform]);
+
+  const effectiveBannerUrl = orgBannerUrl || userBannerUrl;
+  const hideHostIdentity = Boolean(
+    event.data?.schedulingType === SchedulingType.ROUND_ROBIN && roundRobinHideOrgAndTeam
+  );
+  const publicReviewsQuery = trpc.viewer.public.getPublicReviews.useQuery(
+    { username: profileSlug || "" },
+    { enabled: !skipPublicHeaderFetch && Boolean(profileSlug) && !isPlatform && !hideHostIdentity }
+  );
 
   if (considerUnpublished) {
     return <UnpublishedEntity {...entity} />;
@@ -427,35 +460,6 @@ const BookerComponent = ({
     resolvedLocale
   );
 
-  const primaryUser = event.data?.subsetOfUsers?.[0];
-  const profileSlug = event.data?.profile.username || username;
-  const [userBannerUrl, setUserBannerUrl] = useState<string | null>(null);
-  const [reviewsOpen, setReviewsOpen] = useState(false);
-
-  useEffect(() => {
-    if (orgBannerUrl || !profileSlug || isPlatform) return;
-    let cancelled = false;
-    fetch(`/api/public/gallery?username=${encodeURIComponent(profileSlug)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { bannerUrl?: string | null } | null) => {
-        if (!cancelled && data && typeof data.bannerUrl === "string") {
-          setUserBannerUrl(data.bannerUrl);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [orgBannerUrl, profileSlug, isPlatform]);
-
-  const effectiveBannerUrl = orgBannerUrl || userBannerUrl;
-  const hideHostIdentity = Boolean(
-    event.data?.schedulingType === SchedulingType.ROUND_ROBIN && roundRobinHideOrgAndTeam
-  );
-  const publicReviewsQuery = trpc.viewer.public.getPublicReviews.useQuery(
-    { username: profileSlug || "" },
-    { enabled: Boolean(profileSlug) && !isPlatform && !hideHostIdentity }
-  );
   const showHeaderAvatar =
     !hideHostIdentity && !(event.data?.schedulingType === SchedulingType.ROUND_ROBIN && hideOrgTeamAvatar);
   const headerServiceTitle = translatedTitle ?? event.data?.title ?? "";
@@ -466,7 +470,7 @@ const BookerComponent = ({
   );
 
   const headerBioHtml = stripEmptyRichText(
-    event.data?.profile.bio ? markdownToSafeHTMLClient(event.data.profile.bio) : null
+    event.data?.profile?.bio ? markdownToSafeHTMLClient(event.data.profile.bio) : null
   );
   const rawDescription = translatedDescription ?? event.data?.description ?? null;
   const headerDescriptionHtml = stripEmptyRichText(
@@ -537,7 +541,7 @@ const BookerComponent = ({
                 )}>
                 <BookingCoverBanner
                   bannerUrl={effectiveBannerUrl}
-                  alt={event.data.entity?.name || event.data.profile.name || "Banner"}
+                  alt={event.data.entity?.name || event.data.profile?.name || "Banner"}
                 />
                 <div
                   className={classNames(
@@ -548,10 +552,10 @@ const BookerComponent = ({
                   {showHeaderAvatar && (
                     <UserAvatar
                       size="mdLg"
-                      previewSrc={event.data.profile.image}
+                      previewSrc={event.data.profile?.image}
                       noOrganizationIndicator={Boolean(event.data.team) || Boolean(hideOrgTeamAvatar)}
                       user={{
-                        name: event.data.profile.name ?? null,
+                        name: event.data.profile?.name ?? null,
                         username: profileSlug || null,
                         avatarUrl: primaryUser?.avatarUrl ?? null,
                         profile: primaryUser?.profile ?? {
@@ -570,7 +574,7 @@ const BookerComponent = ({
                         "truncate font-semibold text-lg text-foreground tracking-tight lg:text-xl",
                         customClassNames?.eventMetaCustomClassNames?.eventMetaTitle
                       )}>
-                      {hideHostIdentity ? headerServiceTitle : event.data.profile.name || headerServiceTitle}
+                      {hideHostIdentity ? headerServiceTitle : event.data.profile?.name || headerServiceTitle}
                     </h1>
                     {!hideHostIdentity && profileSlug && (
                       <p className="truncate font-sans text-[12px] text-muted-foreground antialiased">
@@ -1087,7 +1091,7 @@ const BookerComponent = ({
           open={reviewsOpen}
           onOpenChange={setReviewsOpen}
           username={profileSlug}
-          businessName={event.data?.profile.name || profileSlug}
+          businessName={event.data?.profile?.name || profileSlug}
         />
       ) : null}
       <Toaster position="bottom-center" />

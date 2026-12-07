@@ -47,7 +47,7 @@ vi.mock("framer-motion", async (importOriginal) => {
 });
 
 // Mock components that we don't want to test
-vi.mock("./BookEventForm", () => ({
+vi.mock("./BookEventForm/BookEventForm", () => ({
   BookEventForm: ({
     isTimeslotUnavailable,
     onCancel,
@@ -63,6 +63,11 @@ vi.mock("./BookEventForm", () => ({
       </div>
     );
   },
+}));
+
+vi.mock("@rondevu/web/modules/reviews/ReviewsDrawer", () => ({
+  ReviewsDrawer: () => null,
+  ReviewsTriggerPill: () => null,
 }));
 
 vi.mock("./BookEventForm/BookFormAsModal", () => ({
@@ -104,6 +109,18 @@ vi.mock("@rondevu/atoms/hooks/useIsPlatformBookerEmbed", () => ({
 
 vi.mock("@rondevu/atoms/hooks/useIsPlatform", () => ({
   useIsPlatform: () => false,
+}));
+
+vi.mock("@rondevu/trpc/react", () => ({
+  trpc: {
+    viewer: {
+      public: {
+        getPublicReviews: {
+          useQuery: vi.fn(() => ({ data: undefined, isPending: false })),
+        },
+      },
+    },
+  },
 }));
 
 // Update defaultProps to include missing required props
@@ -195,6 +212,35 @@ describe("Booker", () => {
       }
     );
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("should transition from early return to active view without violating Rules of Hooks", () => {
+    const notFoundProps = {
+      ...defaultProps,
+      event: {
+        isSuccess: true,
+        isPending: false,
+        data: null,
+      },
+    };
+    const { rerender } = render(
+      <Booker {...(notFoundProps as unknown as BookerProps & WrappedBookerProps)} />,
+      {
+        mockStore: { state: "selecting_time", selectedDate: "2024-01-01" },
+      }
+    );
+
+    expect(() =>
+      rerender(
+        <Booker
+          {...({
+            ...defaultProps,
+            isBookingDryRun: true,
+          } as unknown as BookerProps & WrappedBookerProps)}
+        />
+      )
+    ).not.toThrow();
+    expect(screen.getByTestId("dry-run-message")).toBeInTheDocument();
   });
 
   it("should render DryRunMessage when in dry run mode", () => {
