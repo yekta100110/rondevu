@@ -6,8 +6,7 @@ rOndevu'da paketler arasında özellik kısıtlaması veya randevu başına komi
 
 | Plan | Aylık | Yıllık (2 Ay Ücretsiz) | Kapsam |
 | :--- | :--- | :--- | :--- |
-| **Plus (Bireysel)** | **990 TL / ay** | **9.900 TL / yıl** | Tek başına çalışan uzman ve danışmanlar için tam randevu yönetimi |
-| **Pro (Ekip / İşletme)** | **1.990 TL / ay** | **19.900 TL / yıl** | Plus'taki her şey + ekip sayfası, hesaplı/hesapsız personel ve otomatik dağıtım |
+| **rOndevu Tam Paket** | **990 TL / ay** | **9.900 TL / yıl** | 7 gün ücretsiz deneme; bireysel ve ekip kullanımı dahil tüm özellikler tek planda |
 
 ## Tüm Planlara Dahil Olan Özellikler
 

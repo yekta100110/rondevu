@@ -120,7 +120,7 @@ export const homeContent: Record<Locale, HomeContent> = {
       title: "Randevularınız SMS doğrulamayla dolsun, çakışmasın.",
       subtitle:
         "Müsait saatlerinizi tek bağlantıyla paylaşın. Müşteriniz uygulama indirmeden saatini seçsin; onay ve hatırlatma SMS ve e-postayla gitsin.",
-      primary: "7 gün ücretsiz dene",
+      primary: "Hemen Başla",
       secondary: "Nasıl çalışır",
       ringIdle: "1440 dakika, tek halkada",
       ringTomorrow: "yarın",
@@ -310,7 +310,7 @@ export const homeContent: Record<Locale, HomeContent> = {
     },
     pricing: {
       title: "Tek paket, komisyonsuz.",
-      subtitle: "7 gün ücretsiz deneyin. Aylık ve yıllık planda tüm özellikler açık; yıllıkta 2 ay ücretsiz.",
+      subtitle: "Aylık ve yıllık planda tüm özellikler açık; yıllıkta 2 ay ücretsiz.",
       monthlyLabel: "Aylık",
       yearlyLabel: "Yıllık",
       yearlyNote: "2 ay ücretsiz",
@@ -325,7 +325,7 @@ export const homeContent: Record<Locale, HomeContent> = {
         "İstatistik ve yoğunluk haritası",
         "Randevu başı komisyon veya gizli kesinti yok",
       ],
-      cta: "7 günlük denemeyi başlat",
+      cta: "Planı Seç",
       founderCta: "Kurucuyla görüş",
       contactPrefix: "Sorularınız için doğrudan ulaşın:",
       contactOr: "veya",
@@ -361,7 +361,7 @@ export const homeContent: Record<Locale, HomeContent> = {
     cta: {
       title: "İlk randevunuz bugün gelsin.",
       body: "7 gün ücretsiz deneyin, dilediğiniz an tek tıkla iptal edin.",
-      button: "Hemen başla",
+      button: "Hemen Başla",
       secondary: "Fiyatları gör",
     },
   },
@@ -371,7 +371,7 @@ export const homeContent: Record<Locale, HomeContent> = {
       title: "Fill your calendar with verified bookings, zero conflicts.",
       subtitle:
         "Share your open hours with one link. Clients pick a slot without installing an app, and confirmations plus reminders go out by SMS and email.",
-      primary: "Start 7-day free trial",
+      primary: "Get Started",
       secondary: "How it works",
       ringIdle: "1440 minutes, one ring",
       ringTomorrow: "tomorrow",
@@ -561,8 +561,7 @@ export const homeContent: Record<Locale, HomeContent> = {
     },
     pricing: {
       title: "One plan, zero commissions.",
-      subtitle:
-        "Try free for 7 days. Monthly and yearly plans include every feature; yearly gives you 2 months free.",
+      subtitle: "Monthly and yearly plans include every feature; yearly gives you 2 months free.",
       monthlyLabel: "Monthly",
       yearlyLabel: "Yearly",
       yearlyNote: "2 months free",
@@ -577,7 +576,7 @@ export const homeContent: Record<Locale, HomeContent> = {
         "Analytics and occupancy overview",
         "Zero per-booking commissions or hidden fees",
       ],
-      cta: "Start 7-day free trial",
+      cta: "Choose Plan",
       founderCta: "Talk to the founder",
       contactPrefix: "Reach us directly with questions:",
       contactOr: "or",
@@ -613,7 +612,7 @@ export const homeContent: Record<Locale, HomeContent> = {
     cta: {
       title: "Let your first booking come in today.",
       body: "Try it free for 7 days. Cancel anytime in one click.",
-      button: "Get started",
+      button: "Get Started",
       secondary: "See pricing",
     },
   },

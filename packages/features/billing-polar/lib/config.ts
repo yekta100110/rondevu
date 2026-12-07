@@ -1,7 +1,14 @@
 import process from "node:process";
 import type { BillingPlanKey, PolarBillingConfig } from "./types";
 
-const emptyToNull = (value: string | undefined) => (value && value.trim() !== "" ? value.trim() : null);
+const emptyToNull = (value: string | undefined) => {
+  if (!value) return null;
+  const trimmed = value
+    .trim()
+    .replace(/^(['"])(.*)\1$/, "$2")
+    .trim();
+  return trimmed !== "" ? trimmed : null;
+};
 
 export function readPolarBillingConfig(env: NodeJS.ProcessEnv = process.env): PolarBillingConfig {
   return {

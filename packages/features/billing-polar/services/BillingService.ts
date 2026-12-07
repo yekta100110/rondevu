@@ -119,11 +119,14 @@ export class BillingService {
     // subscribers skip the trial so Polar never blocks checkout for already-redeemed trials.
     const eligibleForTrial = subscriptions.length === 0;
 
+    const normalizedEmail = user.email.trim();
+    const normalizedName = user.name?.trim() || null;
+
     return this.deps.polarGateway.createCheckout({
       productId,
       externalCustomerId: String(user.id),
-      customerEmail: isPlaceholderEmail(user.email) ? null : user.email,
-      customerName: user.name,
+      customerEmail: !normalizedEmail || isPlaceholderEmail(normalizedEmail) ? null : normalizedEmail,
+      customerName: normalizedName,
       successUrl: `${WEBAPP_URL}/billing/success?checkout_id={CHECKOUT_ID}`,
       returnUrl: `${WEBAPP_URL}${SETTINGS_BILLING_PATH}`,
       locale: user.locale === "en" ? "en" : "tr",

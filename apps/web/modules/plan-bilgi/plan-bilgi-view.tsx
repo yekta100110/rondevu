@@ -226,7 +226,7 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
                 href={`/billing/checkout?plan=${isYearly ? "yearly" : "monthly"}`}
                 color="primary"
                 className="w-full justify-center rounded-[8px] py-2.5 font-medium text-sm">
-                {isEn ? "Start 7-day free trial" : "7 gün ücretsiz dene"}
+                {isEn ? "Continue" : "Devam Et"}
               </Button>
               <p className="text-center text-muted-foreground text-xs">
                 {isEn
@@ -363,8 +363,8 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
                     </dt>
                     <dd className="mt-0.5 text-subtle leading-relaxed">
                       {isEn
-                        ? "No. Beyond the flat Plus (990 ₺/mo or 9.900 ₺/yr) or Pro (1.990 ₺/mo or 19.900 ₺/yr) plan, there are zero per-booking fees or commissions."
-                        : "Hayır. Sabit Plus (aylık 990 ₺ / yıllık 9.900 ₺) veya Pro (aylık 1.990 ₺ / yıllık 19.900 ₺) planı dışında randevu başına komisyon alınmaz."}
+                        ? "No. Beyond the flat plan (₺990/mo or ₺9,900/yr), there are zero per-booking fees or commissions."
+                        : "Hayır. Sabit paket (aylık ₺990 veya yıllık ₺9.900) dışında randevu başına komisyon alınmaz."}
                     </dd>
                   </div>
                 </dl>
