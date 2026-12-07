@@ -994,25 +994,30 @@ const InfiniteScrollMain = ({
 }) => {
   const searchParams = useSearchParams();
   const { data } = useTypedQuery(querySchema);
-  const tabs = eventTypeGroups.map((item) => ({
+  const activeEventTypeGroup =
+    eventTypeGroups.find((item) => item.teamId === data.teamId) ?? eventTypeGroups[0];
+
+  const scopedGroups =
+    activeEventTypeGroup?.teamId != null
+      ? eventTypeGroups.filter((item) => item.teamId !== null)
+      : eventTypeGroups.filter((item) => item.teamId === null);
+
+  const tabs = scopedGroups.map((item) => ({
     name: item.profile.name ?? "",
     href: item.teamId ? `/event-types?teamId=${item.teamId}` : "/event-types?scope=personal",
     avatar: item.profile.image,
     "data-testid": item.profile.name ?? "",
     matchFullPath: true,
-    isActive: item.teamId === data.teamId,
+    isActive: item.teamId === activeEventTypeGroup?.teamId,
   }));
-
-  const activeEventTypeGroup =
-    eventTypeGroups.find((item) => item.teamId === data.teamId) ?? eventTypeGroups[0];
 
   return (
     <>
-      {eventTypeGroups.length > 1 && <HorizontalTabs tabs={tabs} />}
-      {eventTypeGroups.length >= 1 && activeEventTypeGroup && (
+      {scopedGroups.length > 1 && <HorizontalTabs tabs={tabs} />}
+      {scopedGroups.length >= 1 && activeEventTypeGroup && (
         <InfiniteTeamsTab activeEventTypeGroup={activeEventTypeGroup} />
       )}
-      {eventTypeGroups.length === 0 && <CreateFirstEventTypeView slug={profiles[0].slug ?? ""} />}
+      {scopedGroups.length === 0 && <CreateFirstEventTypeView slug={profiles[0]?.slug ?? ""} />}
       <EventTypeEmbedDialog />
       {searchParams?.get("dialog") === "duplicate" && <DuplicateDialog />}
     </>

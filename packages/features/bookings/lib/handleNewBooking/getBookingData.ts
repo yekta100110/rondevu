@@ -2,6 +2,7 @@ import { OrganizerDefaultConferencingAppType } from "@rondevu/app-store/location
 import dayjs from "@rondevu/dayjs";
 import { getCalEventResponses } from "@rondevu/features/bookings/lib/getCalEventResponses";
 import { ErrorCode } from "@rondevu/lib/errorCodes";
+import { HttpError } from "@rondevu/lib/http-error";
 import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
 import { withReporting } from "@rondevu/lib/sentryWrapper";
 import type { EventTypeCustomInput } from "@rondevu/prisma/client";
@@ -35,7 +36,10 @@ const _getBookingData = async <T extends z.ZodType>({
     if (normalizedFallback && /^\+[1-9]\d{7,14}$/.test(normalizedFallback)) {
       parsedBody.whatsappPhoneNumber = normalizedFallback;
     } else {
-      throw new Error("Phone number is required for WhatsApp notifications");
+      throw new HttpError({
+        statusCode: 400,
+        message: "Phone number is required for WhatsApp notifications",
+      });
     }
   }
   const parsedBodyWithEnd = (body: TgetBookingDataSchema): body is ReqBodyWithEnd => {
@@ -70,7 +74,7 @@ const _getBookingData = async <T extends z.ZodType>({
     };
   }
   if (!parsedBody.responses) {
-    throw new Error("`responses` must not be nullish");
+    throw new HttpError({ statusCode: 400, message: "`responses` must not be nullish" });
   }
   const responses = parsedBody.responses;
 

@@ -1418,7 +1418,7 @@ async function handler(
   }
 
   //update cal event responses with latest location value , later used by webhook
-  if (reqBody.calEventResponses)
+  if (reqBody.calEventResponses?.location)
     reqBody.calEventResponses.location.value = {
       value: platformBookingLocation ?? bookingLocation,
       optionValue: "",

@@ -47,10 +47,14 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
   const session = await getServerSession({ req });
 
   // Validate and resolve couponCode / loyalty discount server-side; strip untrusted client-supplied values.
-  const rawMetadata: Record<string, unknown> =
-    req.body?.metadata && typeof req.body.metadata === "object" && !Array.isArray(req.body.metadata)
-      ? { ...(req.body.metadata as Record<string, unknown>) }
-      : {};
+  const rawMetadata: Record<string, string> = {};
+  if (req.body?.metadata && typeof req.body.metadata === "object" && !Array.isArray(req.body.metadata)) {
+    for (const [key, value] of Object.entries(req.body.metadata as Record<string, unknown>)) {
+      if (typeof value === "string") {
+        rawMetadata[key] = value;
+      }
+    }
+  }
 
   delete rawMetadata.appliedCoupon;
   delete rawMetadata.appliedLoyalty;
@@ -85,25 +89,26 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
       }
       rawMetadata.appliedCoupon = serializeAppliedCoupon(validation.appliedCoupon);
     } else {
-      const appliedLoyalty = await getDashboardHomeService()
-        .resolveLoyaltyDiscountForEventType({
+      let appliedLoyalty = null;
+      try {
+        appliedLoyalty = await getDashboardHomeService().resolveLoyaltyDiscountForEventType({
           eventTypeId: req.body.eventTypeId,
           attendeeEmail,
           attendeePhone,
-        })
-        .catch(() => null);
+        });
+      } catch {
+        appliedLoyalty = null;
+      }
       if (appliedLoyalty) {
-        rawMetadata.appliedLoyalty = serializeAppliedLoyalty(appliedLoyalty);
+        rawMetadata.appliedLoyalty = JSON.stringify(serializeAppliedLoyalty(appliedLoyalty));
       }
     }
   }
 
-  const hasMetadata = Object.keys(rawMetadata).length > 0;
-
   /* To mimic API behavior and comply with types */
   req.body = {
     ...req.body,
-    ...(hasMetadata ? { metadata: rawMetadata } : {}),
+    metadata: rawMetadata,
     creationSource: CreationSource.WEBAPP,
   };
 

@@ -1,22 +1,8 @@
 "use client";
 
-import type { SetStateAction, Dispatch } from "react";
-import React from "react";
-import {
-  useMemo,
-  useState,
-  useEffect,
-  forwardRef,
-  useImperativeHandle,
-  useRef,
-  useCallback,
-} from "react";
-import { Controller, useFieldArray, useForm, useFormContext, useWatch } from "react-hook-form";
-
 import dayjs from "@rondevu/dayjs";
 import { BookerStoreProvider } from "@rondevu/features/bookings/Booker/BookerStoreProvider";
 import { Dialog } from "@rondevu/features/components/controlled-dialog";
-import { TimezoneSelect as WebTimezoneSelect } from "@rondevu/web/modules/timezone/components/TimezoneSelect";
 import type {
   BulkUpdatParams,
   EventTypes,
@@ -24,32 +10,32 @@ import type {
 import { BulkEditDefaultForEventsModal } from "@rondevu/features/eventtypes/components/BulkEditDefaultForEventsModal";
 import DateOverrideInputDialog from "@rondevu/features/schedules/components/DateOverrideInputDialog";
 import DateOverrideList from "@rondevu/features/schedules/components/DateOverrideList";
-import {
-  ScheduleComponent as PlatformSchedule,
-} from "@rondevu/features/schedules/components/ScheduleComponent";
-import WebSchedule from "@rondevu/web/modules/schedules/components/Schedule";
+import { ScheduleComponent as PlatformSchedule } from "@rondevu/features/schedules/components/ScheduleComponent";
+import type { TravelScheduleRepository } from "@rondevu/features/travelSchedule/repositories/TravelScheduleRepository";
 import { availabilityAsString } from "@rondevu/lib/availability";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { sortAvailabilityStrings } from "@rondevu/lib/weekstart";
-import type { TravelScheduleRepository } from "@rondevu/features/travelSchedule/repositories/TravelScheduleRepository";
 import type { TimeRange, WorkingHours } from "@rondevu/types/schedule";
 import classNames from "@rondevu/ui/classNames";
 import { Button } from "@rondevu/ui/components/button";
-import { DialogTrigger, ConfirmationDialogContent } from "@rondevu/ui/components/dialog";
+import { ConfirmationDialogContent, DialogTrigger } from "@rondevu/ui/components/dialog";
 import { VerticalDivider } from "@rondevu/ui/components/divider";
 import { EditableHeading } from "@rondevu/ui/components/editable-heading";
-import { Form } from "@rondevu/ui/components/form";
-import { Label } from "@rondevu/ui/components/form";
-import { Switch } from "@rondevu/ui/components/form";
+import { Form, Label, Switch } from "@rondevu/ui/components/form";
 import { Icon } from "@rondevu/ui/components/icon";
-import { SkeletonText, SelectSkeletonLoader, Skeleton } from "@rondevu/ui/components/skeleton";
+import { SelectSkeletonLoader, Skeleton, SkeletonText } from "@rondevu/ui/components/skeleton";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
+import WebSchedule from "@rondevu/web/modules/schedules/components/Schedule";
 import WebShell from "@rondevu/web/modules/shell/Shell";
-
+import { TimezoneSelect as WebTimezoneSelect } from "@rondevu/web/modules/timezone/components/TimezoneSelect";
+import type React from "react";
+import type { Dispatch, SetStateAction } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { Controller, useFieldArray, useForm, useFormContext, useWatch } from "react-hook-form";
 import { Shell as PlatformShell } from "../src/components/ui/shell";
 import { cn } from "../src/lib/utils";
 import { Timezone as PlatformTimzoneSelect } from "../timezone/index";
-import type { AvailabilityFormValues, scheduleClassNames, AvailabilitySettingsFormRef } from "./types";
+import type { AvailabilityFormValues, AvailabilitySettingsFormRef, scheduleClassNames } from "./types";
 
 export type Schedule = {
   id: number;
@@ -342,7 +328,10 @@ export const AvailabilitySettings = forwardRef<AvailabilitySettingsFormRef, Avai
     const formHasChanges = useMemo(() => {
       if (!initialValuesRef.current) return false;
       try {
-        return (JSON.stringify(form.watch("schedule")) !== JSON.stringify(initialValuesRef.current.availability) || JSON.stringify(watchedValues) !== JSON.stringify(initialValuesRef.current));
+        return (
+          JSON.stringify(form.watch("schedule")) !== JSON.stringify(initialValuesRef.current.availability) ||
+          JSON.stringify(watchedValues) !== JSON.stringify(initialValuesRef.current)
+        );
       } catch {
         return form.formState.isDirty;
       }
@@ -509,9 +498,7 @@ export const AvailabilitySettings = forwardRef<AvailabilitySettingsFormRef, Avai
               <>
                 <div
                   className={classNames(
-                    openSidebar
-                      ? "fadeIn fixed inset-0 z-50 bg-inverted/70 transition-opacity sm:hidden"
-                      : ""
+                    openSidebar ? "fadeIn fixed inset-0 z-50 bg-inverted/70 transition-opacity sm:hidden" : ""
                   )}>
                   <div
                     className={classNames(
@@ -608,28 +595,6 @@ export const AvailabilitySettings = forwardRef<AvailabilitySettingsFormRef, Avai
                             }
                           />
                         </div>
-                        {!isPlatform && (
-                          <>
-                            <hr className="border-subtle my-8" />
-                            <div className="border-subtle bg-default rounded-xl border p-4 md:block">
-                              <Skeleton
-                                as="h3"
-                                className="mb-0 inline-block text-sm font-medium"
-                                waitForTranslation={!isPlatform}>
-                                {t("something_doesnt_look_right")}
-                              </Skeleton>
-                              <div className="mt-3 flex">
-                                <Skeleton
-                                  as={Button}
-                                  href="/availability/troubleshoot"
-                                  color="secondary"
-                                  waitForTranslation={!isPlatform}>
-                                  {t("launch_troubleshooter")}
-                                </Skeleton>
-                              </div>
-                            </div>
-                          </>
-                        )}
                       </div>
                     </div>
                   </div>
@@ -643,8 +608,7 @@ export const AvailabilitySettings = forwardRef<AvailabilitySettingsFormRef, Avai
               type="submit"
               form="availability-form"
               loading={isSaving}
-              disabled={isLoading || !formHasChanges}
-            >
+              disabled={isLoading || !formHasChanges}>
               {t("save")}
             </Button>
             <Button
@@ -752,30 +716,6 @@ export const AvailabilitySettings = forwardRef<AvailabilitySettingsFormRef, Avai
                     }
                   />
                 </div>
-                {isPlatform ? (
-                  <></>
-                ) : (
-                  <>
-                    <hr className="border-subtle my-8 mr-8" />
-                    <div className="border-subtle bg-default rounded-xl border p-4">
-                      <Skeleton
-                        as="h3"
-                        className="mb-0 inline-block text-sm font-medium"
-                        waitForTranslation={!isPlatform}>
-                        {t("something_doesnt_look_right")}
-                      </Skeleton>
-                      <div className="mt-3 flex">
-                        <Skeleton
-                          as={Button}
-                          href="/availability/troubleshoot"
-                          color="secondary"
-                          waitForTranslation={!isPlatform}>
-                          {t("launch_troubleshooter")}
-                        </Skeleton>
-                      </div>
-                    </div>
-                  </>
-                )}
               </div>
             </div>
           </Form>

@@ -5570,7 +5570,7 @@
   "coupon_toast_updated": "Discount code updated.",
   "coupon_toast_deleted": "Discount code deleted.",
   "coupon_booker_label": "Have a discount code?",
-  "coupon_booker_placeholder": "Enter code (e.g. SUMMER20)",
+  "coupon_booker_placeholder": "Discount code",
   "coupon_booker_apply": "Apply",
   "coupon_booker_applied": "Applied",
   "coupon_original_price": "Original Price",

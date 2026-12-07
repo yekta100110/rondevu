@@ -57,28 +57,61 @@ const Page = async ({ searchParams }: PageProps): Promise<ReactElement> => {
   const filters = getTeamsFiltersFromQuery(_searchParams);
   const userEventGroupsData = await getEventGroups(_headers, _cookies, filters);
 
-  const hasExplicitTeamId =
-    typeof _searchParams?.teamId === "string" && _searchParams.teamId.trim().length > 0;
+  const workspacePref = parseWorkspaceCookie(_cookies.get(WORKSPACE_COOKIE_NAME)?.value);
+  const groups = userEventGroupsData.eventTypeGroups ?? [];
+  const rawTeamIdParam = typeof _searchParams?.teamId === "string" ? _searchParams.teamId.trim() : "";
+  const parsedTeamId = rawTeamIdParam && /^\d+$/.test(rawTeamIdParam) ? Number(rawTeamIdParam) : null;
+  const hasExplicitTeamId = parsedTeamId !== null;
   const isExplicitPersonalScope = _searchParams?.scope === "personal";
 
-  if (!hasExplicitTeamId && !isExplicitPersonalScope) {
-    const workspacePref = parseWorkspaceCookie(_cookies.get(WORKSPACE_COOKIE_NAME)?.value);
-    const groups = userEventGroupsData.eventTypeGroups ?? [];
+  const firstTeamGroup = groups.find((group) => group.teamId !== null) ?? null;
+  const resolvedMode: "personal" | "team" =
+    workspacePref?.mode === "personal"
+      ? "personal"
+      : workspacePref?.mode === "team"
+        ? groups.some((g) => g.teamId === workspacePref.teamId) || firstTeamGroup
+          ? "team"
+          : "personal"
+        : isExplicitPersonalScope
+          ? "personal"
+          : hasExplicitTeamId || firstTeamGroup
+            ? "team"
+            : "personal";
 
-    if (workspacePref?.mode === "team") {
-      const matchingTeamGroup = groups.find((group) => group.teamId === workspacePref.teamId);
-      if (matchingTeamGroup?.teamId) {
-        return redirect(`/event-types?teamId=${matchingTeamGroup.teamId}`);
-      }
-    } else if (!workspacePref) {
-      const firstTeamGroup = groups.find((group) => group.teamId !== null);
-      if (firstTeamGroup?.teamId) {
-        return redirect(`/event-types?teamId=${firstTeamGroup.teamId}`);
-      }
+  const activeTeamIdForFilter =
+    resolvedMode === "team"
+      ? ((hasExplicitTeamId && groups.some((g) => g.teamId === parsedTeamId) ? parsedTeamId : null) ??
+        (workspacePref?.mode === "team" && groups.some((g) => g.teamId === workspacePref.teamId)
+          ? workspacePref.teamId
+          : null) ??
+        firstTeamGroup?.teamId ??
+        null)
+      : null;
+
+  if (resolvedMode === "personal") {
+    if (hasExplicitTeamId) {
+      return redirect("/event-types");
     }
+  } else if (
+    activeTeamIdForFilter !== null &&
+    (!hasExplicitTeamId || parsedTeamId !== activeTeamIdForFilter || isExplicitPersonalScope)
+  ) {
+    return redirect(`/event-types?teamId=${activeTeamIdForFilter}`);
   }
 
-  return <EventTypesWrapper userEventGroupsData={userEventGroupsData} user={session.user} />;
+  const scopedEventGroupsData = {
+    ...userEventGroupsData,
+    eventTypeGroups:
+      resolvedMode === "team" && activeTeamIdForFilter !== null
+        ? groups.filter((group) => group.teamId === activeTeamIdForFilter)
+        : groups.filter((group) => group.teamId === null),
+    profiles:
+      resolvedMode === "team" && activeTeamIdForFilter !== null
+        ? (userEventGroupsData.profiles ?? []).filter((profile) => profile.teamId === activeTeamIdForFilter)
+        : (userEventGroupsData.profiles ?? []).filter((profile) => profile.teamId === null),
+  };
+
+  return <EventTypesWrapper userEventGroupsData={scopedEventGroupsData} user={session.user} />;
 };
 
 export const generateMetadata = async (): Promise<ReturnType<typeof _generateMetadata>> =>

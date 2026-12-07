@@ -1,23 +1,19 @@
-import { useCallback, useMemo } from "react";
-import { shallow } from "zustand/shallow";
-
+import { CalendarIcon, Columns3Icon, Grid3x3Icon } from "@coss/ui/icons";
 import { useIsPlatform } from "@rondevu/atoms/hooks/useIsPlatform";
 import dayjs from "@rondevu/dayjs";
 import { useIsEmbed } from "@rondevu/embed-core/embed-iframe";
 import { useBookerStoreContext } from "@rondevu/features/bookings/Booker/BookerStoreProvider";
+import type { BookerLayout } from "@rondevu/features/bookings/Booker/types";
+import { TimeFormatToggle } from "@rondevu/features/bookings/components/TimeFormatToggle";
 import { useInitializeWeekStart } from "@rondevu/features/bookings/hooks/useInitializeWeekStart";
-import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { formatDateTime } from "@rondevu/lib/dateTimeFormatter";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { BookerLayouts } from "@rondevu/prisma/zod-utils";
 import { Button } from "@rondevu/ui/components/button";
 import { ButtonGroup } from "@rondevu/ui/components/buttonGroup";
 import { ToggleGroup } from "@rondevu/ui/components/form";
-import { CalendarIcon, Columns3Icon, Grid3x3Icon } from "@coss/ui/icons";
-import { Tooltip } from "@rondevu/ui/components/tooltip";
-
-import { TimeFormatToggle } from "@rondevu/features/bookings/components/TimeFormatToggle";
-import type { BookerLayout } from "@rondevu/features/bookings/Booker/types";
+import { useCallback, useMemo } from "react";
+import { shallow } from "zustand/shallow";
 
 export function Header({
   extraDays,
@@ -69,18 +65,7 @@ export function Header({
   if (isMonthView) {
     return (
       <div className="flex gap-2">
-        {isMyLink && !isEmbed ? (
-          <Tooltip content={t("troubleshooter_tooltip")} side="bottom">
-            <Button
-              color="primary"
-              target="_blank"
-              href={`${WEBAPP_URL}/availability/troubleshoot?eventType=${eventSlug}`}>
-              {t("need_help")}
-            </Button>
-          </Tooltip>
-        ) : (
-          renderOverlay?.()
-        )}
+        {!isMyLink || isEmbed ? renderOverlay?.() : null}
         <LayoutToggleWithData
           layout={layout}
           enabledLayouts={enabledLayouts}

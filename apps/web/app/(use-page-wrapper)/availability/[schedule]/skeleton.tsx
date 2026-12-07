@@ -1,7 +1,6 @@
 "use client";
 
-import { SkeletonText, SkeletonContainer, SkeletonButton } from "@rondevu/ui/components/skeleton";
-
+import { SkeletonButton, SkeletonContainer, SkeletonText } from "@rondevu/ui/components/skeleton";
 import Shell from "~/shell/Shell";
 
 export function AvailabilityScheduleSkeleton() {
@@ -112,15 +111,6 @@ export function AvailabilityScheduleSkeleton() {
                   <div>
                     <SkeletonText className="mb-1 h-4 w-24 text-sm" /> {/* Timezone */}
                     <SkeletonText className="mt-1 h-9 w-72 rounded-md" /> {/* Timezone selector */}
-                  </div>
-
-                  <hr className="border-subtle my-6 mr-8" />
-
-                  <div className="rounded-md">
-                    <SkeletonText className="h-5 w-64 text-sm" /> {/* Something doesn't look right? */}
-                    <div className="mt-3 flex">
-                      <SkeletonButton className="h-9 w-40 rounded-md" /> {/* Launch troubleshooter */}
-                    </div>
                   </div>
                 </div>
               </div>

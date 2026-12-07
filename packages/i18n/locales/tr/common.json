@@ -5569,7 +5569,7 @@
   "coupon_toast_updated": "İndirim kodu güncellendi.",
   "coupon_toast_deleted": "İndirim kodu silindi.",
   "coupon_booker_label": "İndirim kodunuz var mı?",
-  "coupon_booker_placeholder": "Kodu girin (örn. YAZ20)",
+  "coupon_booker_placeholder": "İndirim kodu",
   "coupon_booker_apply": "Uygula",
   "coupon_booker_applied": "Uygulandı",
   "coupon_original_price": "Orijinal Tutar",

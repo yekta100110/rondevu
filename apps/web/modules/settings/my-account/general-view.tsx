@@ -82,8 +82,14 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
         nextType === "team" ? t("account_mode_switched_team") : t("account_mode_switched_personal"),
         "success"
       );
+      if (typeof window !== "undefined") {
+        window.location.assign(nextType === "team" ? "/ekip" : "/bugun");
+        return;
+      }
       if (nextType === "team") {
         router.push("/ekip");
+      } else {
+        router.push("/bugun");
       }
     },
     onError: () => {

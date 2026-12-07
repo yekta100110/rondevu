@@ -123,7 +123,7 @@ const useNavigationItems = () => {
   const canManageTeam = !isTeamMode || !user?.hasTeam || isTeamAdmin;
   const showFinance = !isTeamMode || !permissions || permissions.canViewFinance;
   const showAvailability = !isTeamMode || !permissions || permissions.canManageOwnAvailability;
-  const showTeam = Boolean(user?.hasPendingTeamInvites || ((isTeamMode || user?.hasTeam) && canManageTeam));
+  const showTeam = Boolean(user?.hasPendingTeamInvites || (isTeamMode && canManageTeam));
   const teamMemberCount = user?.teamSummary?.memberCount;
 
   return useMemo(() => {

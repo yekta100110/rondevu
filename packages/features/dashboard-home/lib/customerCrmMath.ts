@@ -101,7 +101,14 @@ export function calculateLoyaltyDiscount(
 
 export function parseAppliedLoyaltyFromMetadata(metadata: unknown): AppliedLoyaltyDto | null {
   if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
-  const raw = (metadata as Record<string, unknown>).appliedLoyalty;
+  let raw = (metadata as Record<string, unknown>).appliedLoyalty;
+  if (typeof raw === "string") {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   const discountType =
