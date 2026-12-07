@@ -1,14 +1,13 @@
+import { HomeSchema } from "@components/schemas/MarketingSchemas";
+import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
 import { APP_NAME, WEBSITE_URL } from "@rondevu/lib/constants";
 import { getPlanContactConfig } from "@rondevu/lib/planContactConfig";
-import { HomeSchema } from "@components/schemas/MarketingSchemas";
-import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { _generateMetadata } from "app/_utils";
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { HomeView } from "~/home/home-view";
 import type { Locale } from "~/home/i18n/home-translations";
-
 
 const SITE_URL = WEBSITE_URL.replace(/\/+$/, "");
 const HOME_LANGUAGES = {
@@ -18,10 +17,19 @@ const HOME_LANGUAGES = {
 };
 
 const generateMetadata = async (): Promise<Metadata> => {
+  const title = `${APP_NAME} | SMS Doğrulamalı Online Randevu Sistemi`;
+  const description =
+    "Müşteriniz uygulama indirmeden saatini seçsin, numarasını SMS koduyla doğrulayıp randevusunu alsın. Takvim eşitleme ve hatırlatmalar tek pakette.";
+  const ogImage = {
+    url: `${SITE_URL}/og-image.png`,
+    width: 1200,
+    height: 630,
+    alt: `${APP_NAME} — SMS Doğrulamalı Online Randevu Sistemi`,
+  };
+
   const baseMetadata = await _generateMetadata(
-    () => `${APP_NAME} - Herkes İçin Randevu Sistemi`,
-    () =>
-      "Müsait saatlerinizi belirleyin, kurallarınızı koyun; randevu alma, doğrulama, SMS hatırlatma ve takvim senkronizasyonunu tek merkezden yönetin.",
+    () => title,
+    () => description,
     true,
     SITE_URL,
     "/",
@@ -37,11 +45,18 @@ const generateMetadata = async (): Promise<Metadata> => {
     },
     openGraph: {
       ...baseMetadata.openGraph,
-      title: `${APP_NAME} - Herkes İçin Randevu Sistemi`,
-      description:
-        "Müsait saatlerinizi belirleyin, kurallarınızı koyun; randevu alma, doğrulama, SMS hatırlatma ve takvim senkronizasyonunu tek merkezden yönetin.",
+      title,
+      description,
       locale: "tr_TR",
       type: "website",
+      images: [ogImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description:
+        "Uygulama indirmeden, SMS doğrulamalı online randevu. Takvim çakışmalarını önleyin, hatırlatmaları otomatik gönderin.",
+      images: [ogImage.url],
     },
   };
 };
@@ -58,11 +73,7 @@ const HomePage = async () => {
   return (
     <>
       <HomeSchema contact={contact} locale={initialLocale} />
-      <HomeView
-        isLoggedIn={isLoggedIn}
-        initialContact={contact}
-        initialLocale={initialLocale}
-      />
+      <HomeView isLoggedIn={isLoggedIn} initialContact={contact} initialLocale={initialLocale} />
     </>
   );
 };

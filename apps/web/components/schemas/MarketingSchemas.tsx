@@ -1,3 +1,4 @@
+import { APP_NAME, RONDEVU_URL } from "@rondevu/lib/constants";
 import type {
   BreadcrumbList,
   FAQPage,
@@ -10,8 +11,6 @@ import type {
   WebSite,
   WithContext,
 } from "schema-dts";
-
-import { APP_NAME, RONDEVU_URL } from "@rondevu/lib/constants";
 import { homeContent } from "~/home/home-content";
 
 interface MarketingContactInfo {
@@ -136,7 +135,11 @@ function buildPlanOffers(baseUrl: string, isEn: boolean, plan?: "monthly" | "yea
   return [monthlyOffer, yearlyOffer];
 }
 
-function buildSoftwareNode(baseUrl: string, isEn: boolean, plan?: "monthly" | "yearly" | null): SoftwareApplication {
+function buildSoftwareNode(
+  baseUrl: string,
+  isEn: boolean,
+  plan?: "monthly" | "yearly" | null
+): SoftwareApplication {
   return {
     "@type": "SoftwareApplication",
     "@id": `${baseUrl}/#software`,
@@ -146,8 +149,8 @@ function buildSoftwareNode(baseUrl: string, isEn: boolean, plan?: "monthly" | "y
     url: isEn ? `${baseUrl}/en` : baseUrl,
     inLanguage: isEn ? "en-US" : "tr-TR",
     description: isEn
-      ? "Online appointment scheduling platform with Google, Apple, and Outlook Calendar sync, Google Meet, Zoom, Microsoft Teams, and rOndevu Video integrations, SMS verification, and SMS and email notifications and reminders."
-      : "Müsait saatlerinizi belirleyin, kurallarınızı koyun; randevu alma, SMS doğrulama, SMS ve e-posta bildirim ve hatırlatmaları ile Google, Apple, Outlook Takvim ve Google Meet, Zoom, Microsoft Teams, rOndevu Video entegrasyonlarını tek merkezden yönetin.",
+      ? "Online appointment scheduling with SMS verification, automated SMS and email reminders, Google, Apple, and Outlook Calendar sync, and Google Meet, Zoom, Microsoft Teams, and rOndevu Video support."
+      : "SMS doğrulamalı online randevu sistemi. Müsait saatlerinizi paylaşın; SMS ve e-posta hatırlatmaları ile Google, Apple, Outlook Takvim ve Google Meet, Zoom, Microsoft Teams, rOndevu Video entegrasyonlarını tek yerden yönetin.",
     featureList: isEn
       ? [
           "Unlimited appointment types and bookings",
@@ -302,7 +305,9 @@ function PlanBilgiSchema({ locale = "tr", contact, plan }: PlanBilgiSchemaProps)
   const webPage: WebPage = {
     "@type": "WebPage",
     "@id": `${pageUrl}#webpage`,
-    name: isEn ? `Account Activation | ${APP_NAME || "rOndevu"}` : `Hesap Aktivasyonu | ${APP_NAME || "rOndevu"}`,
+    name: isEn
+      ? `Account Activation | ${APP_NAME || "rOndevu"}`
+      : `Hesap Aktivasyonu | ${APP_NAME || "rOndevu"}`,
     description: isEn
       ? "Reach us by phone, WhatsApp, or email for rOndevu plans, account activation, and any questions."
       : "rOndevu planları, hesap aktivasyonu ve sorularınız için telefon, WhatsApp veya e-posta üzerinden bize ulaşabilirsiniz.",

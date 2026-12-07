@@ -1,6 +1,6 @@
+import { PlanBilgiSchema } from "@components/schemas/MarketingSchemas";
 import { APP_NAME, WEBSITE_URL } from "@rondevu/lib/constants";
 import { getPlanContactConfig } from "@rondevu/lib/planContactConfig";
-import { PlanBilgiSchema } from "@components/schemas/MarketingSchemas";
 import { _generateMetadata } from "app/_utils";
 import type { Metadata } from "next";
 import type { Locale } from "~/home/i18n/home-translations";
@@ -23,11 +23,23 @@ export const generateMetadata = async ({ searchParams }: PlanBilgiPageProps = {}
   const isEn = locale === "en";
 
   const title = isEn
-    ? `Account Activation and Contact | ${APP_NAME}`
+    ? `Account Activation & Contact | ${APP_NAME}`
     : `Hesap Aktivasyonu ve İletişim | ${APP_NAME}`;
   const description = isEn
-    ? "Learn about rOndevu monthly and yearly plans with a 7-day free trial, or reach us via phone, WhatsApp, or email."
-    : "rOndevu aylık ve yıllık planları, 7 gün ücretsiz deneme ve sorularınız için telefon, WhatsApp veya e-posta üzerinden bize ulaşın.";
+    ? "Reach us directly by phone, WhatsApp, or email for rOndevu monthly and yearly plans, your 7-day free trial, or account activation."
+    : "rOndevu aylık ve yıllık paketler, 7 gün ücretsiz deneme veya kurulum sorularınız için telefon, WhatsApp ve e-posta üzerinden bize doğrudan ulaşın.";
+  const ogDescription = isEn
+    ? "Questions about rOndevu plans or account activation? Reach us directly by phone, WhatsApp, or email."
+    : "rOndevu planları ve hesap aktivasyonu için telefon, WhatsApp veya e-posta üzerinden ekibimize doğrudan ulaşın.";
+  const twitterDescription = isEn
+    ? "Reach us directly by phone, WhatsApp, or email for plans, 7-day trial, and activation."
+    : "Planlar, 7 günlük deneme ve hesap aktivasyonu için telefon, WhatsApp veya e-posta ile bize ulaşın.";
+  const ogImage = {
+    url: `${SITE_URL}/${isEn ? "og-image-en.png" : "og-image.png"}`,
+    width: 1200,
+    height: 630,
+    alt: isEn ? `${APP_NAME} — Account Activation & Contact` : `${APP_NAME} — Hesap Aktivasyonu ve İletişim`,
+  };
 
   const canonicalPath = isEn ? "/plan-bilgi?lang=en" : "/plan-bilgi";
   const canonicalUrl = `${SITE_URL}${canonicalPath}`;
@@ -60,10 +72,17 @@ export const generateMetadata = async ({ searchParams }: PlanBilgiPageProps = {}
     openGraph: {
       ...baseMetadata.openGraph,
       title,
-      description,
+      description: ogDescription,
       url: canonicalUrl,
       locale: isEn ? "en_US" : "tr_TR",
       type: "website",
+      images: [ogImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: twitterDescription,
+      images: [ogImage.url],
     },
   };
 };

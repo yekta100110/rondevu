@@ -1,14 +1,13 @@
+import { HomeSchema } from "@components/schemas/MarketingSchemas";
+import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
 import { APP_NAME, WEBSITE_URL } from "@rondevu/lib/constants";
 import { getPlanContactConfig } from "@rondevu/lib/planContactConfig";
-import { HomeSchema } from "@components/schemas/MarketingSchemas";
-import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { _generateMetadata } from "app/_utils";
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { HomeView } from "~/home/home-view";
 import type { Locale } from "~/home/i18n/home-translations";
-
 
 const SITE_URL = WEBSITE_URL.replace(/\/+$/, "");
 const HOME_LANGUAGES = {
@@ -18,9 +17,15 @@ const HOME_LANGUAGES = {
 };
 
 const generateMetadata = async (): Promise<Metadata> => {
-  const title = `${APP_NAME} - Clear & Simple Appointment Scheduling`;
+  const title = `${APP_NAME} | Phone-Verified Online Appointment Scheduling`;
   const description =
-    "Set your availability and booking rules; manage online scheduling, SMS verification, automated reminders, and calendar sync in one place.";
+    "Let clients pick a time without installing an app and verify their number via SMS. Calendar sync, reminders, and team scheduling in one plan.";
+  const ogImage = {
+    url: `${SITE_URL}/og-image-en.png`,
+    width: 1200,
+    height: 630,
+    alt: `${APP_NAME} — Phone-Verified Online Appointment Scheduling`,
+  };
 
   const baseMetadata = await _generateMetadata(
     () => title,
@@ -44,6 +49,14 @@ const generateMetadata = async (): Promise<Metadata> => {
       description,
       locale: "en_US",
       type: "website",
+      images: [ogImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description:
+        "Phone-verified online booking without app downloads. Prevent double-bookings and send automatic SMS reminders.",
+      images: [ogImage.url],
     },
   };
 };
@@ -60,11 +73,7 @@ const EnglishHomePage = async () => {
   return (
     <>
       <HomeSchema contact={contact} locale={initialLocale} />
-      <HomeView
-        isLoggedIn={isLoggedIn}
-        initialContact={contact}
-        initialLocale={initialLocale}
-      />
+      <HomeView isLoggedIn={isLoggedIn} initialContact={contact} initialLocale={initialLocale} />
     </>
   );
 };

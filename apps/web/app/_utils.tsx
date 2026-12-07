@@ -1,16 +1,14 @@
-import { type TFunction } from "i18next";
-import { cookies, headers } from "next/headers";
-
+import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { getLocale } from "@rondevu/features/auth/lib/getLocale";
-import type { AppImageProps, MeetingImageProps } from "@rondevu/lib/OgImages";
-import { constructAppImage, constructGenericImage, constructMeetingImage } from "@rondevu/lib/OgImages";
-import { IS_RONDEVU, WEBAPP_URL, APP_NAME, SEO_IMG_OGIMG, RONDEVU_URL } from "@rondevu/lib/constants";
+import { getTranslation } from "@rondevu/i18n/server";
+import { APP_NAME, IS_RONDEVU, RONDEVU_URL, SEO_IMG_OGIMG, WEBAPP_URL } from "@rondevu/lib/constants";
 import { getRondevuUrl } from "@rondevu/lib/getRondevuUrl";
 import { buildCanonical } from "@rondevu/lib/next-seo.config";
-import { getTranslation } from "@rondevu/i18n/server";
+import type { AppImageProps, MeetingImageProps } from "@rondevu/lib/OgImages";
+import { constructAppImage, constructGenericImage, constructMeetingImage } from "@rondevu/lib/OgImages";
 import { truncateOnWord } from "@rondevu/lib/text";
-
-import { buildLegacyRequest } from "@lib/buildLegacyCtx";
+import type { TFunction } from "i18next";
+import { cookies, headers } from "next/headers";
 
 export const getTranslate = async () => {
   const locale = await getLocale(buildLegacyRequest(await headers(), await cookies()));
@@ -29,9 +27,7 @@ const _generateMetadataWithoutImage = async (
 ) => {
   const _pathname = pathname ?? "";
   const canonical = buildCanonical({ path: _pathname, origin: origin ?? RONDEVU_URL });
-  const t = locale
-    ? await getTranslation(locale === "en_US" ? "en" : "tr", "common")
-    : await getTranslate();
+  const t = locale ? await getTranslation(locale === "en_US" ? "en" : "tr", "common") : await getTranslate();
 
   const title = getTitle(t);
   const description = getDescription(t);
@@ -95,6 +91,12 @@ export const _generateMetadata = async (
       ...metadata.openGraph,
       images: [image],
     },
+    twitter: {
+      card: "summary_large_image" as const,
+      title: metadata.title,
+      description: metadata.openGraph.description,
+      images: [image],
+    },
   };
 };
 
@@ -141,6 +143,12 @@ export const _generateMetadataForStaticPage = async (
     ...metadata,
     openGraph: {
       ...metadata.openGraph,
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image" as const,
+      title: metadata.title,
+      description: metadata.openGraph.description,
       images: [image],
     },
   };

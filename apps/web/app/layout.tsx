@@ -24,29 +24,24 @@ export const viewport = {
 
 export const metadata = {
   icons: {
-    icon: "/api/logo?type=favicon-32",
-    apple: "/api/logo?type=apple-touch-icon",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
     other: [
       {
-        rel: "icon-mask",
+        rel: "mask-icon",
         url: "/safari-pinned-tab.svg",
-        color: "#000000",
-      },
-      {
-        url: "/api/logo?type=favicon-16",
-        sizes: "16x16",
-        type: "image/png",
-      },
-      {
-        url: "/api/logo?type=favicon-32",
-        sizes: "32x32",
-        type: "image/png",
+        color: "#0B0B0D",
       },
     ],
   },
   manifest: "/site.webmanifest",
   other: {
-    "application-TileColor": "#ff0000",
+    "msapplication-TileColor": "#0B0B0D",
   },
   twitter: {
     site: "@rondevu",

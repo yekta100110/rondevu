@@ -23,7 +23,7 @@ export interface FeatureTour {
     calendarSync: FeatureCardCopy;
     reminders: FeatureCardCopy;
     teamRoster: FeatureCardCopy;
-    customDomain: FeatureCardCopy;
+    approvalRules: FeatureCardCopy;
     groupRecurring: FeatureCardCopy;
     phoneOtp: FeatureCardCopy;
   };
@@ -117,10 +117,10 @@ export const homeContent: Record<Locale, HomeContent> = {
       theme: "Temayı değiştir",
     },
     hero: {
-      title: "Günün her dakikası yerli yerinde.",
+      title: "Randevularınız SMS doğrulamayla dolsun, çakışmasın.",
       subtitle:
-        "Müsait saatlerinizi tek bağlantıyla paylaşın. Müşteriniz saatini seçer, onay ve hatırlatma SMS ve e-postayla gider.",
-      primary: "Hemen başla",
+        "Müsait saatlerinizi tek bağlantıyla paylaşın. Müşteriniz uygulama indirmeden saatini seçsin; onay ve hatırlatma SMS ve e-postayla gitsin.",
+      primary: "7 gün ücretsiz dene",
       secondary: "Nasıl çalışır",
       ringIdle: "1440 dakika, tek halkada",
       ringTomorrow: "yarın",
@@ -247,38 +247,38 @@ export const homeContent: Record<Locale, HomeContent> = {
       change: "Değiştir",
     },
     features: {
-      title: "Randevuyla ilgili her şey, tek yerde.",
-      subtitle:
-        "Gereksiz kurumsal menüler olmadan, Türkiye'deki işletmelerin her gün gerçekten kullandığı araçlar.",
+      title: "Randevu yönetiminiz için gereken her şey, tek yerde.",
+      subtitle: "Karmaşık kurumsal menüler olmadan, işletmenizin her gün gerçekten kullandığı araçlar.",
       cards: {
         calendarSync: {
           title: "Takvim eşitleme",
           description:
-            "Google, Outlook ve Apple takviminizdeki dolu saatler rOndevu sayfanızda kendiliğinden kapanır.",
+            "Google, Apple ve Outlook takviminizdeki dolu saatler rOndevu sayfanızda kendiliğinden kapanır.",
         },
         reminders: {
-          title: "WhatsApp ve SMS hatırlatma",
+          title: "SMS ve e-posta hatırlatma",
           description:
-            "Onay ve yaklaşan saat bildirimleri müşterinizin telefonuna zamanında gider; unutulan randevular azalır.",
+            "Onay, erteleme ve yaklaşan saat bildirimleri müşterinize zamanında gider; gelmeyen randevular azalır.",
         },
         teamRoster: {
           title: "Ekip ve uzman takvimi",
           description:
-            "Birden fazla uzman tek sayfada toplanır. Müşteri dilediği kişiyi ya da en erken uygun saati seçer.",
+            "Birden fazla uzmanı tek sayfada toplayın. Müşteriniz dilediği kişiyi ya da en erken uygun saati seçsin.",
         },
-        customDomain: {
-          title: "Kendi alan adınız",
+        approvalRules: {
+          title: "Onaylı randevu ve tampon süreler",
           description:
-            "randevu.isletmeniz.com gibi kendi adresinizden yayınlayın. Bunun için ayrı bir paket gerekmez.",
+            "İstediğiniz hizmetleri onayınıza bağlayın; seanslar arasına tampon süre, günlük sınır ve izin günü ekleyin.",
         },
         groupRecurring: {
           title: "Grup ve tekrarlanan randevular",
           description:
-            "Aynı saate kontenjanlı grup seansı açın ya da düzenli aralıklarla tekrarlanan randevu serisi oluşturun.",
+            "Kontenjanlı grup seansı açın ya da düzenli danışanlarınız için tek seferde tekrarlanan randevu serisi oluşturun.",
         },
         phoneOtp: {
           title: "Telefon doğrulamalı randevu",
-          description: "6 haneli SMS koduyla hatalı ve sahte rezervasyonları daha oluşmadan önleyin.",
+          description:
+            "E-posta istemeden, 6 haneli SMS koduyla hatalı ve sahte rezervasyonları daha oluşmadan önleyin.",
         },
       },
     },
@@ -309,22 +309,21 @@ export const homeContent: Record<Locale, HomeContent> = {
       ],
     },
     pricing: {
-      title: "Tek paket, sürpriz kısıt yok.",
-      subtitle:
-        "7 gün ücretsiz deneyin. Aylık ve yıllık plan tüm özelliklerde birebir eşittir; yıllıkta 2 ay ücretsizdir.",
+      title: "Tek paket, komisyonsuz.",
+      subtitle: "7 gün ücretsiz deneyin. Aylık ve yıllık planda tüm özellikler açık; yıllıkta 2 ay ücretsiz.",
       monthlyLabel: "Aylık",
       yearlyLabel: "Yıllık",
       yearlyNote: "2 ay ücretsiz",
       includedTitle: "Her iki planda eksiksiz dahil",
       included: [
-        "Sınırsız randevu ve hizmet türü",
-        "WhatsApp ve SMS onay + hatırlatma",
+        "Sınırsız randevu, hizmet türü ve danışan",
+        "Otomatik SMS ve e-posta onay + hatırlatma",
         "Google, Apple ve Outlook takvim eşitleme",
-        "Ekip takvimi ve personel seçimi",
-        "Kendi alan adınız (CNAME) dahil",
+        "Ekip takvimi ve uzman seçimi",
+        "Onaylı randevu, tampon süre ve günlük sınır kuralları",
         "Grup ve tekrarlanan randevular, 6 haneli SMS doğrulama",
         "İstatistik ve yoğunluk haritası",
-        "Aylık ve yıllık planda tüm özellikler birebir eşit",
+        "Randevu başı komisyon veya gizli kesinti yok",
       ],
       cta: "7 günlük denemeyi başlat",
       founderCta: "Kurucuyla görüş",
@@ -332,7 +331,7 @@ export const homeContent: Record<Locale, HomeContent> = {
       contactOr: "veya",
       detailLink: "Fiyat sayfası",
       planNote:
-        "7 gün ücretsiz deneyin. Kart bilgisi gerekir; deneme bitmeden iptal ederseniz ücret alınmaz, sonra da istediğiniz an iptal edebilirsiniz.",
+        "İlk 7 gün ücretsiz. Kart bilgisi gerekir; deneme bitmeden çıkarsanız ücret alınmaz, sonrasında dilediğiniz an iptal edebilirsiniz.",
     },
     faq: {
       title: "Sık sorulanlar",
@@ -361,7 +360,7 @@ export const homeContent: Record<Locale, HomeContent> = {
     },
     cta: {
       title: "İlk randevunuz bugün gelsin.",
-      body: "7 gün ücretsiz deneyin. Kart gerekir, istediğiniz an iptal edebilirsiniz.",
+      body: "7 gün ücretsiz deneyin, dilediğiniz an tek tıkla iptal edin.",
       button: "Hemen başla",
       secondary: "Fiyatları gör",
     },
@@ -369,10 +368,10 @@ export const homeContent: Record<Locale, HomeContent> = {
   en: {
     nav: { product: "Product", how: "How it works", pricing: "Pricing", faq: "FAQ", theme: "Toggle theme" },
     hero: {
-      title: "Every minute of the day in its place.",
+      title: "Fill your calendar with verified bookings, zero conflicts.",
       subtitle:
-        "Share your open hours with a single link. Clients pick their time, and confirmations and reminders go out by SMS and email.",
-      primary: "Get started",
+        "Share your open hours with one link. Clients pick a slot without installing an app, and confirmations plus reminders go out by SMS and email.",
+      primary: "Start 7-day free trial",
       secondary: "How it works",
       ringIdle: "1440 minutes, one ring",
       ringTomorrow: "tomorrow",
@@ -499,37 +498,38 @@ export const homeContent: Record<Locale, HomeContent> = {
       change: "Change",
     },
     features: {
-      title: "Everything about bookings, in one place.",
-      subtitle: "No bloated enterprise menus — just the tools local businesses rely on every day.",
+      title: "Everything your booking flow needs, in one place.",
+      subtitle: "No bloated enterprise menus, just the tools local businesses rely on every day.",
       cards: {
         calendarSync: {
           title: "Calendar sync",
           description:
-            "Busy slots in your Google, Outlook, and Apple calendars close automatically on your rOndevu page.",
+            "Busy slots in your Google, Apple, and Outlook calendars close automatically on your rOndevu page.",
         },
         reminders: {
-          title: "WhatsApp and SMS reminders",
+          title: "SMS and email reminders",
           description:
-            "Confirmations and upcoming reminders reach clients on time, reducing missed appointments.",
+            "Confirmations, reschedules, and upcoming reminders reach clients on time, cutting no-shows.",
         },
         teamRoster: {
           title: "Team and specialist calendars",
           description:
             "Bring multiple specialists onto one booking page. Clients pick who they prefer or the earliest open slot.",
         },
-        customDomain: {
-          title: "Your own domain",
-          description: "Publish on your own address like book.yourbusiness.com. No separate tier required.",
+        approvalRules: {
+          title: "Booking approval and buffer rules",
+          description:
+            "Require manual approval when needed, and set buffers between sessions, daily limits, and time off.",
         },
         groupRecurring: {
           title: "Group and recurring bookings",
           description:
-            "Open capacity-limited group sessions or let clients book recurring series on a set schedule.",
+            "Open capacity-limited group sessions or let regular clients book a recurring series in one step.",
         },
         phoneOtp: {
           title: "Phone-verified bookings",
           description:
-            "Stop fake or mistyped bookings before they happen with a 6-digit SMS verification code.",
+            "No email required. Stop fake or mistyped bookings before they land with a 6-digit SMS code.",
         },
       },
     },
@@ -560,22 +560,22 @@ export const homeContent: Record<Locale, HomeContent> = {
       ],
     },
     pricing: {
-      title: "One plan, no surprise limits.",
+      title: "One plan, zero commissions.",
       subtitle:
-        "Try free for 7 days. Monthly and yearly plans include every feature; yearly includes 2 months free.",
+        "Try free for 7 days. Monthly and yearly plans include every feature; yearly gives you 2 months free.",
       monthlyLabel: "Monthly",
       yearlyLabel: "Yearly",
       yearlyNote: "2 months free",
       includedTitle: "Included in both plans",
       included: [
-        "Unlimited bookings and service types",
-        "WhatsApp and SMS confirmations + reminders",
+        "Unlimited bookings, services, and clients",
+        "Automatic SMS and email confirmations + reminders",
         "Google, Apple, and Outlook calendar sync",
         "Team calendar and specialist selection",
-        "Custom domain (CNAME) included",
+        "Manual approval, buffer times, and daily limits",
         "Group and recurring bookings, 6-digit SMS verification",
         "Analytics and occupancy overview",
-        "Identical features on monthly and yearly billing",
+        "Zero per-booking commissions or hidden fees",
       ],
       cta: "Start 7-day free trial",
       founderCta: "Talk to the founder",
@@ -583,7 +583,7 @@ export const homeContent: Record<Locale, HomeContent> = {
       contactOr: "or",
       detailLink: "Pricing page",
       planNote:
-        "Try it free for 7 days. A card is required; cancel before the trial ends and you pay nothing, or cancel anytime after.",
+        "First 7 days free. A card is required; cancel before the trial ends to pay nothing, or cancel anytime after.",
     },
     faq: {
       title: "FAQ",
@@ -612,7 +612,7 @@ export const homeContent: Record<Locale, HomeContent> = {
     },
     cta: {
       title: "Let your first booking come in today.",
-      body: "Try it free for 7 days. A card is required, cancel anytime.",
+      body: "Try it free for 7 days. Cancel anytime in one click.",
       button: "Get started",
       secondary: "See pricing",
     },

@@ -1,20 +1,30 @@
-import { APP_NAME } from "@rondevu/lib/constants";
+import { APP_NAME, WEBSITE_URL } from "@rondevu/lib/constants";
 import { getPlanContactConfig } from "@rondevu/lib/planContactConfig";
 import { _generateMetadata } from "app/_utils";
 import type { Metadata } from "next";
 import { PrivacyView } from "~/legal/privacy-view";
 
+const SITE_URL = WEBSITE_URL.replace(/\/+$/, "");
+
 export const generateMetadata = async (): Promise<Metadata> => {
   const title = `Gizlilik Politikası ve KVKK Aydınlatma Metni | ${APP_NAME}`;
   const description =
-    "rOndevu Gizlilik Politikası ve KVKK aydınlatma metni: hesap, randevu, SMS doğrulama ve teknik verilerin işlenmesi, saklanması ve başvuru haklarınız.";
+    "rOndevu KVKK aydınlatma metni: hesap, randevu, SMS doğrulama ve takvim verilerinizin nasıl işlendiğini, saklandığını ve haklarınızı inceleyin.";
+  const ogImage = {
+    url: `${SITE_URL}/og-image.png`,
+    width: 1200,
+    height: 630,
+    alt: `${APP_NAME} — Gizlilik Politikası ve KVKK Aydınlatma Metni`,
+  };
 
   const baseMetadata = await _generateMetadata(
     () => title,
     () => description,
     true,
+    SITE_URL,
+    "/privacy",
     undefined,
-    "/privacy"
+    "tr_TR"
   );
 
   return {
@@ -26,9 +36,17 @@ export const generateMetadata = async (): Promise<Metadata> => {
     openGraph: {
       ...baseMetadata.openGraph,
       title,
-      description,
+      description:
+        "Hesap, randevu ve SMS doğrulama verilerinin KVKK kapsamında işlenmesi, saklanması ve başvuru haklarınız.",
       locale: "tr_TR",
       type: "website",
+      images: [ogImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `Gizlilik Politikası ve KVKK | ${APP_NAME}`,
+      description: "rOndevu Gizlilik Politikası ve KVKK aydınlatma metni.",
+      images: [ogImage.url],
     },
   };
 };

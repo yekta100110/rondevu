@@ -8,7 +8,15 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { motion } from "framer-motion";
-import { CheckCheckIcon, LockIcon, RepeatIcon, UsersIcon } from "lucide-react";
+import {
+  CheckIcon,
+  ClockIcon,
+  MailIcon,
+  MessageSquareIcon,
+  RepeatIcon,
+  ShieldCheckIcon,
+  UsersIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import type { FeatureTour as FeatureTourContent } from "../home-content";
@@ -122,27 +130,34 @@ function RemindersStage({ locale }: { locale: Locale }) {
   const isEn = locale === "en";
   return (
     <div className="relative flex min-h-[14.25rem] flex-col justify-center gap-3 overflow-hidden rounded-2xl border border-white/[0.07] bg-background/85 p-4 [box-shadow:inset_0_0.5px_0_oklch(1_0_0/8%)]">
-      <div className="ml-auto w-[90%] rounded-2xl rounded-tr-md border border-emerald-400/20 bg-emerald-950/55 px-3.5 py-2.5 transition-transform duration-300 group-hover:-translate-y-0.5">
+      <div className="w-full rounded-2xl border border-white/[0.09] bg-card px-3.5 py-2.5 shadow-[var(--elev-sm)] transition-transform duration-300 group-hover:-translate-y-0.5">
+        <div className="type-micro mb-1 flex items-center justify-between text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
+            <MessageSquareIcon className="size-3" aria-hidden="true" />
+            SMS
+          </span>
+          <span className="tnum">11:04</span>
+        </div>
         <p className="type-caption leading-relaxed text-foreground/95">
           {isEn
             ? "Your appointment with Selin Aydın tomorrow at 14:30 is confirmed. Moda St. No:18."
             : "Selin Aydın ile yarın 14:30 randevunuz onaylandı. Moda Cad. No:18."}
         </p>
-        <div className="type-micro mt-1.5 flex items-center justify-end gap-1 text-foreground/55">
-          <span className="tnum font-mono">11:04</span>
-          <CheckCheckIcon className="size-3.5 text-emerald-400" aria-hidden="true" />
-        </div>
       </div>
 
-      <div className="mr-auto w-[86%] rounded-2xl rounded-tl-md border border-white/[0.08] bg-card px-3.5 py-2.5 shadow-[var(--elev-sm)] transition-transform duration-300 group-hover:translate-y-0.5">
+      <div className="w-full rounded-2xl border border-white/[0.07] bg-card/80 px-3.5 py-2.5 transition-transform duration-300 group-hover:translate-y-0.5">
+        <div className="type-micro mb-1 flex items-center justify-between text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
+            <MailIcon className="size-3" aria-hidden="true" />
+            {isEn ? "Email" : "E-posta"}
+          </span>
+          <span className="tnum">12:30</span>
+        </div>
         <p className="type-caption leading-relaxed text-foreground/90">
           {isEn
             ? "Reminder: Your 14:30 appointment today is in 2 hours."
             : "Hatırlatma: Bugün 14:30 randevunuza 2 saat kaldı."}
         </p>
-        <div className="type-micro mt-1.5 flex items-center justify-end gap-1 text-muted-foreground">
-          <span className="tnum font-mono">12:30</span>
-        </div>
       </div>
     </div>
   );
@@ -212,45 +227,49 @@ function TeamRosterStage({ locale }: { locale: Locale }) {
   );
 }
 
-function CustomDomainStage({ locale }: { locale: Locale }) {
+function ApprovalRulesStage({ locale }: { locale: Locale }) {
   const isEn = locale === "en";
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-background/85 [box-shadow:inset_0_0.5px_0_oklch(1_0_0/8%)]">
-      <div className="flex items-center gap-3 border-white/[0.06] border-b bg-card/70 px-3.5 py-2.5">
-        <span className="flex gap-1.5" aria-hidden="true">
-          <i className="size-2 rounded-full bg-foreground/15" />
-          <i className="size-2 rounded-full bg-foreground/15" />
-          <i className="size-2 rounded-full bg-foreground/15" />
-        </span>
-        <div className="type-micro mx-auto flex items-center gap-1.5 rounded-lg border border-white/[0.07] bg-background/90 px-3 py-1 font-mono text-foreground/90">
-          <LockIcon className="size-3 text-muted-foreground" aria-hidden="true" />
-          <span>{isEn ? "book.studioaydin.com" : "randevu.studyoaydin.com"}</span>
-        </div>
-        <span className="w-8" aria-hidden="true" />
-      </div>
-
-      <div className="grid gap-3.5 p-4">
-        <div className="flex items-center gap-3">
-          <span className="type-caption grid size-10 shrink-0 place-items-center rounded-xl bg-foreground font-semibold text-background">
-            SA
-          </span>
+    <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-background/85 p-4 [box-shadow:inset_0_0.5px_0_oklch(1_0_0/8%)]">
+      <div className="grid gap-3">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.09] bg-card/90 px-3.5 py-3">
           <div className="min-w-0">
-            <p className="type-callout truncate font-medium">{isEn ? "Studio Aydın" : "Stüdyo Aydın"}</p>
-            <p className="type-micro truncate text-muted-foreground">Kadıköy, İstanbul</p>
-          </div>
-        </div>
-
-        <div className="grid gap-2 sm:grid-cols-2">
-          <div className="rounded-xl border border-white/[0.07] bg-card/85 p-3 transition-colors group-hover:border-white/[0.12]">
-            <p className="type-caption font-medium">{isEn ? "Intro consultation" : "Mimari ön görüşme"}</p>
-            <p className="tnum type-micro mt-0.5 font-mono text-muted-foreground">
-              {isEn ? "45 min · Online" : "45 dk · Online"}
+            <p className="type-caption truncate font-medium text-foreground">
+              {isEn ? "Burak Şahin · First consultation" : "Burak Şahin · İlk muayene"}
+            </p>
+            <p className="tnum type-micro mt-0.5 text-muted-foreground">
+              {isEn ? "Tomorrow · 16:00 · 45 min" : "Yarın · 16:00 · 45 dk"}
             </p>
           </div>
-          <div className="rounded-xl border border-white/[0.07] bg-card/85 p-3 transition-colors group-hover:border-white/[0.12]">
-            <p className="type-caption font-medium">{isEn ? "Project review" : "Proje incelemesi"}</p>
-            <p className="tnum type-micro mt-0.5 font-mono text-muted-foreground">
-              {isEn ? "60 min · Studio" : "60 dk · Stüdyo"}
+          <span className="type-micro inline-flex shrink-0 items-center gap-1 rounded-lg bg-foreground px-2.5 py-1 font-medium text-background">
+            <CheckIcon className="size-3" aria-hidden="true" />
+            {isEn ? "Approve" : "Onayla"}
+          </span>
+        </div>
+
+        <div className="grid gap-2 sm:grid-cols-3">
+          <div className="rounded-xl border border-white/[0.07] bg-card/75 p-3">
+            <p className="type-micro inline-flex items-center gap-1.5 text-muted-foreground">
+              <ShieldCheckIcon className="size-3" aria-hidden="true" />
+              {isEn ? "Approval" : "Onay kuralı"}
+            </p>
+            <p className="type-caption mt-1 font-medium text-foreground/90">
+              {isEn ? "Manual confirm" : "Manuel onay"}
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/[0.07] bg-card/75 p-3">
+            <p className="type-micro inline-flex items-center gap-1.5 text-muted-foreground">
+              <ClockIcon className="size-3" aria-hidden="true" />
+              {isEn ? "Buffer" : "Tampon süre"}
+            </p>
+            <p className="tnum type-caption mt-1 font-medium text-foreground/90">
+              {isEn ? "15 min after" : "15 dk ara"}
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/[0.07] bg-card/75 p-3">
+            <p className="type-micro text-muted-foreground">{isEn ? "Daily cap" : "Günlük sınır"}</p>
+            <p className="tnum type-caption mt-1 font-medium text-foreground/90">
+              {isEn ? "Max 6 / day" : "En fazla 6 / gün"}
             </p>
           </div>
         </div>
@@ -434,10 +453,10 @@ export function FeatureTour({ content, locale }: { content: FeatureTourContent; 
 
         <FeatureCard
           className="lg:col-span-7"
-          title={content.cards.customDomain.title}
-          description={content.cards.customDomain.description}
+          title={content.cards.approvalRules.title}
+          description={content.cards.approvalRules.description}
           delay={0.08}>
-          <CustomDomainStage locale={locale} />
+          <ApprovalRulesStage locale={locale} />
         </FeatureCard>
 
         <FeatureCard
