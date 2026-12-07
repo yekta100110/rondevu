@@ -13,6 +13,8 @@ import { revalidateAvailabilityList } from "app/(use-page-wrapper)/(main-nav)/av
 import { revalidateSchedulePage } from "app/(use-page-wrapper)/availability/[schedule]/actions";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { BookingLimitsCard } from "../components/BookingLimitsCard";
+import { LunchBreakQuickCard } from "../components/LunchBreakQuickCard";
 
 type PageProps = {
   scheduleData: RouterOutputs["viewer"]["availability"]["schedule"]["get"];
@@ -119,41 +121,59 @@ export const AvailabilitySettingsWebWrapper = ({
   });
 
   return (
-    <AvailabilitySettings
-      schedule={schedule}
-      travelSchedules={isDefaultSchedule ? travelSchedules || [] : []}
-      isDeleting={deleteMutation.isPending}
-      isLoading={false}
-      isSaving={updateMutation.isPending}
-      enableOverrides={true}
-      timeFormat={timeFormat}
-      weekStart={me.data?.weekStart || "Sunday"}
-      backPath={fromEventType ? true : "/availability"}
-      customClassNames={SCHEDULE_CLASS_NAMES}
-      handleDelete={() => {
-        scheduleId && deleteMutation.mutate({ scheduleId });
-      }}
-      handleSubmit={async ({ dateOverrides, ...values }) => {
-        if (!values.name.trim()) {
-          showToast(t("schedule_name_cannot_be_empty"), "error");
-          return;
-        }
-        scheduleId &&
+    <div className="space-y-6">
+      <AvailabilitySettings
+        schedule={schedule}
+        travelSchedules={isDefaultSchedule ? travelSchedules || [] : []}
+        isDeleting={deleteMutation.isPending}
+        isLoading={false}
+        isSaving={updateMutation.isPending}
+        enableOverrides={true}
+        timeFormat={timeFormat}
+        weekStart={me.data?.weekStart || "Sunday"}
+        backPath={fromEventType ? true : "/availability"}
+        customClassNames={SCHEDULE_CLASS_NAMES}
+        handleDelete={() => {
+          scheduleId && deleteMutation.mutate({ scheduleId });
+        }}
+        handleSubmit={async ({ dateOverrides, ...values }) => {
+          if (!values.name.trim()) {
+            showToast(t("schedule_name_cannot_be_empty"), "error");
+            return;
+          }
+          scheduleId &&
+            updateMutation.mutate({
+              scheduleId,
+              dateOverrides: dateOverrides.flatMap((override) => override.ranges),
+              ...values,
+            });
+        }}
+        bulkUpdateModalProps={{
+          isOpen: isBulkUpdateModalOpen,
+          setIsOpen: setIsBulkUpdateModalOpen,
+          save: bulkUpdateFunction,
+          isSaving: bulkUpdateDefaultAvailabilityMutation.isPending,
+          eventTypes: eventTypesQueryData?.eventTypes,
+          isEventTypesFetching,
+          handleBulkEditDialogToggle: handleBulkEditDialogToggle,
+        }}
+      />
+      <LunchBreakQuickCard
+        availability={schedule.availability}
+        isSaving={updateMutation.isPending}
+        onApplyBreak={(nextAvailability) => {
+          if (!scheduleId) return;
           updateMutation.mutate({
             scheduleId,
-            dateOverrides: dateOverrides.flatMap((override) => override.ranges),
-            ...values,
+            name: schedule.name,
+            timeZone: schedule.timeZone,
+            isDefault: schedule.isDefault,
+            schedule: nextAvailability,
+            dateOverrides: schedule.dateOverrides.flatMap((o) => o.ranges),
           });
-      }}
-      bulkUpdateModalProps={{
-        isOpen: isBulkUpdateModalOpen,
-        setIsOpen: setIsBulkUpdateModalOpen,
-        save: bulkUpdateFunction,
-        isSaving: bulkUpdateDefaultAvailabilityMutation.isPending,
-        eventTypes: eventTypesQueryData?.eventTypes,
-        isEventTypesFetching,
-        handleBulkEditDialogToggle: handleBulkEditDialogToggle,
-      }}
-    />
+        }}
+      />
+      <BookingLimitsCard />
+    </div>
   );
 };

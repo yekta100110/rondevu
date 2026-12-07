@@ -17,6 +17,7 @@ import { NewScheduleButton } from "@rondevu/web/modules/schedules/components/New
 import { revalidateAvailabilityList } from "app/(use-page-wrapper)/(main-nav)/availability/actions";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BookingLimitsCard } from "./components/BookingLimitsCard";
 
 type ScheduleItem = RouterOutputs["viewer"]["availability"]["list"]["schedules"][number];
 
@@ -256,6 +257,8 @@ export function AvailabilityList({ availabilities }: AvailabilityListProps) {
           )}
         </>
       )}
+
+      <BookingLimitsCard className="mt-6" />
     </div>
   );
 }
