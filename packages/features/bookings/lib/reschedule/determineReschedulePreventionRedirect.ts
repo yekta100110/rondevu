@@ -1,11 +1,9 @@
 import { URLSearchParams } from "node:url";
-
 import { getFullName } from "@rondevu/features/form-builder/utils";
 import { ENV_PAST_BOOKING_RESCHEDULE_CHANGE_TEAM_IDS } from "@rondevu/lib/constants";
 import { getSafe } from "@rondevu/lib/getSafe";
 import { BookingStatus } from "@rondevu/prisma/enums";
 import type { JsonValue } from "@rondevu/types/Json";
-
 import { isWithinMinimumRescheduleNotice } from "./isWithinMinimumRescheduleNotice";
 
 export type ReschedulePreventionRedirectInput = {
@@ -121,7 +119,8 @@ export function determineReschedulePreventionRedirect(
     if (email) destinationUrlSearchParams.set("email", email);
 
     const searchParamsString = destinationUrlSearchParams.toString();
-    return searchParamsString ? `${eventUrl}?${searchParamsString}` : eventUrl;
+    const separator = eventUrl.includes("?") ? "&" : "?";
+    return searchParamsString ? `${eventUrl}${separator}${searchParamsString}` : eventUrl;
   }
 
   // Allow reschedule to proceed - default behaviour

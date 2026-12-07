@@ -56,6 +56,7 @@ import type React from "react";
 import type { FC } from "react";
 import { createContext, memo, useContext, useEffect, useState } from "react";
 import { z } from "zod";
+import { buildEventTypePublicPath } from "../lib/buildEventTypePublicUrl";
 
 type GetUserEventGroupsResponse = RouterOutputs["viewer"]["eventTypes"]["getUserEventGroups"];
 type GetEventTypesFromGroupsResponse = RouterOutputs["viewer"]["eventTypes"]["getEventTypesFromGroup"];
@@ -225,7 +226,11 @@ const Item = ({
       <span className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-sm">
         {group.profile.slug && !isManagedEventType ? (
           <span className="font-mono text-xs" data-testid={`event-type-slug-${type.id}`}>
-            {`/${group.profile.slug}/${type.slug}`}
+            {`/${buildEventTypePublicPath({
+              profileSlug: group.profile.slug,
+              eventSlug: type.slug,
+              isTeam: Boolean(group.teamId || group.profile.slug.startsWith("team/")),
+            })}`}
           </span>
         ) : null}
         <span className="inline-flex items-center gap-1 tabular-nums">
@@ -545,7 +550,12 @@ export const InfiniteEventTypeList = ({
       <ul ref={parent} className="static! w-full divide-y divide-[var(--hairline)]" data-testid="event-types">
         {pages.map((page, pageIdx) => {
           return page?.eventTypes?.map((type, index) => {
-            const embedLink = `${group.profile.slug}/${type.slug}`;
+            const isTeamGroup = Boolean(group.teamId || group.profile.slug?.startsWith("team/"));
+            const embedLink = buildEventTypePublicPath({
+              profileSlug: group.profile.slug ?? "",
+              eventSlug: type.slug,
+              isTeam: isTeamGroup,
+            });
             const rondevuLink = `${bookerUrl}/${embedLink}`;
 
             const activeHashedLinks = type.hashedLink ? filterActiveLinks(type.hashedLink, userTimezone) : [];

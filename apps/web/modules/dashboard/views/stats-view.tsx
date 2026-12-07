@@ -347,16 +347,16 @@ export function StatsView() {
   const visibleNoShowClients = showAllNoShow ? data.topNoShowClients : data.topNoShowClients.slice(0, 6);
 
   const kpiCardClass =
-    "flex flex-col gap-1.5 rounded-xl border border-border bg-card p-4 shadow-[inset_0_1px_0_var(--glass-specular)]";
+    "flex min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-card p-4 shadow-[inset_0_1px_0_var(--glass-specular)]";
   const kpiLinkCardClass =
-    "tactile group flex flex-col gap-1.5 rounded-xl border border-border bg-card p-4 text-left shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors hover:border-foreground/25";
+    "tactile group flex min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-card p-4 text-left shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors hover:border-foreground/25";
 
   return (
     <div
       data-testid="detailed-stats-view"
-      className={cn("grid w-full gap-4 transition-opacity duration-150", isFetching && "opacity-90")}>
+      className={cn("grid w-full min-w-0 gap-4 transition-opacity duration-150", isFetching && "opacity-90")}>
       {/* Header */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="type-title-2">{t("dash_stats_title")}</h1>
@@ -568,9 +568,9 @@ export function StatsView() {
       />
 
       {/* Middle Breakdown: 7/5 Grid (Services + Category Cash Summary) */}
-      <div className={cn("grid gap-4", canViewFinance ? "lg:grid-cols-12" : "grid-cols-1")}>
-        <div className={canViewFinance ? "lg:col-span-7" : ""}>
-          <SectionCard title={t("dash_stats_services_title")}>
+      <div className={cn("grid min-w-0 gap-4", canViewFinance ? "lg:grid-cols-12" : "grid-cols-1")}>
+        <div className={cn("min-w-0", canViewFinance && "lg:col-span-7")}>
+          <SectionCard title={t("dash_stats_services_title")} className="min-w-0 overflow-hidden">
             {data.services.length === 0 ? (
               <PanelEmptyState
                 variant="clear"
@@ -580,7 +580,7 @@ export function StatsView() {
                 className="border-0 bg-transparent shadow-none"
               />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="w-full overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -640,8 +640,9 @@ export function StatsView() {
         </div>
 
         {canViewFinance && (
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <SectionCard
+              className="min-w-0 overflow-hidden"
               title={t("dash_stats_categories_title")}
               action={
                 <Button size="xs" variant="ghost" render={<Link href="/kasa" />}>
@@ -691,10 +692,13 @@ export function StatsView() {
 
       {/* Bottom Breakdown: 2-Column (Team Staff + Top No-Show Clients) */}
       <div
-        className={cn("grid gap-4", data.staff && data.staff.length > 0 ? "lg:grid-cols-2" : "grid-cols-1")}>
+        className={cn(
+          "grid min-w-0 gap-4",
+          data.staff && data.staff.length > 0 ? "lg:grid-cols-2" : "grid-cols-1"
+        )}>
         {data.staff && data.staff.length > 0 && (
-          <SectionCard title={t("dash_stats_staff_title")}>
-            <div className="overflow-x-auto">
+          <SectionCard title={t("dash_stats_staff_title")} className="min-w-0 overflow-hidden">
+            <div className="w-full overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -747,8 +751,9 @@ export function StatsView() {
           </SectionCard>
         )}
 
-        <div id="no-show">
+        <div id="no-show" className="min-w-0">
           <SectionCard
+            className="min-w-0 overflow-hidden"
             title={t("dash_stats_top_no_show_title")}
             action={
               data.topNoShowClients.length > 6 ? (
@@ -767,12 +772,12 @@ export function StatsView() {
                 className="border-0 bg-transparent shadow-none"
               />
             ) : (
-              <div className="grid gap-2">
+              <div className="grid min-w-0 gap-2">
                 {visibleNoShowClients.map((client) => (
                   <div
                     key={client.clientKey}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/25 px-3.5 py-2.5">
-                    <div className="min-w-0">
+                    className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/25 px-3.5 py-2.5">
+                    <div className="min-w-0 flex-1">
                       <p className="type-callout truncate font-medium text-foreground">
                         {client.clientName ?? t("dash_unknown_client")}
                       </p>

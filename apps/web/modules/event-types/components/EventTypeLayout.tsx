@@ -27,6 +27,7 @@ import WebShell from "@rondevu/web/modules/shell/Shell";
 import { Suspense, useMemo, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Shell as PlatformShell } from "../../../../../packages/platform/atoms/src/components/ui/shell";
+import { buildEventTypePublicPath, buildEventTypePublicUrl } from "../lib/buildEventTypePublicUrl";
 import { DeleteDialog } from "./dialogs/DeleteDialog";
 
 type Props = {
@@ -78,15 +79,19 @@ function EventTypeSingleLayout({
   const isManagedEventType = false;
   const isChildrenManagedEventType = false;
   const EventTypeTabs = tabsNavigation;
-  const permalink = `${bookerUrl}/${
-    team
-      ? `${!team.parentId ? "team/" : ""}${team.slug}`
-      : (formMethods.getValues("users")?.[0]?.username ?? "")
-  }/${eventType.slug}`;
+  const profileSlug = team ? team.slug : (formMethods.getValues("users")?.[0]?.username ?? "");
+  const permalink = buildEventTypePublicUrl({
+    bookerUrl,
+    profileSlug,
+    eventSlug: eventType.slug,
+    isTeam: Boolean(team && !team.parentId),
+  });
 
-  const embedLink = `${
-    team ? `team/${team.slug}` : (formMethods.getValues("users")?.[0]?.username ?? "")
-  }/${formMethods.getValues("slug")}`;
+  const embedLink = buildEventTypePublicPath({
+    profileSlug,
+    eventSlug: formMethods.getValues("slug"),
+    isTeam: Boolean(team),
+  });
   const isManagedEvent = formMethods.getValues("schedulingType") === SchedulingType.MANAGED ? "_managed" : "";
 
   const [Shell] = useMemo(() => {

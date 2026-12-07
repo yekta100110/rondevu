@@ -21,6 +21,47 @@ const querySchema = z.object({
     .optional(),
 });
 
+export function resolveRescheduleDestinationUrls({
+  eventUrl,
+  teamSlug,
+  dynamicGroupSlugRef,
+  eventTypeSlug,
+  bookingUserId,
+}: {
+  eventUrl: string;
+  teamSlug?: string | null;
+  dynamicGroupSlugRef?: string | null;
+  eventTypeSlug?: string | null;
+  bookingUserId?: number | null;
+}) {
+  // Team public booking lives at /team/[slug] (there is no /team/[slug]/[type] route).
+  const isTeamBooking = Boolean(teamSlug && !dynamicGroupSlugRef);
+  const destinationBaseUrl = isTeamBooking ? `/team/${teamSlug}` : eventUrl;
+
+  if (!isTeamBooking) {
+    return {
+      isTeamBooking,
+      destinationBaseUrl,
+      preventionEventUrl: eventUrl,
+    };
+  }
+
+  const teamParams = new URLSearchParams();
+  if (eventTypeSlug) {
+    teamParams.set("service", eventTypeSlug);
+  }
+  if (bookingUserId) {
+    teamParams.set("staffId", String(bookingUserId));
+  }
+  const teamQuery = teamParams.toString();
+
+  return {
+    isTeamBooking,
+    destinationBaseUrl,
+    preventionEventUrl: teamQuery ? `${destinationBaseUrl}?${teamQuery}` : destinationBaseUrl,
+  };
+}
+
 export async function getServerSideProps(context: GetServerSidePropsContext) {
   const session = await getServerSession({ req: context.req });
 
@@ -119,6 +160,14 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
     } as const;
   }
 
+  const { isTeamBooking, destinationBaseUrl, preventionEventUrl } = resolveRescheduleDestinationUrls({
+    eventUrl,
+    teamSlug: eventType.team?.slug,
+    dynamicGroupSlugRef: booking.dynamicGroupSlugRef,
+    eventTypeSlug: eventType.slug,
+    bookingUserId: booking.userId,
+  });
+
   // Check if reschedule should be prevented based on booking status and event type settings
   const reschedulePreventionRedirectUrl = determineReschedulePreventionRedirect({
     booking: {
@@ -136,7 +185,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
         teamId: eventType.team?.id ?? null,
       },
     },
-    eventUrl,
+    eventUrl: preventionEventUrl,
     forceRescheduleForCancelledBooking: allowRescheduleForCancelledBooking,
     currentUserId: session?.user?.id ?? null,
     bookingSeat,
@@ -197,9 +246,6 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
     destinationUrlSearchParams.set("rescheduledBy", currentUserEmail);
   }
 
-  // Team public booking lives at /team/[slug] (there is no /team/[slug]/[type] route).
-  const isTeamBooking = Boolean(eventType.team?.slug && !booking.dynamicGroupSlugRef);
-  const destinationBaseUrl = isTeamBooking ? `/team/${eventType.team!.slug}` : eventUrl;
   if (isTeamBooking) {
     if (eventType.slug) {
       destinationUrlSearchParams.set("service", eventType.slug);

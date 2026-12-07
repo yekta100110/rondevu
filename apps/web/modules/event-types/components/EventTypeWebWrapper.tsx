@@ -21,6 +21,7 @@ import dynamic from "next/dynamic";
 import { useRouter as useAppRouter, usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
+import { buildEventTypePublicUrl } from "../lib/buildEventTypePublicUrl";
 import { EventType as EventTypeComponent } from "./EventType";
 
 type EventPermissions = {
@@ -173,9 +174,12 @@ const EventTypeWeb = ({
   const orgBranding = null as { id: number; [key: string]: unknown } | null;
 
   const bookerUrl = orgBranding ? "" : WEBSITE_URL;
-  const permalink = `${bookerUrl}/${team ? `team/${team.slug}` : (eventType.users[0]?.username ?? "")}/${
-    eventType.slug
-  }`;
+  const permalink = buildEventTypePublicUrl({
+    bookerUrl,
+    profileSlug: team ? team.slug : (eventType.users[0]?.username ?? ""),
+    eventSlug: eventType.slug,
+    isTeam: Boolean(team),
+  });
 
   const tabMap = {
     setup: (

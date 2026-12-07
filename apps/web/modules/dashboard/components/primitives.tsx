@@ -236,15 +236,15 @@ export function SectionCard({
   bodyClassName?: string;
 }) {
   return (
-    <Card className={cn("gap-0", className)}>
-      <div className="flex items-start justify-between gap-3 border-b border-border/60 px-4 py-3">
-        <div className="grid gap-0.5">
+    <Card className={cn("min-w-0 gap-0", className)}>
+      <div className="flex min-w-0 items-start justify-between gap-3 border-b border-border/60 px-4 py-3">
+        <div className="grid min-w-0 gap-0.5">
           <h2 className="font-medium text-sm tracking-[-0.008em]">{title}</h2>
           {description && <p className="text-muted-foreground text-xs">{description}</p>}
         </div>
         {action}
       </div>
-      <div className={cn("p-4", bodyClassName)}>{children}</div>
+      <div className={cn("min-w-0 p-4", bodyClassName)}>{children}</div>
     </Card>
   );
 }

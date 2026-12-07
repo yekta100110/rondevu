@@ -1,9 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-
 import * as constants from "@rondevu/lib/constants";
 import { BookingStatus } from "@rondevu/prisma/client";
 import type { JsonValue } from "@rondevu/types/Json";
-
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   determineReschedulePreventionRedirect,
   type ReschedulePreventionRedirectInput,
@@ -653,6 +651,46 @@ describe("determineReschedulePreventionRedirect", () => {
 
       // Unauthenticated user should be prevented from rescheduling within minimum notice period
       expectRedirectToBookingDetailsPage(result, input.booking.uid);
+    });
+  });
+
+  describe("Team public booking eventUrl with query parameters", () => {
+    it("should append name and email with & instead of duplicate ? for past team bookings", () => {
+      const input = createReschedulePreventionRedirectInput({
+        eventUrl: "/team/salon-zen?service=sac-kesimi&staffId=42",
+        booking: createTestBooking({
+          status: BookingStatus.ACCEPTED,
+          startTime: daysAgo(2),
+          endTime: daysAgo(1),
+          eventType: {
+            allowReschedulingPastBookings: false,
+            teamId: 10,
+          },
+        }),
+      });
+
+      const result = determineReschedulePreventionRedirect(input);
+
+      expect(result).toBe(
+        "/team/salon-zen?service=sac-kesimi&staffId=42&name=John+Doe&email=john.doe%40example.com"
+      );
+    });
+
+    it("should preserve team query URL when cancelled booking allows rebooking", () => {
+      const input = createReschedulePreventionRedirectInput({
+        eventUrl: "/team/salon-zen?service=sac-kesimi&staffId=42",
+        booking: createTestBooking({
+          status: BookingStatus.CANCELLED,
+          eventType: {
+            allowBookingFromCancelledBookingReschedule: true,
+            teamId: 10,
+          },
+        }),
+      });
+
+      const result = determineReschedulePreventionRedirect(input);
+
+      expect(result).toBe("/team/salon-zen?service=sac-kesimi&staffId=42");
     });
   });
 });
