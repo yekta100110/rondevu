@@ -122,7 +122,7 @@ export const homeContent: Record<Locale, HomeContent> = {
       theme: "Temayı değiştir",
     },
     hero: {
-      title: "Telefon ve DM trafiğini bırakın, takviminiz kendiliğinden dolsun.",
+      title: "Telefon ve mesaj trafiğini azaltın, randevularınız düzenli aksın.",
       subtitle:
         "Müşteriniz uygulama indirmeden bağlantınızdan boş saati seçer; hatırlatma mesajı zamanında gider, gelmeyenler azalır. Müşteri geçmişinden günlük kasaya kadar tüm işiniz tek ekranda toplanır.",
       primary: "7 Gün Ücretsiz Dene",
@@ -134,7 +134,7 @@ export const homeContent: Record<Locale, HomeContent> = {
     },
     preview: {
       url: "rondevu.org/bugun",
-      caption: "Örnek ekran, kurgusal veriler",
+      caption: "Örnek panel görünümü",
       sidebar: [
         {
           label: "Çalışma alanı",
@@ -226,13 +226,13 @@ export const homeContent: Record<Locale, HomeContent> = {
     booking: {
       title: "Müşteriniz üç dokunuşta randevu alır.",
       body: "Hizmeti seçer, boş saate dokunur, adını ve numarasını yazar. Uygulama indirmez. Onay mesajı SMS ile gelir.",
-      demoNote: "Bu bir örnek akış. Girdiğiniz bilgiler kaydedilmez.",
+      demoNote: "Örnek randevu ekranıdır; girdiğiniz bilgiler kaydedilmez.",
       host: { name: "Ayşe Demir", initials: "AD", role: "Güzellik merkezi · İstanbul" },
       steps: ["Hizmet", "Zaman", "Bilgiler"],
       services: [
         { id: "cilt", name: "Cilt bakımı", duration: 45, where: "Salonda", price: "₺900" },
         { id: "kas", name: "Kaş ve kirpik", duration: 30, where: "Salonda", price: "₺450" },
-        { id: "danisma", name: "Ön görüşme", duration: 15, where: "Telefonda", price: "Ücretsiz" },
+        { id: "danisma", name: "Ön görüşme", duration: 15, where: "Google Meet", price: "Ücretsiz" },
       ],
       minutes: "dk",
       next: "Devam",
@@ -281,7 +281,7 @@ export const homeContent: Record<Locale, HomeContent> = {
           badge: "Yeni · Müşteri Geçmişi",
           title: "Tek kartta müşteri geçmişi",
           description:
-            'Her müşterinin geçmiş randevularını, tercihlerini, özel notlarını ve gelmeme sayısını tek ekranda görün. "Geçen sefer ne yapmıştık?" diye defter karıştırmadan kişisel hizmet verin.',
+            "Her müşterinin geçmiş randevularını, tercihlerini, özel notlarını ve gelmeme sayısını tek ekranda görün; her görüşmeye eksiksiz hazırlanın.",
         },
         loyalty: {
           badge: "Yeni · Müşteri Tutma",
@@ -314,7 +314,7 @@ export const homeContent: Record<Locale, HomeContent> = {
       },
     },
     how: {
-      title: "Bağlantıdan hatırlatmaya, siz uğraşmadan.",
+      title: "Bağlantı paylaşımından hatırlatmaya kadar her adım düzenli.",
       waiting: "bekliyor",
       steps: [
         {
@@ -357,8 +357,8 @@ export const homeContent: Record<Locale, HomeContent> = {
         "Randevu başı komisyon veya gizli kesinti yok",
       ],
       cta: "Planı Seç",
-      founderCta: "Kurucuyla görüş",
-      contactPrefix: "Sorularınız için doğrudan ulaşın:",
+      founderCta: "Satış ve destekle görüşün",
+      contactPrefix: "Sorularınız için bize ulaşın:",
       contactOr: "veya",
       detailLink: "Fiyat sayfası",
       planNote:
@@ -390,8 +390,8 @@ export const homeContent: Record<Locale, HomeContent> = {
       ],
     },
     cta: {
-      title: "Bugün telefon trafiğini azaltın, ilk randevunuz bağlantınızdan gelsin.",
-      body: "7 gün ücretsiz deneyin. Beğenmezseniz tek tıkla iptal edin, ücret ödemeyin.",
+      title: "Telefon trafiğini bugün azaltın, ilk randevunuzu bağlantınızdan alın.",
+      body: "7 gün ücretsiz deneyin. Deneme süresi bitmeden dilediğiniz an tek tıkla iptal edebilirsiniz.",
       button: "7 Gün Ücretsiz Dene",
       secondary: "Fiyatları gör",
     },
@@ -399,7 +399,7 @@ export const homeContent: Record<Locale, HomeContent> = {
   en: {
     nav: { product: "Product", how: "How it works", pricing: "Pricing", faq: "FAQ", theme: "Toggle theme" },
     hero: {
-      title: "End the phone tag and DMs. Let your calendar fill itself.",
+      title: "Cut the phone tag and messages. Keep your calendar running smoothly.",
       subtitle:
         "Clients pick an open slot from your link without installing an app, and timely reminders cut no-shows. From client history to your daily cash register, your whole day stays in one place.",
       primary: "Start 7-Day Free Trial",
@@ -411,7 +411,7 @@ export const homeContent: Record<Locale, HomeContent> = {
     },
     preview: {
       url: "rondevu.org/today",
-      caption: "Sample screen, fictional data",
+      caption: "Sample workspace view",
       sidebar: [
         {
           label: "Workspace",
@@ -503,13 +503,13 @@ export const homeContent: Record<Locale, HomeContent> = {
     booking: {
       title: "Clients book in three taps.",
       body: "They pick a service, tap a free slot and enter their name and number. No app to install. The confirmation arrives by SMS.",
-      demoNote: "This is a sample flow. Nothing you enter is saved.",
+      demoNote: "Interactive sample flow. Information entered here is not saved.",
       host: { name: "Ayşe Demir", initials: "AD", role: "Beauty center · Istanbul" },
       steps: ["Service", "Time", "Details"],
       services: [
         { id: "cilt", name: "Facial care", duration: 45, where: "At the salon", price: "₺900" },
         { id: "kas", name: "Brows and lashes", duration: 30, where: "At the salon", price: "₺450" },
-        { id: "danisma", name: "Intro call", duration: 15, where: "By phone", price: "Free" },
+        { id: "danisma", name: "Intro call", duration: 15, where: "Google Meet", price: "Free" },
       ],
       minutes: "min",
       next: "Continue",
@@ -558,7 +558,7 @@ export const homeContent: Record<Locale, HomeContent> = {
           badge: "New · Client CRM",
           title: "Full client history in one card",
           description:
-            "See every client's past visits, preferences, private notes, and no-show count at a glance. Deliver personal service without flipping through notebooks to remember what you did last time.",
+            "See every client's past appointments, preferences, notes, and no-show history in one place so every visit starts prepared.",
         },
         loyalty: {
           badge: "New · Retention",
@@ -591,7 +591,7 @@ export const homeContent: Record<Locale, HomeContent> = {
       },
     },
     how: {
-      title: "From link to reminder, without lifting a finger.",
+      title: "From sharing your link to sending reminders, every step stays organized.",
       waiting: "waiting",
       steps: [
         {
@@ -634,8 +634,8 @@ export const homeContent: Record<Locale, HomeContent> = {
         "Zero per-booking commissions or hidden fees",
       ],
       cta: "Choose Plan",
-      founderCta: "Talk to the founder",
-      contactPrefix: "Reach us directly with questions:",
+      founderCta: "Talk to our team",
+      contactPrefix: "Questions? Reach us at:",
       contactOr: "or",
       detailLink: "Pricing page",
       planNote:
@@ -667,8 +667,8 @@ export const homeContent: Record<Locale, HomeContent> = {
       ],
     },
     cta: {
-      title: "Cut the phone tag today and take your first booking through your link.",
-      body: "Try it free for 7 days. Cancel in one click if it's not for you.",
+      title: "Cut phone traffic today and take your first booking through your link.",
+      body: "Try free for 7 days. Cancel in one click anytime before the trial ends.",
       button: "Start 7-Day Free Trial",
       secondary: "See pricing",
     },

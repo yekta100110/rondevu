@@ -32,8 +32,8 @@ const WORKSPACE_TABS: { id: PreviewTab; urlPath: string }[] = [
 ];
 
 const T0 = 540;
-const T1 = 1110;
-const PX = 64 / 60;
+const T1 = 1080;
+const PX = 46 / 60;
 const SIDEBAR_ICONS = [
   [CalendarDaysIcon, LayoutListIcon, ChartNoAxesColumnIcon, UsersIcon, WalletIcon],
   [LayersIcon, ClockIcon, UserRoundCogIcon],
@@ -46,16 +46,21 @@ export const fmtMinutes = (m: number) =>
 export function StatusBadge({ status, label }: { status: DemoAppointment["status"]; label: string }) {
   return (
     <span
-      className={`inline-flex h-5 items-center gap-1.5 rounded-md border border-border px-1.5 font-mono text-[11px] ${
-        status === "done" ? "text-muted-foreground" : "text-foreground"
+      className={`inline-flex shrink-0 items-center gap-1.5 font-sans font-medium text-[12px] leading-[1.35] tracking-[0.005em] antialiased ${
+        status === "done"
+          ? "text-muted-foreground"
+          : status === "pending"
+            ? "text-foreground/90"
+            : "text-foreground"
       }`}>
       <span
-        className={`size-1.5 rounded-full ${
+        aria-hidden="true"
+        className={`size-1.5 shrink-0 rounded-full ${
           status === "confirmed"
-            ? "bg-foreground"
+            ? "bg-emerald-500/90"
             : status === "done"
-              ? "bg-muted-foreground"
-              : "ring-1 ring-foreground"
+              ? "bg-muted-foreground/60"
+              : "bg-transparent ring-[1.5px] ring-amber-400/90 ring-inset"
         }`}
       />
       {label}
@@ -97,7 +102,7 @@ function Timeline({
           key={m}
           className="absolute inset-x-0 border-border border-t"
           style={{ top: 12 + (m - T0) * PX, left: 64 }}>
-          <span className="absolute -top-2 -left-14 font-mono text-[11px] text-muted-foreground tabular-nums">
+          <span className="absolute -top-2 -left-14 font-sans text-[12px] text-muted-foreground tabular-nums antialiased">
             {fmtMinutes(m)}
           </span>
         </div>
@@ -139,7 +144,7 @@ function Timeline({
               <span className="font-medium">{a.client}</span>
               {a.service && <span className="text-muted-foreground"> · {a.service}</span>}
             </span>
-            <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums sm:inline">
+            <span className="hidden shrink-0 font-sans text-[12px] text-muted-foreground tabular-nums antialiased sm:inline">
               {fmtMinutes(a.start)} – {fmtMinutes(a.end)}
             </span>
           </motion.button>
@@ -151,7 +156,7 @@ function Timeline({
           animate={{ top: nowTop }}
           transition={{ duration: 1, ease: "linear" }}>
           <span className="absolute -top-[3.5px] -left-[3px] size-1.5 rounded-full bg-foreground" />
-          <span className="absolute -top-2 -left-[54px] bg-background px-1 font-medium font-mono text-[11px] tabular-nums">
+          <span className="absolute -top-2 -left-[54px] bg-background px-1 font-medium font-sans text-[12px] tabular-nums antialiased">
             {fmtMinutes(now)}
           </span>
         </motion.div>
@@ -203,9 +208,11 @@ function TodayPanelBody({ content, dateLabel }: { content: HomeContent["preview"
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[inset_0_0.5px_0_oklch(1_0_0/9%)]">
-          <div className="flex items-center justify-between border-border border-b px-4 py-3">
+          <div className="flex items-center justify-between border-border border-b px-4 py-2.5">
             <span className="font-medium text-sm">{content.timeline}</span>
-            <span className="font-mono text-muted-foreground text-xs">09:00 – 18:30</span>
+            <span className="font-sans text-[12px] text-muted-foreground tabular-nums antialiased">
+              09:00 – 18:00
+            </span>
           </div>
           <Timeline items={content.appointments} selected={selected} onSelect={setSelected} />
         </div>
@@ -225,13 +232,13 @@ function TodayPanelBody({ content, dateLabel }: { content: HomeContent["preview"
                 <p className="font-medium text-lg tracking-tight">{appointment.client}</p>
                 <p className="text-muted-foreground text-sm">{appointment.service}</p>
               </div>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 border-border border-t pt-4 text-sm">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 border-border border-t pt-4 font-sans text-[13px] tabular-nums antialiased">
                 <dt className="text-muted-foreground">{content.time}</dt>
-                <dd className="font-mono tabular-nums">
+                <dd className="font-medium text-foreground">
                   {fmtMinutes(appointment.start)} – {fmtMinutes(appointment.end)}
                 </dd>
                 <dt className="text-muted-foreground">{content.duration}</dt>
-                <dd>
+                <dd className="font-medium text-foreground">
                   {appointment.end - appointment.start} {content.minutes}
                 </dd>
               </dl>
@@ -349,12 +356,12 @@ function BookingsPreviewBody({ locale }: { locale: "tr" | "en" }) {
             key={row.time + row.client}
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3.5 shadow-[inset_0_0.5px_0_oklch(1_0_0/9%)]">
             <div className="flex items-center gap-3.5">
-              <span className="rounded-lg border border-border bg-background/80 px-2.5 py-1 font-mono text-xs font-medium tnum">
+              <span className="rounded-lg border border-border bg-background/80 px-2.5 py-1 font-sans text-[12px] font-medium tabular-nums antialiased">
                 {row.time}
               </span>
               <div>
                 <p className="font-medium text-sm">{row.client}</p>
-                <p className="text-muted-foreground text-xs">
+                <p className="font-sans text-[12px] text-muted-foreground antialiased">
                   {row.service} · {row.staff}
                 </p>
               </div>
@@ -409,9 +416,9 @@ function StatsPreviewBody({ locale }: { locale: "tr" | "en" }) {
           <div
             key={k.label}
             className="grid gap-1 rounded-xl border border-border bg-card px-4 py-3 shadow-[inset_0_0.5px_0_oklch(1_0_0/9%)]">
-            <span className="text-muted-foreground text-xs">{k.label}</span>
+            <span className="font-sans text-[12px] text-muted-foreground antialiased">{k.label}</span>
             <span className="font-semibold text-xl tabular-nums tracking-tight">{k.value}</span>
-            <span className="truncate text-muted-foreground text-[11px]">{k.sub}</span>
+            <span className="truncate font-sans text-[12px] text-muted-foreground antialiased">{k.sub}</span>
           </div>
         ))}
       </div>
@@ -421,7 +428,7 @@ function StatsPreviewBody({ locale }: { locale: "tr" | "en" }) {
             <span className="font-medium text-sm">
               {isEn ? "14-day booking trend" : "14 günlük randevu trendi"}
             </span>
-            <span className="font-mono text-muted-foreground text-xs tnum">42</span>
+            <span className="font-sans text-[12px] text-muted-foreground tabular-nums antialiased">42</span>
           </div>
           <div className="flex h-36 items-end gap-1.5">
             {TREND_BARS.map((height, idx) => (
@@ -442,9 +449,9 @@ function StatsPreviewBody({ locale }: { locale: "tr" | "en" }) {
           <span className="font-medium text-sm">{isEn ? "Top services" : "En yoğun hizmetler"}</span>
           {topServices.map((s) => (
             <div key={s.name} className="grid gap-1.5">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between font-sans text-[12px] antialiased">
                 <span className="font-medium">{s.name}</span>
-                <span className="font-mono text-muted-foreground tnum">
+                <span className="text-muted-foreground tabular-nums">
                   {s.count} · {s.total}
                 </span>
               </div>
@@ -511,10 +518,11 @@ function CustomersPreviewBody({ locale }: { locale: "tr" | "en" }) {
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 font-sans text-[12px] font-medium text-muted-foreground antialiased">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-500/80" />
                 {r.tag}
               </span>
-              <span className="font-mono font-semibold text-sm tnum">{r.spend}</span>
+              <span className="font-sans font-semibold text-sm tabular-nums antialiased">{r.spend}</span>
             </div>
           </div>
         ))}
@@ -578,7 +586,7 @@ function CashPreviewBody({ locale }: { locale: "tr" | "en" }) {
               </div>
             </div>
             <span
-              className={`shrink-0 font-mono font-semibold text-sm tnum ${
+              className={`shrink-0 font-sans font-semibold text-sm tabular-nums antialiased ${
                 entry.kind === "income" ? "text-emerald-400" : "text-muted-foreground"
               }`}>
               {entry.amount}
@@ -619,7 +627,9 @@ function Notifications({ items, now }: { items: HomeContent["preview"]["notifica
             <span className="block font-medium text-sm">{note.title}</span>
             <span className="block truncate text-muted-foreground text-xs tabular-nums">{note.body}</span>
           </span>
-          <span className="ml-auto self-start font-mono text-[10px] text-muted-foreground">{now}</span>
+          <span className="ml-auto self-start font-sans text-[12px] text-muted-foreground antialiased">
+            {now}
+          </span>
         </motion.div>
       </AnimatePresence>
     </div>
@@ -647,14 +657,14 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
 
   return (
     <figure aria-label={content.caption} className="relative">
-      <div className="overflow-hidden rounded-xl border border-border bg-background shadow-[0_24px_64px_-32px_rgba(0,0,0,0.22)] dark:shadow-none">
+      <div className="overflow-hidden rounded-2xl border border-border bg-background shadow-[0_24px_64px_-32px_rgba(0,0,0,0.22)] dark:shadow-none">
         <div className="flex items-center border-border border-b px-4 py-2.5">
           <span className="flex gap-1.5" aria-hidden="true">
             <i className="size-2.5 rounded-full bg-border" />
             <i className="size-2.5 rounded-full bg-border" />
             <i className="size-2.5 rounded-full bg-border" />
           </span>
-          <span className="mx-auto rounded-md border border-border px-3 py-0.5 font-mono text-[11px] text-muted-foreground">
+          <span className="mx-auto rounded-md border border-border px-3 py-0.5 font-sans text-[12px] text-muted-foreground antialiased">
             {activeUrl}
           </span>
           <span className="w-[42px]" />
@@ -684,8 +694,8 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
           })}
         </div>
 
-        <div className="flex">
-          <aside className="hidden w-56 shrink-0 flex-col border-border border-r bg-sidebar md:flex">
+        <div className="flex h-[520px] md:h-[600px] lg:h-[620px]">
+          <aside className="hidden h-full w-56 shrink-0 flex-col border-border border-r bg-sidebar md:flex">
             <div className="flex h-16 items-center justify-center border-sidebar-border/60 border-b">
               <Wordmark className="h-[26px] w-auto" />
             </div>
@@ -732,7 +742,7 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
                         <Icon className="relative z-10 size-4" />
                         <span className="relative z-10 flex-1 truncate">{item.label}</span>
                         {item.badge && (
-                          <span className="relative z-10 font-mono text-[11px] tabular-nums">
+                          <span className="relative z-10 font-sans text-[12px] tabular-nums antialiased">
                             {item.badge}
                           </span>
                         )}
@@ -744,7 +754,7 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
             </div>
           </aside>
 
-          <div className="min-w-0 flex-1 p-4 md:p-6 lg:min-h-[540px]">
+          <div className="h-full min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-6">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activeTab}

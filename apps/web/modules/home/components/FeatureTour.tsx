@@ -40,23 +40,25 @@ function FeatureCard({
   children: ReactNode;
 }) {
   const { reducedMotion } = useAccessibilityPrefs();
+  const cappedDelay = Math.min(delay, 0.16);
   return (
     <motion.article
-      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
       whileInView={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-50px" }}
-      transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.reposition, delay }}
-      className={`group relative flex flex-col justify-between overflow-hidden rounded-[1.5rem] border border-border bg-card p-6 shadow-[var(--elev-sm)] transition-shadow duration-300 hover:shadow-[var(--elev-md)] sm:p-7 [box-shadow:inset_0_0.5px_0_oklch(1_0_0/11%),var(--elev-sm)] hover:[box-shadow:inset_0_0.5px_0_oklch(1_0_0/16%),var(--elev-md)] ${className}`}>
+      transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.reposition, delay: cappedDelay }}
+      className={`group relative flex flex-col justify-between overflow-hidden rounded-[1.5rem] border border-border bg-card p-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:border-foreground/15 [@media(hover:hover)]:hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 sm:p-7 [box-shadow:inset_0_0.5px_0_oklch(1_0_0/11%),var(--elev-sm)] hover:[box-shadow:inset_0_0.5px_0_oklch(1_0_0/20%),var(--elev-md)] ${className}`}>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-foreground/[0.04] opacity-0 blur-3xl transition-opacity duration-500 group-hover:opacity-100"
+        className="pointer-events-none absolute -top-24 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-foreground/[0.035] opacity-0 blur-3xl transition-opacity duration-300 group-hover:opacity-100"
       />
 
       <div className="relative mb-6">{children}</div>
 
       <div className="relative grid gap-1.5">
         {badge ? (
-          <span className="type-micro mb-0.5 inline-flex w-fit items-center rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-300">
+          <span className="mb-0.5 inline-flex w-fit items-center gap-1.5 font-sans text-[12px] font-medium text-muted-foreground antialiased">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400/80" />
             {badge}
           </span>
         ) : null}
@@ -109,10 +111,10 @@ function CalendarSyncStage({ locale }: { locale: Locale }) {
         {rows.map((r) => (
           <div
             key={r.time}
-            className={`flex items-center gap-3 rounded-xl px-3 py-2 transition-colors duration-200 ${
+            className={`flex items-center gap-3 rounded-xl px-3 py-2 transition-[border-color,opacity,background-color] duration-200 ${
               r.free
-                ? "border border-white/[0.07] bg-card/85 group-hover:border-white/[0.13]"
-                : "border border-transparent bg-foreground/[0.03] opacity-65"
+                ? "border border-white/[0.07] border-l-2 border-l-emerald-400/35 bg-card/85 group-hover:border-white/[0.13] group-hover:border-l-emerald-400"
+                : "border border-transparent bg-foreground/[0.03] opacity-65 group-hover:opacity-45"
             }`}>
             <span className="tnum type-caption w-11 shrink-0 font-mono text-muted-foreground">{r.time}</span>
             {r.free ? (
@@ -139,13 +141,19 @@ function RemindersStage({ locale }: { locale: Locale }) {
   const isEn = locale === "en";
   return (
     <div className="relative flex min-h-[14.25rem] flex-col justify-center gap-3 overflow-hidden rounded-2xl border border-white/[0.07] bg-background/85 p-4 [box-shadow:inset_0_0.5px_0_oklch(1_0_0/8%)]">
-      <div className="w-full rounded-2xl border border-white/[0.09] bg-card px-3.5 py-2.5 shadow-[var(--elev-sm)] transition-transform duration-300 group-hover:-translate-y-0.5">
+      <div className="w-full rounded-2xl border border-white/[0.09] bg-card px-3.5 py-2.5 shadow-[var(--elev-sm)] transition-transform duration-200 ease-out motion-safe:group-hover:-translate-y-0.5">
         <div className="type-micro mb-1 flex items-center justify-between text-muted-foreground">
           <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
             <MessageSquareIcon className="size-3" aria-hidden="true" />
             SMS
           </span>
-          <span className="tnum">11:04</span>
+          <span className="inline-flex items-center gap-1 tnum">
+            <span>11:04</span>
+            <CheckIcon
+              className="size-3 text-muted-foreground/70 transition-[transform,color] duration-200 motion-safe:scale-[0.92] motion-safe:group-hover:scale-100 group-hover:text-emerald-400"
+              aria-hidden="true"
+            />
+          </span>
         </div>
         <p className="type-caption leading-relaxed text-foreground/95">
           {isEn
@@ -154,13 +162,19 @@ function RemindersStage({ locale }: { locale: Locale }) {
         </p>
       </div>
 
-      <div className="w-full rounded-2xl border border-white/[0.07] bg-card/80 px-3.5 py-2.5 transition-transform duration-300 group-hover:translate-y-0.5">
+      <div className="w-full rounded-2xl border border-white/[0.07] bg-card/80 px-3.5 py-2.5 transition-transform duration-200 ease-out motion-safe:group-hover:translate-y-0.5">
         <div className="type-micro mb-1 flex items-center justify-between text-muted-foreground">
           <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
             <MailIcon className="size-3" aria-hidden="true" />
             {isEn ? "Email" : "E-posta"}
           </span>
-          <span className="tnum">12:30</span>
+          <span className="inline-flex items-center gap-1 tnum">
+            <span>12:30</span>
+            <CheckIcon
+              className="size-3 text-muted-foreground/70 transition-[transform,color] duration-200 motion-safe:scale-[0.92] motion-safe:group-hover:scale-100 group-hover:text-emerald-400"
+              aria-hidden="true"
+            />
+          </span>
         </div>
         <p className="type-caption leading-relaxed text-foreground/90">
           {isEn
@@ -213,7 +227,7 @@ function TeamRosterStage({ locale }: { locale: Locale }) {
                 />
               )}
               <span
-                className={`type-micro relative z-10 grid size-8 shrink-0 place-items-center rounded-lg font-semibold transition-colors ${
+                className={`type-micro relative z-10 grid size-8 shrink-0 place-items-center rounded-lg font-semibold transition-[transform,background-color] duration-200 motion-safe:group-hover:scale-[1.03] ${
                   active ? "bg-foreground text-background" : "bg-foreground/[0.07] text-foreground/80"
                 }`}>
                 {person.initials}
@@ -223,8 +237,10 @@ function TeamRosterStage({ locale }: { locale: Locale }) {
                 <span className="type-micro block truncate text-muted-foreground">{person.role}</span>
               </span>
               <span
-                className={`tnum type-micro relative z-10 rounded-lg px-2 py-0.5 font-mono transition-colors ${
-                  active ? "bg-foreground/[0.09] text-foreground" : "text-muted-foreground/75"
+                className={`tnum type-micro relative z-10 rounded-lg px-2 py-0.5 font-sans transition-colors duration-200 ${
+                  active
+                    ? "bg-foreground/[0.09] text-foreground group-hover:bg-foreground/[0.15]"
+                    : "text-muted-foreground/75"
                 }`}>
                 {person.next}
               </span>
@@ -438,28 +454,29 @@ function CustomerCrmStage({ locale }: { locale: Locale }) {
             <p className="tnum type-micro font-mono text-muted-foreground">+90 532 418 •• 12</p>
           </div>
         </div>
-        <span className="type-micro shrink-0 rounded-full border border-white/[0.12] bg-foreground/[0.06] px-2.5 py-0.5 font-medium text-foreground/90">
+        <span className="inline-flex shrink-0 items-center gap-1.5 font-sans text-[12px] font-medium text-foreground/90 antialiased">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400/80" />
           {isEn ? "Regular" : "Düzenli"}
         </span>
       </div>
 
       <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-xl border border-white/[0.07] bg-card/80 p-2.5">
+        <div className="rounded-xl border border-white/[0.07] bg-card/80 p-2.5 transition-colors duration-200 group-hover:border-white/[0.12]">
           <p className="tnum type-caption font-semibold text-foreground">8</p>
           <p className="type-micro text-muted-foreground">{isEn ? "Visits" : "Ziyaret"}</p>
         </div>
-        <div className="rounded-xl border border-white/[0.07] bg-card/80 p-2.5">
+        <div className="rounded-xl border border-white/[0.07] bg-card/80 p-2.5 transition-colors duration-200 group-hover:border-white/[0.12]">
           <p className="tnum type-caption font-semibold text-foreground">₺9.600</p>
           <p className="type-micro text-muted-foreground">{isEn ? "Total" : "Toplam"}</p>
         </div>
-        <div className="rounded-xl border border-white/[0.07] bg-card/80 p-2.5">
+        <div className="rounded-xl border border-white/[0.07] bg-card/80 p-2.5 transition-colors duration-200 group-hover:border-white/[0.12]">
           <p className="tnum type-caption font-semibold text-foreground">₺0</p>
           <p className="type-micro text-muted-foreground">{isEn ? "Balance" : "Bakiye"}</p>
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-card/65 px-3 py-2">
-        <p className="type-micro truncate text-muted-foreground">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-card/65 px-3 py-2 transition-[transform,border-color] duration-200 ease-out motion-safe:group-hover:translate-x-0.5 group-hover:border-white/[0.14]">
+        <p className="type-micro truncate text-muted-foreground transition-colors duration-200 group-hover:text-foreground/90">
           {isEn ? '"No allergies, prefers afternoons"' : '"Alerji yok, öğleden sonra tercih ediyor"'}
         </p>
         <div className="flex shrink-0 items-center gap-1.5 text-muted-foreground/80" aria-hidden="true">
@@ -492,10 +509,10 @@ function LoyaltyStage({ locale }: { locale: Locale }) {
         {LOYALTY_STAMPS.map((filled, idx) => (
           <div
             key={idx}
-            className={`grid aspect-square place-items-center rounded-xl transition-transform duration-300 ${
+            className={`grid aspect-square place-items-center rounded-xl transition-[border-color,background-color,opacity] duration-200 ${
               filled
-                ? "bg-foreground text-background shadow-[var(--elev-sm)]"
-                : "border border-emerald-400/50 border-dashed bg-emerald-500/10 font-mono font-semibold text-emerald-300 text-xs tnum"
+                ? "bg-foreground/90 text-background shadow-[var(--elev-sm)] group-hover:bg-foreground"
+                : "border border-emerald-400/50 border-dashed bg-emerald-500/10 font-sans font-semibold text-emerald-300 text-xs tabular-nums group-hover:border-emerald-400/80 group-hover:bg-emerald-500/15"
             }`}>
             {filled ? <CheckIcon className="size-4" aria-hidden="true" /> : "%20"}
           </div>
@@ -515,12 +532,14 @@ function CouponStage({ locale }: { locale: Locale }) {
   const isEn = locale === "en";
   return (
     <div className="relative flex min-h-[12.25rem] flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-white/[0.07] bg-background/85 p-4 [box-shadow:inset_0_0.5px_0_oklch(1_0_0/8%)]">
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.14] border-dashed bg-card/85 px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.14] border-dashed bg-card/85 px-3 py-2.5 transition-colors duration-200 group-hover:border-emerald-400/40">
         <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-foreground text-xs tracking-wider">
           <TicketPercentIcon className="size-3.5 text-emerald-300" aria-hidden="true" />
           HOSGELDIN15
         </span>
-        <span className="tnum type-caption font-mono font-semibold text-emerald-300">-₺180</span>
+        <span className="tnum type-caption font-sans font-semibold text-emerald-300 transition-colors duration-200 group-hover:text-emerald-200">
+          −₺180
+        </span>
       </div>
 
       <div className="grid gap-1.5 rounded-xl border border-white/[0.07] bg-card/70 px-3 py-2.5">
@@ -553,7 +572,7 @@ function FinanceLedgerStage({ locale }: { locale: Locale }) {
           <p className="type-micro text-muted-foreground">{isEn ? "Expense" : "Gider"}</p>
           <p className="tnum type-caption mt-0.5 font-semibold text-foreground/85">₺12.150</p>
         </div>
-        <div className="rounded-xl border border-white/[0.14] bg-card p-2.5 shadow-[var(--elev-sm)]">
+        <div className="origin-bottom rounded-xl border border-white/[0.14] bg-card p-2.5 shadow-[var(--elev-sm)] transition-[transform,border-color] duration-200 ease-out motion-safe:group-hover:scale-y-[1.03] group-hover:border-emerald-400/35">
           <p className="type-micro text-muted-foreground">{isEn ? "Net" : "Net"}</p>
           <p className="tnum type-caption mt-0.5 font-semibold text-emerald-300">₺36.250</p>
         </div>
