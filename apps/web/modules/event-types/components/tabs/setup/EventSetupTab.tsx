@@ -14,6 +14,7 @@ import { md } from "@rondevu/lib/markdownIt";
 import { slugify } from "@rondevu/lib/slugify";
 import turndown from "@rondevu/lib/turndownService";
 import { SchedulingType } from "@rondevu/prisma/enums";
+import { type GalleryPhoto, MAX_SERVICE_GALLERY_PHOTOS } from "@rondevu/prisma/zod-utils";
 import classNames from "@rondevu/ui/classNames";
 import { Editor } from "@rondevu/ui/components/editor";
 import {
@@ -28,6 +29,7 @@ import { Skeleton } from "@rondevu/ui/components/skeleton";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
 import HostLocations from "@rondevu/web/modules/event-types/components/locations/HostLocations";
 import Locations from "@rondevu/web/modules/event-types/components/locations/Locations";
+import { PhotoGalleryManager } from "@rondevu/web/modules/gallery/PhotoGalleryManager";
 import { useState } from "react";
 import type { Control, FormState, UseFormGetValues, UseFormSetValue } from "react-hook-form";
 import { Controller, useFormContext } from "react-hook-form";
@@ -83,6 +85,16 @@ export const EventSetupTab = (
 
   const seatsEnabled = formMethods.watch("seatsPerTimeSlotEnabled");
   const enablePerHostLocations = formMethods.watch("enablePerHostLocations");
+  const watchedMetadata = formMethods.watch("metadata");
+  const serviceGalleryPhotos: GalleryPhoto[] = watchedMetadata?.galleryPhotos ?? [];
+
+  const handleServiceGalleryChange = (nextPhotos: GalleryPhoto[]) => {
+    const currentMetadata = formMethods.getValues("metadata") ?? {};
+    const { galleryPhotos: _previous, ...rest } = currentMetadata;
+    formMethods.setValue("metadata", nextPhotos.length > 0 ? { ...rest, galleryPhotos: nextPhotos } : rest, {
+      shouldDirty: true,
+    });
+  };
 
   const multipleDurationOptions = [
     5, 10, 15, 20, 25, 30, 40, 45, 50, 60, 75, 80, 90, 120, 150, 180, 240, 300, 360, 420, 480,
@@ -140,6 +152,7 @@ export const EventSetupTab = (
                 {...formMethods.register("description", {
                   disabled: descriptionLockedProps.disabled,
                 })}
+                label={t("describe_your_service")}
                 placeholder={t("quick_video_meeting")}
                 className={customClassNames?.titleSection?.descriptionInput?.input}
                 labelProps={{
@@ -149,7 +162,7 @@ export const EventSetupTab = (
             ) : (
               <>
                 <Label htmlFor="editor">
-                  {t("description")}
+                  {t("describe_your_service")}
                   {(isManagedEventType || isChildrenManagedEventType) && shouldLockIndicator("description")}
                 </Label>
                 <Editor
@@ -198,6 +211,25 @@ export const EventSetupTab = (
             })}
           />
         </div>
+        {!isPlatform && (
+          <div className="rounded-lg border border-subtle p-6">
+            <div className="mb-4 flex items-baseline justify-between gap-2">
+              <div>
+                <Label className="mb-0 font-medium text-sm">{t("service_gallery_title")}</Label>
+                <p className="mt-0.5 text-muted-foreground text-xs">{t("service_gallery_subtitle")}</p>
+              </div>
+              <span className="type-micro tnum text-muted-foreground">
+                {serviceGalleryPhotos.length} / {MAX_SERVICE_GALLERY_PHOTOS}
+              </span>
+            </div>
+            <PhotoGalleryManager
+              photos={serviceGalleryPhotos}
+              maxPhotos={MAX_SERVICE_GALLERY_PHOTOS}
+              variant="service"
+              onChange={handleServiceGalleryChange}
+            />
+          </div>
+        )}
         <div
           className={classNames(
             "rounded-lg border border-subtle p-6",

@@ -43,6 +43,7 @@ import { DEFAULT_DARK_BRAND_COLOR, DEFAULT_LIGHT_BRAND_COLOR } from "@rondevu/li
 import { contructEmailFromPhoneNumber } from "@rondevu/lib/contructEmailFromPhoneNumber";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
+import type { GalleryPhoto } from "@rondevu/prisma/zod-utils";
 import { trpc } from "@rondevu/trpc/react";
 import {
   REDUCED_TRANSITION,
@@ -50,6 +51,8 @@ import {
   triggerHaptic,
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
+import { BusinessPhotoShowcase } from "@rondevu/web/modules/gallery/BusinessPhotoShowcase";
+import { ServiceCoverThumbnail, ServicePhotoStrip } from "@rondevu/web/modules/gallery/ServicePhotoShowcase";
 import { AnimatePresence, domMax, LayoutGroup, LazyMotion, motion } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -385,6 +388,32 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
     return () => clearInterval(timer);
   }, [cooldown]);
 
+  const [teamGalleryPhotos, setTeamGalleryPhotos] = useState<GalleryPhoto[]>([]);
+  const [servicePhotosById, setServicePhotosById] = useState<Record<number, GalleryPhoto[]>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/public/gallery?teamId=${team.id}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: { galleryPhotos?: GalleryPhoto[]; servicePhotosById?: Record<number, GalleryPhoto[]> } | null
+        ) => {
+          if (cancelled || !data) return;
+          if (Array.isArray(data.galleryPhotos)) setTeamGalleryPhotos(data.galleryPhotos);
+          if (data.servicePhotosById && typeof data.servicePhotosById === "object") {
+            setServicePhotosById(data.servicePhotosById);
+          }
+        }
+      )
+      .catch(() => {
+        // Gallery is optional; ignore transient fetch errors
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [team.id]);
+
   const currentStep = steps[stepIndex] ?? steps[0];
 
   const availableServices = useMemo(() => {
@@ -708,6 +737,8 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
           {team.bio && <p className="border-t px-5 py-3 text-muted-foreground text-sm sm:px-6">{team.bio}</p>}
         </motion.header>
 
+        <BusinessPhotoShowcase photos={teamGalleryPhotos} businessName={team.name} />
+
         {isEmptyCatalog ? (
           <section className="rounded-xl border bg-card px-6 py-12 text-center">
             <p className="font-medium text-base">{t("team_public_empty_title")}</p>
@@ -852,6 +883,10 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                   : "hover:border-foreground/30 hover:bg-accent/40"
                               )}>
                               <BrandRadioDot active={isSelected} layoutId="service-radio" />
+                              <ServiceCoverThumbnail
+                                photos={servicePhotosById[svc.id]}
+                                serviceTitle={svc.title}
+                              />
                               <span className="min-w-0 flex-1">
                                 <span className="block font-medium">{svc.title}</span>
                                 {svc.description && (
@@ -1231,6 +1266,12 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
               <aside className="hidden flex-col overflow-hidden rounded-xl border bg-card lg:flex">
                 <div className="grid gap-4 p-5">
                   <p className="font-medium text-sm">{t("book_summary")}</p>
+                  {selectedService && (
+                    <ServicePhotoStrip
+                      photos={servicePhotosById[selectedService.id]}
+                      serviceTitle={selectedService.title}
+                    />
+                  )}
                   <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2.5 text-sm">
                     <dt className="text-muted-foreground">{t("team_step_staff")}</dt>
                     <dd className="truncate">{staffSummaryLabel}</dd>

@@ -162,6 +162,29 @@ export const displayPriceSchema = z.object({
 
 export type DisplayPrice = z.infer<typeof displayPriceSchema>;
 
+export const MAX_BUSINESS_GALLERY_PHOTOS = 6;
+export const MAX_SERVICE_GALLERY_PHOTOS = 3;
+
+const SAFE_GALLERY_PHOTO_URL_RE =
+  /^(?:data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+|https:\/\/[^\s]+)$/i;
+
+export const galleryPhotoSchema = z.object({
+  id: z.string().min(1).max(64),
+  url: z
+    .string()
+    .min(1)
+    .max(450_000)
+    .refine((val) => SAFE_GALLERY_PHOTO_URL_RE.test(val), {
+      message: "Invalid gallery photo URL",
+    }),
+  caption: z.string().max(120).optional(),
+});
+
+export type GalleryPhoto = z.infer<typeof galleryPhotoSchema>;
+
+export const businessGalleryPhotosSchema = z.array(galleryPhotoSchema).max(MAX_BUSINESS_GALLERY_PHOTOS);
+export const serviceGalleryPhotosSchema = z.array(galleryPhotoSchema).max(MAX_SERVICE_GALLERY_PHOTOS);
+
 const _eventTypeMetaDataSchemaWithoutApps = z.object({
   smartContractAddress: z.string().optional(),
   blockchainId: z.number().optional(),
@@ -205,6 +228,8 @@ const _eventTypeMetaDataSchemaWithoutApps = z.object({
   bookerLayouts: bookerLayouts.optional(),
   /** Price shown on the public booking page. Display only: payment happens at the business. */
   displayPrice: displayPriceSchema.optional(),
+  /** Service showcase photos shown on the public profile and booking page (max 3). */
+  galleryPhotos: serviceGalleryPhotosSchema.optional(),
   /** Organizer-chosen booker confirmation/verification channel ("email" or "phone"). */
   confirmationOption: z.enum(["email", "phone"]).optional(),
 });
@@ -442,6 +467,7 @@ export const userMetadata = z
     sessionTimeout: z.number().optional(), // Minutes
     defaultConferencingApp: schemaDefaultConferencingApp.optional(),
     defaultBookerLayouts: bookerLayouts.optional(),
+    galleryPhotos: businessGalleryPhotosSchema.optional(),
     emailChangeWaitingForVerification: z
       .string()
       .transform((data) => data.toLowerCase())

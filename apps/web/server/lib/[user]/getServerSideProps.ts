@@ -1,4 +1,5 @@
 import { encode } from "node:querystring";
+import { handleOrgRedirect } from "@lib/handleOrgRedirect";
 import { getUsernameList } from "@rondevu/features/eventtypes/lib/defaultEvents";
 import { getEventTypesPublic } from "@rondevu/features/eventtypes/lib/getEventTypesPublic";
 import { getBrandingForUser } from "@rondevu/features/profile/lib/getBranding";
@@ -12,9 +13,9 @@ import { stripMarkdown } from "@rondevu/lib/stripMarkdown";
 import { prisma } from "@rondevu/prisma";
 import type { EventType, User } from "@rondevu/prisma/client";
 import { RedirectType } from "@rondevu/prisma/enums";
-import type { EventTypeMetaDataSchema } from "@rondevu/prisma/zod-utils";
+import type { EventTypeMetaDataSchema, GalleryPhoto } from "@rondevu/prisma/zod-utils";
+import { businessGalleryPhotosSchema } from "@rondevu/prisma/zod-utils";
 import type { UserProfile } from "@rondevu/types/UserProfile";
-import { handleOrgRedirect } from "@lib/handleOrgRedirect";
 import type { EmbedProps } from "app/WithEmbedSSR";
 import type { GetServerSideProps } from "next";
 import type { z } from "zod";
@@ -37,6 +38,7 @@ type UserPageProps = {
     } | null;
     allowSEOIndexing: boolean;
     username: string | null;
+    galleryPhotos?: GalleryPhoto[];
   };
   users: (Pick<User, "name" | "username" | "bio" | "verified" | "avatarUrl"> & {
     profile: UserProfile;
@@ -133,6 +135,10 @@ export const getServerSideProps: GetServerSideProps<UserPageProps> = async (cont
   const [user] = usersInOrgContext; //to be used when dealing with single user, not dynamic group
 
   const branding = getBrandingForUser({ user });
+  const parsedBusinessGallery = businessGalleryPhotosSchema.safeParse(
+    (user.metadata as { galleryPhotos?: unknown } | null)?.galleryPhotos
+  );
+  const galleryPhotos: GalleryPhoto[] = parsedBusinessGallery.success ? parsedBusinessGallery.data : [];
 
   const profile = {
     name: user.name || user.username || "",
@@ -145,6 +151,7 @@ export const getServerSideProps: GetServerSideProps<UserPageProps> = async (cont
     darkBrandColor: branding.darkBrandColor ?? DEFAULT_DARK_BRAND_COLOR,
     allowSEOIndexing: user.allowSEOIndexing ?? true,
     username: user.username,
+    galleryPhotos,
     organization: user.profile.organization
       ? {
           requestedSlug: null,

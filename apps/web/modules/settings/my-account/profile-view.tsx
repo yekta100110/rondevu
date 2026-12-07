@@ -1,6 +1,13 @@
 "use client";
 
 import process from "node:process";
+import TwoFactor from "@components/auth/TwoFactor";
+import CustomEmailTextField from "@components/settings/CustomEmailTextField";
+import SecondaryEmailConfirmModal from "@components/settings/SecondaryEmailConfirmModal";
+import SecondaryEmailModal from "@components/settings/SecondaryEmailModal";
+import { UsernameAvailabilityField } from "@components/ui/UsernameAvailability";
+import { InfoIcon } from "@coss/ui/icons";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { ErrorCode } from "@rondevu/features/auth/lib/ErrorCode";
 import { Dialog } from "@rondevu/features/components/controlled-dialog";
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
@@ -12,6 +19,11 @@ import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { md } from "@rondevu/lib/markdownIt";
 import turndown from "@rondevu/lib/turndownService";
 import { IdentityProvider } from "@rondevu/prisma/enums";
+import {
+  businessGalleryPhotosSchema,
+  type GalleryPhoto,
+  MAX_BUSINESS_GALLERY_PHOTOS,
+} from "@rondevu/prisma/zod-utils";
 import type { RouterOutputs } from "@rondevu/trpc/react";
 import { trpc } from "@rondevu/trpc/react";
 import type { AppRouter } from "@rondevu/trpc/types/server/routers/_app";
@@ -23,14 +35,8 @@ import { Editor } from "@rondevu/ui/components/editor";
 import { Form, Label, PasswordField, TextField } from "@rondevu/ui/components/form";
 import { ImageUploader } from "@rondevu/ui/components/image-uploader";
 import { showToast } from "@rondevu/ui/components/toast";
+import { PhotoGalleryManager } from "@rondevu/web/modules/gallery/PhotoGalleryManager";
 import { DisplayInfo } from "@rondevu/web/modules/users/components/UserTable/EditSheet/DisplayInfo";
-import TwoFactor from "@components/auth/TwoFactor";
-import CustomEmailTextField from "@components/settings/CustomEmailTextField";
-import SecondaryEmailConfirmModal from "@components/settings/SecondaryEmailConfirmModal";
-import SecondaryEmailModal from "@components/settings/SecondaryEmailModal";
-import { UsernameAvailabilityField } from "@components/ui/UsernameAvailability";
-import { InfoIcon } from "@coss/ui/icons";
-import { zodResolver } from "@hookform/resolvers/zod";
 import type { TRPCClientErrorLike } from "@trpc/client";
 import { revalidateSettingsProfile } from "app/cache/path/settings/my-account";
 // eslint-disable-next-line no-restricted-imports
@@ -126,6 +132,32 @@ const ProfileView = ({ user }: Props) => {
 
   const [confirmPasswordOpen, setConfirmPasswordOpen] = useState(false);
   const [tempFormValues, setTempFormValues] = useState<ExtendedFormValues | null>(null);
+  const initialGalleryPhotos = (() => {
+    const raw = (user.metadata as { galleryPhotos?: unknown } | null)?.galleryPhotos;
+    const parsed = businessGalleryPhotosSchema.safeParse(raw);
+    return parsed.success ? parsed.data : [];
+  })();
+  const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>(initialGalleryPhotos);
+
+  const updateGalleryMutation = trpc.viewer.me.updateProfile.useMutation({
+    onSuccess: async () => {
+      await utils.viewer.me.invalidate();
+      revalidateSettingsProfile();
+    },
+    onError: () => {
+      setGalleryPhotos(initialGalleryPhotos);
+      showToast(t("error_updating_settings"), "error");
+    },
+  });
+
+  const handleGalleryPhotosChange = (nextPhotos: GalleryPhoto[]) => {
+    setGalleryPhotos(nextPhotos);
+    updateGalleryMutation.mutate({
+      metadata: {
+        galleryPhotos: nextPhotos,
+      },
+    });
+  };
   const [confirmPasswordErrorMessage, setConfirmPasswordDeleteErrorMessage] = useState("");
   const [showCreateAccountPasswordDialog, setShowCreateAccountPasswordDialog] = useState(false);
   const [showAccountDisconnectWarning, setShowAccountDisconnectWarning] = useState(false);
@@ -313,6 +345,28 @@ const ProfileView = ({ user }: Props) => {
           <CompanyEmailOrganizationBanner onDismissAction={() => setIsCompanyEmailAlertDismissed(true)} />
         </div>
       )}
+
+      {/* Business Photo Gallery */}
+      <section
+        aria-label={t("business_gallery_title")}
+        className="mt-8 rounded-xl border border-subtle bg-default px-4 py-5 sm:px-6">
+        <div className="mb-4 flex items-baseline justify-between gap-2">
+          <div>
+            <Label className="mb-0 font-semibold text-sm">{t("business_gallery_title")}</Label>
+            <p className="mt-0.5 text-muted-foreground text-xs">{t("business_gallery_subtitle")}</p>
+          </div>
+          <span className="type-micro tnum text-muted-foreground">
+            {galleryPhotos.length} / {MAX_BUSINESS_GALLERY_PHOTOS}
+          </span>
+        </div>
+        <PhotoGalleryManager
+          photos={galleryPhotos}
+          maxPhotos={MAX_BUSINESS_GALLERY_PHOTOS}
+          variant="business"
+          disabled={updateGalleryMutation.isPending}
+          onChange={handleGalleryPhotosChange}
+        />
+      </section>
 
       {/* Delete account Dialog */}
       <Dialog open={deleteAccountOpen} onOpenChange={setDeleteAccountOpen}>

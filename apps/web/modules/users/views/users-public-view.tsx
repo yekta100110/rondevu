@@ -1,12 +1,13 @@
 "use client";
 
+import { ArrowRightIcon, ClockIcon, MapPinIcon } from "@coss/ui/icons";
+import { getHumanReadableLocationValue } from "@rondevu/app-store/locations";
 import {
   sdkActionManager,
   useEmbedNonStylesConfig,
   useEmbedStyles,
   useIsEmbed,
 } from "@rondevu/embed-core/embed-iframe";
-import { getHumanReadableLocationValue } from "@rondevu/app-store/locations";
 import { useBrandColors } from "@rondevu/features/bookings/Booker/utils/use-brand-colors";
 import { BRAND_SCOPE_CLASS } from "@rondevu/features/bookings/components/brandScope";
 import { DiscountChip, PriceTag } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
@@ -19,11 +20,12 @@ import { Icon } from "@rondevu/ui/components/icon";
 import { OrgBanner } from "@rondevu/ui/components/organization-banner";
 import { UnpublishedEntity } from "@rondevu/ui/components/unpublished-entity";
 import EmptyPage from "@rondevu/web/modules/event-types/components/EmptyPage";
+import { BusinessPhotoShowcase } from "@rondevu/web/modules/gallery/BusinessPhotoShowcase";
+import { ServiceCoverThumbnail } from "@rondevu/web/modules/gallery/ServicePhotoShowcase";
 import type { getServerSideProps } from "@server/lib/[user]/getServerSideProps";
 import classNames from "classnames";
 import type { InferGetServerSidePropsType } from "next";
 import Link from "next/link";
-import { ArrowRightIcon, ClockIcon, MapPinIcon } from "@coss/ui/icons";
 import { Toaster } from "sonner";
 
 export type PageProps = InferGetServerSidePropsType<typeof getServerSideProps>;
@@ -81,51 +83,60 @@ export function UserPage(props: PageProps) {
           )}>
           <Reveal className="min-w-0">
             <header className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-sm)]">
-            {hasBanner && user.profile.organization?.bannerUrl ? (
-              <OrgBanner
-                alt={user.profile.organization.name ?? "Organization banner"}
-                imageSrc={user.profile.organization.bannerUrl}
-                className="h-20 w-full object-cover sm:h-24"
-              />
-            ) : (
-              <div className="relative h-20 bg-[var(--brand)] sm:h-24" aria-hidden>
-                <div className="absolute inset-0 opacity-[0.14] [background-image:radial-gradient(var(--brand-fg)_1px,transparent_1px)] [background-size:14px_14px]" />
-              </div>
-            )}
-            <div className="flex min-w-0 flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6">
-              <UserAvatar
-                size="lg"
-                user={{
-                  avatarUrl: user.avatarUrl,
-                  profile: user.profile,
-                  name: profile.name,
-                  username: profile.username,
-                }}
-                className="-mt-8 size-16 shrink-0 ring-4 ring-card sm:-mt-10 sm:size-20"
-              />
-              <div className="min-w-0 flex-1 sm:pb-1">
-                <h1 className="type-title-2 break-words text-foreground" data-testid="name-title">
-                  {profile.name}
-                  {(isOrg || user.verified) && (
-                    <Icon name="badge-check" className="mx-1 -mt-1 inline h-5 w-5 text-[var(--brand-ink)]" />
-                  )}
-                </h1>
-                {profile.username && (
-                  <p className="type-caption break-all font-mono text-muted-foreground">{`rondevu.org/${profile.username}`}</p>
-                )}
-              </div>
-            </div>
-            {!isBioEmpty && (
-              <>
-                {/* biome-ignore lint/security/noDangerouslySetInnerHtml: Content is sanitized via safeBio */}
-                <div
-                  className="wrap-break-word border-t px-5 py-3 text-muted-foreground text-sm sm:px-6 [&_a]:underline [&_a]:hover:text-foreground"
-                  dangerouslySetInnerHTML={{ __html: props.safeBio }}
+              {hasBanner && user.profile.organization?.bannerUrl ? (
+                <OrgBanner
+                  alt={user.profile.organization.name ?? "Organization banner"}
+                  imageSrc={user.profile.organization.bannerUrl}
+                  className="h-20 w-full object-cover sm:h-24"
                 />
-              </>
-            )}
-          </header>
+              ) : (
+                <div className="relative h-20 bg-[var(--brand)] sm:h-24" aria-hidden>
+                  <div className="absolute inset-0 opacity-[0.14] [background-image:radial-gradient(var(--brand-fg)_1px,transparent_1px)] [background-size:14px_14px]" />
+                </div>
+              )}
+              <div className="flex min-w-0 flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6">
+                <UserAvatar
+                  size="lg"
+                  user={{
+                    avatarUrl: user.avatarUrl,
+                    profile: user.profile,
+                    name: profile.name,
+                    username: profile.username,
+                  }}
+                  className="-mt-8 size-16 shrink-0 ring-4 ring-card sm:-mt-10 sm:size-20"
+                />
+                <div className="min-w-0 flex-1 sm:pb-1">
+                  <h1 className="type-title-2 break-words text-foreground" data-testid="name-title">
+                    {profile.name}
+                    {(isOrg || user.verified) && (
+                      <Icon
+                        name="badge-check"
+                        className="mx-1 -mt-1 inline h-5 w-5 text-[var(--brand-ink)]"
+                      />
+                    )}
+                  </h1>
+                  {profile.username && (
+                    <p className="type-caption break-all font-mono text-muted-foreground">{`rondevu.org/${profile.username}`}</p>
+                  )}
+                </div>
+              </div>
+              {!isBioEmpty && (
+                <>
+                  {/* biome-ignore lint/security/noDangerouslySetInnerHtml: Content is sanitized via safeBio */}
+                  <div
+                    className="wrap-break-word border-t px-5 py-3 text-muted-foreground text-sm sm:px-6 [&_a]:underline [&_a]:hover:text-foreground"
+                    dangerouslySetInnerHTML={{ __html: props.safeBio }}
+                  />
+                </>
+              )}
+            </header>
           </Reveal>
+
+          {profile.galleryPhotos && profile.galleryPhotos.length > 0 && (
+            <Reveal delay={0.03} className="min-w-0">
+              <BusinessPhotoShowcase photos={profile.galleryPhotos} businessName={profile.name} />
+            </Reveal>
+          )}
 
           {!isEventListEmpty && (
             <Reveal delay={0.06} className="min-w-0">
@@ -158,6 +169,10 @@ export function UserPage(props: PageProps) {
                       }}
                       className="tactile group relative flex w-full items-center gap-4 rounded-xl border border-border px-4 py-4 text-left transition-[border-color,background-color,box-shadow] duration-200 hover:border-[var(--brand)] hover:bg-[color-mix(in_oklab,var(--brand)_6%,transparent)] hover:shadow-[0_0_0_1px_var(--brand)]"
                       data-testid="event-type-link">
+                      <ServiceCoverThumbnail
+                        photos={type.metadata?.galleryPhotos}
+                        serviceTitle={type.title}
+                      />
                       <span className="min-w-0 flex-1">
                         <span className="type-callout block font-medium text-foreground">{type.title}</span>
                         <span className="type-footnote flex flex-wrap gap-x-4 text-muted-foreground">

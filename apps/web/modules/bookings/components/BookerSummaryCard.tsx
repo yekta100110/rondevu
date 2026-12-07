@@ -6,11 +6,16 @@ import { useBookerStoreContext } from "@rondevu/features/bookings/Booker/BookerS
 import { useBookerTime } from "@rondevu/features/bookings/Booker/hooks/useBookerTime";
 import { formatEventFromToTime } from "@rondevu/features/bookings/Booker/utils/dates";
 import type { BookerEvent } from "@rondevu/features/bookings/types";
-import { DiscountChip, PriceTag, usePriceText } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
+import {
+  DiscountChip,
+  PriceTag,
+  usePriceText,
+} from "@rondevu/features/eventtypes/components/DisplayPriceTag";
 import { formatDateTime } from "@rondevu/lib/dateTimeFormatter";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { EventTypeAutoTranslatedField, SchedulingType } from "@rondevu/prisma/enums";
 import { FluidSheet, triggerHaptic } from "@rondevu/ui/components/fluid";
+import { ServicePhotoStrip } from "@rondevu/web/modules/gallery/ServicePhotoShowcase";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import i18nConfiguration from "../../../../../i18n.json";
@@ -47,9 +52,7 @@ function resolveHostLabel(event: SummaryEvent, roundRobinHideOrgAndTeam?: boolea
   if (event.schedulingType === SchedulingType.ROUND_ROBIN || !event.subsetOfUsers?.length) {
     return event.profile?.name || null;
   }
-  const names = event.subsetOfUsers
-    .map((u) => u.name)
-    .filter((name): name is string => Boolean(name));
+  const names = event.subsetOfUsers.map((u) => u.name).filter((name): name is string => Boolean(name));
   return names.length ? names.join(", ") : event.profile?.name || null;
 }
 
@@ -75,6 +78,7 @@ function SummaryDetailsContent({
   locationLabel,
   timezone,
   displayPrice,
+  galleryPhotos,
   requiresConfirmation,
   t,
 }: {
@@ -85,11 +89,13 @@ function SummaryDetailsContent({
   locationLabel: string | null;
   timezone: string;
   displayPrice?: NonNullable<SummaryEvent["metadata"]>["displayPrice"];
+  galleryPhotos?: NonNullable<SummaryEvent["metadata"]>["galleryPhotos"];
   requiresConfirmation: boolean | null | undefined;
   t: TFunction;
 }) {
   return (
     <>
+      <ServicePhotoStrip photos={galleryPhotos} serviceTitle={serviceTitle} className="mb-4" />
       <dl className="type-callout grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5">
         {hostLabel && (
           <>
@@ -161,6 +167,7 @@ export function BookerSummaryCard({
   const hostLabel = resolveHostLabel(event, roundRobinHideOrgAndTeam);
   const locationLabel = resolveLocationLabel(event, t);
   const displayPrice = event.metadata?.displayPrice;
+  const galleryPhotos = event.metadata?.galleryPhotos;
 
   const formattedWhen = selectedTimeslot
     ? (() => {
@@ -186,6 +193,7 @@ export function BookerSummaryCard({
       className="hidden flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-xs)] lg:flex">
       <div className="grid gap-4 p-5">
         <p className="type-callout font-medium text-foreground">{t("book_summary")}</p>
+        <ServicePhotoStrip photos={galleryPhotos} serviceTitle={serviceTitle} />
         <dl className="type-callout grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5">
           {hostLabel && (
             <>
@@ -329,6 +337,7 @@ export function BookerMobileSummaryBar({
           locationLabel={locationLabel}
           timezone={timezone}
           displayPrice={displayPrice}
+          galleryPhotos={event.metadata?.galleryPhotos}
           requiresConfirmation={event.requiresConfirmation}
           t={t}
         />

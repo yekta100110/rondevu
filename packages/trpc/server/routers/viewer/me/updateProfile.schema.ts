@@ -1,16 +1,18 @@
 import { FULL_NAME_LENGTH_MAX_LIMIT } from "@rondevu/lib/constants";
 import { timeZoneSchema } from "@rondevu/lib/dayjs/timeZone.schema";
-import { bookerLayouts, userMetadata } from "@rondevu/prisma/zod-utils";
+import { bookerLayouts, businessGalleryPhotosSchema, userMetadata } from "@rondevu/prisma/zod-utils";
 import { z } from "zod";
 
 export type TUpdateUserMetadataAllowedKeys = {
   sessionTimeout?: number;
   defaultBookerLayouts?: z.infer<typeof bookerLayouts>;
+  galleryPhotos?: z.infer<typeof businessGalleryPhotosSchema>;
 };
 
 export const updateUserMetadataAllowedKeys: z.ZodType<TUpdateUserMetadataAllowedKeys> = z.object({
   sessionTimeout: z.number().optional(), // Minutes
   defaultBookerLayouts: bookerLayouts.optional(),
+  galleryPhotos: businessGalleryPhotosSchema.optional(),
 });
 
 export type TUpdateProfileInputSchemaInput = {

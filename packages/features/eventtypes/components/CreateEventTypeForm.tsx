@@ -1,20 +1,17 @@
-import type { ReactNode } from "react";
-import { useState } from "react";
-import type { UseFormReturn } from "react-hook-form";
-
 import { useIsPlatform } from "@rondevu/atoms/hooks/useIsPlatform";
+import type { createEventTypeInput } from "@rondevu/features/eventtypes/lib/types";
 import { MAX_EVENT_DURATION_MINUTES, MIN_EVENT_DURATION_MINUTES } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { md } from "@rondevu/lib/markdownIt";
 import slugify from "@rondevu/lib/slugify";
 import turndown from "@rondevu/lib/turndownService";
 import { Editor } from "@rondevu/ui/components/editor";
-import { Form } from "@rondevu/ui/components/form";
-import { TextAreaField } from "@rondevu/ui/components/form";
-import { TextField } from "@rondevu/ui/components/form";
+import { Form, TextAreaField, TextField } from "@rondevu/ui/components/form";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
+import type { ReactNode } from "react";
+import { useState } from "react";
+import type { UseFormReturn } from "react-hook-form";
 import type { z } from "zod";
-import { createEventTypeInput } from "@rondevu/features/eventtypes/lib/types";
 
 type CreateEventTypeFormValues = z.infer<typeof createEventTypeInput>;
 
@@ -113,10 +110,14 @@ export default function CreateEventTypeForm({
         )}
         <>
           {isPlatform ? (
-            <TextAreaField {...register("description")} placeholder={t("quick_video_meeting")} />
+            <TextAreaField
+              label={t("describe_your_service")}
+              {...register("description")}
+              placeholder={t("quick_video_meeting")}
+            />
           ) : (
             <Editor
-              label={t("description")}
+              label={t("describe_your_service")}
               getText={() => md.render(form.getValues("description") || "")}
               setText={(value: string) => form.setValue("description", turndown(value))}
               excludedToolbarItems={["blockType", "link"]}
