@@ -1,9 +1,9 @@
+import { ProfileSchema } from "@components/schemas/ProfileSchema";
+import { buildLegacyCtx, decodeParams } from "@lib/buildLegacyCtx";
 import { getBillingService } from "@rondevu/features/billing-polar/di/BillingService.container";
 import type { PublicTeamDto } from "@rondevu/features/teams/services/TeamService";
 import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { prisma } from "@rondevu/prisma";
-import { ProfileSchema } from "@components/schemas/ProfileSchema";
-import { buildLegacyCtx, decodeParams } from "@lib/buildLegacyCtx";
 import { getServerSideProps } from "@server/lib/[user]/getServerSideProps";
 import type { PageProps } from "app/_types";
 import { generateMeetingMetadata, getTranslate } from "app/_utils";
@@ -85,10 +85,7 @@ const ServerPage = async ({ params, searchParams }: PageProps): Promise<JSX.Elem
   );
 
   if (publicTeam) {
-    if (
-      typeof publicTeam.ownerId === "number" &&
-      !(await getBillingService().hasAccess(publicTeam.ownerId))
-    ) {
+    if (!(await getBillingService().hasTeamOwnerAccess(publicTeam.id))) {
       const t = await getTranslate();
       return (
         <BookingsPausedNotice

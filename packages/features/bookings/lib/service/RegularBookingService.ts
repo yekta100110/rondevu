@@ -439,7 +439,8 @@ export interface IBookingServiceDependencies {
   bookingEventHandler: BookingEventHandlerService;
   webhookProducer: IWebhookProducerService;
   /** Paid-access check for the organizer; optional so existing test setups keep working. */
-  billingAccess?: Pick<BillingService, "hasAccess">;
+  billingAccess?: Pick<BillingService, "hasAccess"> &
+    Partial<Pick<BillingService, "hasTeamAccess" | "hasTeamOwnerAccess">>;
 }
 
 async function validateRescheduleRestrictions({
@@ -1207,13 +1208,25 @@ async function handler(
     : users[0];
 
   // Without paid access the public page takes no new bookings; reschedules of existing ones still work.
-  if (
-    deps.billingAccess &&
-    !rawBookingData.rescheduleUid &&
-    organizerUser &&
-    !(await deps.billingAccess.hasAccess(organizerUser.id))
-  ) {
-    throw new ErrorWithCode(ErrorCode.OrganizerNotAcceptingBookings, ErrorCode.OrganizerNotAcceptingBookings);
+  // For team event types (including managed/invited staff), the team owner's active access covers bookings.
+  if (deps.billingAccess && !rawBookingData.rescheduleUid && organizerUser) {
+    const hasPersonalAccess = await deps.billingAccess.hasAccess(organizerUser.id);
+    const billingTeamId = eventType.teamId ?? eventType.parent?.teamId ?? null;
+    const hasTeamCoverage =
+      !hasPersonalAccess && billingTeamId !== null
+        ? deps.billingAccess.hasTeamAccess
+          ? await deps.billingAccess.hasTeamAccess(organizerUser.id, billingTeamId)
+          : deps.billingAccess.hasTeamOwnerAccess
+            ? await deps.billingAccess.hasTeamOwnerAccess(billingTeamId)
+            : false
+        : false;
+
+    if (!hasPersonalAccess && !hasTeamCoverage) {
+      throw new ErrorWithCode(
+        ErrorCode.OrganizerNotAcceptingBookings,
+        ErrorCode.OrganizerNotAcceptingBookings
+      );
+    }
   }
 
   const tOrganizer = await getTranslation(organizerUser?.locale ?? "en", "common");

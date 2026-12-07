@@ -51,6 +51,16 @@ export class FakeBillingRepository implements IBillingRepository {
     return this.teamOwnersByUser.get(userId) ?? [];
   }
 
+  async findAcceptedTeamOwnerIdsByTeamId(teamId: number) {
+    const ownerIds = new Set<number>();
+    for (const rows of this.teamOwnersByUser.values()) {
+      for (const row of rows) {
+        if (row.teamId === teamId) ownerIds.add(row.ownerId);
+      }
+    }
+    return Array.from(ownerIds);
+  }
+
   addUser(user: Partial<BillingUserRecord> & { id: number }) {
     this.users.set(user.id, {
       email: `u${user.id}@example.com`,

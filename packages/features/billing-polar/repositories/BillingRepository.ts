@@ -150,6 +150,20 @@ export class BillingRepository {
     return result;
   }
 
+  async findAcceptedTeamOwnerIdsByTeamId(teamId: number): Promise<number[]> {
+    const owners = await this.prismaClient.membership.findMany({
+      where: {
+        teamId,
+        role: "OWNER",
+        accepted: true,
+        team: { isOrganization: false },
+      },
+      select: { userId: true },
+      orderBy: { id: "asc" },
+    });
+    return owners.map((owner) => owner.userId);
+  }
+
   countOwnedTeams(userId: number): Promise<number> {
     return this.prismaClient.membership.count({
       where: {

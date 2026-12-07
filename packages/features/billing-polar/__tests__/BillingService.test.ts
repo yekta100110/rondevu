@@ -549,6 +549,27 @@ describe("BillingService", () => {
 
       expect(await service.hasTeamAccess(2, 99, MID_PERIOD)).toBe(false);
     });
+
+    it("grants public team owner access when the team owner has an active outreach demo, manual access, or subscription", async () => {
+      repo.addUser({
+        id: 10,
+        email: "demo-owner@example.com",
+        metadata: { isOutreachDemo: true, demoExpiresAt: "2026-12-20T00:00:00.000Z" },
+      });
+      repo.addUser({ id: 11, email: "staff@managed.rondevu.invalid" });
+      repo.addTeamMember(11, 77, 10);
+
+      expect(await service.hasAccess(11, MID_PERIOD)).toBe(false);
+      expect(await service.hasTeamAccess(11, 77, MID_PERIOD)).toBe(true);
+      expect(await service.hasTeamOwnerAccess(77, MID_PERIOD)).toBe(true);
+
+      // Expired demo owner loses both team member coverage and public team owner access
+      expect(await service.hasTeamAccess(11, 77, new Date("2026-12-25T00:00:00.000Z"))).toBe(false);
+      expect(await service.hasTeamOwnerAccess(77, new Date("2026-12-25T00:00:00.000Z"))).toBe(false);
+
+      // Unknown team with no owners is denied
+      expect(await service.hasTeamOwnerAccess(999, MID_PERIOD)).toBe(false);
+    });
   });
 
   describe("plan tier & team creation paywall", () => {

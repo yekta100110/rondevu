@@ -369,6 +369,18 @@ export class BillingService {
   }
 
   /**
+   * Checks whether any accepted OWNER of `teamId` holds active paid/demo/manual/admin access.
+   * Used for public team booking pages where no logged-in member context exists.
+   */
+  async hasTeamOwnerAccess(teamId: number, now: Date = new Date()): Promise<boolean> {
+    const ownerIds = await this.deps.billingRepository.findAcceptedTeamOwnerIdsByTeamId(teamId);
+    for (const ownerId of ownerIds) {
+      if (await this.hasAccess(ownerId, now)) return true;
+    }
+    return false;
+  }
+
+  /**
    * Returns the first accepted non-org team ID whose owner has active paid access, or null.
    */
   async findFirstCoveredTeamId(userId: number, now: Date = new Date()): Promise<number | null> {

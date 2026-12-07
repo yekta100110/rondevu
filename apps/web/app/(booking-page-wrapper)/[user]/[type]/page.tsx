@@ -43,19 +43,26 @@ const ServerPage = async ({ params, searchParams }: PageProps): Promise<JSX.Elem
   const { eventData, user } = props;
 
   // The booking API refuses new bookings for organizers without paid access; say so up front.
+  const teamId = eventData?.teamId;
   const ownerId = eventData?.owner?.id;
-  if (
-    !props.rescheduleUid &&
-    typeof ownerId === "number" &&
-    !(await getBillingService().hasAccess(ownerId))
-  ) {
-    const t = await getTranslate();
-    return (
-      <BookingsPausedNotice
-        title={t("bookings_paused_title")}
-        description={t("organizer_not_accepting_bookings")}
-      />
-    );
+  if (!props.rescheduleUid) {
+    const billingService = getBillingService();
+    const hasAccess =
+      typeof teamId === "number"
+        ? await billingService.hasTeamOwnerAccess(teamId)
+        : typeof ownerId === "number"
+          ? await billingService.hasAccess(ownerId)
+          : true;
+
+    if (!hasAccess) {
+      const t = await getTranslate();
+      return (
+        <BookingsPausedNotice
+          title={t("bookings_paused_title")}
+          description={t("organizer_not_accepting_bookings")}
+        />
+      );
+    }
   }
 
   const hasNativePrice = typeof eventData?.price === "number" && eventData.price > 0;

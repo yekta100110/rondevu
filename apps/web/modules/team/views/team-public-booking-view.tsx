@@ -280,6 +280,11 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const allowAnyStaff = bookingConfig?.allowAnyStaff ?? true;
 
   const siraParam = searchParams?.get("sira");
+  const rescheduleUidParam = searchParams?.get("rescheduleUid")?.trim() || null;
+  const rescheduledByParam = searchParams?.get("rescheduledBy")?.trim() || undefined;
+  const serviceSlugParam = searchParams?.get("service")?.trim() || null;
+  const staffIdParamRaw = searchParams?.get("staffId");
+  const staffIdParam = staffIdParamRaw ? Number(staffIdParamRaw) : null;
   const order: BookingOrder =
     siraParam === "personel" ? "staff" : siraParam === "hizmet" ? "service" : team.bookingOrder;
 
@@ -289,16 +294,37 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
     [order]
   );
 
-  const [stepIndex, setStepIndex] = useState(0);
+  const bookableServices = useMemo(
+    () => team.services.filter((svc) => team.staff.some((person) => person.serviceIds.includes(svc.id))),
+    [team.services, team.staff]
+  );
+
+  const initialMatchedService = useMemo(
+    () => (serviceSlugParam ? (bookableServices.find((svc) => svc.slug === serviceSlugParam) ?? null) : null),
+    [bookableServices, serviceSlugParam]
+  );
+  const initialMatchedStaff = useMemo(() => {
+    if (!staffIdParam || Number.isNaN(staffIdParam)) return null;
+    return team.staff.find((person) => person.id === staffIdParam) ?? null;
+  }, [staffIdParam, team.staff]);
+
+  const [stepIndex, setStepIndex] = useState(() =>
+    rescheduleUidParam && initialMatchedService ? steps.indexOf("time") : 0
+  );
   const [stepDirection, setStepDirection] = useState<1 | -1>(1);
   const paneMotion = useMemo(
     () => buildPaneMotion(stepDirection, reducedMotion),
     [stepDirection, reducedMotion]
   );
-  const [selectedStaff, setSelectedStaff] = useState<StaffSelection | null>(order === "staff" ? "any" : null);
-  const [selectedService, setSelectedService] = useState<PublicTeamServiceDto | null>(
-    order === "service" ? (team.services[0] ?? null) : null
-  );
+  const [selectedStaff, setSelectedStaff] = useState<StaffSelection | null>(() => {
+    if (initialMatchedStaff) return initialMatchedStaff;
+    if (rescheduleUidParam && initialMatchedService) return "any";
+    return order === "staff" ? "any" : null;
+  });
+  const [selectedService, setSelectedService] = useState<PublicTeamServiceDto | null>(() => {
+    if (initialMatchedService) return initialMatchedService;
+    return order === "service" ? (bookableServices[0] ?? null) : null;
+  });
 
   const [timeZone, setTimeZone] = useState("Europe/Istanbul");
   const [browsingMonth, setBrowsingMonth] = useState<Dayjs>(() => dayjs().startOf("month"));
@@ -324,16 +350,32 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   }, []);
 
   useEffect(() => {
+    if (rescheduleUidParam && initialMatchedService) {
+      setSelectedService(initialMatchedService);
+      setSelectedStaff(initialMatchedStaff ?? (allowAnyStaff ? "any" : (team.staff[0] ?? null)));
+      setStepIndex(steps.indexOf("time"));
+      setSelectedSlotIso(null);
+      return;
+    }
     setStepIndex(0);
     setSelectedSlotIso(null);
     if (order === "staff") {
       setSelectedStaff(allowAnyStaff ? "any" : (team.staff[0] ?? null));
       setSelectedService(null);
     } else {
-      setSelectedService(team.services[0] ?? null);
+      setSelectedService(bookableServices[0] ?? null);
       setSelectedStaff(null);
     }
-  }, [order, team.services, team.staff, allowAnyStaff]);
+  }, [
+    order,
+    bookableServices,
+    team.staff,
+    allowAnyStaff,
+    rescheduleUidParam,
+    initialMatchedService,
+    initialMatchedStaff,
+    steps,
+  ]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -344,11 +386,6 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   }, [cooldown]);
 
   const currentStep = steps[stepIndex] ?? steps[0];
-
-  const bookableServices = useMemo(
-    () => team.services.filter((svc) => team.staff.some((person) => person.serviceIds.includes(svc.id))),
-    [team.services, team.staff]
-  );
 
   const availableServices = useMemo(() => {
     if (order === "staff" && selectedStaff && selectedStaff !== "any") {
@@ -465,7 +502,8 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const selectedServiceConfig = selectedService ? bookingConfig?.services?.[selectedService.id] : undefined;
   const confirmationChannel = selectedServiceConfig?.confirmationChannel ?? "email";
   const isPhoneConfirmation = confirmationChannel === "phone";
-  const requiresVerification = selectedServiceConfig?.requiresVerification ?? isPhoneConfirmation;
+  const requiresVerification =
+    !rescheduleUidParam && (selectedServiceConfig?.requiresVerification ?? isPhoneConfirmation);
 
   const phoneDigits = phoneInput.replace(/\D/g, "");
   const hasPhoneInput = phoneDigits.length > 0;
@@ -598,6 +636,8 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
         metadata: {},
         routedTeamMemberIds,
         rrHostSubsetIds,
+        ...(rescheduleUidParam ? { rescheduleUid: rescheduleUidParam } : {}),
+        ...(rescheduledByParam ? { rescheduledBy: rescheduledByParam } : {}),
         ...(requiresVerification ? { verificationCode: code } : {}),
         responses: {
           name: name.trim(),

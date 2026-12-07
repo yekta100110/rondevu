@@ -1,8 +1,6 @@
 // page can be a server component
-import type { GetServerSidePropsContext } from "next";
-import { URLSearchParams } from "node:url";
-import { z } from "zod";
 
+import { URLSearchParams } from "node:url";
 import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
 import { buildEventUrlFromBooking } from "@rondevu/features/bookings/lib/buildEventUrlFromBooking";
 import { determineReschedulePreventionRedirect } from "@rondevu/features/bookings/lib/reschedule/determineReschedulePreventionRedirect";
@@ -10,6 +8,8 @@ import { getDefaultEvent } from "@rondevu/features/eventtypes/lib/defaultEvents"
 import { UserRepository } from "@rondevu/features/users/repositories/UserRepository";
 import { maybeGetBookingUidFromSeat } from "@rondevu/lib/server/maybeGetBookingUidFromSeat";
 import prisma, { bookingMinimalSelect } from "@rondevu/prisma";
+import type { GetServerSidePropsContext } from "next";
+import { z } from "zod";
 
 const querySchema = z.object({
   uid: z.string(),
@@ -197,9 +197,21 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
     destinationUrlSearchParams.set("rescheduledBy", currentUserEmail);
   }
 
+  // Team public booking lives at /team/[slug] (there is no /team/[slug]/[type] route).
+  const isTeamBooking = Boolean(eventType.team?.slug && !booking.dynamicGroupSlugRef);
+  const destinationBaseUrl = isTeamBooking ? `/team/${eventType.team!.slug}` : eventUrl;
+  if (isTeamBooking) {
+    if (eventType.slug) {
+      destinationUrlSearchParams.set("service", eventType.slug);
+    }
+    if (booking.userId) {
+      destinationUrlSearchParams.set("staffId", String(booking.userId));
+    }
+  }
+
   return {
     redirect: {
-      destination: `${eventUrl}?${destinationUrlSearchParams.toString()}${
+      destination: `${destinationBaseUrl}?${destinationUrlSearchParams.toString()}${
         eventType.seatsPerTimeSlot ? "&bookingUid=null" : ""
       }`,
       permanent: false,
