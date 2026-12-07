@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A1A1E"/>
+      <stop offset="100%" stop-color="#0B0B0D"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="113" fill="url(#bg)"/>
+  <rect x="2.048" y="2.048" width="507.904" height="507.904" rx="110.952" stroke="url(#rim)" stroke-width="4.096"/>
+  <g transform="translate(51.75, 64.80) scale(13.7552)">
+    <path fill="#F7F7F8" d="M1.3 10.2H3.8V12.45C4.65 10.75 6.25 9.85 8.3 9.85C8.85 9.85 9.35 9.93 9.75 10.06V12.62C9.3 12.48 8.75 12.4 8.1 12.4C5.65 12.4 3.9 13.95 3.9 16.6V22.0H1.3V10.2Z"/>
+    <path fill="#F7F7F8" fill-rule="evenodd" clip-rule="evenodd" d="M19.7 5.5a8.4 8.4 0 1 0 0 16.8a8.4 8.4 0 1 0 0-16.8ZM19.7 8.15a5.75 5.75 0 1 1 0 11.5a5.75 5.75 0 1 1 0-11.5Z"/>
+  </g>
+</svg>
