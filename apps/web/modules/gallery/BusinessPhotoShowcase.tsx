@@ -3,7 +3,7 @@
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import type { GalleryPhoto } from "@rondevu/prisma/zod-utils";
 import classNames from "classnames";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PhotoLightbox } from "./PhotoLightbox";
 
 type BusinessPhotoShowcaseProps = {
@@ -13,17 +13,29 @@ type BusinessPhotoShowcaseProps = {
 };
 
 function ShowcaseImage({ photo, alt, className }: { photo: GalleryPhoto; alt: string; className?: string }) {
-  const [loaded, setLoaded] = useState(false);
+  const isDataUri = photo.url.startsWith("data:");
+  const [loaded, setLoaded] = useState(isDataUri);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    if (photo.url.startsWith("data:") || imgRef.current?.complete) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [photo.url]);
 
   return (
     <div className={classNames("relative h-full w-full overflow-hidden bg-muted", className)}>
       {!loaded && <div className="animate-skeleton absolute inset-0" aria-hidden="true" />}
       <img
+        ref={imgRef}
         src={photo.url}
         alt={alt}
-        loading="lazy"
+        loading={isDataUri ? undefined : "lazy"}
         decoding="async"
         onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
         className={classNames(
           "h-full w-full object-cover transition-transform duration-300 motion-reduce:transition-none group-hover:scale-[1.03] motion-reduce:group-hover:scale-100",
           loaded ? "opacity-100" : "opacity-0"

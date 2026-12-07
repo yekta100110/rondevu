@@ -48,6 +48,7 @@ import {
 } from "@rondevu/web/modules/event-types/components/CreateEventTypeDialog";
 import { DuplicateDialog } from "@rondevu/web/modules/event-types/components/DuplicateDialog";
 import { InfiniteSkeletonLoader } from "@rondevu/web/modules/event-types/components/SkeletonLoader";
+import { ServiceCoverThumbnail } from "@rondevu/web/modules/gallery/ServicePhotoShowcase";
 import { TRPCClientError } from "@trpc/client";
 import type { TFunction } from "i18next";
 import Link from "next/link";
@@ -196,6 +197,7 @@ const Item = ({
   const showAssignedBadge = isRoundRobinOrCollective && isCurrentUserHost;
   const isVisible = isManagedEventType || !type.hidden;
   const displayPrice = type.metadata?.displayPrice;
+  const galleryPhotos = type.metadata?.galleryPhotos;
   const durations = type.metadata?.multipleDuration?.length ? type.metadata.multipleDuration : [type.length];
   const locationText = "locations" in type ? firstLocationLabel(type.locations, t) : null;
   const recurring = parseRecurringEvent(type.recurringEvent);
@@ -274,6 +276,13 @@ const Item = ({
           isVisible ? "bg-foreground" : "bg-border"
         )}
       />
+      {galleryPhotos && galleryPhotos.length > 0 && (
+        <ServiceCoverThumbnail
+          photos={galleryPhotos}
+          serviceTitle={type.title}
+          className="!h-12 !w-16 sm:!h-14 sm:!w-[72px]"
+        />
+      )}
       {readOnly ? (
         <div className="min-w-0 flex-1">{body}</div>
       ) : (
