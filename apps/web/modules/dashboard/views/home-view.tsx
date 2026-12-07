@@ -96,7 +96,15 @@ function toWhatsAppDigits(phone: string): string {
   return digits;
 }
 
-function EmptyState({ username, teamSlug }: { username: string | null; teamSlug?: string | null }) {
+function EmptyState({
+  username,
+  teamSlug,
+  onOpenManualBooking,
+}: {
+  username: string | null;
+  teamSlug?: string | null;
+  onOpenManualBooking: () => void;
+}) {
   const { t } = useLocale();
   const url = teamSlug ? `${WEBAPP_URL}/team/${teamSlug}` : publicPageUrl(username);
   return (
@@ -106,7 +114,14 @@ function EmptyState({ username, teamSlug }: { username: string | null; teamSlug?
       title={t("dash_empty_title")}
       description={t("dash_empty_description")}
       primaryAction={
+        <Button size="sm" onClick={onOpenManualBooking}>
+          <PlusIcon className="size-3.5" />
+          {t("dash_manual_booking_btn")}
+        </Button>
+      }
+      secondaryAction={
         <Button
+          variant="outline"
           size="sm"
           onClick={async () => {
             try {
@@ -119,11 +134,6 @@ function EmptyState({ username, teamSlug }: { username: string | null; teamSlug?
           }}>
           <CopyIcon className="size-3.5" />
           {t("dash_copy_link")}
-        </Button>
-      }
-      secondaryAction={
-        <Button variant="outline" size="sm" render={<Link href="/event-types" />}>
-          {t("dash_edit_services")}
         </Button>
       }
     />
@@ -351,6 +361,8 @@ function HomeKpiStrip({ data }: { data: DashboardHomeDto }) {
 function HomeAppointmentDetail({
   booking,
   dayBookings,
+  shareUrl,
+  onOpenManualBooking,
   canViewFinance,
   canManageFinance,
   canMarkNoShowOrDebt,
@@ -363,6 +375,8 @@ function HomeAppointmentDetail({
 }: {
   booking: HomeBookingDto | null;
   dayBookings?: HomeBookingDto[];
+  shareUrl?: string;
+  onOpenManualBooking?: () => void;
   canViewFinance: boolean;
   canManageFinance: boolean;
   canMarkNoShowOrDebt: boolean;
@@ -405,14 +419,45 @@ function HomeAppointmentDetail({
 
   if (!booking) {
     return (
-      <PanelEmptyState
-        variant="clear"
-        sketch="timeline"
-        compact
-        title={t("dash_detail_empty_title")}
-        description={t("dash_detail_empty_description")}
-        className="border-0 bg-transparent shadow-none"
-      />
+      <div className="grid content-start gap-4 py-2">
+        <div>
+          <p className="font-semibold text-sm text-foreground">{t("dash_quick_share_title")}</p>
+          <p className="mt-1 text-muted-foreground text-xs leading-relaxed">{t("dash_quick_share_desc")}</p>
+        </div>
+        {shareUrl ? (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2">
+            <span className="truncate font-mono text-muted-foreground text-xs">
+              {shareUrl.replace(/^https?:\/\//, "")}
+            </span>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(shareUrl);
+                  triggerHaptic("success");
+                  showToast(t("link_copied"), "success");
+                } catch {
+                  showToast(t("something_went_wrong"), "error");
+                }
+              }}>
+              <CopyIcon className="size-3" />
+              {t("copy")}
+            </Button>
+          </div>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {onOpenManualBooking ? (
+            <Button size="sm" onClick={onOpenManualBooking}>
+              <PlusIcon className="size-3.5" />
+              {t("dash_manual_booking_btn")}
+            </Button>
+          ) : null}
+          <Button size="sm" variant="outline" render={<Link href="/event-types" />}>
+            {t("dash_edit_services")}
+          </Button>
+        </div>
+      </div>
     );
   }
 
@@ -802,6 +847,12 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
   }, [urlPeriod]);
 
   useEffect(() => {
+    if (searchParams?.get("manual") === "1") {
+      setManualBookingOpen(true);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     if (!undoBanner) return;
     const timer = setTimeout(() => setUndoBanner(null), 5000);
     return () => clearTimeout(timer);
@@ -1123,6 +1174,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
         <EmptyState
           username={data.username}
           teamSlug={data.workspaceMode === "team" ? (me?.teamSummary?.slug ?? null) : null}
+          onOpenManualBooking={() => setManualBookingOpen(true)}
         />
       ) : (
         <>
@@ -1220,6 +1272,61 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
                   onSelectDay={(cell) => handleSelectDay(cell.dateKey)}
                 />
               )}
+
+              {/* Day Pulse Strip */}
+              <div className="mt-3 grid grid-cols-1 gap-2 border-border/60 border-t pt-3 sm:grid-cols-3">
+                <button
+                  type="button"
+                  disabled={!data.bookings[0]}
+                  onClick={() => {
+                    const nextB =
+                      data.bookings.find(
+                        (b) => b.displayStatus === "confirmed" || b.displayStatus === "pending"
+                      ) ?? data.bookings[0];
+                    if (nextB) handleSelectBooking(nextB);
+                  }}
+                  className="tactile rounded-lg border border-border/70 bg-muted/25 px-3 py-2 text-left transition-colors hover:border-foreground/25 disabled:opacity-60">
+                  <p className="type-micro text-muted-foreground">{t("dash_pulse_next_booking")}</p>
+                  <p className="mt-0.5 truncate font-medium text-xs text-foreground tnum">
+                    {(() => {
+                      const nextB =
+                        data.bookings.find(
+                          (b) => b.displayStatus === "confirmed" || b.displayStatus === "pending"
+                        ) ?? data.bookings[0];
+                      return nextB
+                        ? `${fmtClock(nextB.startMinute)} · ${nextB.clientName ?? t("dash_unknown_client")}`
+                        : t("dash_pulse_no_next");
+                    })()}
+                  </p>
+                </button>
+                <Link
+                  href="/bookings/unconfirmed"
+                  className="tactile rounded-lg border border-border/70 bg-muted/25 px-3 py-2 text-left transition-colors hover:border-foreground/25">
+                  <p className="type-micro text-muted-foreground">{t("dash_pulse_pending")}</p>
+                  <p className="mt-0.5 font-medium text-xs text-foreground tnum">
+                    {pendingBookings.length > 0
+                      ? t("dash_pulse_pending_count", { count: pendingBookings.length })
+                      : t("dash_pulse_all_clear")}
+                  </p>
+                </Link>
+                {data.permissions.canViewFinance ? (
+                  <Link
+                    href="/kasa"
+                    className="tactile rounded-lg border border-border/70 bg-muted/25 px-3 py-2 text-left transition-colors hover:border-foreground/25">
+                    <p className="type-micro text-muted-foreground">{t("dash_pulse_today_cash")}</p>
+                    <p className="mt-0.5 font-mono font-medium text-xs text-foreground tnum">
+                      {formatLira(data.kpis.revenue ?? 0)}
+                    </p>
+                  </Link>
+                ) : (
+                  <Link
+                    href="/event-types"
+                    className="tactile rounded-lg border border-border/70 bg-muted/25 px-3 py-2 text-left transition-colors hover:border-foreground/25">
+                    <p className="type-micro text-muted-foreground">{t("dash_edit_services")}</p>
+                    <p className="mt-0.5 font-medium text-xs text-foreground">{t("dash_view_all")}</p>
+                  </Link>
+                )}
+              </div>
             </SectionCard>
 
             <div className="hidden flex-col gap-4 lg:col-span-4 lg:flex">
@@ -1274,6 +1381,12 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
                 <HomeAppointmentDetail
                   booking={selectedBooking}
                   dayBookings={selectedDateKey ? dayBookings : undefined}
+                  shareUrl={
+                    data.workspaceMode === "team" && me?.teamSummary?.slug
+                      ? `${WEBAPP_URL}/team/${me.teamSummary.slug}`
+                      : publicPageUrl(data.username)
+                  }
+                  onOpenManualBooking={() => setManualBookingOpen(true)}
                   canViewFinance={data.permissions.canViewFinance}
                   canManageFinance={data.permissions.canManageFinance}
                   canMarkNoShowOrDebt={data.permissions.canMarkNoShowOrDebt}

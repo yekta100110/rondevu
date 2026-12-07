@@ -12,6 +12,7 @@ export type DemoAppointment = {
 };
 
 export interface FeatureCardCopy {
+  badge?: string;
   title: string;
   description: string;
 }
@@ -24,6 +25,10 @@ export interface FeatureTour {
     reminders: FeatureCardCopy;
     teamRoster: FeatureCardCopy;
     approvalRules: FeatureCardCopy;
+    customerCrm: FeatureCardCopy;
+    loyalty: FeatureCardCopy;
+    coupons: FeatureCardCopy;
+    financeLedger: FeatureCardCopy;
     groupRecurring: FeatureCardCopy;
     phoneOtp: FeatureCardCopy;
   };
@@ -117,10 +122,10 @@ export const homeContent: Record<Locale, HomeContent> = {
       theme: "Temayı değiştir",
     },
     hero: {
-      title: "Randevularınız SMS doğrulamayla dolsun, çakışmasın.",
+      title: "Telefon ve DM trafiğini bırakın, takviminiz kendiliğinden dolsun.",
       subtitle:
-        "Müsait saatlerinizi tek bağlantıyla paylaşın. Müşteriniz uygulama indirmeden saatini seçsin; onay ve hatırlatma SMS ve e-postayla gitsin.",
-      primary: "Hemen Başla",
+        "Müşteriniz uygulama indirmeden bağlantınızdan boş saati seçer; hatırlatma mesajı zamanında gider, gelmeyenler azalır. Müşteri geçmişinden günlük kasaya kadar tüm işiniz tek ekranda toplanır.",
+      primary: "7 Gün Ücretsiz Dene",
       secondary: "Nasıl çalışır",
       ringIdle: "1440 dakika, tek halkada",
       ringTomorrow: "yarın",
@@ -128,7 +133,7 @@ export const homeContent: Record<Locale, HomeContent> = {
       ringBooked: "rezerve edildi",
     },
     preview: {
-      url: "app.rondevu.org/bugun",
+      url: "rondevu.org/bugun",
       caption: "Örnek ekran, kurgusal veriler",
       sidebar: [
         {
@@ -138,6 +143,7 @@ export const homeContent: Record<Locale, HomeContent> = {
             { label: "Randevular", badge: "23" },
             { label: "İstatistik" },
             { label: "Müşteriler" },
+            { label: "Kasa" },
           ],
         },
         {
@@ -247,8 +253,9 @@ export const homeContent: Record<Locale, HomeContent> = {
       change: "Değiştir",
     },
     features: {
-      title: "Randevu yönetiminiz için gereken her şey, tek yerde.",
-      subtitle: "Karmaşık kurumsal menüler olmadan, işletmenizin her gün gerçekten kullandığı araçlar.",
+      title: "Kağıt defter, Excel ve dağınık mesajlar yerine tek düzen.",
+      subtitle:
+        "Randevuyu almaktan müşteriyi elde tutmaya ve günlük kasayı kapatmaya kadar her adım birbirine bağlı.",
       cards: {
         calendarSync: {
           title: "Takvim eşitleme",
@@ -256,7 +263,7 @@ export const homeContent: Record<Locale, HomeContent> = {
             "Google, Apple ve Outlook takviminizdeki dolu saatler rOndevu sayfanızda kendiliğinden kapanır.",
         },
         reminders: {
-          title: "SMS ve e-posta hatırlatma",
+          title: "Otomatik hatırlatma mesajları",
           description:
             "Onay, erteleme ve yaklaşan saat bildirimleri müşterinize zamanında gider; gelmeyen randevular azalır.",
         },
@@ -270,15 +277,39 @@ export const homeContent: Record<Locale, HomeContent> = {
           description:
             "İstediğiniz hizmetleri onayınıza bağlayın; seanslar arasına tampon süre, günlük sınır ve izin günü ekleyin.",
         },
+        customerCrm: {
+          badge: "Yeni · Müşteri Geçmişi",
+          title: "Tek kartta müşteri geçmişi",
+          description:
+            'Her müşterinin geçmiş randevularını, tercihlerini, özel notlarını ve gelmeme sayısını tek ekranda görün. "Geçen sefer ne yapmıştık?" diye defter karıştırmadan kişisel hizmet verin.',
+        },
+        loyalty: {
+          badge: "Yeni · Müşteri Tutma",
+          title: "Hizmete özel sadakat programı",
+          description:
+            "Düzenli gelen müşterilerinizi seçtiğiniz hizmetlerde yüzde veya TL indirimiyle ödüllendirin. Her gelişte otomatik işleyen puanlarla tek seferlik ziyaretçileri sürekli müşteriye dönüştürün.",
+        },
+        coupons: {
+          badge: "Yeni · Kampanya",
+          title: "Esnek indirim kuponları",
+          description:
+            "Boş kalan saatleri doldurmak veya sezon kampanyaları açmak için özel kupon kodları oluşturun. Müşteriniz randevu alırken kodu girsin, indirim tutarı hesaba doğrudan yansısın.",
+        },
+        financeLedger: {
+          badge: "Yeni · Kasa & Finans",
+          title: "Kasa, gider ve net kâr takibi",
+          description:
+            "Günlük kasa girişlerini, kira ve malzeme gibi sabit giderleri ve bekleyen alacakları aynı yerden izleyin. Ay sonunda yalnız ciroyu değil, elinizde kalan net kârı görün.",
+        },
         groupRecurring: {
           title: "Grup ve tekrarlanan randevular",
           description:
             "Kontenjanlı grup seansı açın ya da düzenli danışanlarınız için tek seferde tekrarlanan randevu serisi oluşturun.",
         },
         phoneOtp: {
-          title: "Telefon doğrulamalı randevu",
+          title: "Sahte randevuya karşı tek adımlı onay",
           description:
-            "E-posta istemeden, 6 haneli SMS koduyla hatalı ve sahte rezervasyonları daha oluşmadan önleyin.",
+            "E-posta istemeden, tek kullanımlık SMS koduyla yanlış numaraları ve boş yere tutulan saatleri baştan eler.",
         },
       },
     },
@@ -359,19 +390,19 @@ export const homeContent: Record<Locale, HomeContent> = {
       ],
     },
     cta: {
-      title: "İlk randevunuz bugün gelsin.",
-      body: "7 gün ücretsiz deneyin, dilediğiniz an tek tıkla iptal edin.",
-      button: "Hemen Başla",
+      title: "Bugün telefon trafiğini azaltın, ilk randevunuz bağlantınızdan gelsin.",
+      body: "7 gün ücretsiz deneyin. Beğenmezseniz tek tıkla iptal edin, ücret ödemeyin.",
+      button: "7 Gün Ücretsiz Dene",
       secondary: "Fiyatları gör",
     },
   },
   en: {
     nav: { product: "Product", how: "How it works", pricing: "Pricing", faq: "FAQ", theme: "Toggle theme" },
     hero: {
-      title: "Fill your calendar with verified bookings, zero conflicts.",
+      title: "End the phone tag and DMs. Let your calendar fill itself.",
       subtitle:
-        "Share your open hours with one link. Clients pick a slot without installing an app, and confirmations plus reminders go out by SMS and email.",
-      primary: "Get Started",
+        "Clients pick an open slot from your link without installing an app, and timely reminders cut no-shows. From client history to your daily cash register, your whole day stays in one place.",
+      primary: "Start 7-Day Free Trial",
       secondary: "How it works",
       ringIdle: "1440 minutes, one ring",
       ringTomorrow: "tomorrow",
@@ -379,7 +410,7 @@ export const homeContent: Record<Locale, HomeContent> = {
       ringBooked: "booked",
     },
     preview: {
-      url: "app.rondevu.org/today",
+      url: "rondevu.org/today",
       caption: "Sample screen, fictional data",
       sidebar: [
         {
@@ -389,6 +420,7 @@ export const homeContent: Record<Locale, HomeContent> = {
             { label: "Bookings", badge: "23" },
             { label: "Insights" },
             { label: "Clients" },
+            { label: "Cash" },
           ],
         },
         {
@@ -498,8 +530,9 @@ export const homeContent: Record<Locale, HomeContent> = {
       change: "Change",
     },
     features: {
-      title: "Everything your booking flow needs, in one place.",
-      subtitle: "No bloated enterprise menus, just the tools local businesses rely on every day.",
+      title: "One clean system instead of paper notebooks, spreadsheets, and scattered DMs.",
+      subtitle:
+        "From taking the booking to keeping clients coming back and closing your daily register, every step connects.",
       cards: {
         calendarSync: {
           title: "Calendar sync",
@@ -507,7 +540,7 @@ export const homeContent: Record<Locale, HomeContent> = {
             "Busy slots in your Google, Apple, and Outlook calendars close automatically on your rOndevu page.",
         },
         reminders: {
-          title: "SMS and email reminders",
+          title: "Automated reminders",
           description:
             "Confirmations, reschedules, and upcoming reminders reach clients on time, cutting no-shows.",
         },
@@ -521,15 +554,39 @@ export const homeContent: Record<Locale, HomeContent> = {
           description:
             "Require manual approval when needed, and set buffers between sessions, daily limits, and time off.",
         },
+        customerCrm: {
+          badge: "New · Client CRM",
+          title: "Full client history in one card",
+          description:
+            "See every client's past visits, preferences, private notes, and no-show count at a glance. Deliver personal service without flipping through notebooks to remember what you did last time.",
+        },
+        loyalty: {
+          badge: "New · Retention",
+          title: "Service-based loyalty program",
+          description:
+            "Reward repeat clients with percentage or fixed-amount discounts on the services you choose. Automatic perks on every visit turn one-time guests into regulars.",
+        },
+        coupons: {
+          badge: "New · Promotions",
+          title: "Flexible promo & discount codes",
+          description:
+            "Create custom promo codes to fill quiet hours or launch seasonal offers. Clients enter the code while booking and see the discount applied right away.",
+        },
+        financeLedger: {
+          badge: "New · Cash Flow",
+          title: "Register, expenses, and net profit",
+          description:
+            "Track daily register intake, fixed costs like rent and supplies, and pending balances in one place. See your real net profit at the end of the month, not just your top-line revenue.",
+        },
         groupRecurring: {
           title: "Group and recurring bookings",
           description:
             "Open capacity-limited group sessions or let regular clients book a recurring series in one step.",
         },
         phoneOtp: {
-          title: "Phone-verified bookings",
+          title: "One-step protection against fake bookings",
           description:
-            "No email required. Stop fake or mistyped bookings before they land with a 6-digit SMS code.",
+            "No email needed. A quick SMS code filters out wrong numbers and bogus holds before they hit your calendar.",
         },
       },
     },
@@ -610,9 +667,9 @@ export const homeContent: Record<Locale, HomeContent> = {
       ],
     },
     cta: {
-      title: "Let your first booking come in today.",
-      body: "Try it free for 7 days. Cancel anytime in one click.",
-      button: "Get Started",
+      title: "Cut the phone tag today and take your first booking through your link.",
+      body: "Try it free for 7 days. Cancel in one click if it's not for you.",
+      button: "Start 7-Day Free Trial",
       secondary: "See pricing",
     },
   },

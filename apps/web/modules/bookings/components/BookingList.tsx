@@ -85,33 +85,41 @@ export function BookingList({
     ) : status === "upcoming" ? (
       <PanelEmptyState
         variant="clear"
-        sketch="timeline"
+        sketch="bookings"
         title={t(emptyConfig.title)}
         description={t(emptyConfig.desc)}
         primaryAction={
+          <Button size="sm" render={<Link href="/bugun?manual=1" />}>
+            {t("dash_manual_booking_btn")}
+          </Button>
+        }
+        secondaryAction={
           publicUrl ? (
-            <Button size="sm" onClick={() => void handleCopyLink()}>
+            <Button size="sm" variant="outline" onClick={() => void handleCopyLink()}>
               <CopyIcon className="size-3.5" />
               {t("dash_copy_link")}
             </Button>
           ) : undefined
         }
-        secondaryAction={
-          <Button size="sm" variant="outline" render={<Link href="/bookings/past" />}>
-            {t("past")}
-          </Button>
-        }
       />
     ) : (
       <PanelEmptyState
         variant="clear"
-        sketch="timeline"
+        sketch="bookings"
         title={t(emptyConfig.title)}
         description={t(emptyConfig.desc)}
         primaryAction={
-          <Button size="sm" variant="outline" render={<Link href="/bookings/upcoming" />}>
-            {t("upcoming")}
+          <Button size="sm" render={<Link href="/bugun?manual=1" />}>
+            {t("dash_manual_booking_btn")}
           </Button>
+        }
+        secondaryAction={
+          publicUrl ? (
+            <Button size="sm" variant="outline" onClick={() => void handleCopyLink()}>
+              <CopyIcon className="size-3.5" />
+              {t("dash_copy_link")}
+            </Button>
+          ) : undefined
         }
       />
     );

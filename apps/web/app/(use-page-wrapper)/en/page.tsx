@@ -17,14 +17,14 @@ const HOME_LANGUAGES = {
 };
 
 const generateMetadata = async (): Promise<Metadata> => {
-  const title = `${APP_NAME} | Phone-Verified Online Appointment Scheduling`;
+  const title = `${APP_NAME} | Online Booking, Client CRM, and Cash Flow for Local Businesses`;
   const description =
-    "Let clients pick a time without installing an app and verify their number via SMS. Calendar sync, reminders, and team scheduling in one plan.";
+    "End phone tag and scattered DMs. Let clients book from your link while reminders, loyalty rewards, client history, and income-expense tracking run in one place.";
   const ogImage = {
     url: `${SITE_URL}/og-image-en.png`,
     width: 1200,
     height: 630,
-    alt: `${APP_NAME} — Phone-Verified Online Appointment Scheduling`,
+    alt: `${APP_NAME} — Online Booking, Client CRM, and Cash Flow`,
   };
 
   const baseMetadata = await _generateMetadata(
@@ -55,7 +55,7 @@ const generateMetadata = async (): Promise<Metadata> => {
       card: "summary_large_image",
       title,
       description:
-        "Phone-verified online booking without app downloads. Prevent double-bookings and send automatic SMS reminders.",
+        "Leave paper notebooks and DM chaos behind. Online booking, automated reminders, client CRM, and cash flow in one flat plan.",
       images: [ogImage.url],
     },
   };

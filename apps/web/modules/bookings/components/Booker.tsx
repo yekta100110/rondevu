@@ -36,6 +36,7 @@ import type { EventTypeTranslation } from "@rondevu/prisma/client";
 import { EventTypeAutoTranslatedField, SchedulingType } from "@rondevu/prisma/enums";
 import type { AppliedCouponMetadata } from "@rondevu/prisma/zod-utils";
 import { BookerLayouts } from "@rondevu/prisma/zod-utils";
+import { trpc } from "@rondevu/trpc/react";
 import classNames from "@rondevu/ui/classNames";
 import { UserAvatar } from "@rondevu/ui/components/avatar";
 import { DialogContent } from "@rondevu/ui/components/dialog";
@@ -43,10 +44,12 @@ import { Icon } from "@rondevu/ui/components/icon";
 import { UnpublishedEntity } from "@rondevu/ui/components/unpublished-entity";
 import TurnstileCaptcha from "@rondevu/web/modules/auth/components/Turnstile";
 import { useSkipConfirmStep } from "@rondevu/web/modules/bookings/hooks/useSkipConfirmStep";
+import { BookingCoverBanner, getCoverAvatarClass } from "@rondevu/web/modules/gallery/BookingCoverBanner";
+import { ReviewsDrawer, ReviewsTriggerPill } from "@rondevu/web/modules/reviews/ReviewsDrawer";
 import { useNonEmptyScheduleDays } from "@rondevu/web/modules/schedules/hooks/useNonEmptyScheduleDays";
 import { AnimatePresence, LazyMotion, MotionConfig } from "framer-motion";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import StickyBox from "react-sticky-box";
 import { Toaster } from "sonner";
 import { shallow } from "zustand/shallow";
@@ -426,8 +429,32 @@ const BookerComponent = ({
 
   const primaryUser = event.data?.subsetOfUsers?.[0];
   const profileSlug = event.data?.profile.username || username;
+  const [userBannerUrl, setUserBannerUrl] = useState<string | null>(null);
+  const [reviewsOpen, setReviewsOpen] = useState(false);
+
+  useEffect(() => {
+    if (orgBannerUrl || !profileSlug || isPlatform) return;
+    let cancelled = false;
+    fetch(`/api/public/gallery?username=${encodeURIComponent(profileSlug)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { bannerUrl?: string | null } | null) => {
+        if (!cancelled && data && typeof data.bannerUrl === "string") {
+          setUserBannerUrl(data.bannerUrl);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [orgBannerUrl, profileSlug, isPlatform]);
+
+  const effectiveBannerUrl = orgBannerUrl || userBannerUrl;
   const hideHostIdentity = Boolean(
     event.data?.schedulingType === SchedulingType.ROUND_ROBIN && roundRobinHideOrgAndTeam
+  );
+  const publicReviewsQuery = trpc.viewer.public.getPublicReviews.useQuery(
+    { username: profileSlug || "" },
+    { enabled: Boolean(profileSlug) && !isPlatform && !hideHostIdentity }
   );
   const showHeaderAvatar =
     !hideHostIdentity && !(event.data?.schedulingType === SchedulingType.ROUND_ROBIN && hideOrgTeamAvatar);
@@ -508,18 +535,10 @@ const BookerComponent = ({
                   "overflow-hidden rounded-xl border border-border bg-card",
                   customClassNames?.eventMetaCustomClassNames?.eventMetaContainer
                 )}>
-                {orgBannerUrl ? (
-                  <img
-                    loading="eager"
-                    src={orgBannerUrl}
-                    alt={event.data.entity?.name || event.data.profile.name || "Banner"}
-                    className="h-20 w-full object-cover sm:h-24"
-                  />
-                ) : (
-                  <div className="relative h-20 bg-[var(--brand)] sm:h-24" aria-hidden>
-                    <div className="absolute inset-0 opacity-[0.14] [background-image:radial-gradient(var(--brand-fg)_1px,transparent_1px)] [background-size:14px_14px]" />
-                  </div>
-                )}
+                <BookingCoverBanner
+                  bannerUrl={effectiveBannerUrl}
+                  alt={event.data.entity?.name || event.data.profile.name || "Banner"}
+                />
                 <div
                   className={classNames(
                     "flex flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6",
@@ -541,7 +560,7 @@ const BookerComponent = ({
                           organization: null,
                         },
                       }}
-                      className="-mt-8 size-16 shrink-0 ring-4 ring-card sm:-mt-10 sm:size-20"
+                      className={getCoverAvatarClass(Boolean(effectiveBannerUrl))}
                     />
                   )}
                   <div className="min-w-0 flex-1 sm:pb-1">
@@ -558,8 +577,17 @@ const BookerComponent = ({
                       </p>
                     )}
                   </div>
-                  {(hasMultipleDurationSelector || !isPlatform) && (
+                  {(hasMultipleDurationSelector ||
+                    !isPlatform ||
+                    (publicReviewsQuery.data?.enabled && publicReviewsQuery.data.totalCount > 0)) && (
                     <div className="flex flex-wrap items-center gap-2 self-start sm:mb-1 sm:self-end">
+                      {publicReviewsQuery.data?.enabled && publicReviewsQuery.data.totalCount > 0 ? (
+                        <ReviewsTriggerPill
+                          averageRating={publicReviewsQuery.data.averageRating}
+                          totalCount={publicReviewsQuery.data.totalCount}
+                          onClick={() => setReviewsOpen(true)}
+                        />
+                      ) : null}
                       {hasMultipleDurationSelector && (
                         <div className="[&>div]:mr-0">
                           <EventDuration event={event.data} />
@@ -1053,6 +1081,14 @@ const BookerComponent = ({
           />
         </DialogContent>
       </Dialog>
+      {profileSlug && !isPlatform && !hideHostIdentity ? (
+        <ReviewsDrawer
+          open={reviewsOpen}
+          onOpenChange={setReviewsOpen}
+          username={profileSlug}
+          businessName={event.data?.profile.name || profileSlug}
+        />
+      ) : null}
       <Toaster position="bottom-center" />
     </>
   );

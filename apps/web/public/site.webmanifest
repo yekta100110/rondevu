@@ -1,7 +1,7 @@
 {
   "name": "rOndevu",
   "short_name": "rOndevu",
-  "description": "SMS doğrulamalı online randevu sistemi.",
+  "description": "İşletmeler için online randevu, müşteri takibi ve kasa yönetim platformu.",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",

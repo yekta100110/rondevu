@@ -56,7 +56,10 @@ export function MarketingFooter({ locale, initialContact }: MarketingFooterProps
     <footer className="relative z-10 border-border border-t bg-background">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[minmax(0,1fr)_auto]">
         <div className="grid content-start gap-4">
-          <Link href={homeHref} aria-label={tr ? "rOndevu Ana Sayfa" : "rOndevu Home"} className="justify-self-start">
+          <Link
+            href={homeHref}
+            aria-label={tr ? "rOndevu Ana Sayfa" : "rOndevu Home"}
+            className="justify-self-start">
             <Wordmark />
           </Link>
           <div className="grid gap-2 text-muted-foreground text-sm">
@@ -64,7 +67,9 @@ export function MarketingFooter({ locale, initialContact }: MarketingFooterProps
               <Mail className="size-3.5" aria-hidden="true" />
               <span>{email}</span>
             </a>
-            <a href={`tel:${cleanPhone}`} className={`inline-flex items-center gap-2 font-mono tabular-nums ${linkClass}`}>
+            <a
+              href={`tel:${cleanPhone}`}
+              className={`inline-flex items-center gap-2 font-mono tabular-nums ${linkClass}`}>
               <Phone className="size-3.5" aria-hidden="true" />
               <span>{phone}</span>
             </a>

@@ -2,7 +2,12 @@ import { getDashboardHomeService } from "@rondevu/features/dashboard-home/di/Das
 import { ErrorCode } from "@rondevu/lib/errorCodes";
 import { ErrorWithCode } from "@rondevu/lib/errors";
 import { parseWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
+import prisma from "@rondevu/prisma";
 import { TRPCError } from "@trpc/server";
+
+const isSyntheticSmsEmail = (email: string | null | undefined): boolean =>
+  Boolean(email && /@sms\.rondevu\.(org|com\.tr)$/i.test(email.trim()));
+
 import { z } from "zod";
 import authedProcedure from "../../../procedures/authedProcedure";
 import { router } from "../../../trpc";
@@ -418,4 +423,332 @@ export const dashboardHomeRouter = router({
       toTrpcError(err);
     }
   }),
+
+  getReviewSettings: authedProcedure.query(async ({ ctx }) => {
+    const workspacePref = parseWorkspaceCookie(ctx.req?.cookies?.[WORKSPACE_COOKIE_NAME]);
+    const membership =
+      workspacePref?.mode === "team" && workspacePref.teamId
+        ? await prisma.membership.findFirst({
+            where: {
+              userId: ctx.user.id,
+              teamId: workspacePref.teamId,
+              accepted: true,
+              team: { isOrganization: false },
+            },
+            select: {
+              team: {
+                select: {
+                  id: true,
+                  name: true,
+                  slug: true,
+                  bannerUrl: true,
+                  reviewMode: true,
+                  reviewScope: true,
+                  reviewNotify: true,
+                },
+              },
+            },
+          })
+        : null;
+
+    if (membership?.team) {
+      return {
+        isTeam: true,
+        teamId: membership.team.id,
+        bannerUrl: membership.team.bannerUrl ?? null,
+        reviewMode: membership.team.reviewMode,
+        reviewScope: membership.team.reviewScope,
+        reviewNotify: membership.team.reviewNotify,
+      };
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: ctx.user.id },
+      select: {
+        bannerUrl: true,
+        reviewMode: true,
+        reviewScope: true,
+        reviewNotify: true,
+      },
+    });
+
+    return {
+      isTeam: false,
+      teamId: null,
+      bannerUrl: user?.bannerUrl ?? null,
+      reviewMode: user?.reviewMode ?? "PUBLIC_REVIEW",
+      reviewScope: user?.reviewScope ?? "BOTH",
+      reviewNotify: user?.reviewNotify ?? true,
+    };
+  }),
+
+  updateReviewSettings: authedProcedure
+    .input(
+      z.object({
+        reviewMode: z.enum(["PUBLIC_REVIEW", "INTERNAL_FEEDBACK"]).optional(),
+        reviewScope: z.enum(["BUSINESS", "STAFF", "BOTH"]).optional(),
+        reviewNotify: z.boolean().optional(),
+        bannerUrl: z
+          .string()
+          .max(400_000)
+          .refine(
+            (val) =>
+              val.startsWith("data:image/webp;base64,") ||
+              val.startsWith("data:image/jpeg;base64,") ||
+              val.startsWith("data:image/png;base64,") ||
+              val.startsWith("https://") ||
+              val.startsWith("/"),
+            { message: "Invalid banner URL" }
+          )
+          .nullable()
+          .optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const workspacePref = parseWorkspaceCookie(ctx.req?.cookies?.[WORKSPACE_COOKIE_NAME]);
+      const membership =
+        workspacePref?.mode === "team" && workspacePref.teamId
+          ? await prisma.membership.findFirst({
+              where: {
+                userId: ctx.user.id,
+                teamId: workspacePref.teamId,
+                accepted: true,
+                role: { in: ["OWNER", "ADMIN"] },
+                team: { isOrganization: false },
+              },
+              select: { teamId: true },
+            })
+          : null;
+
+      if (membership?.teamId) {
+        const updatedTeam = await prisma.team.update({
+          where: { id: membership.teamId },
+          data: {
+            ...(input.reviewMode !== undefined ? { reviewMode: input.reviewMode } : {}),
+            ...(input.reviewScope !== undefined ? { reviewScope: input.reviewScope } : {}),
+            ...(input.reviewNotify !== undefined ? { reviewNotify: input.reviewNotify } : {}),
+            ...(input.bannerUrl !== undefined ? { bannerUrl: input.bannerUrl } : {}),
+          },
+          select: {
+            id: true,
+            bannerUrl: true,
+            reviewMode: true,
+            reviewScope: true,
+            reviewNotify: true,
+          },
+        });
+        return {
+          isTeam: true,
+          teamId: updatedTeam.id,
+          bannerUrl: updatedTeam.bannerUrl ?? null,
+          reviewMode: updatedTeam.reviewMode,
+          reviewScope: updatedTeam.reviewScope,
+          reviewNotify: updatedTeam.reviewNotify,
+        };
+      }
+
+      const updatedUser = await prisma.user.update({
+        where: { id: ctx.user.id },
+        data: {
+          ...(input.reviewMode !== undefined ? { reviewMode: input.reviewMode } : {}),
+          ...(input.reviewScope !== undefined ? { reviewScope: input.reviewScope } : {}),
+          ...(input.reviewNotify !== undefined ? { reviewNotify: input.reviewNotify } : {}),
+          ...(input.bannerUrl !== undefined ? { bannerUrl: input.bannerUrl } : {}),
+        },
+        select: {
+          bannerUrl: true,
+          reviewMode: true,
+          reviewScope: true,
+          reviewNotify: true,
+        },
+      });
+
+      return {
+        isTeam: false,
+        teamId: null,
+        bannerUrl: updatedUser.bannerUrl ?? null,
+        reviewMode: updatedUser.reviewMode,
+        reviewScope: updatedUser.reviewScope,
+        reviewNotify: updatedUser.reviewNotify,
+      };
+    }),
+
+  listReviews: authedProcedure
+    .input(
+      z
+        .object({
+          ratingBucket: z.enum(["all", "high", "mid", "low"]).optional(),
+          staffUserId: z.number().int().positive().optional(),
+          readStatus: z.enum(["all", "unread", "read"]).optional(),
+        })
+        .optional()
+    )
+    .query(async ({ ctx, input }) => {
+      const workspacePref = parseWorkspaceCookie(ctx.req?.cookies?.[WORKSPACE_COOKIE_NAME]);
+      const membership =
+        workspacePref?.mode === "team" && workspacePref.teamId
+          ? await prisma.membership.findFirst({
+              where: {
+                userId: ctx.user.id,
+                teamId: workspacePref.teamId,
+                accepted: true,
+                team: { isOrganization: false },
+              },
+              select: {
+                teamId: true,
+                team: {
+                  select: {
+                    reviewMode: true,
+                    reviewScope: true,
+                    members: {
+                      where: { accepted: true },
+                      select: {
+                        user: {
+                          select: { id: true, name: true },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            })
+          : null;
+
+      const teamId = membership?.teamId ?? null;
+      const whereScope = teamId ? { teamId } : { ownerUserId: ctx.user.id };
+
+      const allRows = await prisma.businessReview.findMany({
+        where: whereScope,
+        select: {
+          id: true,
+          rating: true,
+          comment: true,
+          customerName: true,
+          customerEmail: true,
+          customerPhone: true,
+          serviceTitle: true,
+          staffUserId: true,
+          bookingId: true,
+          mode: true,
+          isPublic: true,
+          isRead: true,
+          notifiedAt: true,
+          createdAt: true,
+          staffUser: {
+            select: { id: true, name: true },
+          },
+          booking: {
+            select: { startTime: true },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 250,
+      });
+
+      const distribution = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+      let sum = 0;
+      let unreadCount = 0;
+      for (const row of allRows) {
+        const r = Math.min(5, Math.max(1, row.rating)) as 1 | 2 | 3 | 4 | 5;
+        distribution[r] += 1;
+        sum += r;
+        if (!row.isRead) unreadCount += 1;
+      }
+
+      const filtered = allRows.filter((row) => {
+        if (input?.staffUserId && row.staffUserId !== input.staffUserId) return false;
+        if (input?.readStatus === "unread" && row.isRead) return false;
+        if (input?.readStatus === "read" && !row.isRead) return false;
+        if (input?.ratingBucket === "high" && row.rating < 4) return false;
+        if (input?.ratingBucket === "mid" && row.rating !== 3) return false;
+        if (input?.ratingBucket === "low" && row.rating > 2) return false;
+        return true;
+      });
+
+      const staffOptions = membership?.team.members
+        ? membership.team.members
+            .map((m) => ({ id: m.user.id, name: m.user.name ?? "Uzman" }))
+            .filter((v, idx, arr) => arr.findIndex((x) => x.id === v.id) === idx)
+        : [];
+
+      const userSettings = teamId
+        ? null
+        : await prisma.user.findUnique({
+            where: { id: ctx.user.id },
+            select: { reviewMode: true, reviewScope: true },
+          });
+
+      return {
+        isTeam: Boolean(teamId),
+        reviewMode: membership?.team.reviewMode ?? userSettings?.reviewMode ?? "PUBLIC_REVIEW",
+        reviewScope: membership?.team.reviewScope ?? userSettings?.reviewScope ?? "BOTH",
+        totalCount: allRows.length,
+        unreadCount,
+        averageRating: allRows.length > 0 ? Math.round((sum / allRows.length) * 10) / 10 : 0,
+        distribution,
+        staffOptions,
+        items: filtered.map((row) => ({
+          id: row.id,
+          rating: row.rating,
+          comment: row.comment,
+          customerName: row.customerName,
+          customerEmail:
+            row.customerEmail && !isSyntheticSmsEmail(row.customerEmail) ? row.customerEmail : null,
+          customerPhone: row.customerPhone,
+          serviceTitle: row.serviceTitle,
+          staffUserId: row.staffUserId,
+          staffName: row.staffUser?.name ?? null,
+          bookingId: row.bookingId,
+          bookingStartTime: row.booking?.startTime?.toISOString() ?? null,
+          mode: row.mode,
+          isPublic: row.isPublic,
+          isRead: row.isRead,
+          notifiedAt: row.notifiedAt?.toISOString() ?? null,
+          createdAt: row.createdAt.toISOString(),
+        })),
+      };
+    }),
+
+  markReviewRead: authedProcedure
+    .input(
+      z.object({
+        reviewId: z.number().int().positive(),
+        isRead: z.boolean(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const workspacePref = parseWorkspaceCookie(ctx.req?.cookies?.[WORKSPACE_COOKIE_NAME]);
+      const membership =
+        workspacePref?.mode === "team" && workspacePref.teamId
+          ? await prisma.membership.findFirst({
+              where: {
+                userId: ctx.user.id,
+                teamId: workspacePref.teamId,
+                accepted: true,
+                team: { isOrganization: false },
+              },
+              select: { teamId: true },
+            })
+          : null;
+
+      const existing = await prisma.businessReview.findFirst({
+        where: {
+          id: input.reviewId,
+          ...(membership?.teamId ? { teamId: membership.teamId } : { ownerUserId: ctx.user.id }),
+        },
+        select: { id: true },
+      });
+
+      if (!existing) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Review not found" });
+      }
+
+      const updated = await prisma.businessReview.update({
+        where: { id: existing.id },
+        data: { isRead: input.isRead },
+        select: { id: true, isRead: true },
+      });
+
+      return updated;
+    }),
 });

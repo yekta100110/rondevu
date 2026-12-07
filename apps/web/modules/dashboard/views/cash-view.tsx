@@ -571,8 +571,15 @@ export function CashView() {
                 ) : undefined
               }
               secondaryAction={
-                <Button size="sm" variant="outline" render={<Link href="/istatistik" />}>
-                  {t("dash_nav_stats")}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    document
+                      .getElementById("recurring-expenses-section")
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }}>
+                  {t("dash_cash_define_recurring")}
                 </Button>
               }
               className="border-0 bg-transparent shadow-none"
@@ -682,11 +689,13 @@ export function CashView() {
       </SectionCard>
 
       {/* Recurring Fixed Expenses (Rent, Bills, Salaries) */}
-      <RecurringExpensesSection
-        canViewFinance={canViewFinance}
-        canManageFinance={canManageFinance}
-        onLedgerChanged={invalidateAll}
-      />
+      <div id="recurring-expenses-section">
+        <RecurringExpensesSection
+          canViewFinance={canViewFinance}
+          canManageFinance={canManageFinance}
+          onLedgerChanged={invalidateAll}
+        />
+      </div>
 
       {/* Discount Coupons */}
       <CouponsSection canViewFinance={canViewFinance} canManageFinance={canManageFinance} />

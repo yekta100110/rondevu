@@ -512,7 +512,13 @@ model User {
   oAuthClients                   OAuthClient[]
   holidaySettings                UserHolidaySettings?
 
-  autoOptInFeatures Boolean @default(false)
+  autoOptInFeatures       Boolean             @default(false)
+  bannerUrl               String?
+  reviewMode              BusinessReviewMode  @default(PUBLIC_REVIEW)
+  reviewScope             BusinessReviewScope @default(BOTH)
+  reviewNotify            Boolean             @default(true)
+  businessReviewsReceived BusinessReview[]    @relation("BusinessReviewOwner")
+  staffReviewsReceived    BusinessReview[]    @relation("BusinessReviewStaff")
 
   @@unique([email])
   @@unique([email, username])
@@ -648,6 +654,11 @@ model Team {
   // Monthly proration tracking
   seatChangeLogs    SeatChangeLog[]
   monthlyProrations MonthlyProration[]
+
+  reviewMode      BusinessReviewMode  @default(PUBLIC_REVIEW)
+  reviewScope     BusinessReviewScope @default(BOTH)
+  reviewNotify    Boolean             @default(true)
+  businessReviews BusinessReview[]
 
   @@unique([slug, parentId])
   @@index([parentId])
@@ -917,6 +928,7 @@ model Booking {
   expenseLogs            CreditExpenseLog[]
   report                 BookingReport?
   wrongAssignmentReports WrongAssignmentReport[]
+  businessReview         BusinessReview?
 
   // @@partial_index([reassignById])
 
@@ -2960,4 +2972,44 @@ model AttributeSyncFieldMapping {
 
   @@unique([integrationAttributeSyncId, attributeId])
   @@index([integrationAttributeSyncId])
+}
+
+enum BusinessReviewMode {
+  PUBLIC_REVIEW
+  INTERNAL_FEEDBACK
+}
+
+enum BusinessReviewScope {
+  BUSINESS
+  STAFF
+  BOTH
+}
+
+model BusinessReview {
+  id            Int                @id @default(autoincrement())
+  ownerUserId   Int
+  ownerUser     User               @relation("BusinessReviewOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  teamId        Int?
+  team          Team?              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  staffUserId   Int?
+  staffUser     User?              @relation("BusinessReviewStaff", fields: [staffUserId], references: [id], onDelete: SetNull)
+  bookingId     Int?               @unique
+  booking       Booking?           @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  rating        Int
+  comment       String?
+  customerName  String
+  customerEmail String?
+  customerPhone String?
+  serviceTitle  String?
+  mode          BusinessReviewMode @default(PUBLIC_REVIEW)
+  isPublic      Boolean            @default(true)
+  isRead        Boolean            @default(false)
+  notifiedAt    DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([ownerUserId, createdAt])
+  @@index([teamId, createdAt])
+  @@index([staffUserId, isPublic])
+  @@index([ownerUserId, isRead])
 }

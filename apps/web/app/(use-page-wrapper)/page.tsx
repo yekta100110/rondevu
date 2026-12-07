@@ -17,14 +17,14 @@ const HOME_LANGUAGES = {
 };
 
 const generateMetadata = async (): Promise<Metadata> => {
-  const title = `${APP_NAME} | SMS Doğrulamalı Online Randevu Sistemi`;
+  const title = `${APP_NAME} | İşletmeler İçin Online Randevu, Müşteri ve Kasa Yönetimi`;
   const description =
-    "Müşteriniz uygulama indirmeden saatini seçsin, numarasını SMS koduyla doğrulayıp randevusunu alsın. Takvim eşitleme ve hatırlatmalar tek pakette.";
+    "Telefon ve DM trafiğini bırakın. Müşteriniz bağlantınızdan randevu alsın; hatırlatmalar, sadakat programı, müşteri geçmişi ve gelir-gider takibi tek yerde çalışsın.";
   const ogImage = {
     url: `${SITE_URL}/og-image.png`,
     width: 1200,
     height: 630,
-    alt: `${APP_NAME} — SMS Doğrulamalı Online Randevu Sistemi`,
+    alt: `${APP_NAME} — Online Randevu, Müşteri Takibi ve Kasa Yönetimi`,
   };
 
   const baseMetadata = await _generateMetadata(
@@ -55,7 +55,7 @@ const generateMetadata = async (): Promise<Metadata> => {
       card: "summary_large_image",
       title,
       description:
-        "Uygulama indirmeden, SMS doğrulamalı online randevu. Takvim çakışmalarını önleyin, hatırlatmaları otomatik gönderin.",
+        "Kağıt defteri ve DM karmaşasını bırakın. Online randevu, otomatik hatırlatma, müşteri geçmişi ve gelir-gider takibi tek pakette.",
       images: [ogImage.url],
     },
   };

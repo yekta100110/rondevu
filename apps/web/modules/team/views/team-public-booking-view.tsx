@@ -53,8 +53,14 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { CouponCodeInput } from "@rondevu/web/modules/bookings/components/CouponCodeInput";
+import { BookingCoverBanner, getCoverAvatarClass } from "@rondevu/web/modules/gallery/BookingCoverBanner";
 import { BusinessPhotoShowcase } from "@rondevu/web/modules/gallery/BusinessPhotoShowcase";
 import { ServiceCoverThumbnail, ServicePhotoStrip } from "@rondevu/web/modules/gallery/ServicePhotoShowcase";
+import {
+  ReviewsDrawer,
+  ReviewsTriggerPill,
+  StaffRatingBadge,
+} from "@rondevu/web/modules/reviews/ReviewsDrawer";
 import { AnimatePresence, domMax, LayoutGroup, LazyMotion, motion } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -393,6 +399,22 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const [teamGalleryPhotos, setTeamGalleryPhotos] = useState<GalleryPhoto[]>([]);
   const [servicePhotosById, setServicePhotosById] = useState<Record<number, GalleryPhoto[]>>({});
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponMetadata | null>(null);
+  const [teamBannerUrl, setTeamBannerUrl] = useState<string | null>(null);
+  const [reviewsOpen, setReviewsOpen] = useState(false);
+  const [reviewsStaffId, setReviewsStaffId] = useState<number | null>(null);
+
+  const publicReviewsQuery = trpc.viewer.public.getPublicReviews.useQuery(
+    { teamSlug: team.slug },
+    { enabled: Boolean(team.slug) }
+  );
+
+  const staffRatingByUserId = useMemo(() => {
+    const map = new Map<number, { averageRating: number; count: number }>();
+    for (const s of publicReviewsQuery.data?.staffSummaries ?? []) {
+      map.set(s.staffUserId, { averageRating: s.averageRating, count: s.count });
+    }
+    return map;
+  }, [publicReviewsQuery.data?.staffSummaries]);
 
   useEffect(() => {
     setAppliedCoupon(null);
@@ -404,9 +426,16 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
       .then((res) => (res.ok ? res.json() : null))
       .then(
         (
-          data: { galleryPhotos?: GalleryPhoto[]; servicePhotosById?: Record<number, GalleryPhoto[]> } | null
+          data: {
+            bannerUrl?: string | null;
+            galleryPhotos?: GalleryPhoto[];
+            servicePhotosById?: Record<number, GalleryPhoto[]>;
+          } | null
         ) => {
           if (cancelled || !data) return;
+          if (typeof data.bannerUrl === "string" || data.bannerUrl === null) {
+            setTeamBannerUrl(data.bannerUrl);
+          }
           if (Array.isArray(data.galleryPhotos)) setTeamGalleryPhotos(data.galleryPhotos);
           if (data.servicePhotosById && typeof data.servicePhotosById === "object") {
             setServicePhotosById(data.servicePhotosById);
@@ -723,11 +752,9 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
-          <div className="relative h-20 bg-[var(--brand)] sm:h-24" aria-hidden="true">
-            <div className="absolute inset-0 opacity-[0.14] [background-image:radial-gradient(var(--brand-fg)_1px,transparent_1px)] [background-size:14px_14px]" />
-          </div>
+          <BookingCoverBanner bannerUrl={teamBannerUrl} alt={team.name} />
           <div className="flex flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6">
-            <Avatar className="-mt-8 size-16 shrink-0 ring-4 ring-card sm:-mt-10 sm:size-20">
+            <Avatar className={getCoverAvatarClass(Boolean(teamBannerUrl))}>
               {team.logoUrl && <AvatarImage src={team.logoUrl} alt={team.name} />}
               <AvatarFallback className="bg-foreground font-medium text-background text-lg">
                 {getInitials(team.name)}
@@ -740,6 +767,18 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                 <span className="font-mono text-xs">rondevu.org/{team.slug}</span>
               </p>
             </div>
+            {publicReviewsQuery.data?.enabled && publicReviewsQuery.data.totalCount > 0 ? (
+              <div className="sm:ml-auto sm:self-end sm:pb-1">
+                <ReviewsTriggerPill
+                  averageRating={publicReviewsQuery.data.averageRating}
+                  totalCount={publicReviewsQuery.data.totalCount}
+                  onClick={() => {
+                    setReviewsStaffId(null);
+                    setReviewsOpen(true);
+                  }}
+                />
+              </div>
+            ) : null}
           </div>
           {team.bio && <p className="border-t px-5 py-3 text-muted-foreground text-sm sm:px-6">{team.bio}</p>}
         </motion.header>
@@ -831,7 +870,21 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                 </AvatarFallback>
                               </Avatar>
                               <span className="min-w-0 flex-1">
-                                <span className="block truncate font-medium">{person.name}</span>
+                                <span className="inline-flex max-w-full flex-wrap items-center gap-1.5">
+                                  <span className="truncate font-medium">{person.name}</span>
+                                  {publicReviewsQuery.data?.enabled &&
+                                  publicReviewsQuery.data.scope !== "BUSINESS" &&
+                                  staffRatingByUserId.has(person.id) ? (
+                                    <StaffRatingBadge
+                                      averageRating={staffRatingByUserId.get(person.id)?.averageRating ?? 0}
+                                      count={staffRatingByUserId.get(person.id)?.count ?? 0}
+                                      onClick={() => {
+                                        setReviewsStaffId(person.id);
+                                        setReviewsOpen(true);
+                                      }}
+                                    />
+                                  ) : null}
+                                </span>
                                 {person.title && (
                                   <span className="block truncate text-muted-foreground text-sm">
                                     {person.title}
@@ -1294,7 +1347,23 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                   )}
                   <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2.5 text-sm">
                     <dt className="text-muted-foreground">{t("team_step_staff")}</dt>
-                    <dd className="truncate">{staffSummaryLabel}</dd>
+                    <dd className="flex flex-wrap items-center gap-1.5 truncate">
+                      <span className="truncate">{staffSummaryLabel}</span>
+                      {selectedStaff &&
+                      selectedStaff !== "any" &&
+                      publicReviewsQuery.data?.enabled &&
+                      publicReviewsQuery.data.scope !== "BUSINESS" &&
+                      staffRatingByUserId.has(selectedStaff.id) ? (
+                        <StaffRatingBadge
+                          averageRating={staffRatingByUserId.get(selectedStaff.id)?.averageRating ?? 0}
+                          count={staffRatingByUserId.get(selectedStaff.id)?.count ?? 0}
+                          onClick={() => {
+                            setReviewsStaffId(selectedStaff.id);
+                            setReviewsOpen(true);
+                          }}
+                        />
+                      ) : null}
+                    </dd>
 
                     <dt className="text-muted-foreground">{t("team_step_service")}</dt>
                     <dd className="truncate">{serviceSummaryLabel}</dd>
@@ -1373,6 +1442,13 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
 
         <p className="text-center text-muted-foreground text-xs">{t("book_built_with")}</p>
       </main>
+      <ReviewsDrawer
+        open={reviewsOpen}
+        onOpenChange={setReviewsOpen}
+        teamSlug={team.slug}
+        initialStaffUserId={reviewsStaffId}
+        businessName={team.name}
+      />
       <Toaster position="bottom-center" />
     </div>
   );

@@ -1,5 +1,4 @@
 import { handleMarkHostNoShow } from "@rondevu/features/handleMarkNoShow";
-
 import type { TNoShowInputSchema } from "./markHostAsNoShow.schema";
 
 type NoShowOptions = {

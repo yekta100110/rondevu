@@ -13,6 +13,10 @@ export type PanelEmptyStateSketch =
   | "team"
   | "availability"
   | "services"
+  | "customers"
+  | "feedback"
+  | "bookings"
+  | "coupons"
   | "search"
   | "lock"
   | "error";
@@ -276,6 +280,138 @@ function EmptySketchSvg({ sketch }: { sketch: PanelEmptyStateSketch }) {
         <rect x="14" y="58" width="148" height="20" rx="6" className="fill-muted/35 stroke-border" />
         <rect x="24" y="65" width="46" height="6" rx="3" className="fill-muted-foreground/35" />
         <rect x="122" y="65" width="30" height="6" rx="3" className="fill-foreground/25" />
+      </svg>
+    );
+  }
+
+  if (sketch === "customers") {
+    return (
+      <svg
+        width="176"
+        height="96"
+        viewBox="0 0 176 96"
+        fill="none"
+        aria-hidden="true"
+        className="text-foreground">
+        {[14, 42, 70].map((y, idx) => (
+          <g key={y}>
+            <rect
+              x="14"
+              y={y}
+              width="148"
+              height="20"
+              rx="6"
+              className={idx === 0 ? "fill-muted/45 stroke-border" : "fill-muted/25 stroke-border/70"}
+            />
+            <circle cx="28" cy={y + 10} r="5" className="fill-foreground/30" />
+            <rect
+              x="40"
+              y={y + 7}
+              width={idx === 1 ? 52 : 42}
+              height="6"
+              rx="3"
+              className="fill-muted-foreground/30"
+            />
+            {[0, 1, 2, 3].map((dot) => (
+              <circle
+                key={dot}
+                cx={124 + dot * 9}
+                cy={y + 10}
+                r="2.5"
+                className={dot <= 2 - idx ? "fill-foreground/45" : "fill-muted-foreground/20"}
+              />
+            ))}
+          </g>
+        ))}
+      </svg>
+    );
+  }
+
+  if (sketch === "feedback") {
+    return (
+      <svg
+        width="176"
+        height="96"
+        viewBox="0 0 176 96"
+        fill="none"
+        aria-hidden="true"
+        className="text-foreground">
+        {[0, 1, 2, 3, 4].map((star) => (
+          <circle
+            key={star}
+            cx={56 + star * 16}
+            cy="20"
+            r="4.5"
+            className={star < 4 ? "fill-foreground/40" : "fill-muted-foreground/20"}
+          />
+        ))}
+        <rect x="18" y="36" width="140" height="22" rx="8" className="fill-muted/40 stroke-border" />
+        <rect x="28" y="44" width="74" height="6" rx="3" className="fill-foreground/30" />
+        <rect x="128" y="44" width="20" height="6" rx="3" className="fill-muted-foreground/20" />
+        <rect x="28" y="64" width="120" height="20" rx="8" className="fill-muted/25 stroke-border/70" />
+        <rect x="38" y="71" width="60" height="6" rx="3" className="fill-muted-foreground/25" />
+      </svg>
+    );
+  }
+
+  if (sketch === "bookings") {
+    return (
+      <svg
+        width="176"
+        height="96"
+        viewBox="0 0 176 96"
+        fill="none"
+        aria-hidden="true"
+        className="text-foreground">
+        <rect x="16" y="10" width="144" height="16" rx="5" className="fill-muted/50 stroke-border" />
+        <rect x="26" y="15" width="38" height="6" rx="3" className="fill-foreground/30" />
+        <rect x="126" y="15" width="24" height="6" rx="3" className="fill-muted-foreground/25" />
+
+        <rect x="16" y="34" width="144" height="24" rx="7" className="fill-muted/35 stroke-border" />
+        <circle cx="30" cy="46" r="5" className="fill-foreground/20 stroke-foreground/45" />
+        <rect x="42" y="42" width="58" height="6" rx="3" className="fill-foreground/30" />
+        <rect x="124" y="42" width="26" height="6" rx="3" className="fill-muted-foreground/25" />
+
+        <rect x="16" y="64" width="144" height="22" rx="7" className="fill-muted/20 stroke-border/70" />
+        <circle cx="30" cy="75" r="5" className="fill-muted-foreground/20" />
+        <rect x="42" y="72" width="46" height="6" rx="3" className="fill-muted-foreground/25" />
+      </svg>
+    );
+  }
+
+  if (sketch === "coupons") {
+    return (
+      <svg
+        width="176"
+        height="96"
+        viewBox="0 0 176 96"
+        fill="none"
+        aria-hidden="true"
+        className="text-foreground">
+        <rect
+          x="20"
+          y="20"
+          width="136"
+          height="56"
+          rx="12"
+          strokeDasharray="5 4"
+          className="fill-muted/35 stroke-foreground/35"
+          strokeWidth="1.2"
+        />
+        <circle cx="52" cy="48" r="13" className="fill-foreground/15 stroke-foreground/35" />
+        <line
+          x1="47"
+          y1="53"
+          x2="57"
+          y2="43"
+          className="stroke-foreground/60"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <circle cx="48" cy="44" r="1.5" className="fill-foreground/60" />
+        <circle cx="56" cy="52" r="1.5" className="fill-foreground/60" />
+        <rect x="76" y="38" width="60" height="7" rx="3.5" className="fill-foreground/35" />
+        <rect x="76" y="51" width="40" height="6" rx="3" className="fill-muted-foreground/25" />
       </svg>
     );
   }

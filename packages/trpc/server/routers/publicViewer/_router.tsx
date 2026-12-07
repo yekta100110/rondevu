@@ -1,8 +1,10 @@
 import publicProcedure from "../../procedures/publicProcedure";
 import { router } from "../../trpc";
 import { ZUserEmailVerificationRequiredSchema } from "./checkIfUserEmailVerificationRequired.schema";
+import { ZGetPublicReviewsInputSchema } from "./getPublicReviews.schema";
 import { ZMarkHostAsNoShowInputSchema } from "./markHostAsNoShow.schema";
 import { event } from "./procedures/event";
+import { ZSubmitPublicReviewInputSchema } from "./submitPublicReview.schema";
 import { ZSubmitRatingInputSchema } from "./submitRating.schema";
 
 // things that unauthenticated users can query about themselves
@@ -30,5 +32,13 @@ export const publicViewerRouter = router({
   getPlanContact: publicProcedure.query(async () => {
     const { default: handler } = await import("./getPlanContact.handler");
     return handler();
+  }),
+  getPublicReviews: publicProcedure.input(ZGetPublicReviewsInputSchema).query(async (opts) => {
+    const { default: handler } = await import("./getPublicReviews.handler");
+    return handler(opts);
+  }),
+  submitPublicReview: publicProcedure.input(ZSubmitPublicReviewInputSchema).mutation(async (opts) => {
+    const { default: handler } = await import("./submitPublicReview.handler");
+    return handler(opts);
   }),
 });

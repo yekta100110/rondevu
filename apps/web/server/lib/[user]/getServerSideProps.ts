@@ -38,6 +38,7 @@ type UserPageProps = {
     } | null;
     allowSEOIndexing: boolean;
     username: string | null;
+    bannerUrl?: string | null;
     galleryPhotos?: GalleryPhoto[];
   };
   users: (Pick<User, "name" | "username" | "bio" | "verified" | "avatarUrl"> & {
@@ -139,6 +140,10 @@ export const getServerSideProps: GetServerSideProps<UserPageProps> = async (cont
     (user.metadata as { galleryPhotos?: unknown } | null)?.galleryPhotos
   );
   const galleryPhotos: GalleryPhoto[] = parsedBusinessGallery.success ? parsedBusinessGallery.data : [];
+  const userBannerRecord = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { bannerUrl: true },
+  });
 
   const profile = {
     name: user.name || user.username || "",
@@ -148,6 +153,7 @@ export const getServerSideProps: GetServerSideProps<UserPageProps> = async (cont
     theme: branding.theme,
     brandColor: branding.brandColor ?? DEFAULT_LIGHT_BRAND_COLOR,
     avatarUrl: user.avatarUrl,
+    bannerUrl: userBannerRecord?.bannerUrl ?? null,
     darkBrandColor: branding.darkBrandColor ?? DEFAULT_DARK_BRAND_COLOR,
     allowSEOIndexing: user.allowSEOIndexing ?? true,
     username: user.username,

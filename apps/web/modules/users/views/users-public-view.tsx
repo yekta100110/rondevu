@@ -14,18 +14,21 @@ import { DiscountChip, PriceTag } from "@rondevu/features/eventtypes/components/
 import type { PublicLocation } from "@rondevu/features/eventtypes/lib/getEventTypesPublic";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { useRouterQuery } from "@rondevu/lib/hooks/useRouterQuery";
+import { trpc } from "@rondevu/trpc/react";
 import { UserAvatar } from "@rondevu/ui/components/avatar";
 import { Reveal, triggerHaptic } from "@rondevu/ui/components/fluid";
 import { Icon } from "@rondevu/ui/components/icon";
-import { OrgBanner } from "@rondevu/ui/components/organization-banner";
 import { UnpublishedEntity } from "@rondevu/ui/components/unpublished-entity";
 import EmptyPage from "@rondevu/web/modules/event-types/components/EmptyPage";
+import { BookingCoverBanner, getCoverAvatarClass } from "@rondevu/web/modules/gallery/BookingCoverBanner";
 import { BusinessPhotoShowcase } from "@rondevu/web/modules/gallery/BusinessPhotoShowcase";
 import { ServiceCoverThumbnail } from "@rondevu/web/modules/gallery/ServicePhotoShowcase";
+import { ReviewsDrawer, ReviewsTriggerPill } from "@rondevu/web/modules/reviews/ReviewsDrawer";
 import type { getServerSideProps } from "@server/lib/[user]/getServerSideProps";
 import classNames from "classnames";
 import type { InferGetServerSidePropsType } from "next";
 import Link from "next/link";
+import { useState } from "react";
 import { Toaster } from "sonner";
 
 export type PageProps = InferGetServerSidePropsType<typeof getServerSideProps>;
@@ -64,8 +67,15 @@ export function UserPage(props: PageProps) {
 
   const isEventListEmpty = eventTypes.length === 0;
   const isOrg = !!user?.profile?.organization;
+  const resolvedBannerUrl =
+    (isOrg ? user.profile.organization?.bannerUrl : null) ?? profile.bannerUrl ?? null;
+  const hasBanner = Boolean(resolvedBannerUrl);
+  const [reviewsOpen, setReviewsOpen] = useState(false);
 
-  const hasBanner = isOrg && !!user.profile.organization?.bannerUrl;
+  const publicReviewsQuery = trpc.viewer.public.getPublicReviews.useQuery(
+    { username: profile.username ?? "" },
+    { enabled: Boolean(profile.username) }
+  );
 
   return (
     <>
@@ -83,17 +93,7 @@ export function UserPage(props: PageProps) {
           )}>
           <Reveal className="min-w-0">
             <header className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-sm)]">
-              {hasBanner && user.profile.organization?.bannerUrl ? (
-                <OrgBanner
-                  alt={user.profile.organization.name ?? "Organization banner"}
-                  imageSrc={user.profile.organization.bannerUrl}
-                  className="h-20 w-full object-cover sm:h-24"
-                />
-              ) : (
-                <div className="relative h-20 bg-[var(--brand)] sm:h-24" aria-hidden>
-                  <div className="absolute inset-0 opacity-[0.14] [background-image:radial-gradient(var(--brand-fg)_1px,transparent_1px)] [background-size:14px_14px]" />
-                </div>
-              )}
+              <BookingCoverBanner bannerUrl={resolvedBannerUrl} alt={profile.name || "Banner"} />
               <div className="flex min-w-0 flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6">
                 <UserAvatar
                   size="lg"
@@ -103,7 +103,7 @@ export function UserPage(props: PageProps) {
                     name: profile.name,
                     username: profile.username,
                   }}
-                  className="-mt-8 size-16 shrink-0 ring-4 ring-card sm:-mt-10 sm:size-20"
+                  className={getCoverAvatarClass(hasBanner)}
                 />
                 <div className="min-w-0 flex-1 sm:pb-1">
                   <h1 className="type-title-2 break-words text-foreground" data-testid="name-title">
@@ -119,6 +119,15 @@ export function UserPage(props: PageProps) {
                     <p className="type-caption break-all font-mono text-muted-foreground">{`rondevu.org/${profile.username}`}</p>
                   )}
                 </div>
+                {publicReviewsQuery.data?.enabled && publicReviewsQuery.data.totalCount > 0 ? (
+                  <div className="sm:ml-auto sm:self-end sm:pb-1">
+                    <ReviewsTriggerPill
+                      averageRating={publicReviewsQuery.data.averageRating}
+                      totalCount={publicReviewsQuery.data.totalCount}
+                      onClick={() => setReviewsOpen(true)}
+                    />
+                  </div>
+                ) : null}
               </div>
               {!isBioEmpty && (
                 <>
@@ -203,6 +212,14 @@ export function UserPage(props: PageProps) {
           {isEventListEmpty && <EmptyPage name={profile.name || "User"} />}
           {!isEmbed && <p className="text-center text-muted-foreground text-xs">{t("book_built_with")}</p>}
         </main>
+        {profile.username ? (
+          <ReviewsDrawer
+            open={reviewsOpen}
+            onOpenChange={setReviewsOpen}
+            username={profile.username}
+            businessName={profile.name || profile.username}
+          />
+        ) : null}
         <Toaster position="bottom-right" />
       </div>
     </>

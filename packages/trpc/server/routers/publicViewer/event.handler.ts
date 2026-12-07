@@ -1,5 +1,4 @@
 import { EventRepository } from "@rondevu/features/eventtypes/repositories/EventRepository";
-
 import type { TEventInputSchema } from "./event.schema";
 
 interface EventHandlerOptions {

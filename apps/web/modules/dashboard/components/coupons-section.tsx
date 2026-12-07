@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelEmptyState } from "@components/ui/PanelEmptyState";
 import { Badge } from "@coss/ui/components/badge";
 import { Button } from "@coss/ui/components/button";
 import { PencilIcon, PlusIcon, TagsIcon, Trash2Icon } from "@coss/ui/icons";
@@ -142,17 +143,22 @@ export function CouponsSection({ canViewFinance, canManageFinance }: CouponsSect
         {isPending ? (
           <div className="py-6 text-center text-muted-foreground text-sm">{t("loading")}</div>
         ) : coupons.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/70 px-4 py-8 text-center">
-            <TagsIcon className="mb-2 size-6 text-muted-foreground/70" />
-            <p className="font-medium text-foreground text-sm">{t("coupon_empty_title")}</p>
-            <p className="mt-1 max-w-md text-muted-foreground text-xs">{t("coupon_empty_desc")}</p>
-            {canManageFinance && (
-              <Button size="sm" variant="outline" className="mt-4" onClick={openCreate}>
-                <PlusIcon className="mr-1.5 size-3.5" />
-                {t("coupon_add")}
-              </Button>
-            )}
-          </div>
+          <PanelEmptyState
+            variant="first-use"
+            sketch="coupons"
+            compact
+            title={t("coupon_empty_title")}
+            description={t("coupon_empty_desc")}
+            primaryAction={
+              canManageFinance ? (
+                <Button size="sm" onClick={openCreate}>
+                  <PlusIcon className="mr-1.5 size-3.5" />
+                  {t("coupon_add")}
+                </Button>
+              ) : undefined
+            }
+            className="border-0 bg-transparent shadow-none"
+          />
         ) : (
           <div className="divide-y divide-border/60">
             {coupons.map((item) => {

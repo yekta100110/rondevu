@@ -4,9 +4,9 @@ import {
   REDUCED_TRANSITION,
   Reveal,
   SPRINGS,
-  WordsIn,
   triggerHaptic,
   useAccessibilityPrefs,
+  WordsIn,
 } from "@rondevu/ui/components/fluid";
 import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRightIcon } from "lucide-react";

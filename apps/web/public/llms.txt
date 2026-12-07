@@ -1,6 +1,6 @@
 # rOndevu
 
-> rOndevu, bireysel çalışan uzmanlar ve küçük işletmeler için geliştirilmiş komisyonsuz, SMS doğrulamalı ve takvim senkronizasyonlu online randevu ve zaman yönetimi platformudur.
+> rOndevu; klinikler, güzellik merkezleri, salonlar ve danışmanlar için geliştirilmiş komisyonsuz online randevu, müşteri takibi, sadakat ve gelir-gider yönetim platformudur.
 
 ## Temel Sayfalar
 

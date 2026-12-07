@@ -15,12 +15,33 @@ export const updateUserMetadataAllowedKeys: z.ZodType<TUpdateUserMetadataAllowed
   galleryPhotos: businessGalleryPhotosSchema.optional(),
 });
 
+const safeBannerUrlSchema = z
+  .string()
+  .max(400_000)
+  .refine(
+    (val) =>
+      val.startsWith("data:image/webp;base64,") ||
+      val.startsWith("data:image/jpeg;base64,") ||
+      val.startsWith("data:image/png;base64,") ||
+      val.startsWith("https://") ||
+      val.startsWith("/"),
+    { message: "Invalid banner URL" }
+  )
+  .nullable();
+
+const reviewModeSchema = z.enum(["PUBLIC_REVIEW", "INTERNAL_FEEDBACK"]);
+const reviewScopeSchema = z.enum(["BUSINESS", "STAFF", "BOTH"]);
+
 export type TUpdateProfileInputSchemaInput = {
   username?: string;
   name?: string;
   email?: string;
   bio?: string;
   avatarUrl?: string | null;
+  bannerUrl?: string | null;
+  reviewMode?: "PUBLIC_REVIEW" | "INTERNAL_FEEDBACK";
+  reviewScope?: "BUSINESS" | "STAFF" | "BOTH";
+  reviewNotify?: boolean;
   timeZone?: string;
   weekStart?: string;
   hideBranding?: boolean;
@@ -55,6 +76,10 @@ export type TUpdateProfileInputSchema = {
   email?: string;
   bio?: string;
   avatarUrl?: string | null;
+  bannerUrl?: string | null;
+  reviewMode?: "PUBLIC_REVIEW" | "INTERNAL_FEEDBACK";
+  reviewScope?: "BUSINESS" | "STAFF" | "BOTH";
+  reviewNotify?: boolean;
   timeZone?: string;
   weekStart?: string;
   hideBranding?: boolean;
@@ -93,6 +118,10 @@ export const ZUpdateProfileInputSchema: z.ZodType<
   email: z.string().optional(),
   bio: z.string().optional(),
   avatarUrl: z.string().nullable().optional(),
+  bannerUrl: safeBannerUrlSchema.optional(),
+  reviewMode: reviewModeSchema.optional(),
+  reviewScope: reviewScopeSchema.optional(),
+  reviewNotify: z.boolean().optional(),
   timeZone: timeZoneSchema.optional(),
   weekStart: z.string().optional(),
   hideBranding: z.boolean().optional(),

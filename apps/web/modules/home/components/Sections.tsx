@@ -16,7 +16,13 @@ import { outlineButtonClass, primaryButtonClass } from "./MarketingHeader";
 
 const FLOW_ICONS = [ClockIcon, LinkIcon, CalendarCheckIcon, BellIcon] as const;
 
-export function BookingShowcase({ content, locale }: { content: HomeContent["booking"]; locale: "tr" | "en" }) {
+export function BookingShowcase({
+  content,
+  locale,
+}: {
+  content: HomeContent["booking"];
+  locale: "tr" | "en";
+}) {
   return (
     <section
       className="mx-auto grid max-w-6xl items-start gap-12 px-4 py-24 sm:px-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:py-32"
@@ -48,7 +54,10 @@ export function Flow({ content }: { content: HomeContent["how"] }) {
   }, [seen, paused, reducedMotion, steps.length]);
 
   return (
-    <section id="nasil" className="scroll-mt-16 border-border border-y bg-muted/30" aria-labelledby="nasil-title">
+    <section
+      id="nasil"
+      className="scroll-mt-16 border-border border-y bg-muted/30"
+      aria-labelledby="nasil-title">
       <div className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
         <Reveal onView className="mb-14 max-w-2xl">
           <h2 id="nasil-title" className="type-title-1">
@@ -115,7 +124,13 @@ export function Flow({ content }: { content: HomeContent["how"] }) {
   );
 }
 
-export function Faq({ content, headingLevel = "h2" }: { content: HomeContent["faq"]; headingLevel?: "h1" | "h2" }) {
+export function Faq({
+  content,
+  headingLevel = "h2",
+}: {
+  content: HomeContent["faq"];
+  headingLevel?: "h1" | "h2";
+}) {
   const Heading = headingLevel;
   const { reducedMotion } = useAccessibilityPrefs();
   const [openIndex, setOpenIndex] = useState<number | null>(0);

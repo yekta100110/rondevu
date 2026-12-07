@@ -35,7 +35,9 @@ import { Editor } from "@rondevu/ui/components/editor";
 import { Form, Label, PasswordField, TextField } from "@rondevu/ui/components/form";
 import { ImageUploader } from "@rondevu/ui/components/image-uploader";
 import { showToast } from "@rondevu/ui/components/toast";
+import { BannerUploader } from "@rondevu/web/modules/gallery/BannerUploader";
 import { PhotoGalleryManager } from "@rondevu/web/modules/gallery/PhotoGalleryManager";
+import { ReviewSettingsSection } from "@rondevu/web/modules/reviews/ReviewSettingsSection";
 import { DisplayInfo } from "@rondevu/web/modules/users/components/UserTable/EditSheet/DisplayInfo";
 import type { TRPCClientErrorLike } from "@trpc/client";
 import { revalidateSettingsProfile } from "app/cache/path/settings/my-account";
@@ -345,6 +347,12 @@ const ProfileView = ({ user }: Props) => {
           <CompanyEmailOrganizationBanner onDismissAction={() => setIsCompanyEmailAlertDismissed(true)} />
         </div>
       )}
+
+      {/* Booking Page Cover Banner & Review Settings */}
+      <div className="mt-8 grid gap-6">
+        <BannerUploader />
+        <ReviewSettingsSection />
+      </div>
 
       {/* Business Photo Gallery */}
       <section

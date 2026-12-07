@@ -149,24 +149,24 @@ function buildSoftwareNode(
     url: isEn ? `${baseUrl}/en` : baseUrl,
     inLanguage: isEn ? "en-US" : "tr-TR",
     description: isEn
-      ? "Online appointment scheduling with SMS verification, automated SMS and email reminders, Google, Apple, and Outlook Calendar sync, and Google Meet, Zoom, Microsoft Teams, and rOndevu Video support."
-      : "SMS doğrulamalı online randevu sistemi. Müsait saatlerinizi paylaşın; SMS ve e-posta hatırlatmaları ile Google, Apple, Outlook Takvim ve Google Meet, Zoom, Microsoft Teams, rOndevu Video entegrasyonlarını tek yerden yönetin.",
+      ? "rOndevu is a commission-free online booking, client CRM, loyalty, and income-expense management platform built for clinics, beauty centers, salons, and consultants."
+      : "rOndevu; klinikler, güzellik merkezleri, salonlar ve danışmanlar için geliştirilmiş komisyonsuz online randevu, müşteri takibi, sadakat ve gelir-gider yönetim platformudur.",
     featureList: isEn
       ? [
           "Unlimited appointment types and bookings",
+          "Client CRM history, private notes, and no-show tracking",
+          "Service-based loyalty program and discount coupons",
+          "Daily cash register, fixed expenses, and net profit tracking",
           "Google Calendar, Apple Calendar, and Outlook Calendar sync",
-          "Google Meet, Zoom, Microsoft Teams, and rOndevu Video integrations",
-          "6-digit SMS OTP booker verification",
-          "Automated SMS and email notifications and reminders",
-          "Time-off mode and buffer time management",
+          "Automated SMS and email reminders with phone OTP protection",
         ]
       : [
           "Sınırsız randevu ve hizmet türü",
+          "Müşteri geçmişi, özel notlar ve gelmeme takibi (CRM)",
+          "Hizmete özel sadakat programı ve indirim kuponları",
+          "Günlük kasa, sabit giderler ve net kâr takibi",
           "Google Takvim, Apple Calendar ve Outlook Calendar eşitleme",
-          "Google Meet, Zoom, Microsoft Teams ve rOndevu Video entegrasyonları",
-          "6 haneli SMS / OTP danışan doğrulaması",
-          "Otomatik SMS ve e-posta bildirimleri ve hatırlatıcıları",
-          "İzin modu ve mola süresi yönetimi",
+          "Otomatik hatırlatmalar ve sahte randevuya karşı tek adımlı telefon onayı",
         ],
     publisher: { "@id": `${baseUrl}/#org` },
     offers: buildPlanOffers(baseUrl, isEn, plan),

@@ -13,8 +13,10 @@ import {
   ClockIcon,
   MailIcon,
   MessageSquareIcon,
+  PhoneIcon,
   RepeatIcon,
   ShieldCheckIcon,
+  TicketPercentIcon,
   UsersIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -24,12 +26,14 @@ import type { Locale } from "../i18n/home-translations";
 
 function FeatureCard({
   className = "",
+  badge,
   title,
   description,
   delay = 0,
   children,
 }: {
   className?: string;
+  badge?: string;
   title: string;
   description: string;
   delay?: number;
@@ -51,6 +55,11 @@ function FeatureCard({
       <div className="relative mb-6">{children}</div>
 
       <div className="relative grid gap-1.5">
+        {badge ? (
+          <span className="type-micro mb-0.5 inline-flex w-fit items-center rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-300">
+            {badge}
+          </span>
+        ) : null}
         <h3 className="type-title-3 text-[1.0625rem]">{title}</h3>
         <p className="type-footnote max-w-[44ch] leading-relaxed text-muted-foreground">{description}</p>
       </div>
@@ -413,6 +422,167 @@ function PhoneOtpStage({ locale }: { locale: Locale }) {
   );
 }
 
+const LOYALTY_STAMPS = [true, true, true, true, false] as const;
+
+function CustomerCrmStage({ locale }: { locale: Locale }) {
+  const isEn = locale === "en";
+  return (
+    <div className="relative grid gap-3 overflow-hidden rounded-2xl border border-white/[0.07] bg-background/85 p-4 [box-shadow:inset_0_0.5px_0_oklch(1_0_0/8%)]">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="type-micro grid size-9 shrink-0 place-items-center rounded-xl bg-foreground/10 font-semibold text-foreground">
+            ZK
+          </span>
+          <div className="min-w-0">
+            <p className="type-caption truncate font-medium text-foreground">Zeynep Kaya</p>
+            <p className="tnum type-micro font-mono text-muted-foreground">+90 532 418 •• 12</p>
+          </div>
+        </div>
+        <span className="type-micro shrink-0 rounded-full border border-white/[0.12] bg-foreground/[0.06] px-2.5 py-0.5 font-medium text-foreground/90">
+          {isEn ? "Regular" : "Düzenli"}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2">
+        <div className="rounded-xl border border-white/[0.07] bg-card/80 p-2.5">
+          <p className="tnum type-caption font-semibold text-foreground">8</p>
+          <p className="type-micro text-muted-foreground">{isEn ? "Visits" : "Ziyaret"}</p>
+        </div>
+        <div className="rounded-xl border border-white/[0.07] bg-card/80 p-2.5">
+          <p className="tnum type-caption font-semibold text-foreground">₺9.600</p>
+          <p className="type-micro text-muted-foreground">{isEn ? "Total" : "Toplam"}</p>
+        </div>
+        <div className="rounded-xl border border-white/[0.07] bg-card/80 p-2.5">
+          <p className="tnum type-caption font-semibold text-foreground">₺0</p>
+          <p className="type-micro text-muted-foreground">{isEn ? "Balance" : "Bakiye"}</p>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-card/65 px-3 py-2">
+        <p className="type-micro truncate text-muted-foreground">
+          {isEn ? '"No allergies, prefers afternoons"' : '"Alerji yok, öğleden sonra tercih ediyor"'}
+        </p>
+        <div className="flex shrink-0 items-center gap-1.5 text-muted-foreground/80" aria-hidden="true">
+          <span className="grid size-6 place-items-center rounded-md border border-white/[0.08] bg-background/80">
+            <MessageSquareIcon className="size-3" />
+          </span>
+          <span className="grid size-6 place-items-center rounded-md border border-white/[0.08] bg-background/80">
+            <PhoneIcon className="size-3" />
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LoyaltyStage({ locale }: { locale: Locale }) {
+  const isEn = locale === "en";
+  return (
+    <div className="relative flex min-h-[12.25rem] flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-white/[0.07] bg-background/85 p-4 [box-shadow:inset_0_0.5px_0_oklch(1_0_0/8%)]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="type-caption font-medium text-foreground">
+          {isEn ? "Loyalty Card" : "Sadakat Kartı"}
+        </span>
+        <span className="tnum type-micro font-mono text-muted-foreground">
+          {isEn ? "4 / 5 visits" : "4 / 5 ziyaret"}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-5 gap-2">
+        {LOYALTY_STAMPS.map((filled, idx) => (
+          <div
+            key={idx}
+            className={`grid aspect-square place-items-center rounded-xl transition-transform duration-300 ${
+              filled
+                ? "bg-foreground text-background shadow-[var(--elev-sm)]"
+                : "border border-emerald-400/50 border-dashed bg-emerald-500/10 font-mono font-semibold text-emerald-300 text-xs tnum"
+            }`}>
+            {filled ? <CheckIcon className="size-4" aria-hidden="true" /> : "%20"}
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-xl border border-white/[0.07] bg-card/75 px-3 py-2 text-center">
+        <p className="type-micro text-muted-foreground">
+          {isEn ? "1 more visit unlocks 20% reward" : "1 ziyaret sonra %20 ödül açılır"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function CouponStage({ locale }: { locale: Locale }) {
+  const isEn = locale === "en";
+  return (
+    <div className="relative flex min-h-[12.25rem] flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-white/[0.07] bg-background/85 p-4 [box-shadow:inset_0_0.5px_0_oklch(1_0_0/8%)]">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.14] border-dashed bg-card/85 px-3 py-2.5">
+        <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-foreground text-xs tracking-wider">
+          <TicketPercentIcon className="size-3.5 text-emerald-300" aria-hidden="true" />
+          HOSGELDIN15
+        </span>
+        <span className="tnum type-caption font-mono font-semibold text-emerald-300">-₺180</span>
+      </div>
+
+      <div className="grid gap-1.5 rounded-xl border border-white/[0.07] bg-card/70 px-3 py-2.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="type-micro text-muted-foreground">{isEn ? "Session total" : "Hizmet tutarı"}</span>
+          <div className="flex items-baseline gap-2">
+            <span className="tnum type-micro text-muted-foreground line-through">₺1.200</span>
+            <span className="tnum type-title-3 text-base font-semibold text-foreground">₺1.020</span>
+          </div>
+        </div>
+        <div className="flex items-center justify-between text-muted-foreground">
+          <span className="type-micro">{isEn ? "Redemptions" : "Kullanım"}</span>
+          <span className="tnum type-micro font-mono">{isEn ? "14 / 50 used" : "14 / 50 kullanım"}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FinanceLedgerStage({ locale }: { locale: Locale }) {
+  const isEn = locale === "en";
+  return (
+    <div className="relative grid gap-3 overflow-hidden rounded-2xl border border-white/[0.07] bg-background/85 p-4 [box-shadow:inset_0_0.5px_0_oklch(1_0_0/8%)]">
+      <div className="grid grid-cols-3 gap-2">
+        <div className="rounded-xl border border-white/[0.07] bg-card/80 p-2.5">
+          <p className="type-micro text-muted-foreground">{isEn ? "Income" : "Gelir"}</p>
+          <p className="tnum type-caption mt-0.5 font-semibold text-foreground">₺48.400</p>
+        </div>
+        <div className="rounded-xl border border-white/[0.07] bg-card/80 p-2.5">
+          <p className="type-micro text-muted-foreground">{isEn ? "Expense" : "Gider"}</p>
+          <p className="tnum type-caption mt-0.5 font-semibold text-foreground/85">₺12.150</p>
+        </div>
+        <div className="rounded-xl border border-white/[0.14] bg-card p-2.5 shadow-[var(--elev-sm)]">
+          <p className="type-micro text-muted-foreground">{isEn ? "Net" : "Net"}</p>
+          <p className="tnum type-caption mt-0.5 font-semibold text-emerald-300">₺36.250</p>
+        </div>
+      </div>
+
+      <div className="grid gap-1.5">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-card/75 px-3 py-2">
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <span className="size-1.5 shrink-0 rounded-full bg-emerald-400" />
+            <span className="type-micro truncate text-foreground/90">
+              {isEn ? "Facial care · Cash" : "Cilt Bakımı · Nakit"}
+            </span>
+          </span>
+          <span className="tnum type-micro shrink-0 font-mono font-medium text-emerald-300">+₺1.200</span>
+        </div>
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-card/65 px-3 py-2">
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground" />
+            <span className="type-micro truncate text-muted-foreground">
+              {isEn ? "Fixed cost · Rent" : "Sabit Gider · Kira"}
+            </span>
+          </span>
+          <span className="tnum type-micro shrink-0 font-mono text-muted-foreground">-₺4.500</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function FeatureTour({ content, locale }: { content: FeatureTourContent; locale: Locale }) {
   return (
     <section
@@ -460,10 +630,46 @@ export function FeatureTour({ content, locale }: { content: FeatureTourContent; 
         </FeatureCard>
 
         <FeatureCard
+          className="lg:col-span-7"
+          badge={content.cards.customerCrm.badge}
+          title={content.cards.customerCrm.title}
+          description={content.cards.customerCrm.description}
+          delay={0.1}>
+          <CustomerCrmStage locale={locale} />
+        </FeatureCard>
+
+        <FeatureCard
+          className="lg:col-span-5"
+          badge={content.cards.loyalty.badge}
+          title={content.cards.loyalty.title}
+          description={content.cards.loyalty.description}
+          delay={0.12}>
+          <LoyaltyStage locale={locale} />
+        </FeatureCard>
+
+        <FeatureCard
+          className="lg:col-span-5"
+          badge={content.cards.coupons.badge}
+          title={content.cards.coupons.title}
+          description={content.cards.coupons.description}
+          delay={0.14}>
+          <CouponStage locale={locale} />
+        </FeatureCard>
+
+        <FeatureCard
+          className="lg:col-span-7"
+          badge={content.cards.financeLedger.badge}
+          title={content.cards.financeLedger.title}
+          description={content.cards.financeLedger.description}
+          delay={0.16}>
+          <FinanceLedgerStage locale={locale} />
+        </FeatureCard>
+
+        <FeatureCard
           className="lg:col-span-6"
           title={content.cards.groupRecurring.title}
           description={content.cards.groupRecurring.description}
-          delay={0.1}>
+          delay={0.18}>
           <GroupRecurringStage locale={locale} />
         </FeatureCard>
 
@@ -471,7 +677,7 @@ export function FeatureTour({ content, locale }: { content: FeatureTourContent; 
           className="lg:col-span-6"
           title={content.cards.phoneOtp.title}
           description={content.cards.phoneOtp.description}
-          delay={0.12}>
+          delay={0.2}>
           <PhoneOtpStage locale={locale} />
         </FeatureCard>
       </div>

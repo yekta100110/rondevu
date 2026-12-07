@@ -103,44 +103,58 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
   const billingService = getBillingService();
   const teamPermissionService = getTeamPermissionService();
 
-  const [teamMemberships, hasPersonalAccess, teamCreationEntitlement, activeWorkspace] = await Promise.all([
-    prisma.membership.findMany({
-      where: {
-        userId: user.id,
-        team: { isOrganization: false },
-      },
-      select: {
-        accepted: true,
-        role: true,
-        team: {
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-            logoUrl: true,
-            metadata: true,
-            _count: {
-              select: {
-                members: {
-                  where: { accepted: true },
+  const [teamMemberships, hasPersonalAccess, teamCreationEntitlement, activeWorkspace, profileExtras] =
+    await Promise.all([
+      prisma.membership.findMany({
+        where: {
+          userId: user.id,
+          team: { isOrganization: false },
+        },
+        select: {
+          accepted: true,
+          role: true,
+          team: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              logoUrl: true,
+              bannerUrl: true,
+              reviewMode: true,
+              reviewScope: true,
+              reviewNotify: true,
+              metadata: true,
+              _count: {
+                select: {
+                  members: {
+                    where: { accepted: true },
+                  },
                 },
               },
             },
           },
         },
-      },
-      orderBy: { id: "asc" },
-    }),
-    billingService.hasAccess(user.id).catch(() => false),
-    billingService.getTeamCreationEntitlement(user.id).catch(() => ({
-      planTier: "none" as const,
-      maxOwnedTeams: 0,
-      ownedTeamCount: 0,
-      canCreateTeam: false,
-      reason: "no_active_plan" as const,
-    })),
-    teamPermissionService.resolveActiveWorkspaceAccess(user.id, workspacePref).catch(() => null),
-  ]);
+        orderBy: { id: "asc" },
+      }),
+      billingService.hasAccess(user.id).catch(() => false),
+      billingService.getTeamCreationEntitlement(user.id).catch(() => ({
+        planTier: "none" as const,
+        maxOwnedTeams: 0,
+        ownedTeamCount: 0,
+        canCreateTeam: false,
+        reason: "no_active_plan" as const,
+      })),
+      teamPermissionService.resolveActiveWorkspaceAccess(user.id, workspacePref).catch(() => null),
+      prisma.user.findUnique({
+        where: { id: user.id },
+        select: {
+          bannerUrl: true,
+          reviewMode: true,
+          reviewScope: true,
+          reviewNotify: true,
+        },
+      }),
+    ]);
 
   const acceptedTeamMemberships = teamMemberships.filter((m) => m.accepted);
   const acceptedTeamMembership = acceptedTeamMemberships[0] ?? null;
@@ -207,6 +221,10 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
     timeZone: user.timeZone,
     avatar: getUserAvatarUrl(user),
     avatarUrl: user.avatarUrl,
+    bannerUrl: profileExtras?.bannerUrl ?? null,
+    reviewMode: profileExtras?.reviewMode ?? "PUBLIC_REVIEW",
+    reviewScope: profileExtras?.reviewScope ?? "BOTH",
+    reviewNotify: profileExtras?.reviewNotify ?? true,
     createdDate: user.createdDate,
     trialEndsAt: user.trialEndsAt,
     defaultScheduleId: user.defaultScheduleId,
