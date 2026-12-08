@@ -545,7 +545,7 @@ const BookerComponent = ({
                 />
                 <div
                   className={classNames(
-                    "flex flex-col gap-3 px-4 pb-3.5 sm:flex-row sm:items-center sm:px-5",
+                    "relative z-10 flex flex-col gap-3 px-4 pb-3.5 sm:flex-row sm:items-end sm:px-5",
                     !showHeaderAvatar && "pt-3.5",
                     !effectiveBannerUrl && showHeaderAvatar && "pt-3.5"
                   )}>
@@ -568,7 +568,7 @@ const BookerComponent = ({
                       className={getCoverAvatarClass(Boolean(effectiveBannerUrl))}
                     />
                   )}
-                  <div className="min-w-0 flex-1">
+                  <div className={classNames("min-w-0 flex-1 sm:pb-0.5", effectiveBannerUrl && "sm:pt-2.5")}>
                     <h1
                       className={classNames(
                         "truncate font-semibold text-lg text-foreground tracking-tight lg:text-xl",

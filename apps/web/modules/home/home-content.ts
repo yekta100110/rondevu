@@ -125,7 +125,7 @@ export const homeContent: Record<Locale, HomeContent> = {
       title: "Telefon ve mesaj trafiğini azaltın, randevularınız düzenli aksın.",
       subtitle:
         "Müşteriniz uygulama indirmeden bağlantınızdan boş saati seçer; hatırlatma mesajı zamanında gider, gelmeyenler azalır. Müşteri geçmişinden günlük kasaya kadar tüm işiniz tek ekranda toplanır.",
-      primary: "7 Gün Ücretsiz Dene",
+      primary: "Hemen Başla",
       secondary: "Nasıl çalışır",
       ringIdle: "1440 dakika, tek halkada",
       ringTomorrow: "yarın",
@@ -134,21 +134,21 @@ export const homeContent: Record<Locale, HomeContent> = {
     },
     preview: {
       url: "rondevu.org/bugun",
-      caption: "Örnek panel görünümü",
+      caption: "rOndevu yönetim paneli görünümü",
       sidebar: [
         {
           label: "Çalışma alanı",
           items: [
-            { label: "Bugün", badge: "5" },
-            { label: "Randevular", badge: "23" },
-            { label: "İstatistik" },
+            { label: "Bugün" },
+            { label: "Randevular", badge: "1" },
             { label: "Müşteriler" },
+            { label: "İstatistik" },
             { label: "Kasa" },
           ],
         },
         {
           label: "Kurulum",
-          items: [{ label: "Hizmetler" }, { label: "Müsaitlik" }, { label: "Ekip" }],
+          items: [{ label: "Randevu Türleri" }, { label: "Müsaitlik" }, { label: "Ekip" }],
         },
       ],
       today: "Bugün",
@@ -391,8 +391,8 @@ export const homeContent: Record<Locale, HomeContent> = {
     },
     cta: {
       title: "Telefon trafiğini bugün azaltın, ilk randevunuzu bağlantınızdan alın.",
-      body: "7 gün ücretsiz deneyin. Deneme süresi bitmeden dilediğiniz an tek tıkla iptal edebilirsiniz.",
-      button: "7 Gün Ücretsiz Dene",
+      body: "Dakikalar içinde randevu sayfanızı açın, bağlantınızı paylaşın ve ilk randevunuzu alın.",
+      button: "Hemen Başla",
       secondary: "Fiyatları gör",
     },
   },
@@ -402,7 +402,7 @@ export const homeContent: Record<Locale, HomeContent> = {
       title: "Cut the phone tag and messages. Keep your calendar running smoothly.",
       subtitle:
         "Clients pick an open slot from your link without installing an app, and timely reminders cut no-shows. From client history to your daily cash register, your whole day stays in one place.",
-      primary: "Start 7-Day Free Trial",
+      primary: "Get Started",
       secondary: "How it works",
       ringIdle: "1440 minutes, one ring",
       ringTomorrow: "tomorrow",
@@ -411,21 +411,21 @@ export const homeContent: Record<Locale, HomeContent> = {
     },
     preview: {
       url: "rondevu.org/today",
-      caption: "Sample workspace view",
+      caption: "rOndevu workspace view",
       sidebar: [
         {
           label: "Workspace",
           items: [
-            { label: "Today", badge: "5" },
-            { label: "Bookings", badge: "23" },
+            { label: "Today" },
+            { label: "Bookings", badge: "1" },
+            { label: "Customers" },
             { label: "Insights" },
-            { label: "Clients" },
             { label: "Cash" },
           ],
         },
         {
           label: "Setup",
-          items: [{ label: "Services" }, { label: "Availability" }, { label: "Team" }],
+          items: [{ label: "Event Types" }, { label: "Availability" }, { label: "Team" }],
         },
       ],
       today: "Today",
@@ -668,8 +668,8 @@ export const homeContent: Record<Locale, HomeContent> = {
     },
     cta: {
       title: "Cut phone traffic today and take your first booking through your link.",
-      body: "Try free for 7 days. Cancel in one click anytime before the trial ends.",
-      button: "Start 7-Day Free Trial",
+      body: "Launch your booking page in minutes, share your link, and take your first appointment.",
+      button: "Get Started",
       secondary: "See pricing",
     },
   },

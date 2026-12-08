@@ -94,7 +94,7 @@ export function UserPage(props: PageProps) {
           <Reveal className="min-w-0">
             <header className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-sm)]">
               <BookingCoverBanner bannerUrl={resolvedBannerUrl} alt={profile.name || "Banner"} />
-              <div className="flex min-w-0 flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6">
+              <div className="relative z-10 flex min-w-0 flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6">
                 <UserAvatar
                   size="lg"
                   user={{

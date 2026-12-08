@@ -755,7 +755,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
           <BookingCoverBanner bannerUrl={teamBannerUrl} alt={team.name} />
           <div
             className={cn(
-              "flex flex-col gap-3 px-4 pb-3.5 sm:flex-row sm:items-center sm:px-5",
+              "relative z-10 flex flex-col gap-3 px-4 pb-3.5 sm:flex-row sm:items-end sm:px-5",
               !teamBannerUrl && "pt-3.5"
             )}>
             <Avatar className={getCoverAvatarClass(Boolean(teamBannerUrl))}>
@@ -764,7 +764,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                 {getInitials(team.name)}
               </AvatarFallback>
             </Avatar>
-            <div className="min-w-0 flex-1">
+            <div className={cn("min-w-0 flex-1 sm:pb-0.5", teamBannerUrl && "sm:pt-2.5")}>
               <h1 className="truncate font-semibold text-lg text-foreground tracking-tight lg:text-xl">
                 {team.name}
               </h1>

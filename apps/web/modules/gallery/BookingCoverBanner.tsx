@@ -11,8 +11,8 @@ interface BookingCoverBannerProps {
 
 export function getCoverAvatarClass(hasActiveBanner: boolean): string {
   return hasActiveBanner
-    ? "-mt-10 size-[72px] shrink-0 ring-4 ring-card shadow-[var(--elev-md)] sm:-mt-12 sm:size-24"
-    : "-mt-8 size-16 shrink-0 ring-4 ring-card sm:-mt-10 sm:size-20";
+    ? "relative z-10 -mt-10 size-[72px] shrink-0 bg-card ring-4 ring-card shadow-[var(--elev-md)] sm:-mt-12 sm:size-24"
+    : "relative z-10 -mt-8 size-16 shrink-0 bg-card ring-4 ring-card sm:-mt-10 sm:size-20";
 }
 
 export function BookingCoverBanner({ bannerUrl, alt, className }: BookingCoverBannerProps) {
@@ -26,7 +26,9 @@ export function BookingCoverBanner({ bannerUrl, alt, className }: BookingCoverBa
 
   if (!activeUrl) {
     return (
-      <div className={classNames("relative h-20 bg-[var(--brand)] sm:h-24", className)} aria-hidden="true">
+      <div
+        className={classNames("relative z-0 h-20 bg-[var(--brand)] sm:h-24", className)}
+        aria-hidden="true">
         <div className="absolute inset-0 opacity-[0.14] [background-image:radial-gradient(var(--brand-fg)_1px,transparent_1px)] [background-size:14px_14px]" />
       </div>
     );
@@ -35,7 +37,7 @@ export function BookingCoverBanner({ bannerUrl, alt, className }: BookingCoverBa
   return (
     <div
       className={classNames(
-        "relative aspect-[16/7] min-h-[132px] max-h-[180px] w-full overflow-hidden bg-[var(--brand)] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] sm:aspect-[16/5] sm:min-h-[180px] sm:max-h-[248px]",
+        "relative z-0 aspect-[16/7] min-h-[132px] max-h-[180px] w-full overflow-hidden bg-[var(--brand)] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] sm:aspect-[16/5] sm:min-h-[180px] sm:max-h-[248px]",
         className
       )}>
       <img

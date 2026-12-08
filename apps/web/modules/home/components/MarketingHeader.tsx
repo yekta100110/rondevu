@@ -26,9 +26,9 @@ export interface MarketingHeaderProps {
 }
 
 export const primaryButtonClass =
-  "tactile group inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 type-callout font-medium text-primary-foreground shadow-[var(--elev-sm)] transition-[background-color,box-shadow] duration-150 hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "tactile group inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 type-callout font-medium text-primary-foreground shadow-[var(--elev-sm)] transition-[transform,background-color,box-shadow] duration-150 hover:bg-primary/90 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const outlineButtonClass =
-  "tactile inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border bg-card/80 px-4 type-callout font-medium text-foreground transition-[background-color,border-color] duration-150 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "tactile inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border bg-card/80 px-4 type-callout font-medium text-foreground backdrop-blur-md transition-[transform,background-color,border-color] duration-150 hover:bg-accent active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export function MarketingHeader({
   locale,
