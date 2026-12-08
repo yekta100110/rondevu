@@ -20,6 +20,6 @@
   <circle cx="1040" cy="110" r="190" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1.5"/>
   <circle cx="1040" cy="110" r="130" stroke="#F472B6" stroke-opacity="0.22" stroke-width="1.5"/>
   <circle cx="1040" cy="110" r="70" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.5"/>
-  <text x="84" y="176" fill="#F4F4F2" fill-opacity="0.92" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="38" font-weight="600" letter-spacing="-0.8">Lumina Güzellik &amp; Bakım Stüdyosu</text>
-  <text x="84" y="218" fill="#D4D4D8" fill-opacity="0.78" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="19" font-weight="400">Etiler, İstanbul · Cilt Bakımı · Saç Tasarımı · Özel Gün</text>
+  <text x="640" y="164" text-anchor="middle" fill="#F4F4F2" fill-opacity="0.94" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="34" font-weight="600" letter-spacing="-0.6">Lumina Güzellik &amp; Bakım Stüdyosu</text>
+  <text x="640" y="206" text-anchor="middle" fill="#D4D4D8" fill-opacity="0.8" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="18" font-weight="400">Etiler, İstanbul · Cilt Bakımı · Saç Tasarımı · Özel Gün</text>
 </svg>
