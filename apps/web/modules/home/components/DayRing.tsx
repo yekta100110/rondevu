@@ -180,7 +180,7 @@ export function DayRing({
       ctx.beginPath();
       ctx.arc(ex, ey, 2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.font = '500 11px "Geist Mono", ui-monospace, monospace';
+      ctx.font = '500 11px ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace';
       ctx.fillText(
         `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`,
         ex + 8,

@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@coss/ui/lib/utils";
 import {
   FluidSheet,
   REDUCED_TRANSITION,
@@ -95,7 +96,7 @@ export function MarketingHeader({
                 <a
                   href={ctaHref}
                   onClick={() => triggerHaptic("selection")}
-                  className={`${primaryButtonClass} hidden h-9 sm:inline-flex`}>
+                  className={cn(primaryButtonClass, "hidden h-9 sm:inline-flex")}>
                   {c.hero.primary}
                 </a>
               ) : null}
@@ -106,7 +107,7 @@ export function MarketingHeader({
                   triggerHaptic("light");
                   setMenuOpen(true);
                 }}
-                className="tactile flex size-9 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-foreground/[0.06] md:hidden">
+                className="tactile flex size-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-foreground/[0.06] md:hidden">
                 <MenuIcon className="size-5" />
               </button>
             </div>
@@ -139,11 +140,15 @@ export function MarketingHeader({
             </Link>
           ))}
         </nav>
-        <div className="mt-5 grid grid-cols-2 gap-2.5 border-border border-t pt-4">
+        <div
+          className={cn(
+            "mt-5 grid gap-2.5 border-border border-t pt-4",
+            ctaHref ? "grid-cols-2" : "grid-cols-1"
+          )}>
           <Link
             href={isLoggedIn ? "/bugun" : "/auth/login"}
             onClick={() => setMenuOpen(false)}
-            className={`${outlineButtonClass} w-full`}>
+            className={cn(outlineButtonClass, "h-11 w-full")}>
             {isLoggedIn ? t.nav.dashboard : t.nav.login}
           </Link>
           {ctaHref ? (
@@ -153,7 +158,7 @@ export function MarketingHeader({
                 triggerHaptic("selection");
                 setMenuOpen(false);
               }}
-              className={`${primaryButtonClass} w-full`}>
+              className={cn(primaryButtonClass, "h-11 w-full")}>
               {c.hero.primary}
             </a>
           ) : null}

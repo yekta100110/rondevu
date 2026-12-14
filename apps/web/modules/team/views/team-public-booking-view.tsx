@@ -9,6 +9,7 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CheckIcon,
+  ChevronUpIcon,
   ClockIcon,
   MailIcon,
   MapPinIcon,
@@ -47,6 +48,7 @@ import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
 import type { AppliedCouponMetadata, GalleryPhoto } from "@rondevu/prisma/zod-utils";
 import { trpc } from "@rondevu/trpc/react";
 import {
+  FluidSheet,
   REDUCED_TRANSITION,
   SPRINGS,
   triggerHaptic,
@@ -401,6 +403,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponMetadata | null>(null);
   const [teamBannerUrl, setTeamBannerUrl] = useState<string | null>(null);
   const [reviewsOpen, setReviewsOpen] = useState(false);
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
   const [reviewsStaffId, setReviewsStaffId] = useState<number | null>(null);
 
   const publicReviewsQuery = trpc.viewer.public.getPublicReviews.useQuery(
@@ -1434,20 +1437,88 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
             </div>
 
             {selectedService && (
-              <div className="sticky bottom-3 z-10 flex items-center justify-between gap-3 rounded-lg border bg-background/90 px-4 py-3 text-sm backdrop-blur-xl lg:hidden">
-                <span className="min-w-0 truncate">
-                  <span className="font-medium">{selectedService.title}</span>
-                  {selectedSlotIso && (
-                    <span className="font-mono text-muted-foreground text-xs tabular-nums">
-                      {" · "}
-                      {formatSlotTime(selectedSlotIso, locale, timeZone)}
+              <>
+                <button
+                  type="button"
+                  data-testid="team-mobile-summary"
+                  aria-expanded={mobileSummaryOpen}
+                  onClick={() => {
+                    triggerHaptic("light");
+                    setMobileSummaryOpen(true);
+                  }}
+                  className="tactile material-regular type-callout sticky bottom-3 z-20 flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left shadow-[var(--elev-md)] lg:hidden">
+                  <span className="min-w-0 truncate">
+                    <span className="vibrant-text font-medium text-foreground">{selectedService.title}</span>
+                    {selectedSlotIso && (
+                      <span className="vibrant-muted tnum font-mono text-muted-foreground">
+                        {" · "}
+                        {formatSlotTime(selectedSlotIso, locale, timeZone)}
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1.5 font-mono font-medium text-foreground tnum">
+                    <span>
+                      {appliedCoupon
+                        ? formatLira(appliedCoupon.netAmount)
+                        : (mobilePriceText ?? `${selectedService.length} dk`)}
                     </span>
+                    <ChevronUpIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+                  </span>
+                </button>
+
+                <FluidSheet
+                  open={mobileSummaryOpen}
+                  onOpenChange={setMobileSummaryOpen}
+                  side="bottom"
+                  title={t("book_summary")}
+                  description={selectedService.title}>
+                  <ServicePhotoStrip
+                    photos={servicePhotosById[selectedService.id]}
+                    serviceTitle={selectedService.title}
+                    className="mb-4"
+                  />
+                  <dl className="type-callout grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5">
+                    <dt className="text-muted-foreground">{t("team_step_staff")}</dt>
+                    <dd className="truncate text-foreground">{staffSummaryLabel}</dd>
+                    <dt className="text-muted-foreground">{t("team_step_service")}</dt>
+                    <dd className="truncate font-medium text-foreground">{serviceSummaryLabel}</dd>
+                    <dt className="text-muted-foreground">{t("team_step_time")}</dt>
+                    <dd className="tnum text-foreground">{summaryTimeText ?? "—"}</dd>
+                    <dt className="text-muted-foreground">{t("team_summary_timezone")}</dt>
+                    <dd className="type-caption truncate font-mono text-muted-foreground">{timeZone}</dd>
+                  </dl>
+                  {selectedService.price && (
+                    <div className="mt-4 grid gap-3 rounded-xl border border-border bg-[color-mix(in_oklab,var(--brand)_6%,transparent)] p-4">
+                      <CouponCodeInput
+                        eventTypeId={selectedService.id}
+                        hasPrice={Boolean(selectedService.price)}
+                        attendeeEmail={emailInput}
+                        attendeePhone={phoneInput}
+                        appliedCoupon={appliedCoupon}
+                        onApply={setAppliedCoupon}
+                      />
+                      <div className="flex items-end justify-between gap-3">
+                        <span className="type-callout text-muted-foreground">
+                          {appliedCoupon ? t("coupon_net_payable") : t("book_summary_fee")}
+                        </span>
+                        <span className="grid justify-items-end gap-1.5">
+                          {appliedCoupon ? (
+                            <span className="font-mono font-semibold text-base text-foreground tabular-nums">
+                              {formatLira(appliedCoupon.netAmount)}
+                            </span>
+                          ) : (
+                            <>
+                              <PriceTag price={selectedService.price} className="text-base" />
+                              <DiscountChip price={selectedService.price} brand />
+                            </>
+                          )}
+                        </span>
+                      </div>
+                      <p className="type-caption text-muted-foreground">{t("book_pay_at_venue")}</p>
+                    </div>
                   )}
-                </span>
-                {mobilePriceText && (
-                  <span className="shrink-0 font-mono tabular-nums">{mobilePriceText}</span>
-                )}
-              </div>
+                </FluidSheet>
+              </>
             )}
           </>
         )}
@@ -1461,7 +1532,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
         initialStaffUserId={reviewsStaffId}
         businessName={team.name}
       />
-      <Toaster position="bottom-center" />
+      <Toaster position="top-center" />
     </div>
   );
 }

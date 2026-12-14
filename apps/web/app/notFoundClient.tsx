@@ -39,7 +39,9 @@ export function NotFound({ host: _host }: { host: string }) {
   const links = [
     {
       title: t("pricing"),
-      description: t("pricing_page_subtitle", { defaultValue: "Aylık ve yıllık plan detaylarını inceleyin." }),
+      description: t("pricing_page_subtitle", {
+        defaultValue: "Aylık ve yıllık plan detaylarını inceleyin.",
+      }),
       icon: "credit-card" as const,
       href: "/pricing",
     },
@@ -52,17 +54,25 @@ export function NotFound({ host: _host }: { host: string }) {
   ];
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-16 text-foreground" data-testid="404-page">
+    <div
+      className="flex min-h-screen items-center justify-center bg-background px-4 py-16 text-foreground"
+      data-testid="404-page">
       <main className="mx-auto w-full max-w-xl">
         <Reveal className="text-center">
           <p className="type-caption tnum font-mono font-medium text-muted-foreground">{t("error_404")}</p>
           <h1 className="type-title-1 mt-2 text-foreground">
-            {isBookingSuccessPage ? t("booking_not_found", { defaultValue: "Randevu bulunamadı" }) : t("page_doesnt_exist")}
+            {isBookingSuccessPage
+              ? t("booking_not_found", { defaultValue: "Randevu bulunamadı" })
+              : t("page_doesnt_exist")}
           </h1>
           {isSubpage ? (
             <p className="type-body mt-3 text-muted-foreground">{t("check_spelling_mistakes_or_go_back")}</p>
           ) : IS_RONDEVU ? (
-            <a target="_blank" href={url} className="type-body mt-3 inline-block text-muted-foreground hover:text-foreground" rel="noreferrer">
+            <a
+              target="_blank"
+              href={url}
+              className="type-body mt-3 inline-block text-muted-foreground hover:text-foreground"
+              rel="noreferrer">
               {t(`404_the_${pageType.toLowerCase()}`)}{" "}
               {username ? (
                 <>
@@ -77,7 +87,8 @@ export function NotFound({ host: _host }: { host: string }) {
               {t(`404_the_${pageType.toLowerCase()}`)}{" "}
               {username ? (
                 <>
-                  <strong className="font-medium text-foreground">{username}</strong> {t("is_still_available")}
+                  <strong className="font-medium text-foreground">{username}</strong>{" "}
+                  {t("is_still_available")}
                 </>
               ) : null}
             </p>
@@ -99,14 +110,20 @@ export function NotFound({ host: _host }: { host: string }) {
                   <h3 className="type-callout font-medium text-foreground">
                     {t("register")} <strong>{username}</strong>
                   </h3>
-                  <p className="type-footnote text-muted-foreground">{t(`404_claim_entity_${pageType.toLowerCase()}`)}</p>
+                  <p className="type-footnote text-muted-foreground">
+                    {t(`404_claim_entity_${pageType.toLowerCase()}`)}
+                  </p>
                 </div>
-                <Icon name="chevron-right" className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <Icon
+                  name="chevron-right"
+                  className="size-5 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
               </a>
             </div>
           )}
 
-          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-xs)]">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-sm)]">
             <div className="border-border border-b px-5 py-3">
               <h2 className="type-caption font-medium text-muted-foreground">{t("popular_pages")}</h2>
             </div>
@@ -123,7 +140,11 @@ export function NotFound({ host: _host }: { host: string }) {
                       <h3 className="type-callout font-medium text-foreground">{link.title}</h3>
                       <p className="type-footnote text-muted-foreground">{link.description}</p>
                     </div>
-                    <Icon name="chevron-right" className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <Icon
+                      name="chevron-right"
+                      className="size-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                   </Link>
                 </li>
               ))}

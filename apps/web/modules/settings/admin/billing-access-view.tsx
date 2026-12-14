@@ -65,7 +65,7 @@ export default function BillingAccessAdminView() {
       {lookup.error && <p className="text-error text-sm">{t("billing_manual_access_user_not_found")}</p>}
 
       {lookup.data && lookupEmail && (
-        <div className="flex flex-col gap-4 rounded-2xl border border-[var(--hairline)] bg-card p-5 shadow-[var(--elev-xs)]">
+        <div className="flex flex-col gap-4 rounded-2xl border border-[var(--hairline)] bg-card p-5 shadow-[var(--elev-sm)]">
           <p className="type-callout tnum font-medium text-foreground">
             {lookup.data.access.hasAccess
               ? t("billing_manual_access_current", {

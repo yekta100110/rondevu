@@ -1,5 +1,15 @@
 "use client";
 
+import process from "node:process";
+import BackupCode from "@components/auth/BackupCode";
+import TwoFactor from "@components/auth/TwoFactor";
+import { Button } from "@coss/ui/components/button";
+import { Field, FieldLabel } from "@coss/ui/components/field";
+import { Input } from "@coss/ui/components/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@coss/ui/components/input-group";
+import { Separator } from "@coss/ui/components/separator";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { inferSSRProps } from "@lib/types/inferSSRProps";
 import { ErrorCode } from "@rondevu/features/auth/lib/ErrorCode";
 import { APP_NAME, HOSTED_CAL_FEATURES, WEBAPP_URL, WEBSITE_URL } from "@rondevu/lib/constants";
 import { emailRegex } from "@rondevu/lib/emailSchema";
@@ -9,21 +19,11 @@ import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { Alert } from "@rondevu/ui/components/alert";
 import { SPRINGS, triggerHaptic } from "@rondevu/ui/components/fluid";
 import { Icon } from "@rondevu/ui/components/icon";
-import { LastUsed, useLastUsed } from "@rondevu/web/modules/auth/hooks/useLastUsed";
-import AddToHomescreen from "@components/AddToHomescreen";
-import BackupCode from "@components/auth/BackupCode";
-import TwoFactor from "@components/auth/TwoFactor";
 import { AuthShell } from "@rondevu/web/modules/auth/components/AuthShell";
-import { Button } from "@coss/ui/components/button";
-import { Field, FieldLabel } from "@coss/ui/components/field";
-import { Input } from "@coss/ui/components/input";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@coss/ui/components/input-group";
-import { Separator } from "@coss/ui/components/separator";
-import { zodResolver } from "@hookform/resolvers/zod";
-import type { inferSSRProps } from "@lib/types/inferSSRProps";
+import { LastUsed, useLastUsed } from "@rondevu/web/modules/auth/hooks/useLastUsed";
 import type { getServerSideProps } from "@server/lib/auth/login/getServerSideProps";
-import { Eye, EyeOff } from "lucide-react";
 import { motion } from "framer-motion";
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
@@ -39,13 +39,9 @@ interface LoginValues {
   csrfToken: string;
 }
 
-const MicrosoftIcon = () => (
-  <img className="size-4" src="/microsoft-logo.svg" alt="" />
-);
+const MicrosoftIcon = () => <img className="size-4" src="/microsoft-logo.svg" alt="" />;
 
-const GoogleIcon = () => (
-  <img className="size-4" src="/google-icon-colored.svg" alt="" />
-);
+const GoogleIcon = () => <img className="size-4" src="/google-icon-colored.svg" alt="" />;
 
 export type PageProps = inferSSRProps<typeof getServerSideProps>;
 export default function Login({
@@ -94,7 +90,7 @@ export default function Login({
 
   // If not absolute URL, make it absolute
   if (!/^https?:\/\//.test(callbackUrl)) {
-    callbackUrl = `${WEBAPP_URL}/${callbackUrl}`;
+    callbackUrl = `${WEBAPP_URL.replace(/\/+$/, "")}/${callbackUrl.replace(/^\/+/, "")}`;
   }
 
   const safeCallbackUrl = getSafeRedirectUrl(callbackUrl);
@@ -226,6 +222,7 @@ export default function Login({
                   <Input
                     id="email"
                     type="email"
+                    className="h-11"
                     defaultValue={totpEmail || (searchParams?.get("email") as string)}
                     autoComplete="email"
                     aria-invalid={!!formState.errors.email || undefined}
@@ -243,10 +240,11 @@ export default function Login({
                       {t("forgot")}
                     </Link>
                   </div>
-                  <InputGroup className="overflow-hidden">
+                  <InputGroup className="h-11 overflow-hidden">
                     <InputGroupInput
                       id="password"
                       type={showPassword ? "text" : "password"}
+                      className="h-11"
                       autoComplete="current-password"
                       aria-invalid={!!formState.errors.password || undefined}
                       {...register("password")}
@@ -279,7 +277,7 @@ export default function Login({
 
             {errorMessage && <Alert severity="error" title={errorMessage} className="mt-4" />}
 
-            <Button type="submit" className="mt-6 w-full" disabled={formState.isSubmitting}>
+            <Button type="submit" className="mt-6 h-11 w-full" disabled={formState.isSubmitting}>
               {twoFactorRequired ? t("submit") : t("continue")}
             </Button>
           </form>
@@ -329,8 +327,6 @@ export default function Login({
           )}
         </FormProvider>
       </AuthShell>
-
-      <AddToHomescreen />
     </>
   );
 }

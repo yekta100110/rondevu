@@ -1,24 +1,22 @@
+import { InfoIcon } from "@coss/ui/icons";
 import { ErrorMessage } from "@hookform/error-message";
-import type { TFunction } from "i18next";
-import { Controller, useFormContext } from "react-hook-form";
-import type { z } from "zod";
-
+import { fieldsThatSupportLabelAsSafeHtml } from "@rondevu/features/form-builder/fieldsThatSupportLabelAsSafeHtml";
+import { fieldTypesConfigMap } from "@rondevu/features/form-builder/fieldTypes";
+import type { fieldsSchema } from "@rondevu/features/form-builder/schema";
+import {
+  getFieldNameFromErrorMessage,
+  useShouldBeDisabledDueToPrefill,
+} from "@rondevu/features/form-builder/useShouldBeDisabledDueToPrefill";
+import { getTranslatedConfig as getTranslatedVariantsConfig } from "@rondevu/features/form-builder/utils/variantsConfig";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { markdownToSafeHTML } from "@rondevu/lib/markdownToSafeHTML";
 import classNames from "@rondevu/ui/classNames";
 import { InfoBadge } from "@rondevu/ui/components/badge";
 import { Label } from "@rondevu/ui/components/form";
-import { InfoIcon } from "@coss/ui/icons";
-
+import type { TFunction } from "i18next";
+import { Controller, useFormContext } from "react-hook-form";
+import type { z } from "zod";
 import { Components, isValidValueProp } from "./Components";
-import { fieldTypesConfigMap } from "@rondevu/features/form-builder/fieldTypes";
-import { fieldsThatSupportLabelAsSafeHtml } from "@rondevu/features/form-builder/fieldsThatSupportLabelAsSafeHtml";
-import type { fieldsSchema } from "@rondevu/features/form-builder/schema";
-import {
-  useShouldBeDisabledDueToPrefill,
-  getFieldNameFromErrorMessage,
-} from "@rondevu/features/form-builder/useShouldBeDisabledDueToPrefill";
-import { getTranslatedConfig as getTranslatedVariantsConfig } from "@rondevu/features/form-builder/utils/variantsConfig";
 
 // helper to render markdown label safely
 const renderLabel = (field: Partial<RhfFormField>) => {
@@ -220,8 +218,10 @@ function getAndUpdateNormalizedValues(field: RhfFormFields[number], t: TFunction
     throw new Error(`${field.name}:${field.type} type must have labelAsSafeHtml set`);
   }
 
-  const translatedDefaultLabel = t(field.defaultLabel || "");
-  const label = field.labelAsSafeHtml || field.label || translatedDefaultLabel;
+  const fallbackDefaultLabel =
+    field.defaultLabel || (field.name === "attendeePhoneNumber" ? "phone_number" : "");
+  const translatedDefaultLabel = fallbackDefaultLabel ? t(fallbackDefaultLabel) : "";
+  const label = field.labelAsSafeHtml?.trim() || field.label?.trim() || translatedDefaultLabel;
   const placeholder = field.placeholder || t(field.defaultPlaceholder || "");
 
   if (field.variantsConfig?.variants) {

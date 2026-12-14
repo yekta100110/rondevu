@@ -61,7 +61,7 @@ export function WebhookDeliveryAdmin() {
       {deliveries.map((delivery) => (
         <div
           key={delivery.id}
-          className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--hairline)] bg-card px-4 py-3.5 shadow-[var(--elev-xs)]">
+          className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--hairline)] bg-card px-4 py-3.5 shadow-[var(--elev-sm)]">
           <div className="min-w-0">
             <div className="type-callout tnum font-medium text-foreground">
               {delivery.status} · HTTP {delivery.lastHttpCode ?? "—"} · {delivery.attempts}{" "}

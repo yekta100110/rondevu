@@ -79,14 +79,14 @@ function BasePhoneInput({
         onChange(val.startsWith("+") ? val : `+${val}`);
       }}
       containerClass={classNames(
-        "hover:border-emphasis focus-within:border-emphasis border-default !bg-default rounded-md border focus-within:outline-none focus-within:ring-0 focus-within:ring-brand-default disabled:cursor-not-allowed",
+        "hover:border-emphasis focus-within:border-emphasis border-default !bg-default w-full max-w-full min-w-0 rounded-md border focus-within:outline-none focus-within:ring-0 focus-within:ring-brand-default disabled:cursor-not-allowed",
         className
       )}
-      inputClass="text-sm focus:ring-0 !bg-default text-default placeholder:text-muted"
+      inputClass="text-sm focus:ring-0 !bg-default text-default placeholder:text-muted !w-full"
       buttonClass="text-emphasis !bg-default"
       searchClass="!text-default !bg-default"
       dropdownClass="!text-default !bg-default"
-      inputStyle={{ width: "inherit", border: 0 }}
+      inputStyle={{ width: "100%", maxWidth: "100%", border: 0 }}
       searchStyle={{
         display: "flex",
         flexDirection: "row",
@@ -117,8 +117,8 @@ function BasePhoneInputWeb({
     <PhoneInput
       {...rest}
       value={value ? value.trim().replace(/^\+?/, "+") : undefined}
-      // react-phone-input-2 treats `country` as a fallback. Keeping it stable 
-      // preserves calling-code-only values like `+371` during async updates, 
+      // react-phone-input-2 treats `country` as a fallback. Keeping it stable
+      // preserves calling-code-only values like `+371` during async updates,
       // while full international numbers still resolve their country from `value`.
       country={defaultCountry}
       enableSearch
@@ -134,15 +134,15 @@ function BasePhoneInputWeb({
         onChange(val.startsWith("+") ? val : `+${val}`);
       }}
       containerClass={classNames(
-        "hover:border-emphasis focus-within:border-emphasis border-default !bg-default rounded-md border focus-within:outline-none focus-within:ring-0 focus-within:ring-brand-default disabled:cursor-not-allowed",
+        "hover:border-emphasis focus-within:border-emphasis border-default !bg-default w-full max-w-full min-w-0 rounded-md border focus-within:outline-none focus-within:ring-0 focus-within:ring-brand-default disabled:cursor-not-allowed",
         className
       )}
-      inputClass="text-sm focus:ring-0 !bg-default text-default placeholder:text-muted"
+      inputClass="text-sm focus:ring-0 !bg-default text-default placeholder:text-muted !w-full"
       buttonClass="text-emphasis !bg-default"
       buttonStyle={{ ...flagButtonStyle }}
       searchClass="!text-default !bg-default"
       dropdownClass="!text-default !bg-default"
-      inputStyle={{ width: "inherit", border: 0, ...inputStyle }}
+      inputStyle={{ width: "100%", maxWidth: "100%", border: 0, ...inputStyle }}
       searchStyle={{
         display: "flex",
         flexDirection: "row",

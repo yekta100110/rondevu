@@ -151,8 +151,29 @@ html.todesktop.dark {
   [multiple]:focus,
   textarea:focus,
   select:focus {
-    --tw-ring-color: var(--brand-color, var(--ring));
-    border-color: var(--brand-color, var(--ring));
+    --tw-ring-color: var(--ring);
+    border-color: var(--ring);
+  }
+
+  .brand-scope [type="text"]:focus,
+  .brand-scope [type="email"]:focus,
+  .brand-scope [type="url"]:focus,
+  .brand-scope [type="password"]:focus,
+  .brand-scope [type="number"]:focus,
+  .brand-scope [type="date"]:focus,
+  .brand-scope [type="datetime-local"]:focus,
+  .brand-scope [type="month"]:focus,
+  .brand-scope [type="search"]:focus,
+  .brand-scope [type="tel"]:focus,
+  .brand-scope [type="checkbox"]:focus,
+  .brand-scope [type="radio"]:focus,
+  .brand-scope [type="time"]:focus,
+  .brand-scope [type="week"]:focus,
+  .brand-scope [multiple]:focus,
+  .brand-scope textarea:focus,
+  .brand-scope select:focus {
+    --tw-ring-color: var(--brand, var(--ring));
+    border-color: var(--brand, var(--ring));
   }
 }
 

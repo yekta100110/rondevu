@@ -674,7 +674,7 @@ export function TeamView() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="sticky left-0 z-10 min-w-[180px] bg-card">
+                    <TableHead className="sticky left-0 z-10 min-w-[124px] max-w-[136px] bg-card shadow-[4px_0_8px_-4px_rgba(0,0,0,0.12)] sm:min-w-[180px] sm:max-w-none">
                       {t("team_step_staff")}
                     </TableHead>
                     {services.map((svc) => (
@@ -691,8 +691,8 @@ export function TeamView() {
                               type="button"
                               aria-label={`${svc.title} — ${t("team_edit_service_title")}`}
                               onClick={() => setServiceSheet({ open: true, mode: "edit", service: svc })}
-                              className="inline-grid size-5 place-items-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-                              <PencilIcon className="size-3" />
+                              className="inline-grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                              <PencilIcon className="size-3.5" />
                             </button>
                           </span>
                           <span className="tnum inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
@@ -716,7 +716,7 @@ export function TeamView() {
                     const assignedServiceIds = new Set(person.serviceIds);
                     return (
                       <TableRow key={person.id}>
-                        <TableCell className="sticky left-0 z-10 bg-card font-medium">
+                        <TableCell className="sticky left-0 z-10 min-w-[124px] max-w-[136px] bg-card font-medium shadow-[4px_0_8px_-4px_rgba(0,0,0,0.12)] sm:min-w-[180px] sm:max-w-none">
                           <div className="flex items-center gap-2.5">
                             <Avatar className="size-7 shrink-0">
                               {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt={person.name} />}

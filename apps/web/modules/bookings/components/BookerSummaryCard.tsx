@@ -202,7 +202,7 @@ export function BookerSummaryCard({
   return (
     <aside
       data-testid="booker-summary-card"
-      className="hidden flex-col overflow-hidden rounded-2xl border border-border bg-card font-sans shadow-[var(--elev-xs)] antialiased lg:flex">
+      className="hidden flex-col overflow-hidden rounded-2xl border border-border bg-card font-sans shadow-[var(--elev-sm)] antialiased lg:flex">
       <div className="grid gap-3 p-4">
         <p className="font-medium text-[13px] text-foreground">{t("book_summary")}</p>
         <ServicePhotoStrip photos={galleryPhotos} serviceTitle={serviceTitle} />

@@ -145,11 +145,11 @@ export function Faq({
           {content.title}
         </Heading>
       </Reveal>
-      <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-xs)]">
+      <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-sm)]">
         {content.items.map((item, idx) => {
           const isOpen = openIndex === idx;
           return (
-            <div key={item.q} className="px-5 py-4">
+            <div key={item.q} className="px-5">
               <button
                 type="button"
                 aria-expanded={isOpen}
@@ -157,7 +157,7 @@ export function Faq({
                   triggerHaptic("selection");
                   setOpenIndex(isOpen ? null : idx);
                 }}
-                className="tactile type-callout flex w-full cursor-pointer items-center justify-between gap-4 text-left font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                className="tactile type-callout flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-4 py-3.5 text-left font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                 <span>{item.q}</span>
                 <motion.span
                   animate={{ rotate: isOpen ? 45 : 0 }}
@@ -175,7 +175,7 @@ export function Faq({
                     exit={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
                     transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
                     className="overflow-hidden">
-                    <p className="type-body mt-3 max-w-[56ch] text-muted-foreground">{item.a}</p>
+                    <p className="type-body max-w-[56ch] pb-4 text-muted-foreground">{item.a}</p>
                   </motion.div>
                 )}
               </AnimatePresence>

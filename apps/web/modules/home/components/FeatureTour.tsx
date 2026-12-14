@@ -45,7 +45,7 @@ function FeatureCard({
     <motion.article
       initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
       whileInView={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
+      viewport={{ once: true, margin: "-24px", amount: "some" }}
       transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.reposition, delay: cappedDelay }}
       className={`group relative flex flex-col justify-between overflow-hidden rounded-[1.5rem] border border-border bg-card p-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:border-foreground/15 [@media(hover:hover)]:hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 sm:p-7 [box-shadow:inset_0_0.5px_0_oklch(1_0_0/11%),var(--elev-sm)] hover:[box-shadow:inset_0_0.5px_0_oklch(1_0_0/20%),var(--elev-md)] ${className}`}>
       <div

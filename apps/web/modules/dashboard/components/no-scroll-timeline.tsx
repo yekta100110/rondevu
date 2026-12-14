@@ -132,11 +132,12 @@ export function FullDayTimeline({
   const scrollToNow = useCallback(
     (behavior: ScrollBehavior = "smooth") => {
       const container = scrollRef.current;
-      if (!container || !nowVisible) return;
-      const targetTop = Math.max(0, topPx(now) - container.clientHeight * 0.35);
+      if (!container) return;
+      const clampedNow = Math.max(start, Math.min(end, now));
+      const targetTop = Math.max(0, topPx(clampedNow) - container.clientHeight * 0.35);
       container.scrollTo({ top: targetTop, behavior });
     },
-    [now, nowVisible, topPx]
+    [end, now, start, topPx]
   );
 
   useEffect(() => {
@@ -147,25 +148,29 @@ export function FullDayTimeline({
 
   return (
     <div className="relative flex flex-col" data-testid="full-day-timeline">
-      {nowVisible && (
-        <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
-            <span className="size-1.5 rounded-full bg-foreground dark:bg-[#F4F4F2]" aria-hidden="true" />
-            {t("dash_timeline_now_label", { time: fmtClock(now) })}
-          </span>
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            onClick={() => {
-              triggerHaptic("selection");
-              scrollToNow("smooth");
-            }}>
-            <ClockIcon className="size-3" />
-            {t("dash_timeline_jump_now")}
-          </Button>
-        </div>
-      )}
+      <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+          <span
+            className={cn(
+              "size-1.5 rounded-full",
+              nowVisible ? "bg-foreground dark:bg-[#F4F4F2]" : "bg-muted-foreground/50"
+            )}
+            aria-hidden="true"
+          />
+          {t("dash_timeline_now_label", { time: fmtClock(now) })}
+        </span>
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          onClick={() => {
+            triggerHaptic("selection");
+            scrollToNow("smooth");
+          }}>
+          <ClockIcon className="size-3" />
+          {t("dash_timeline_jump_now")}
+        </Button>
+      </div>
 
       <div
         ref={scrollRef}

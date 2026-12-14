@@ -17,6 +17,39 @@ import { KBarSearchField, KBarTrigger } from "./Kbar";
 import { MobileNavigationMoreItems } from "./navigation/Navigation";
 import { UserDropdown } from "./user-dropdown/UserDropdown";
 
+function useScrolledState(ref: React.RefObject<HTMLElement | null>, threshold = 8) {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const findScrollParent = (node: HTMLElement | null): HTMLElement | null => {
+      let cur = node?.parentElement ?? null;
+      while (cur && cur !== document.body && cur !== document.documentElement) {
+        const overflowY = window.getComputedStyle(cur).overflowY;
+        if (overflowY === "auto" || overflowY === "scroll") return cur;
+        cur = cur.parentElement;
+      }
+      return null;
+    };
+
+    const scrollParent = findScrollParent(ref.current);
+    const sync = () => {
+      const parentY = scrollParent ? scrollParent.scrollTop : 0;
+      setScrolled(window.scrollY > threshold || parentY > threshold);
+    };
+
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    scrollParent?.addEventListener("scroll", sync, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", sync);
+      scrollParent?.removeEventListener("scroll", sync);
+    };
+  }, [ref, threshold]);
+
+  return scrolled;
+}
+
 export function TopNavContainer() {
   const { status } = useSession();
   const isStandalone = useIsStandalone();
@@ -30,6 +63,8 @@ function TopNav() {
   const { t } = useLocale();
   const { data: user } = useMeQuery();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const mobileBarRef = useRef<HTMLDivElement>(null);
+  const scrolled = useScrolledState(mobileBarRef);
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -40,8 +75,11 @@ function TopNav() {
 
   return (
     <>
-      <div style={isEmbed ? { display: "none" } : {}} className="sticky top-0 z-40 w-full md:hidden">
-        <ScrollEdgeBar as="nav" className="flex h-14 w-full items-center gap-2 px-3">
+      <div
+        ref={mobileBarRef}
+        style={isEmbed ? { display: "none" } : {}}
+        className="sticky top-0 z-40 w-full md:hidden">
+        <ScrollEdgeBar as="nav" scrolled={scrolled} className="flex h-14 w-full items-center gap-2 px-3">
           <button
             type="button"
             aria-label={t("navigation")}
@@ -113,6 +151,8 @@ export function DesktopTopBarContainer() {
   const { data: me } = useMeQuery();
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const desktopBarRef = useRef<HTMLDivElement>(null);
+  const scrolled = useScrolledState(desktopBarRef);
 
   useEffect(() => {
     return () => {
@@ -143,9 +183,10 @@ export function DesktopTopBarContainer() {
   };
 
   return (
-    <div className="sticky top-0 z-30 hidden md:block md:rounded-t-[14px]">
+    <div ref={desktopBarRef} className="sticky top-0 z-30 hidden md:block md:rounded-t-[14px]">
       <ScrollEdgeBar
         as="header"
+        scrolled={scrolled}
         className="flex h-14 shrink-0 items-center justify-between gap-3 px-6 md:rounded-t-[14px] lg:px-8">
         <div className="flex min-w-0 items-center gap-2">
           {contextKey && (

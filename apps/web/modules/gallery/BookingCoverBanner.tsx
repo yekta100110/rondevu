@@ -27,9 +27,12 @@ export function BookingCoverBanner({ bannerUrl, alt, className }: BookingCoverBa
   if (!activeUrl) {
     return (
       <div
-        className={classNames("relative z-0 h-20 bg-[var(--brand)] sm:h-24", className)}
+        className={classNames(
+          "relative z-0 h-20 border-border border-b bg-[color-mix(in_oklab,var(--brand)_14%,var(--card))] sm:h-24",
+          className
+        )}
         aria-hidden="true">
-        <div className="absolute inset-0 opacity-[0.14] [background-image:radial-gradient(var(--brand-fg)_1px,transparent_1px)] [background-size:14px_14px]" />
+        <div className="absolute inset-0 opacity-[0.08] [background-image:radial-gradient(var(--foreground)_1px,transparent_1px)] [background-size:14px_14px]" />
       </div>
     );
   }

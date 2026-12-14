@@ -26,12 +26,14 @@ export function Reveal({
   y = 14,
   className,
   onView = false,
+  margin = "-24px",
 }: {
   children: React.ReactNode;
   delay?: number;
   y?: number;
   className?: string;
   onView?: boolean;
+  margin?: string;
 }) {
   const { reducedMotion } = useAccessibilityPrefs();
   const hidden = reducedMotion ? { opacity: 0 } : { opacity: 0, y, filter: "blur(6px)" };
@@ -44,7 +46,7 @@ export function Reveal({
         className={className}
         initial={hidden}
         whileInView={shown}
-        viewport={{ once: true, margin: "-64px" }}
+        viewport={{ once: true, margin, amount: "some" }}
         transition={transition}>
         {children}
       </motion.div>

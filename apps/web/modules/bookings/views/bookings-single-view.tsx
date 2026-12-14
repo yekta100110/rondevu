@@ -678,10 +678,8 @@ export default function Success(props: PageProps) {
                             <dd className="col-span-2 last:mb-0">
                               {bookingInfo?.user && (
                                 <div className="mb-3">
-                                  <div>
-                                    <span data-testid="booking-host-name" className="mr-2">
-                                      {bookingInfo.user.name}
-                                    </span>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span data-testid="booking-host-name">{bookingInfo.user.name}</span>{" "}
                                     <Badge variant="gray">{t("Host")}</Badge>
                                   </div>
                                   {!bookingInfo.eventType?.hideOrganizerEmail && (

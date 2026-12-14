@@ -1,12 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import posthog from "posthog-js";
-
-import { InstallAppButton } from "@rondevu/app-store/InstallAppButton";
 import { isRedirectApp } from "@rondevu/app-store/_utils/redirectApps";
 import useAddAppMutation from "@rondevu/app-store/_utils/useAddAppMutation";
+import { InstallAppButton } from "@rondevu/app-store/InstallAppButton";
 import { doesAppSupportTeamInstall, isConferencing } from "@rondevu/app-store/utils";
 import type { UserAdminTeams } from "@rondevu/features/users/repositories/UserRepository";
 import { AppOnboardingSteps } from "@rondevu/lib/apps/appOnboardingSteps";
@@ -18,9 +14,12 @@ import type { AppFrontendPayload as App } from "@rondevu/types/App";
 import type { CredentialFrontendPayload as Credential } from "@rondevu/types/Credential";
 import classNames from "@rondevu/ui/classNames";
 import { Badge } from "@rondevu/ui/components/badge";
-import { Button } from "@rondevu/ui/components/button";
 import type { ButtonProps } from "@rondevu/ui/components/button";
+import { Button } from "@rondevu/ui/components/button";
 import { showToast } from "@rondevu/ui/components/toast";
+import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
+import { useEffect, useState } from "react";
 
 interface AppCardProps {
   app: App;
@@ -97,15 +96,12 @@ export function AppCard({ app, credentials, searchText, userAdminTeams }: AppCar
   };
 
   return (
-    <div className="relative flex h-64 flex-col rounded-2xl border border-[var(--hairline)] bg-card p-5 shadow-[var(--elev-xs)] transition-shadow hover:shadow-[var(--elev-sm)]">
+    <div className="relative flex h-64 flex-col rounded-2xl border border-[var(--hairline)] bg-card p-5 shadow-[var(--elev-sm)] transition-shadow hover:shadow-[var(--elev-sm)]">
       <div className="flex">
         <img
           src={app.logo}
           alt={`${app.name} Logo`}
-          className={classNames(
-            app.logo.includes("-dark") && "dark:invert",
-            "mb-4 h-12 w-12 rounded-xl"
-          )}
+          className={classNames(app.logo.includes("-dark") && "dark:invert", "mb-4 h-12 w-12 rounded-xl")}
         />
       </div>
       <div className="flex items-center">

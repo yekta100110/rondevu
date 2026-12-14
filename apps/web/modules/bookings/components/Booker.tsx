@@ -523,13 +523,13 @@ const BookerComponent = ({
           BRAND_SCOPE_CLASS,
           "flex min-h-full w-full flex-col items-center text-foreground",
           !isEmbed && "bg-background",
-          isHeaderLayout ? "overflow-visible" : "overflow-clip",
+          isHeaderLayout ? "overflow-x-clip" : "overflow-clip",
           customClassNames?.bookerWrapper
         )}>
         {isHeaderLayout ? (
           <div
             className={classNames(
-              "mx-auto grid w-full max-w-[960px] gap-3.5",
+              "mx-auto grid w-full min-w-0 max-w-[960px] gap-3.5",
               !isEmbed && "px-4 pt-4 pb-16 sm:pt-5 lg:py-4"
             )}>
             {!hideEventTypeDetails && event.data && (
@@ -650,7 +650,7 @@ const BookerComponent = ({
 
             <div
               className={classNames(
-                "grid items-stretch gap-4",
+                "grid min-w-0 items-stretch gap-4",
                 !isEmbed && "lg:grid-cols-[minmax(0,1fr)_280px]"
               )}>
               <div
@@ -658,7 +658,7 @@ const BookerComponent = ({
                 data-testid="booker-container"
                 className={classNames(
                   ...getBookerSizeClassNames(layout, bookerState, hideEventTypeDetails),
-                  "grid max-w-full items-start overflow-hidden rounded-xl border border-border bg-card",
+                  "grid min-w-0 max-w-full items-start overflow-hidden rounded-xl border border-border bg-card",
                   isEmbed && "border-booker sm:border-booker-width",
                   customClassNames?.bookerContainer
                 )}>
@@ -666,7 +666,7 @@ const BookerComponent = ({
                   <BookerSection
                     key="book-event-form"
                     area="main"
-                    className="h-full w-full p-4 sm:p-6"
+                    className="h-full min-w-0 w-full p-4 sm:p-6"
                     {...fadeInLeft}
                     visible={bookerState === "booking" && !shouldShowFormInDialog}>
                     {(effectiveRescheduleUid && bookingData) ||
@@ -1094,7 +1094,7 @@ const BookerComponent = ({
           businessName={event.data?.profile?.name || profileSlug}
         />
       ) : null}
-      <Toaster position="bottom-center" />
+      <Toaster position="top-center" />
     </>
   );
 };

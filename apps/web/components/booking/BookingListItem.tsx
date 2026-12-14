@@ -128,12 +128,13 @@ function BookingListItem(booking: BookingItemProps) {
   const parsedBooking = buildParsedBooking(booking);
   const itemRef = useRef<HTMLDivElement>(null);
 
-  const { userTimeZone, userTimeFormat, userEmail } = booking.loggedInUser;
+  const { userTimeZone, userTimeFormat: rawUserTimeFormat, userEmail } = booking.loggedInUser;
   const { onClick } = booking;
   const {
     t,
     i18n: { language },
   } = useLocale();
+  const userTimeFormat = rawUserTimeFormat ?? (language?.startsWith("tr") ? 24 : 12);
 
   // Get selected booking UID from store
   // The provider should always be available when BookingListItem is rendered (bookingsV3Enabled is true)

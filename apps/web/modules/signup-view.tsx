@@ -1,5 +1,10 @@
 "use client";
 
+import process from "node:process";
+import { InfoIcon, ShieldCheckIcon, StarIcon } from "@coss/ui/icons";
+import { Analytics as DubAnalytics } from "@dub/analytics/react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { getServerSideProps } from "@lib/signup/getServerSideProps";
 import getStripe from "@rondevu/app-store/stripepayment/lib/client";
 import { getPremiumPlanPriceValue } from "@rondevu/app-store/stripepayment/lib/utils";
 import {
@@ -35,10 +40,7 @@ import { Alert } from "@rondevu/ui/components/alert";
 import { Button } from "@rondevu/ui/components/button";
 import { CheckboxField, Form, PasswordField, TextField } from "@rondevu/ui/components/form";
 import { showToast } from "@rondevu/ui/components/toast";
-import { InfoIcon, ShieldCheckIcon, StarIcon } from "@coss/ui/icons";
-import { Analytics as DubAnalytics } from "@dub/analytics/react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import type { getServerSideProps } from "@lib/signup/getServerSideProps";
+import { AuthShell } from "@rondevu/web/modules/auth/components/AuthShell";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -194,8 +196,9 @@ export default function Signup({
   const [usernameTaken, setUsernameTaken] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isMicrosoftLoading, setIsMicrosoftLoading] = useState(false);
+  const hasSocialLogin = Boolean(isGoogleLoginEnabled || isOutlookLoginEnabled);
   const [accountUnderReview, setAccountUnderReview] = useState(false);
-  const [displayEmailForm, setDisplayEmailForm] = useState(token);
+  const [displayEmailForm, setDisplayEmailForm] = useState(Boolean(token) || !hasSocialLogin);
   const [turnstileKey, setTurnstileKey] = useState(0);
   const searchParams = useCompatSearchParams();
   const { t, i18n } = useLocale();
@@ -231,7 +234,7 @@ export default function Signup({
   }
 
   const loadingSubmitState = isSubmitSuccessful || isSubmitting;
-  const displayBackButton = token ? false : displayEmailForm;
+  const displayBackButton = !token && hasSocialLogin && displayEmailForm;
 
   const signUp: SubmitHandler<FormValues> = async (_data) => {
     const { cfToken, ...data } = _data;
@@ -376,362 +379,348 @@ export default function Signup({
           />
         </>
       ) : null}
-      <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
-        <header className="mx-auto flex h-16 w-full max-w-6xl items-center px-4 sm:px-6">
-          <Link
-            href="/"
-            aria-label="rOndevu"
-            className="rounded-md font-semibold text-[22px] tracking-[-0.04em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-            rOndevu
-          </Link>
-        </header>
-        <main className="flex flex-1 items-start justify-center px-4 pt-10 pb-16 sm:items-center sm:pt-0">
-          <div className="flex w-full max-w-md flex-col rounded-xl border border-border bg-card p-6 text-card-foreground sm:p-8">
-            {accountUnderReview ? (
-              <div
-                className="flex flex-col items-center gap-4 py-10 text-center"
-                data-testid="account-under-review">
-                <div className="flex size-12 items-center justify-center rounded-full border border-border">
-                  <ShieldCheckIcon className="size-5 text-foreground" />
-                </div>
-                <h1 className="font-semibold text-2xl tracking-[-0.04em]">{t("account_under_review_title")}</h1>
-                <p className="text-muted-foreground text-sm">
-                  {t("account_under_review_description")}
-                </p>
-                <Button href="/auth/login" className="mt-4">
-                  {t("go_back_login")}
+      <AuthShell
+        wide
+        title={
+          accountUnderReview
+            ? undefined
+            : IS_RONDEVU
+              ? t("create_your_rondevu_account")
+              : t("create_your_account")
+        }
+        description={
+          accountUnderReview ? undefined : (
+            <span className="grid gap-1">
+              {selectedPlan && !token ? (
+                <span className="font-mono text-muted-foreground text-xs" data-testid="signup-selected-plan">
+                  {t(SIGNUP_PLAN_KEY[selectedPlan])}
+                </span>
+              ) : null}
+              <span>
+                {IS_RONDEVU
+                  ? t("signup_page_description")
+                  : t("rondevu_explained", {
+                      appName: APP_NAME,
+                    })}
+              </span>
+            </span>
+          )
+        }
+        footer={
+          accountUnderReview ? null : (
+            <div className="grid gap-2.5">
+              <div className="flex items-center justify-center gap-1">
+                <span>{t("already_have_account")}</span>
+                <Link
+                  href={loginHref}
+                  className="font-medium text-foreground underline-offset-4 hover:underline">
+                  {t("sign_in")}
+                </Link>
+              </div>
+              <p className="text-muted-foreground text-xs">
+                <ServerTrans
+                  t={t}
+                  i18nKey="signing_up_terms"
+                  values={{ appName: APP_NAME }}
+                  components={[
+                    <Link
+                      className="text-foreground underline-offset-4 hover:underline"
+                      key="terms"
+                      href={`${WEBSITE_TERMS_URL}`}
+                      target="_blank">
+                      {t("terms")}
+                    </Link>,
+                    <Link
+                      className="text-foreground underline-offset-4 hover:underline"
+                      key="privacy"
+                      href={`${WEBSITE_PRIVACY_POLICY_URL}`}
+                      target="_blank">
+                      {t("privacy_policy")}
+                    </Link>,
+                  ]}
+                />
+              </p>
+            </div>
+          )
+        }>
+        {accountUnderReview ? (
+          <div
+            className="flex flex-col items-center gap-4 py-10 text-center"
+            data-testid="account-under-review">
+            <div className="flex size-12 items-center justify-center rounded-full border border-border">
+              <ShieldCheckIcon className="size-5 text-foreground" />
+            </div>
+            <h1 className="font-semibold text-2xl tracking-[-0.04em]">{t("account_under_review_title")}</h1>
+            <p className="text-muted-foreground text-sm">{t("account_under_review_description")}</p>
+            <Button href="/auth/login" className="mt-4 h-11">
+              {t("go_back_login")}
+            </Button>
+          </div>
+        ) : (
+          <>
+            {displayBackButton && (
+              <div className="flex w-fit">
+                <Button
+                  color="minimal"
+                  className="mb-4 flex h-9 w-full items-center rounded-md px-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+                  StartIcon="arrow-left"
+                  data-testid="signup-back-button"
+                  onClick={() => {
+                    setDisplayEmailForm(false);
+                  }}>
+                  {t("back")}
                 </Button>
               </div>
-            ) : (
-              <>
-                {displayBackButton && (
-                  <div className="flex w-fit">
+            )}
+
+            {/* Form Container */}
+            {displayEmailForm && (
+              <div>
+                <Form
+                  className="flex flex-col gap-4"
+                  form={formMethods}
+                  handleSubmit={async (values) => {
+                    let updatedValues = values;
+                    if (!formMethods.getValues().username && isOrgInviteByLink) {
+                      updatedValues = {
+                        ...values,
+                        username: getOrgUsernameFromEmail(values.email, orgAutoAcceptEmail),
+                      };
+                    }
+                    await signUp(updatedValues);
+                  }}>
+                  {/* Username */}
+                  {!isOrgInviteByLink ? (
+                    <UsernameField
+                      orgSlug={orgSlug}
+                      label={t("username")}
+                      username={watch("username") || ""}
+                      premium={premiumUsername}
+                      usernameTaken={usernameTaken}
+                      disabled={!!orgSlug}
+                      setUsernameTaken={(value) => setUsernameTaken(value)}
+                      data-testid="signup-usernamefield"
+                      setPremium={(value) => setPremiumUsername(value)}
+                      addOnLeading={
+                        orgSlug
+                          ? truncateDomain(`${WEBAPP_URL.replace(URL_PROTOCOL_REGEX, "")}/`)
+                          : truncateDomain(`${WEBSITE_URL.replace(URL_PROTOCOL_REGEX, "")}/`)
+                      }
+                    />
+                  ) : null}
+                  {/* Email */}
+                  <TextField
+                    id="signup-email"
+                    {...register("email")}
+                    label={t("email")}
+                    placeholder="ad@alanadi.com"
+                    type="email"
+                    autoComplete="email"
+                    disabled={prepopulateFormValues?.email}
+                    data-testid="signup-emailfield"
+                  />
+
+                  {/* Password */}
+                  <PasswordField
+                    id="signup-password"
+                    data-testid="signup-passwordfield"
+                    autoComplete="new-password"
+                    label={t("password")}
+                    {...register("password")}
+                    hintErrors={["caplow", "min", "num"]}
+                  />
+                  {/* Cloudflare Turnstile Captcha */}
+                  {CLOUDFLARE_SITE_ID ? (
+                    <TurnstileCaptcha
+                      key={turnstileKey}
+                      appearance="interaction-only"
+                      onVerify={(token) => {
+                        formMethods.setValue("cfToken", token);
+                      }}
+                      onExpire={() => {
+                        formMethods.setValue("cfToken", undefined);
+                      }}
+                      onError={() => {
+                        formMethods.setValue("cfToken", undefined);
+                      }}
+                    />
+                  ) : null}
+
+                  <CheckboxField
+                    data-testid="signup-cookie-content-checkbox"
+                    onChange={() => handleConsentChange(userConsentToCookie)}
+                    description={t("cookie_consent_checkbox")}
+                  />
+                  {errors.apiError && (
+                    <Alert
+                      className="mb-3"
+                      severity="error"
+                      message={errors.apiError?.message}
+                      data-testid="signup-error-message"
+                    />
+                  )}
+                  <Button
+                    type="submit"
+                    data-testid="signup-submit-button"
+                    className="my-2 h-11 w-full justify-center"
+                    loading={loadingSubmitState}
+                    disabled={
+                      !!formMethods.formState.errors.username ||
+                      !!formMethods.formState.errors.email ||
+                      !formMethods.getValues("email") ||
+                      !formMethods.getValues("password") ||
+                      (CLOUDFLARE_SITE_ID && !process.env.NEXT_PUBLIC_IS_E2E && !watch("cfToken")) ||
+                      isSubmitting ||
+                      usernameTaken
+                    }>
+                    {premiumUsername && !usernameTaken
+                      ? `${t("get_started")} (${getPremiumPlanPriceValue()})`
+                      : t("get_started")}
+                  </Button>
+                </Form>
+              </div>
+            )}
+            {!displayEmailForm && (
+              <div className="mt-8 flex flex-col gap-6">
+                {/* Upper Row */}
+                {isGoogleLoginEnabled && (
+                  <div className="flex flex-col gap-2 md:flex-row">
                     <Button
-                      color="minimal"
-                      className="mb-4 flex h-7 w-full items-center rounded-md px-2 text-muted-foreground hover:bg-accent hover:text-foreground"
-                      StartIcon="arrow-left"
-                      data-testid="signup-back-button"
-                      onClick={() => {
-                        setDisplayEmailForm(false);
+                      color="primary"
+                      loading={isGoogleLoading}
+                      disabled={isMicrosoftLoading}
+                      CustomStartIcon={
+                        <>
+                          {/* eslint-disable @next/next/no-img-element */}
+                          <img
+                            className={classNames(
+                              "mr-2 h-4 w-4 text-subtle",
+                              premiumUsername && "opacity-50"
+                            )}
+                            src="/google-icon-colored.svg"
+                            alt="Continue with Google Icon"
+                          />
+                        </>
+                      }
+                      className={classNames("w-full justify-center rounded-md text-center")}
+                      data-testid="continue-with-google-button"
+                      onClick={async () => {
+                        posthog.capture("signup_google_button_clicked", {
+                          has_token: !!token,
+                          is_org_invite: isOrgInviteByLink,
+                          org_slug: orgSlug,
+                          has_prepopulated_username: !!prepopulateFormValues?.username,
+                        });
+                        setIsGoogleLoading(true);
+                        const baseUrl = process.env.NEXT_PUBLIC_WEBAPP_URL;
+                        const GOOGLE_AUTH_URL = `${baseUrl}/auth/sso/google`;
+                        const searchQueryParams = new URLSearchParams();
+                        if (prepopulateFormValues?.username) {
+                          // If username is present we save it in query params to check for premium
+                          searchQueryParams.set("username", prepopulateFormValues.username);
+                          localStorage.setItem("username", prepopulateFormValues.username);
+                        }
+                        if (token && prepopulateFormValues?.email) {
+                          searchQueryParams.set("email", prepopulateFormValues.email);
+                        }
+                        const url = searchQueryParams.toString()
+                          ? `${GOOGLE_AUTH_URL}?${searchQueryParams.toString()}`
+                          : GOOGLE_AUTH_URL;
+
+                        router.push(url);
                       }}>
-                      {t("back")}
+                      {t("continue_with_google")}
                     </Button>
                   </div>
                 )}
-                <div className="flex flex-col gap-2">
-                  <h1 className="text-balance font-semibold text-3xl tracking-[-0.045em]">
-                    {IS_RONDEVU ? t("create_your_rondevu_account") : t("create_your_account")}
-                  </h1>
-                  {selectedPlan && !token ? (
-                    <p className="font-mono text-muted-foreground text-xs" data-testid="signup-selected-plan">
-                      {t(SIGNUP_PLAN_KEY[selectedPlan])}
-                    </p>
-                  ) : null}
-                  {IS_RONDEVU ? (
-                    <p className="text-muted-foreground text-sm">
-                      {t("signup_page_description")}
-                    </p>
-                  ) : (
-                    <p className="text-muted-foreground text-sm">
-                      {t("rondevu_explained", {
-                        appName: APP_NAME,
-                      })}
-                    </p>
-                  )}
-                </div>
 
-                {/* Form Container */}
-                {displayEmailForm && (
-                  <div className="mt-6">
-                    <Form
-                      className="flex flex-col gap-4"
-                      form={formMethods}
-                      handleSubmit={async (values) => {
-                        let updatedValues = values;
-                        if (!formMethods.getValues().username && isOrgInviteByLink) {
-                          updatedValues = {
-                            ...values,
-                            username: getOrgUsernameFromEmail(values.email, orgAutoAcceptEmail),
-                          };
+                {isOutlookLoginEnabled && (
+                  <div className="flex flex-col gap-2 md:flex-row">
+                    <Button
+                      color="secondary"
+                      loading={isMicrosoftLoading}
+                      disabled={isGoogleLoading}
+                      CustomStartIcon={
+                        <>
+                          {/* eslint-disable @next/next/no-img-element */}
+                          <img
+                            className={classNames(
+                              "text-subtle mr-2 h-4 w-4",
+                              premiumUsername && "opacity-50"
+                            )}
+                            src="/microsoft-logo.svg"
+                            alt="Continue with Microsoft Icon"
+                          />
+                        </>
+                      }
+                      className={classNames("w-full justify-center rounded-md text-center")}
+                      data-testid="continue-with-microsoft-button"
+                      onClick={async () => {
+                        posthog.capture("signup_microsoft_button_clicked", {
+                          has_token: !!token,
+                          is_org_invite: isOrgInviteByLink,
+                          org_slug: orgSlug,
+                          has_prepopulated_username: !!prepopulateFormValues?.username,
+                        });
+                        setIsMicrosoftLoading(true);
+                        const baseUrl = process.env.NEXT_PUBLIC_WEBAPP_URL;
+                        const MICROSOFT_AUTH_URL = `${baseUrl}/auth/sso/microsoft`;
+                        const searchQueryParams = new URLSearchParams();
+                        if (prepopulateFormValues?.username) {
+                          // If username is present we save it in query params to check for premium
+                          searchQueryParams.set("username", prepopulateFormValues.username);
+                          localStorage.setItem("username", prepopulateFormValues.username);
                         }
-                        await signUp(updatedValues);
+                        if (token && prepopulateFormValues?.email) {
+                          searchQueryParams.set("email", prepopulateFormValues.email);
+                        }
+                        const url = searchQueryParams.toString()
+                          ? `${MICROSOFT_AUTH_URL}?${searchQueryParams.toString()}`
+                          : MICROSOFT_AUTH_URL;
+
+                        router.push(url);
                       }}>
-                      {/* Username */}
-                      {!isOrgInviteByLink ? (
-                        <UsernameField
-                          orgSlug={orgSlug}
-                          label={t("username")}
-                          username={watch("username") || ""}
-                          premium={premiumUsername}
-                          usernameTaken={usernameTaken}
-                          disabled={!!orgSlug}
-                          setUsernameTaken={(value) => setUsernameTaken(value)}
-                          data-testid="signup-usernamefield"
-                          setPremium={(value) => setPremiumUsername(value)}
-                          addOnLeading={
-                            orgSlug
-                              ? truncateDomain(
-                                  `${WEBAPP_URL.replace(
-                                    URL_PROTOCOL_REGEX,
-                                    ""
-                                  )}/`
-                                )
-                              : truncateDomain(
-                                  `${WEBSITE_URL.replace(URL_PROTOCOL_REGEX, "")}/`
-                                )
-                          }
-                        />
-                      ) : null}
-                      {/* Email */}
-                      <TextField
-                        id="signup-email"
-                        {...register("email")}
-                        label={t("email")}
-                        placeholder="ad@alanadi.com"
-                        type="email"
-                        autoComplete="email"
-                        disabled={prepopulateFormValues?.email}
-                        data-testid="signup-emailfield"
-                      />
-
-                      {/* Password */}
-                      <PasswordField
-                        id="signup-password"
-                        data-testid="signup-passwordfield"
-                        autoComplete="new-password"
-                        label={t("password")}
-                        {...register("password")}
-                        hintErrors={["caplow", "min", "num"]}
-                      />
-                      {/* Cloudflare Turnstile Captcha */}
-                      {CLOUDFLARE_SITE_ID ? (
-                        <TurnstileCaptcha
-                          key={turnstileKey}
-                          appearance="interaction-only"
-                          onVerify={(token) => {
-                            formMethods.setValue("cfToken", token);
-                          }}
-                          onExpire={() => {
-                            formMethods.setValue("cfToken", undefined);
-                          }}
-                          onError={() => {
-                            formMethods.setValue("cfToken", undefined);
-                          }}
-                        />
-                      ) : null}
-
-                      <CheckboxField
-                        data-testid="signup-cookie-content-checkbox"
-                        onChange={() => handleConsentChange(userConsentToCookie)}
-                        description={t("cookie_consent_checkbox")}
-                      />
-                      {errors.apiError && (
-                        <Alert
-                          className="mb-3"
-                          severity="error"
-                          message={errors.apiError?.message}
-                          data-testid="signup-error-message"
-                        />
-                      )}
-                      <Button
-                        type="submit"
-                        data-testid="signup-submit-button"
-                        className="my-2 w-full justify-center"
-                        loading={loadingSubmitState}
-                        disabled={
-                          !!formMethods.formState.errors.username ||
-                          !!formMethods.formState.errors.email ||
-                          !formMethods.getValues("email") ||
-                          !formMethods.getValues("password") ||
-                          (CLOUDFLARE_SITE_ID && !process.env.NEXT_PUBLIC_IS_E2E && !watch("cfToken")) ||
-                          isSubmitting ||
-                          usernameTaken
-                        }>
-                        {premiumUsername && !usernameTaken
-                          ? `${t("get_started")} (${getPremiumPlanPriceValue()})`
-                          : t("get_started")}
-                      </Button>
-                    </Form>
+                      {t("continue_with_microsoft")}
+                    </Button>
                   </div>
                 )}
-                {!displayEmailForm && (
-                  <div className="mt-8 flex flex-col gap-6">
-                    {/* Upper Row */}
-                    {isGoogleLoginEnabled && (
-                      <div className="flex flex-col gap-2 md:flex-row">
-                        <Button
-                          color="primary"
-                          loading={isGoogleLoading}
-                          disabled={isMicrosoftLoading}
-                          CustomStartIcon={
-                            <>
-                              {/* eslint-disable @next/next/no-img-element */}
-                              <img
-                                className={classNames(
-                                  "mr-2 h-4 w-4 text-subtle",
-                                  premiumUsername && "opacity-50"
-                                )}
-                                src="/google-icon-colored.svg"
-                                alt="Continue with Google Icon"
-                              />
-                            </>
-                          }
-                          className={classNames("w-full justify-center rounded-md text-center")}
-                          data-testid="continue-with-google-button"
-                          onClick={async () => {
-                            posthog.capture("signup_google_button_clicked", {
-                              has_token: !!token,
-                              is_org_invite: isOrgInviteByLink,
-                              org_slug: orgSlug,
-                              has_prepopulated_username: !!prepopulateFormValues?.username,
-                            });
-                            setIsGoogleLoading(true);
-                            const baseUrl = process.env.NEXT_PUBLIC_WEBAPP_URL;
-                            const GOOGLE_AUTH_URL = `${baseUrl}/auth/sso/google`;
-                            const searchQueryParams = new URLSearchParams();
-                            if (prepopulateFormValues?.username) {
-                              // If username is present we save it in query params to check for premium
-                              searchQueryParams.set("username", prepopulateFormValues.username);
-                              localStorage.setItem("username", prepopulateFormValues.username);
-                            }
-                            if (token && prepopulateFormValues?.email) {
-                              searchQueryParams.set("email", prepopulateFormValues.email);
-                            }
-                            const url = searchQueryParams.toString()
-                              ? `${GOOGLE_AUTH_URL}?${searchQueryParams.toString()}`
-                              : GOOGLE_AUTH_URL;
 
-                            router.push(url);
-                          }}>
-                          {t("continue_with_google")}
-                        </Button>
-                      </div>
-                    )}
-
-                    {isOutlookLoginEnabled && (
-                      <div className="flex flex-col gap-2 md:flex-row">
-                        <Button
-                          color="secondary"
-                          loading={isMicrosoftLoading}
-                          disabled={isGoogleLoading}
-                          CustomStartIcon={
-                            <>
-                              {/* eslint-disable @next/next/no-img-element */}
-                              <img
-                                className={classNames(
-                                  "text-subtle mr-2 h-4 w-4",
-                                  premiumUsername && "opacity-50"
-                                )}
-                                src="/microsoft-logo.svg"
-                                alt="Continue with Microsoft Icon"
-                              />
-                            </>
-                          }
-                          className={classNames("w-full justify-center rounded-md text-center")}
-                          data-testid="continue-with-microsoft-button"
-                          onClick={async () => {
-                            posthog.capture("signup_microsoft_button_clicked", {
-                              has_token: !!token,
-                              is_org_invite: isOrgInviteByLink,
-                              org_slug: orgSlug,
-                              has_prepopulated_username: !!prepopulateFormValues?.username,
-                            });
-                            setIsMicrosoftLoading(true);
-                            const baseUrl = process.env.NEXT_PUBLIC_WEBAPP_URL;
-                            const MICROSOFT_AUTH_URL = `${baseUrl}/auth/sso/microsoft`;
-                            const searchQueryParams = new URLSearchParams();
-                            if (prepopulateFormValues?.username) {
-                              // If username is present we save it in query params to check for premium
-                              searchQueryParams.set("username", prepopulateFormValues.username);
-                              localStorage.setItem("username", prepopulateFormValues.username);
-                            }
-                            if (token && prepopulateFormValues?.email) {
-                              searchQueryParams.set("email", prepopulateFormValues.email);
-                            }
-                            const url = searchQueryParams.toString()
-                              ? `${MICROSOFT_AUTH_URL}?${searchQueryParams.toString()}`
-                              : MICROSOFT_AUTH_URL;
-
-                            router.push(url);
-                          }}>
-                          {t("continue_with_microsoft")}
-                        </Button>
-                      </div>
-                    )}
-
-                    {(isGoogleLoginEnabled || isOutlookLoginEnabled) && (
-                      <div>
-                        <div className="relative flex items-center">
-                          <div className="grow border-border border-t" />
-                          <span className="mx-3 shrink text-muted-foreground text-xs leading-none">
-                            {t("or").toLocaleLowerCase()}
-                          </span>
-                          <div className="grow border-border border-t" />
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Lower Row */}
-                    <div className="flex flex-col gap-2">
-                      <Button
-                        color="secondary"
-                        disabled={isGoogleLoading || isMicrosoftLoading}
-                        className={classNames("w-full justify-center rounded-md text-center")}
-                        onClick={() => {
-                          posthog.capture("signup_email_button_clicked", {
-                            has_token: !!token,
-                            is_org_invite: isOrgInviteByLink,
-                            org_slug: orgSlug,
-                          });
-                          setDisplayEmailForm(true);
-                        }}
-                        data-testid="continue-with-email-button">
-                        {t("continue_with_email")}
-                      </Button>
+                {(isGoogleLoginEnabled || isOutlookLoginEnabled) && (
+                  <div>
+                    <div className="relative flex items-center">
+                      <div className="grow border-border border-t" />
+                      <span className="mx-3 shrink text-muted-foreground text-xs leading-none">
+                        {t("or").toLocaleLowerCase()}
+                      </span>
+                      <div className="grow border-border border-t" />
                     </div>
                   </div>
                 )}
 
-                {/* Already have an account & T&C */}
-                <div className="mt-8 flex flex-col border-border border-t pt-6 text-xs">
-                  <div className="flex flex-col text-sm">
-                    <div className="flex gap-1">
-                      <p className="text-muted-foreground">{t("already_have_account")}</p>
-                      <Link href={loginHref} className="font-medium text-foreground underline-offset-4 hover:underline">
-                        {t("sign_in")}
-                      </Link>
-                    </div>
-                    <div className="mt-2 text-muted-foreground text-xs">
-                      <ServerTrans
-                        t={t}
-                        i18nKey="signing_up_terms"
-                        values={{ appName: APP_NAME }}
-                        components={[
-                          <Link
-                            className="text-emphasis hover:underline"
-                            key="terms"
-                            href={`${WEBSITE_TERMS_URL}`}
-                            target="_blank">
-                            {t("terms")}
-                          </Link>,
-                          <Link
-                            className="text-emphasis hover:underline"
-                            key="privacy"
-                            href={`${WEBSITE_PRIVACY_POLICY_URL}`}
-                            target="_blank">
-                            {t("privacy_policy")}
-                          </Link>,
-                        ]}
-                      />
-                    </div>
-                  </div>
+                {/* Lower Row */}
+                <div className="flex flex-col gap-2">
+                  <Button
+                    color="secondary"
+                    disabled={isGoogleLoading || isMicrosoftLoading}
+                    className={classNames("h-11 w-full justify-center rounded-md text-center")}
+                    onClick={() => {
+                      posthog.capture("signup_email_button_clicked", {
+                        has_token: !!token,
+                        is_org_invite: isOrgInviteByLink,
+                        org_slug: orgSlug,
+                      });
+                      setDisplayEmailForm(true);
+                    }}
+                    data-testid="continue-with-email-button">
+                    {t("continue_with_email")}
+                  </Button>
                 </div>
-              </>
+              </div>
             )}
-          </div>
-        </main>
-        <Toaster position="bottom-right" />
-      </div>
+          </>
+        )}
+      </AuthShell>
+      <Toaster position="top-center" />
     </>
   );
 }

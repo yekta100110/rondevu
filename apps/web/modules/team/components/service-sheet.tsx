@@ -282,27 +282,36 @@ export function ServiceSheet({
                       {t("team_service_staff_label")}
                     </span>
                     {activeStaff.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {activeStaff.map((person) => {
-                          const selected = staffIds.includes(person.id);
-                          return (
-                            <button
-                              key={person.id}
-                              type="button"
-                              aria-pressed={selected}
-                              onClick={() => toggleStaff(person.id)}
-                              className={cn(
-                                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors",
-                                selected
-                                  ? "border-foreground bg-foreground text-background"
-                                  : "border-border bg-background text-foreground hover:border-foreground/40"
-                              )}>
-                              {selected && <CheckIcon className="size-3" />}
-                              <span>{person.name}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                      <>
+                        <div className="flex flex-wrap gap-1.5">
+                          {activeStaff.map((person) => {
+                            const selected = staffIds.includes(person.id);
+                            return (
+                              <button
+                                key={person.id}
+                                type="button"
+                                aria-pressed={selected}
+                                onClick={() => toggleStaff(person.id)}
+                                className={cn(
+                                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors",
+                                  selected
+                                    ? "border-foreground bg-foreground text-background"
+                                    : "border-border bg-background text-foreground hover:border-foreground/40"
+                                )}>
+                                {selected && <CheckIcon className="size-3" />}
+                                <span>{person.name}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {staffIds.length === 0 && (
+                          <p
+                            role="status"
+                            className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-muted-foreground text-xs">
+                            {t("team_service_no_staff_warning")}
+                          </p>
+                        )}
+                      </>
                     ) : (
                       <p className="text-muted-foreground text-xs">{t("team_no_active_staff")}</p>
                     )}

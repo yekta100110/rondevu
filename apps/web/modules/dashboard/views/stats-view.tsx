@@ -24,7 +24,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { SectionCard, Segmented } from "../components/primitives";
-import { TodaySkeleton } from "../components/skeletons";
+import { StatsSkeleton } from "../components/skeletons";
 
 function toWhatsAppDigits(phone: string): string {
   const digits = phone.replace(/\D/g, "");
@@ -185,11 +185,19 @@ function DailyTrendChart({
                 const isHovered = hoveredIdx === idx;
 
                 return (
-                  <div
+                  <button
                     key={point.dateKey}
+                    type="button"
+                    aria-label={`${dateLabel} · ${effectiveMetric === "revenue" ? formatLira(val) : `${val} ${t("dash_stats_metric_bookings")}`}`}
+                    aria-pressed={isHovered}
                     onMouseEnter={() => setHoveredIdx(idx)}
                     onFocus={() => setHoveredIdx(idx)}
-                    className="group relative flex h-full min-w-0 flex-1 flex-col justify-end">
+                    onBlur={() => setHoveredIdx(null)}
+                    onClick={() => {
+                      triggerHaptic("selection");
+                      setHoveredIdx(isHovered ? null : idx);
+                    }}
+                    className="group relative flex h-full min-w-0 flex-1 flex-col justify-end rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     {isHovered && (
                       <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-foreground/25" />
                     )}
@@ -221,7 +229,7 @@ function DailyTrendChart({
                         {dateLabel}
                       </span>
                     )}
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -308,13 +316,18 @@ function DensityHeatmapCard({ data }: { data: DetailedStatsDto }) {
                         <button
                           key={`${dayIdx}-${hour}`}
                           type="button"
+                          aria-pressed={isActive}
                           onMouseEnter={() => setHovered({ dayIndex: dayIdx, hour, count })}
                           onMouseLeave={() => setHovered(null)}
                           onFocus={() => setHovered({ dayIndex: dayIdx, hour, count })}
                           onBlur={() => setHovered(null)}
+                          onClick={() => {
+                            triggerHaptic("selection");
+                            setHovered(isActive ? null : { dayIndex: dayIdx, hour, count });
+                          }}
                           aria-label={`${dayFull[dayIdx]} ${String(hour).padStart(2, "0")}:00 · ${t("dash_bookings_count", { count })}`}
                           className={cn(
-                            "h-full w-full rounded-[5px] transition-all",
+                            "h-full w-full rounded-[5px] outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring",
                             heatCellTone(count, maxCount),
                             isActive && "ring-1 ring-foreground/60"
                           )}
@@ -404,7 +417,7 @@ export function StatsView() {
     [i18n.language]
   );
 
-  if (isPending && !data) return <TodaySkeleton />;
+  if (isPending && !data) return <StatsSkeleton />;
   if (isError || !data) {
     return (
       <PanelEmptyState
