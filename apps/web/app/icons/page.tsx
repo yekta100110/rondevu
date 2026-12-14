@@ -1,4 +1,3 @@
-import process from "node:process";
 import type { IconName } from "@rondevu/ui/components/icon";
 import { IconSprites } from "@rondevu/ui/components/icon";
 import { _generateMetadataForStaticPage } from "app/_utils";

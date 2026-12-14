@@ -1,6 +1,5 @@
 //import "server-only";
 
-import process from "node:process";
 import type { LocationObject } from "@rondevu/app-store/locations";
 import { getLocationGroupedOptions } from "@rondevu/app-store/server";
 import { getEventTypeAppData } from "@rondevu/app-store/utils";

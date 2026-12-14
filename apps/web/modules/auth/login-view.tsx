@@ -1,6 +1,5 @@
 "use client";
 
-import process from "node:process";
 import BackupCode from "@components/auth/BackupCode";
 import TwoFactor from "@components/auth/TwoFactor";
 import { Button } from "@coss/ui/components/button";
