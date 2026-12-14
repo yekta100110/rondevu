@@ -19,14 +19,28 @@ const PERSONAL_ONLY_MUTATION_PATHS = new Set<string>([
   "viewer.eventTypes.heavy.create",
 ]);
 
+const TEAM_COVERED_MUTATION_PREFIXES = [
+  "viewer.teams.",
+  "viewer.bookings.",
+  "viewer.ooo.",
+  "viewer.reviews.",
+  "viewer.dashboard.",
+];
+
+function isTeamCoveredMutationPath(path?: string): boolean {
+  if (!path) return true;
+  if (PERSONAL_ONLY_MUTATION_PATHS.has(path)) return false;
+  return TEAM_COVERED_MUTATION_PREFIXES.some((prefix) => path.startsWith(prefix));
+}
+
 /**
  * Without paid access the panel is read-only: every mutation is refused unless the procedure is built
  * from `authedProcedureWithoutPaywall` (billing, password, profile). Queries stay open so the billing
  * page and the redirect can still load.
  *
- * When operating inside an active team workspace (or before an explicit personal switch), a team
- * member is covered by their team owner's active plan — except for strictly personal mutations
- * (e.g. creating a personal event type or creating a new team), which always require a personal plan.
+ * Team members without a personal plan may only execute team-scoped mutations while explicitly inside
+ * a covered team workspace (`rondevu_workspace=team:<id>`). Missing or personal workspace cookies
+ * strictly require personal paid access to prevent personal-resource paywall bypass.
  */
 export async function assertPaidAccessForMutation(
   input: { type: string; userId: number | undefined; workspaceCookie?: string | null; path?: string },
@@ -38,19 +52,13 @@ export async function assertPaidAccessForMutation(
   const checker = await getChecker();
   if (await checker.hasAccess(input.userId)) return;
 
-  if (input.path && PERSONAL_ONLY_MUTATION_PATHS.has(input.path)) {
+  if (!isTeamCoveredMutationPath(input.path)) {
     throw new TRPCError({ code: "FORBIDDEN", message: "billing_access_required" });
   }
 
   const workspace = parseWorkspaceCookie(input.workspaceCookie);
-  if (workspace?.mode === "personal") {
-    throw new TRPCError({ code: "FORBIDDEN", message: "billing_access_required" });
-  }
-
   if (workspace?.mode === "team" && checker.hasTeamAccess) {
     if (await checker.hasTeamAccess(input.userId, workspace.teamId)) return;
-  } else if (!workspace && checker.findFirstCoveredTeamId) {
-    if ((await checker.findFirstCoveredTeamId(input.userId)) !== null) return;
   }
 
   throw new TRPCError({ code: "FORBIDDEN", message: "billing_access_required" });

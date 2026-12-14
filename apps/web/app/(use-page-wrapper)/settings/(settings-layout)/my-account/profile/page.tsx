@@ -1,3 +1,4 @@
+import { requireAuthenticatedSession } from "@lib/billing/requirePaidAccess";
 import { createRouterCaller } from "app/_trpc/context";
 import { _generateMetadata } from "app/_utils";
 import { redirect } from "next/navigation";
@@ -16,6 +17,7 @@ export const generateMetadata = async () =>
   );
 
 const Page = async () => {
+  await requireAuthenticatedSession({ callbackUrl: "/settings/my-account/profile" });
   const meCaller = await createRouterCaller(meRouter);
   const user = await meCaller.get({ includePasswordAdded: true });
   if (!user) {

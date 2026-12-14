@@ -1,3 +1,4 @@
+import { requireAuthenticatedSession } from "@lib/billing/requirePaidAccess";
 import { _generateMetadata } from "app/_utils";
 import { getTranslate } from "app/_utils";
 
@@ -15,6 +16,7 @@ export const generateMetadata = async () =>
   );
 
 const Page = async () => {
+  await requireAuthenticatedSession({ callbackUrl: "/settings/security/password" });
   const t = await getTranslate();
 
   return (

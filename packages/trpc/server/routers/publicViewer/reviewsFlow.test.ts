@@ -11,6 +11,9 @@ const { mockPrisma } = vi.hoisted(() => ({
     booking: {
       findUnique: vi.fn(),
     },
+    membership: {
+      findFirst: vi.fn(),
+    },
     businessReview: {
       findMany: vi.fn(),
       create: vi.fn(),
@@ -94,6 +97,8 @@ describe("Reviews & Feedback Flow (PUBLIC_REVIEW vs INTERNAL_FEEDBACK)", () => {
       id: 500,
       userId: 7,
       title: "Saç Kesimi",
+      status: "ACCEPTED",
+      endTime: new Date("2026-12-01T10:00:00.000Z"),
       eventType: {
         teamId: null,
         title: "Saç Kesimi",
@@ -135,5 +140,41 @@ describe("Reviews & Feedback Flow (PUBLIC_REVIEW vs INTERNAL_FEEDBACK)", () => {
         }),
       })
     );
+  });
+
+  it("rejects cross-tenant staffUserId not belonging to the booking's team", async () => {
+    mockPrisma.booking.findUnique.mockResolvedValue({
+      id: 501,
+      userId: 7,
+      title: "Cilt Bakımı",
+      status: "ACCEPTED",
+      endTime: new Date("2026-12-01T10:00:00.000Z"),
+      eventType: {
+        teamId: 12,
+        title: "Cilt Bakımı",
+        team: {
+          id: 12,
+          reviewMode: "PUBLIC_REVIEW",
+          reviewNotify: true,
+        },
+      },
+      user: null,
+      businessReview: null,
+    });
+    mockPrisma.membership.findFirst.mockResolvedValue(null);
+
+    await expect(
+      submitPublicReviewHandler({
+        input: {
+          bookingUid: "uid-501",
+          staffUserId: 999,
+          rating: 5,
+          customerName: "Ali Veli",
+        },
+      })
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Invalid staff member for this business",
+    });
   });
 });

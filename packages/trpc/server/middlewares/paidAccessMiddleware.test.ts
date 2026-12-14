@@ -98,4 +98,47 @@ describe("assertPaidAccessForMutation", () => {
       message: "billing_access_required",
     });
   });
+
+  it("blocks mutations when workspace cookie is missing (prevents personal paywall bypass)", async () => {
+    const checker = {
+      hasAccess: vi.fn().mockResolvedValue(false),
+      hasTeamAccess: vi.fn().mockResolvedValue(true),
+      findFirstCoveredTeamId: vi.fn().mockResolvedValue(42),
+    };
+    await expect(
+      assertPaidAccessForMutation(
+        { type: "mutation", path: "viewer.bookings.confirm", userId: 7 },
+        async () => checker
+      )
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "billing_access_required",
+    });
+  });
+
+  it("blocks personal resource mutations (availability, eventTypes.update) even with team cookie", async () => {
+    const checker = {
+      hasAccess: vi.fn().mockResolvedValue(false),
+      hasTeamAccess: vi.fn().mockResolvedValue(true),
+      findFirstCoveredTeamId: vi.fn().mockResolvedValue(42),
+    };
+    await expect(
+      assertPaidAccessForMutation(
+        { type: "mutation", path: "viewer.availability.schedule.update", userId: 7, workspaceCookie: "team:42" },
+        async () => checker
+      )
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "billing_access_required",
+    });
+    await expect(
+      assertPaidAccessForMutation(
+        { type: "mutation", path: "viewer.eventTypes.update", userId: 7, workspaceCookie: "team:42" },
+        async () => checker
+      )
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "billing_access_required",
+    });
+  });
 });

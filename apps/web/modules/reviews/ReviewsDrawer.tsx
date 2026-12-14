@@ -110,6 +110,7 @@ export function ReviewsDrawer({
   const utils = trpc.useUtils();
   const [selectedStaffId, setSelectedStaffId] = useState<number | null>(initialStaffUserId);
   const [showWriteForm, setShowWriteForm] = useState(false);
+  const [bookingUid, setBookingUid] = useState("");
   const [rating, setRating] = useState(5);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -137,6 +138,7 @@ export function ReviewsDrawer({
         "success"
       );
       setShowWriteForm(false);
+      setBookingUid("");
       setComment("");
       setCustomerName("");
       setCustomerPhone("");
@@ -157,8 +159,9 @@ export function ReviewsDrawer({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (customerName.trim().length < 2) return;
+    if (customerName.trim().length < 2 || !bookingUid.trim()) return;
     submitMutation.mutate({
+      bookingUid: bookingUid.trim(),
       ...(teamSlug ? { teamSlug } : { username }),
       ...(selectedStaffId ? { staffUserId: selectedStaffId } : {}),
       rating,
@@ -287,6 +290,14 @@ export function ReviewsDrawer({
             <input
               type="text"
               required
+              value={bookingUid}
+              onChange={(e) => setBookingUid(e.target.value)}
+              placeholder={t("booking_uid_placeholder", { defaultValue: "Randevu kodu" })}
+              className="h-9 rounded-lg border border-border bg-background px-3 text-foreground text-sm outline-none focus:border-foreground"
+            />
+            <input
+              type="text"
+              required
               minLength={2}
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
@@ -309,7 +320,7 @@ export function ReviewsDrawer({
             />
             <button
               type="submit"
-              disabled={submitMutation.isPending || customerName.trim().length < 2}
+              disabled={submitMutation.isPending || customerName.trim().length < 2 || !bookingUid.trim()}
               className="tactile h-9 rounded-lg bg-foreground px-4 font-medium text-background text-sm disabled:opacity-50">
               {t("submit_review")}
             </button>
