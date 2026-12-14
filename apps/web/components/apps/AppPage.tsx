@@ -1,24 +1,3 @@
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import type { IframeHTMLAttributes } from "react";
-import React, { useEffect, useState } from "react";
-
-import { AppDependencyComponent } from "@rondevu/app-store/AppDependencyComponent";
-import { InstallAppButton } from "@rondevu/app-store/InstallAppButton";
-import { isRedirectApp } from "@rondevu/app-store/_utils/redirectApps";
-import useAddAppMutation from "@rondevu/app-store/_utils/useAddAppMutation";
-import { doesAppSupportTeamInstall, isConferencing } from "@rondevu/app-store/utils";
-import DisconnectIntegration from "@rondevu/web/modules/apps/components/DisconnectIntegration";
-import { AppOnboardingSteps } from "@rondevu/lib/apps/appOnboardingSteps";
-import { getAppOnboardingUrl } from "@rondevu/lib/apps/getAppOnboardingUrl";
-import { APP_NAME, COMPANY_NAME, SUPPORT_MAIL_ADDRESS, WEBAPP_URL } from "@rondevu/lib/constants";
-import { useCompatSearchParams } from "@rondevu/lib/hooks/useCompatSearchParams";
-import { useLocale } from "@rondevu/lib/hooks/useLocale";
-import { trpc, type RouterOutputs } from "@rondevu/trpc/react";
-import type { App as AppType } from "@rondevu/types/App";
-import classNames from "@rondevu/ui/classNames";
-import { Badge } from "@rondevu/ui/components/badge";
-import { Button } from "@rondevu/ui/components/button";
 import {
   BookOpenIcon,
   CircleAlertIcon,
@@ -28,9 +7,29 @@ import {
   MailIcon,
   ShieldIcon,
 } from "@coss/ui/icons";
+import { isRedirectApp } from "@rondevu/app-store/_utils/redirectApps";
+import useAddAppMutation from "@rondevu/app-store/_utils/useAddAppMutation";
+import { AppDependencyComponent } from "@rondevu/app-store/AppDependencyComponent";
+import { InstallAppButton } from "@rondevu/app-store/InstallAppButton";
+import { doesAppSupportTeamInstall, isConferencing } from "@rondevu/app-store/utils";
+import { AppOnboardingSteps } from "@rondevu/lib/apps/appOnboardingSteps";
+import { getAppOnboardingUrl } from "@rondevu/lib/apps/getAppOnboardingUrl";
+import { APP_NAME, COMPANY_NAME, SUPPORT_MAIL_ADDRESS, WEBAPP_URL } from "@rondevu/lib/constants";
+import { useCompatSearchParams } from "@rondevu/lib/hooks/useCompatSearchParams";
+import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import { type RouterOutputs, trpc } from "@rondevu/trpc/react";
+import type { App as AppType } from "@rondevu/types/App";
+import classNames from "@rondevu/ui/classNames";
+import { Badge } from "@rondevu/ui/components/badge";
+import { Button } from "@rondevu/ui/components/button";
 import { SkeletonButton, SkeletonText } from "@rondevu/ui/components/skeleton";
 import { showToast } from "@rondevu/ui/components/toast";
-
+import DisconnectIntegration from "@rondevu/web/modules/apps/components/DisconnectIntegration";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type React from "react";
+import type { IframeHTMLAttributes } from "react";
+import { useEffect, useState } from "react";
 import { InstallAppButtonChild } from "./InstallAppButtonChild";
 import { MultiDisconnectIntegration } from "./MultiDisconnectIntegration";
 
@@ -95,7 +94,7 @@ export const AppPage = ({
     !author || author.toLowerCase().includes("rondevu.org") || author.toLowerCase().includes("rondevu")
       ? "rOndevu"
       : author;
-  const sanitizedEmail = email && email.endsWith("@rondevu.org") ? "info@rondevu.org" : email;
+  const sanitizedEmail = email && email.endsWith("@rondevu.org") ? "destek@rondevu.org" : email;
   const sanitizedWebsite = website && website.includes("rondevu.org") ? "https://rondevu.org" : website;
   const sanitizedDocs = docs && docs.includes("rondevu.org") ? "https://rondevu.org/docs" : docs;
 
@@ -432,7 +431,7 @@ export const AppPage = ({
           <>
             <h4 className="text-emphasis mt-8 font-semibold ">{t("pricing")}</h4>
             <span className="text-default">
-                {price === 0 ? (
+              {price === 0 ? (
                 t("free_to_use_apps")
               ) : (
                 <>

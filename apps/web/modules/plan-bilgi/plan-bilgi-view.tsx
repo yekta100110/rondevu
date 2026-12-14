@@ -45,12 +45,12 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
   const pricingHref = isEn ? "/en/pricing" : "/pricing";
   const switchLocaleHref = (() => {
     const params = new URLSearchParams();
-    if (!isEn) params.set("lang", "en");
     if (plan === "monthly" || plan === "yearly" || plan === "pro-monthly" || plan === "pro-yearly") {
       params.set("plan", plan);
     }
+    const basePath = isEn ? "/plan-bilgi" : "/en/plan-bilgi";
     const qs = params.toString();
-    return qs ? `/plan-bilgi?${qs}` : "/plan-bilgi";
+    return qs ? `${basePath}?${qs}` : basePath;
   })();
 
   const { data: contactConfig } = trpc.viewer.public.getPlanContact.useQuery(undefined, {
@@ -172,8 +172,8 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
               </h1>
               <p className="type-body mt-3 text-muted-foreground">
                 {isEn
-                  ? "Choose monthly or yearly to start your 7-day free trial. All features are included in one plan."
-                  : "Aylık veya yıllık planı seçerek 7 günlük ücretsiz denemenizi başlatın. Tüm özellikler tek planda sunulur."}
+                  ? "Choose monthly or yearly to start your 7-day free trial. Every feature is unlocked in one plan."
+                  : "Aylık veya yıllık planı seçerek 7 günlük ücretsiz denemenizi başlatın. Tek planda tüm özellikler açık."}
               </p>
             </div>
 

@@ -1,11 +1,11 @@
 import process from "node:process";
-import type { MetadataRoute } from "next";
-
 import prisma from "@rondevu/prisma";
+import type { MetadataRoute } from "next";
 
 export const revalidate = 3600;
 
 const STATIC_LAST_MODIFIED = new Date("2026-10-26T00:00:00.000Z");
+const EXCLUDED_SYSTEM_USERNAMES = new Set(["admin", "root", "system", "support"]);
 
 function isOutreachDemoUser(metadata: unknown): boolean {
   if (!metadata) return false;
@@ -43,6 +43,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   };
 
+  const planBilgiAlternates = {
+    languages: {
+      tr: `${baseUrl}/plan-bilgi`,
+      en: `${baseUrl}/en/plan-bilgi`,
+      "x-default": `${baseUrl}/plan-bilgi`,
+    },
+  };
+
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
@@ -67,6 +75,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {
       url: `${baseUrl}/plan-bilgi`,
       lastModified: STATIC_LAST_MODIFIED,
+      alternates: planBilgiAlternates,
+    },
+    {
+      url: `${baseUrl}/en/plan-bilgi`,
+      lastModified: STATIC_LAST_MODIFIED,
+      alternates: planBilgiAlternates,
     },
     {
       url: `${baseUrl}/privacy`,
@@ -102,6 +116,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const user of users) {
         const username = user.username?.trim();
         if (!username || seenUsernames.has(username)) continue;
+        if (EXCLUDED_SYSTEM_USERNAMES.has(username.toLowerCase())) continue;
         if (isOutreachDemoUser(user.metadata)) continue;
 
         seenUsernames.add(username);

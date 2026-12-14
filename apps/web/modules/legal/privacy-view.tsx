@@ -3,6 +3,7 @@
 import { APP_NAME } from "@rondevu/lib/constants";
 import type { PlanContactConfig } from "@rondevu/lib/planContactConfig";
 import { trpc } from "@rondevu/trpc/react";
+import { Reveal } from "@rondevu/ui/components/fluid";
 import {
   CheckCircle2,
   Cookie,
@@ -15,7 +16,6 @@ import {
   ShieldCheck,
   UserCheck,
 } from "lucide-react";
-import { Reveal } from "@rondevu/ui/components/fluid";
 import Link from "next/link";
 import { MarketingFooter } from "../home/components/MarketingFooter";
 import { MarketingHeader } from "../home/components/MarketingHeader";
@@ -39,8 +39,7 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
   const phone = rawPhone && rawPhone !== "0850 000 00 00" ? rawPhone : DEFAULT_SUPPORT_PHONE;
   const cleanPhone = phone.replace(/[^\d+]/g, "");
   const rawWhatsapp = resolvedContact?.whatsapp;
-  const whatsapp =
-    rawWhatsapp && rawWhatsapp !== "908500000000" ? rawWhatsapp : DEFAULT_SUPPORT_WHATSAPP;
+  const whatsapp = rawWhatsapp && rawWhatsapp !== "908500000000" ? rawWhatsapp : DEFAULT_SUPPORT_WHATSAPP;
   const cleanWhatsapp = whatsapp.replace(/[^\d]/g, "");
 
   return (
@@ -52,12 +51,16 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
         {/* Header Hero */}
         <Reveal className="mb-12 grid gap-3">
           <h1 className="type-title-1">Gizlilik Politikası ve KVKK Aydınlatma Metni</h1>
-          <p className="type-body text-muted-foreground sm:text-lg">6698 Sayılı KVKK Kapsamında Aydınlatma Metni</p>
+          <p className="type-body text-muted-foreground sm:text-lg">
+            6698 Sayılı KVKK Kapsamında Aydınlatma Metni
+          </p>
           <p className="type-caption font-mono text-muted-foreground">Son güncelleme: 14 Kasım 2026</p>
         </Reveal>
 
         {/* Content Box */}
-        <Reveal delay={0.08} className="space-y-8 rounded-2xl border border-border bg-card p-6 shadow-[var(--elev-sm)] sm:p-10">
+        <Reveal
+          delay={0.08}
+          className="space-y-8 rounded-2xl border border-border bg-card p-6 shadow-[var(--elev-sm)] sm:p-10">
           {/* Section: Giriş ve Veri Sorumlusu */}
           <section className="space-y-4 border-subtle border-b pb-6">
             <p className="text-sm leading-relaxed text-subtle">
@@ -72,11 +75,15 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
                 Platform: {APP_NAME} (<code>https://rondevu.org</code>)
               </p>
               <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
-                <a href={`mailto:${email}`} className="inline-flex items-center gap-1.5 text-emphasis hover:underline">
+                <a
+                  href={`mailto:${email}`}
+                  className="inline-flex items-center gap-1.5 text-emphasis hover:underline">
                   <Mail className="h-3.5 w-3.5" />
                   <span>{email}</span>
                 </a>
-                <a href={`tel:${cleanPhone}`} className="inline-flex items-center gap-1.5 text-emphasis hover:underline">
+                <a
+                  href={`tel:${cleanPhone}`}
+                  className="inline-flex items-center gap-1.5 text-emphasis hover:underline">
                   <Phone className="h-3.5 w-3.5" />
                   <span>{phone}</span>
                 </a>
@@ -88,7 +95,9 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
                   <MessageCircle className="h-3.5 w-3.5" />
                   <span>WhatsApp</span>
                 </a>
-                <Link href="/plan-bilgi" className="inline-flex items-center gap-1.5 text-emphasis hover:underline">
+                <Link
+                  href="/plan-bilgi"
+                  className="inline-flex items-center gap-1.5 text-emphasis hover:underline">
                   <Globe className="h-3.5 w-3.5" />
                   <span>https://rondevu.org/plan-bilgi</span>
                 </Link>
@@ -141,9 +150,9 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emphasis" />
                 <span>
-                  <strong>Kimlik ve İletişim Bilgileri (Ad, soyad, e-posta, telefon numarası):</strong>{" "}
-                  Hesap açılışı ve doğrulaması, katılımcının randevu sahibine bildirilmesi, SMS OTP
-                  doğrulaması (etkinleştirildiğinde) ile e-posta, SMS ve WhatsApp üzerinden randevu
+                  <strong>Kimlik ve İletişim Bilgileri (Ad, soyad, e-posta, telefon numarası):</strong> Hesap
+                  açılışı ve doğrulaması, katılımcının randevu sahibine bildirilmesi, SMS OTP doğrulaması
+                  (etkinleştirildiğinde) ile e-posta, SMS ve (etkinleştirildiğinde) WhatsApp üzerinden randevu
                   onayı ve hatırlatma iletilerinin gönderilmesi amacıyla işlenir.
                 </span>
               </li>
@@ -158,9 +167,11 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emphasis" />
                 <span>
-                  <strong>İşlem Güvenliği ve Teknik Kayıtlar (IP adresi, tarayıcı/cihaz bilgisi, erişim kayıtları):</strong>{" "}
-                  Hizmetin kesintisiz işletilmesi, oturum güvenliğinin sağlanması, hata incelemesi ve
-                  kötüye kullanım ile yetkisiz erişim girişimlerinin önlenmesi amacıyla işlenir.
+                  <strong>
+                    İşlem Güvenliği ve Teknik Kayıtlar (IP adresi, tarayıcı/cihaz bilgisi, erişim kayıtları):
+                  </strong>{" "}
+                  Hizmetin kesintisiz işletilmesi, oturum güvenliğinin sağlanması, hata incelemesi ve kötüye
+                  kullanım ile yetkisiz erişim girişimlerinin önlenmesi amacıyla işlenir.
                 </span>
               </li>
             </ul>
@@ -182,9 +193,9 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emphasis" />
                 <span>
-                  <strong>Sözleşmenin kurulması ve ifası (KVKK m. 5/2-c):</strong> Hesap aktivasyonu,
-                  randevu sayfasının işletilmesi, randevu kaydının oluşturulması ile e-posta, SMS ve
-                  WhatsApp bildirimlerinin iletilmesi.
+                  <strong>Sözleşmenin kurulması ve ifası (KVKK m. 5/2-c):</strong> Hesap aktivasyonu, randevu
+                  sayfasının işletilmesi, randevu kaydının oluşturulması ile e-posta, SMS ve
+                  (etkinleştirildiğinde) WhatsApp bildirimlerinin iletilmesi.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
@@ -197,16 +208,15 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emphasis" />
                 <span>
-                  <strong>Bir hakkın tesisi, kullanılması veya korunması (KVKK m. 5/2-e):</strong>{" "}
-                  Randevu ve işlem kayıtlarına ilişkin olası uyuşmazlıklarda doğrulama sağlanması.
+                  <strong>Bir hakkın tesisi, kullanılması veya korunması (KVKK m. 5/2-e):</strong> Randevu ve
+                  işlem kayıtlarına ilişkin olası uyuşmazlıklarda doğrulama sağlanması.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emphasis" />
                 <span>
-                  <strong>Meşru menfaat (KVKK m. 5/2-f):</strong> Temel hak ve özgürlüklerinize zarar
-                  vermemek kaydıyla sistem güvenliği, anti-spam/OTP suistimal koruması ve hata giderme
-                  çalışmaları.
+                  <strong>Meşru menfaat (KVKK m. 5/2-f):</strong> Temel hak ve özgürlüklerinize zarar vermemek
+                  kaydıyla sistem güvenliği, anti-spam/OTP suistimal koruması ve hata giderme çalışmaları.
                 </span>
               </li>
             </ul>
@@ -233,16 +243,16 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
               <div className="rounded-xl border border-subtle bg-muted/20 p-4">
                 <h3 className="font-medium text-emphasis text-sm">Zorunlu Oturum ve Güvenlik Çerezleri</h3>
                 <p className="mt-2 text-xs leading-relaxed text-subtle">
-                  Kullanıcı oturumunun sürdürülmesi, kimlik doğrulama güvenliği, CSRF koruması ile
-                  Cloudflare ağ güvenliği/bot koruma kontrolleri için kullanılır.
+                  Kullanıcı oturumunun sürdürülmesi, kimlik doğrulama güvenliği, CSRF koruması ile Cloudflare
+                  ağ güvenliği/bot koruma kontrolleri için kullanılır.
                 </p>
               </div>
               <div className="rounded-xl border border-subtle bg-muted/20 p-4">
                 <h3 className="font-medium text-emphasis text-sm">İşlevsel Tercih Çerezleri</h3>
                 <p className="mt-2 text-xs leading-relaxed text-subtle">
                   Saat dilimi, arayüz dili ve tema tercihi (açık/koyu mod) gibi kullanıcı ayarlarını
-                  hatırlamak amacıyla kullanılır. Tarayıcı ayarlarınız üzerinden çerezleri yönetebilir
-                  veya silebilirsiniz.
+                  hatırlamak amacıyla kullanılır. Tarayıcı ayarlarınız üzerinden çerezleri yönetebilir veya
+                  silebilirsiniz.
                 </p>
               </div>
             </div>
@@ -270,25 +280,23 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
                   </span>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-subtle">
-                  SMS doğrulaması veya randevu hatırlatması etkinleştirildiğinde telefon numarası ve
-                  iletim için gereken mesaj bilgisi yalnızca gönderimin gerçekleştirilmesi amacıyla SMS
-                  sağlayıcısına iletilir.
+                  SMS doğrulaması veya randevu hatırlatması etkinleştirildiğinde telefon numarası ve iletim
+                  için gereken mesaj bilgisi yalnızca gönderimin gerçekleştirilmesi amacıyla SMS sağlayıcısına
+                  iletilir.
                 </p>
               </div>
 
               <div className="rounded-xl border border-subtle p-4">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-emphasis text-sm">
-                    WhatsApp Bildirim Servisi (Evolution API)
-                  </span>
+                  <span className="font-semibold text-emphasis text-sm">WhatsApp Bildirim Servisi</span>
                   <span className="rounded bg-muted/40 px-2 py-0.5 text-xs text-subtle">
-                    WhatsApp Bildirimleri
+                    Etkinleştirildiğinde
                   </span>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-subtle">
-                  WhatsApp üzerinden randevu onayı veya hatırlatma gönderimi etkinleştirildiğinde
-                  telefon numarası ve randevu bildirim içeriği yalnızca mesajın iletilmesi amacıyla
-                  Evolution API servisi üzerinden işlenir.
+                  WhatsApp üzerinden randevu onayı veya hatırlatma gönderimi etkinleştirildiğinde telefon
+                  numarası ve randevu bildirim içeriği yalnızca mesajın iletilmesi amacıyla yapılandırılan
+                  WhatsApp bildirim servisi üzerinden işlenir.
                 </p>
               </div>
 
@@ -303,8 +311,8 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-subtle">
                   Hesap doğrulama, randevu onayı, takvim davetiyesi (.ics) ve hatırlatma iletilerinin
-                  gönderilmesi için e-posta adresi ve ileti içeriği yalnızca gönderimin tamamlanması
-                  amacıyla yapılandırılan SMTP / e-posta servisi üzerinden aktarılır.
+                  gönderilmesi için e-posta adresi ve ileti içeriği yalnızca gönderimin tamamlanması amacıyla
+                  yapılandırılan SMTP / e-posta servisi üzerinden aktarılır.
                 </p>
               </div>
 
@@ -323,15 +331,17 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
 
               <div className="rounded-xl border border-subtle p-4">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-emphasis text-sm">Takvim ve Görüşme Entegrasyonları</span>
+                  <span className="font-semibold text-emphasis text-sm">
+                    Takvim ve Görüşme Entegrasyonları
+                  </span>
                   <span className="rounded bg-muted/40 px-2 py-0.5 text-xs text-subtle">
                     Kullanıcı Tercihine Bağlı
                   </span>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-subtle">
-                  Hesap sahibi Google Takvim, Apple Calendar veya Outlook/Microsoft 365 takvimi ile
-                  Google Meet, Zoom, Microsoft Teams ya da rOndevu Video görüşme servisi bağlarsa randevu
-                  zamanı ve ilgili toplantı detayları yalnızca yetkilendirilen entegrasyonla eşitlenir.
+                  Hesap sahibi Google Takvim, Apple Calendar veya Outlook/Microsoft 365 takvimi ile Google
+                  Meet, Zoom, Microsoft Teams ya da rOndevu Video görüşme servisi bağlarsa randevu zamanı ve
+                  ilgili görüşme detayları yalnızca yetkilendirilen entegrasyonla eşitlenir.
                 </p>
               </div>
             </div>
@@ -351,12 +361,23 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
             <ul className="list-inside list-disc space-y-1.5 text-xs text-subtle">
               <li>Kişisel verilerinizin işlenip işlenmediğini öğrenme,</li>
               <li>Kişisel verileriniz işlenmişse buna ilişkin bilgi talep etme,</li>
-              <li>Kişisel verilerinizin işlenme amacını ve bunların amacına uygun kullanılıp kullanılmadığını öğrenme,</li>
+              <li>
+                Kişisel verilerinizin işlenme amacını ve bunların amacına uygun kullanılıp kullanılmadığını
+                öğrenme,
+              </li>
               <li>Yurt içinde veya yurt dışında kişisel verilerinizin aktarıldığı üçüncü kişileri bilme,</li>
               <li>Eksik veya yanlış işlenmiş olması hâlinde bunların düzeltilmesini isteme,</li>
-              <li>KVKK m. 7 şartları çerçevesinde kişisel verilerinizin silinmesini veya yok edilmesini isteme,</li>
-              <li>Düzeltme, silme veya yok etme işlemlerinin aktarılan üçüncü kişilere bildirilmesini isteme,</li>
-              <li>Münhasıran otomatik sistemler vasıtasıyla analiz edilmesi suretiyle aleyhinize bir sonucun ortaya çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle zararın giderilmesini talep etme.</li>
+              <li>
+                KVKK m. 7 şartları çerçevesinde kişisel verilerinizin silinmesini veya yok edilmesini isteme,
+              </li>
+              <li>
+                Düzeltme, silme veya yok etme işlemlerinin aktarılan üçüncü kişilere bildirilmesini isteme,
+              </li>
+              <li>
+                Münhasıran otomatik sistemler vasıtasıyla analiz edilmesi suretiyle aleyhinize bir sonucun
+                ortaya çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle zararın giderilmesini talep
+                etme.
+              </li>
             </ul>
             <div className="mt-4 rounded-xl border border-subtle bg-muted/20 p-4">
               <p className="text-xs leading-relaxed text-subtle">
@@ -386,9 +407,7 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
                   <MessageCircle className="h-3.5 w-3.5" />
                   <span>WhatsApp</span>
                 </a>
-                <Link
-                  href="/plan-bilgi"
-                  className="flex items-center gap-1.5 text-emphasis hover:underline">
+                <Link href="/plan-bilgi" className="flex items-center gap-1.5 text-emphasis hover:underline">
                   <Globe className="h-3.5 w-3.5" />
                   <span>https://rondevu.org/plan-bilgi</span>
                 </Link>
@@ -396,7 +415,6 @@ export function PrivacyView({ initialContact }: PrivacyViewProps = {}) {
             </div>
           </section>
         </Reveal>
-
       </main>
       <MarketingFooter locale="tr" initialContact={resolvedContact} />
     </div>

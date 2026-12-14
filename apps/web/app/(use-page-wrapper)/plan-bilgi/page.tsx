@@ -41,11 +41,11 @@ export const generateMetadata = async ({ searchParams }: PlanBilgiPageProps = {}
     alt: isEn ? `${APP_NAME} — Account Activation & Contact` : `${APP_NAME} — Hesap Aktivasyonu ve İletişim`,
   };
 
-  const canonicalPath = isEn ? "/plan-bilgi?lang=en" : "/plan-bilgi";
+  const canonicalPath = isEn ? "/en/plan-bilgi" : "/plan-bilgi";
   const canonicalUrl = `${SITE_URL}${canonicalPath}`;
   const languages = {
     tr: `${SITE_URL}/plan-bilgi`,
-    en: `${SITE_URL}/plan-bilgi?lang=en`,
+    en: `${SITE_URL}/en/plan-bilgi`,
     "x-default": `${SITE_URL}/plan-bilgi`,
   };
 

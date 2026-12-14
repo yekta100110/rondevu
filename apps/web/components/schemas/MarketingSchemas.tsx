@@ -266,9 +266,24 @@ function PricingSchema({ locale = "tr", contact }: MarketingSchemaProps) {
     breadcrumb: { "@id": breadcrumbId },
   };
 
+  const faqItems = homeContent[locale].faq.items;
+  const faqPage: FAQPage = {
+    "@type": "FAQPage",
+    "@id": `${pricingUrl}#faq`,
+    inLanguage,
+    mainEntity: faqItems.map((item) => ({
+      "@type": "Question" as const,
+      name: item.q,
+      acceptedAnswer: {
+        "@type": "Answer" as const,
+        text: item.a,
+      },
+    })),
+  };
+
   const graph: Graph = {
     "@context": "https://schema.org",
-    "@graph": [organization, webPage, softwareApplication, breadcrumb],
+    "@graph": [organization, webPage, softwareApplication, breadcrumb, faqPage],
   };
 
   return <JsonLdScript data={graph} />;
@@ -279,7 +294,7 @@ function PlanBilgiSchema({ locale = "tr", contact, plan }: PlanBilgiSchemaProps)
   const isEn = locale === "en";
   const inLanguage = isEn ? "en-US" : "tr-TR";
   const homeUrl = isEn ? `${baseUrl}/en` : baseUrl;
-  const pageUrl = isEn ? `${baseUrl}/plan-bilgi?lang=en` : `${baseUrl}/plan-bilgi`;
+  const pageUrl = isEn ? `${baseUrl}/en/plan-bilgi` : `${baseUrl}/plan-bilgi`;
   const breadcrumbId = `${pageUrl}#breadcrumb`;
 
   const organization = buildOrganizationNode(baseUrl, contact);

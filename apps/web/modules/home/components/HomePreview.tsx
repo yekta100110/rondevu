@@ -457,7 +457,7 @@ function EventTypesPreviewBody({ locale }: { locale: "tr" | "en" }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-semibold text-[22px] text-zinc-50 leading-tight tracking-[-0.02em]">
-            {isEn ? "Event Types" : "Randevu Türleri"}
+            {isEn ? "Booking Types" : "Randevu Türleri"}
           </p>
           <p className="text-[13px] text-zinc-400">
             {isEn
@@ -810,7 +810,7 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
       ? [
           {
             id: SETUP_TABS[0].id,
-            label: setupItems[0]?.label ?? (locale === "en" ? "Event Types" : "Randevu Türleri"),
+            label: setupItems[0]?.label ?? (locale === "en" ? "Booking Types" : "Randevu Türleri"),
           },
         ]
       : []),

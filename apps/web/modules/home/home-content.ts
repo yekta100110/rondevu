@@ -351,6 +351,8 @@ export const homeContent: Record<Locale, HomeContent> = {
         "Otomatik SMS ve e-posta onay + hatırlatma",
         "Google, Apple ve Outlook takvim eşitleme",
         "Ekip takvimi ve uzman seçimi",
+        "Müşteri geçmişi (CRM), sadakat programı ve indirim kuponları",
+        "Günlük kasa, sabit gider ve net kâr takibi",
         "Onaylı randevu, tampon süre ve günlük sınır kuralları",
         "Grup ve tekrarlanan randevular, 6 haneli SMS doğrulama",
         "İstatistik ve yoğunluk haritası",
@@ -382,6 +384,14 @@ export const homeContent: Record<Locale, HomeContent> = {
         {
           q: "Bireysel ve ekip kullanımı arasında fiyat farkı var mı?",
           a: "Hayır. Tek paketle hem bireysel hem ekip olarak çalışabilirsiniz (aylık ₺990 veya yıllık ₺9.900). Hesap türünüzü kurulumda seçer, dilediğiniz zaman Ayarlar'dan değiştirebilirsiniz.",
+        },
+        {
+          q: "SMS doğrulama ve hatırlatmalar için ekstra ücret öder miyim?",
+          a: "Hayır. Randevu onayı, hatırlatma ve 6 haneli telefon doğrulama mesajları paket ücretinize dahildir; mesaj başı ek fatura çıkmaz.",
+        },
+        {
+          q: "Mevcut takvimimi ve müşteri kayıtlarımı aktarabilir miyim?",
+          a: "Evet. Google, Apple veya Outlook takviminizi birkaç tıkla bağlayıp dolu saatlerinizi anında çekebilirsiniz. Mevcut müşteri listeniz için de kurulum sırasında ekibimiz destek olur.",
         },
         {
           q: "Verilerim nasıl işleniyor?",
@@ -425,7 +435,7 @@ export const homeContent: Record<Locale, HomeContent> = {
         },
         {
           label: "Setup",
-          items: [{ label: "Event Types" }, { label: "Availability" }, { label: "Team" }],
+          items: [{ label: "Booking Types" }, { label: "Availability" }, { label: "Team" }],
         },
       ],
       today: "Today",
@@ -628,6 +638,8 @@ export const homeContent: Record<Locale, HomeContent> = {
         "Automatic SMS and email confirmations + reminders",
         "Google, Apple, and Outlook calendar sync",
         "Team calendar and specialist selection",
+        "Client history (CRM), loyalty program, and discount coupons",
+        "Daily cash register, fixed expenses, and net profit tracking",
         "Manual approval, buffer times, and daily limits",
         "Group and recurring bookings, 6-digit SMS verification",
         "Analytics and occupancy overview",
@@ -659,6 +671,14 @@ export const homeContent: Record<Locale, HomeContent> = {
         {
           q: "Is there a price difference between individual and team use?",
           a: "No. One plan covers both solo and team workflows (₺990/mo or ₺9,900/yr). You pick your account type during setup and can switch anytime in Settings.",
+        },
+        {
+          q: "Do I pay extra for SMS verification and reminders?",
+          a: "No. Booking confirmations, reminders, and 6-digit phone verification messages are included in your plan—there are no per-message charges.",
+        },
+        {
+          q: "Can I bring over my existing calendar and client list?",
+          a: "Yes. Connect Google, Apple, or Outlook Calendar in a few clicks to sync busy times right away. Our team also helps you bring over your existing client records during setup.",
         },
         {
           q: "How is my data handled?",

@@ -49,6 +49,7 @@ export function PricingPlans({
           ariaLabel={content.title}
           value={period}
           onChange={setPeriod}
+          className="[&>button]:min-h-[40px] sm:[&>button]:min-h-[34px]"
           options={[
             { value: "monthly", label: content.monthlyLabel },
             { value: "yearly", label: content.yearlyLabel, badge: content.yearlyNote },
@@ -114,7 +115,7 @@ export function PricingPlans({
               <ArrowRightIcon className="size-4 transition-transform duration-150 group-hover:translate-x-0.5" />
             </a>
             <a
-              href="tel:+905521191987"
+              href={detailHref ?? "/plan-bilgi"}
               onClick={() => triggerHaptic("selection")}
               className={`${outlineButtonClass} w-full sm:w-auto`}>
               {content.founderCta}

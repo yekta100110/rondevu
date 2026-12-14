@@ -3,10 +3,12 @@
 import { APP_NAME } from "@rondevu/lib/constants";
 import type { PlanContactConfig } from "@rondevu/lib/planContactConfig";
 import { trpc } from "@rondevu/trpc/react";
+import { Reveal } from "@rondevu/ui/components/fluid";
 import {
   AlertTriangle,
   Ban,
   CheckCircle2,
+  FileText,
   Globe,
   Layers,
   Mail,
@@ -14,7 +16,6 @@ import {
   Phone,
   Scale,
 } from "lucide-react";
-import { Reveal } from "@rondevu/ui/components/fluid";
 import Link from "next/link";
 import { MarketingFooter } from "../home/components/MarketingFooter";
 import { MarketingHeader } from "../home/components/MarketingHeader";
@@ -38,8 +39,7 @@ export function TosView({ initialContact }: TosViewProps = {}) {
   const phone = rawPhone && rawPhone !== "0850 000 00 00" ? rawPhone : DEFAULT_SUPPORT_PHONE;
   const cleanPhone = phone.replace(/[^\d+]/g, "");
   const rawWhatsapp = resolvedContact?.whatsapp;
-  const whatsapp =
-    rawWhatsapp && rawWhatsapp !== "908500000000" ? rawWhatsapp : DEFAULT_SUPPORT_WHATSAPP;
+  const whatsapp = rawWhatsapp && rawWhatsapp !== "908500000000" ? rawWhatsapp : DEFAULT_SUPPORT_WHATSAPP;
   const cleanWhatsapp = whatsapp.replace(/[^\d]/g, "");
 
   return (
@@ -56,14 +56,16 @@ export function TosView({ initialContact }: TosViewProps = {}) {
         </Reveal>
 
         {/* Content Box */}
-        <Reveal delay={0.08} className="space-y-8 rounded-2xl border border-border bg-card p-6 shadow-[var(--elev-sm)] sm:p-10">
+        <Reveal
+          delay={0.08}
+          className="space-y-8 rounded-2xl border border-border bg-card p-6 shadow-[var(--elev-sm)] sm:p-10">
           {/* Giriş */}
           <section className="space-y-3 border-subtle border-b pb-6">
             <p className="text-sm leading-relaxed text-subtle">
               Bu koşullar, <strong>{APP_NAME}</strong> (<code>https://rondevu.org</code>) üzerinden hesap
-              açılması, randevu sayfası oluşturulması ve randevu alınmasıyla ilgili temel kullanım
-              kurallarını açıklar. Hesap sahipleri, kendi randevu sayfalarındaki içerikten, hesap erişim
-              güvenliğinden ve sundukları hizmetlerden sorumludur.
+              açılması, randevu sayfası oluşturulması ve randevu alınmasıyla ilgili temel kullanım kurallarını
+              açıklar. Hesap sahipleri, kendi randevu sayfalarındaki içerikten, hesap erişim güvenliğinden ve
+              sundukları hizmetlerden sorumludur.
             </p>
           </section>
 
@@ -90,9 +92,9 @@ export function TosView({ initialContact }: TosViewProps = {}) {
               sayfalarında yer alır.
             </p>
             <div className="rounded-xl border border-subtle bg-muted/20 p-4 text-xs leading-relaxed text-subtle">
-              Randevuya konu olan hizmetin açıklaması, ücreti, iptal koşulları ve yerine getirilmesi
-              randevu sahibi tarafından katılımcıya bildirilmelidir. Platformdaki randevu kaydı, bu
-              hizmetin sunulduğunu veya sonucunu garanti etmez.
+              Randevuya konu olan hizmetin açıklaması, ücreti, iptal koşulları ve yerine getirilmesi randevu
+              sahibi tarafından katılımcıya bildirilmelidir. Platformdaki randevu kaydı, bu hizmetin
+              sunulduğunu veya sonucunu garanti etmez.
             </div>
           </section>
 
@@ -111,14 +113,14 @@ export function TosView({ initialContact }: TosViewProps = {}) {
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emphasis" />
                 <span>
-                  <strong>Katılım ve iptal:</strong> Randevu sahibi ve katılımcı, randevuya katılma,
-                  yeniden planlama ve iptal konusunda kendi aralarında iletişim kurmalıdır.
+                  <strong>Katılım ve iptal:</strong> Randevu sahibi ve katılımcı, randevuya katılma, yeniden
+                  planlama ve iptal konusunda kendi aralarında iletişim kurmalıdır.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emphasis" />
                 <span>
-                  <strong>Bildirimler:</strong> SMS, WhatsApp (Evolution API) ve e-posta bildirim
+                  <strong>Bildirimler:</strong> SMS, WhatsApp (etkinleştirildiğinde) ve e-posta bildirim
                   iletileri harici sağlayıcılara ve ağ bağlantılarına bağlıdır. Bildirim gecikirse randevu
                   bilgilerini hesabınızdan veya onay bağlantınızdan kontrol edin.
                 </span>
@@ -126,15 +128,15 @@ export function TosView({ initialContact }: TosViewProps = {}) {
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emphasis" />
                 <span>
-                  <strong>Hizmet koşulları:</strong> Randevu sahibinin sunduğu hizmete ilişkin fiyat,
-                  ödeme ve iade bilgileri ilgili hizmet sahibi tarafından açıklanır.
+                  <strong>Hizmet koşulları:</strong> Randevu sahibinin sunduğu hizmete ilişkin fiyat, ödeme ve
+                  iade bilgileri ilgili hizmet sahibi tarafından açıklanır.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emphasis" />
                 <span>
-                  <strong>Entegrasyonlar:</strong> Takvim, WhatsApp (Evolution API) ve görüşme
-                  sağlayıcılarında yaşanan kesintiler eşitlemeyi, bildirim iletimini veya toplantı
+                  <strong>Entegrasyonlar:</strong> Takvim, WhatsApp (etkinleştirildiğinde) ve görüşme
+                  sağlayıcılarında yaşanan kesintiler eşitlemeyi, bildirim iletimini veya görüşme
                   bağlantılarının oluşturulmasını etkileyebilir.
                 </span>
               </li>
@@ -172,8 +174,8 @@ export function TosView({ initialContact }: TosViewProps = {}) {
                     zedeleme amacıyla kullanmak,
                   </li>
                   <li>
-                    Başkalarının hesaplarına yetkisiz erişmeye çalışmak, otomatik veri çekme (scraping)
-                    yapmak veya hizmeti aşırı isteklerle kullanılamaz hale getirmek.
+                    Başkalarının hesaplarına yetkisiz erişmeye çalışmak, otomatik veri çekme (scraping) yapmak
+                    veya hizmeti aşırı isteklerle kullanılamaz hale getirmek.
                   </li>
                 </ul>
               </div>
@@ -186,17 +188,19 @@ export function TosView({ initialContact }: TosViewProps = {}) {
 
           {/* 4. Fikri Mülkiyet ve Değişiklikler */}
           <section className="space-y-4 border-subtle border-t pt-6">
-            <h2 className="font-semibold text-lg text-emphasis sm:text-xl">
-              4. Fikri Mülkiyet, Kullanım Sınırları ve İletişim
-            </h2>
+            <div className="flex items-center gap-2">
+              <FileText className="h-5 w-5 text-emphasis" />
+              <h2 className="font-semibold text-lg text-emphasis sm:text-xl">
+                4. Fikri Mülkiyet, Kullanım Sınırları ve İletişim
+              </h2>
+            </div>
             <p className="text-sm leading-relaxed text-subtle">
               {APP_NAME} platformu, marka adı, logosu, alan adı, arayüz tasarımları ve özel yazılım
-              bileşenleri üzerindeki tüm fikri ve sınai mülkiyet hakları {APP_NAME}&apos;ya aittir
-              (alt bileşenlerde yer alan üçüncü taraf açık kaynak lisans hükümleri saklıdır). Kullanıcılar
-              hizmeti yalnızca aktif hesap kapsamındaki bireysel veya kurumsal randevu yönetimi amacıyla
-              kullanabilir; platform unsurları izinsiz kopyalanamaz, yeniden markalanamaz (white-label)
-              veya üçüncü kişilere yeniden satılamaz. Bu koşullar güncellendiğinde güncel metin ve tarih
-              bu sayfada yayımlanır.
+              bileşenleri üzerindeki tüm fikri ve sınai mülkiyet hakları {APP_NAME}&apos;ya aittir (alt
+              bileşenlerde yer alan üçüncü taraf açık kaynak lisans hükümleri saklıdır). Kullanıcılar hizmeti
+              yalnızca aktif hesap kapsamındaki bireysel veya kurumsal randevu yönetimi amacıyla kullanabilir;
+              platform unsurları izinsiz kopyalanamaz, yeniden markalanamaz (white-label) veya üçüncü kişilere
+              yeniden satılamaz. Bu koşullar güncellendiğinde güncel metin ve tarih bu sayfada yayımlanır.
             </p>
             <div className="mt-4 rounded-xl border border-subtle bg-muted/20 p-4">
               <p className="text-xs font-medium text-emphasis">Destek ve Hukuki İletişim Kanalları</p>
@@ -221,9 +225,7 @@ export function TosView({ initialContact }: TosViewProps = {}) {
                   <MessageCircle className="h-3.5 w-3.5" />
                   <span>WhatsApp</span>
                 </a>
-                <Link
-                  href="/plan-bilgi"
-                  className="flex items-center gap-1.5 text-emphasis hover:underline">
+                <Link href="/plan-bilgi" className="flex items-center gap-1.5 text-emphasis hover:underline">
                   <Globe className="h-3.5 w-3.5" />
                   <span>https://rondevu.org/plan-bilgi</span>
                 </Link>
@@ -231,7 +233,6 @@ export function TosView({ initialContact }: TosViewProps = {}) {
             </div>
           </section>
         </Reveal>
-
       </main>
       <MarketingFooter locale="tr" initialContact={resolvedContact} />
     </div>
