@@ -73,6 +73,7 @@ const shouldEnforceCsp = (url: URL) => {
     pathname === "/pricing" ||
     pathname === "/en/pricing" ||
     pathname === "/plan-bilgi" ||
+    pathname === "/en/plan-bilgi" ||
     pathname === "/privacy" ||
     pathname === "/tos" ||
     pathname.startsWith("/auth/login") ||

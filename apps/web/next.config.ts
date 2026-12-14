@@ -522,11 +522,6 @@ const nextConfig = (phase: string): NextConfig => {
           permanent: true,
         },
         {
-          source: "/en/plan-bilgi",
-          destination: "/plan-bilgi",
-          permanent: true,
-        },
-        {
           source: "/b/:uid",
           destination: "/booking/:uid",
           permanent: false,
