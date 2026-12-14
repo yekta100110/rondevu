@@ -319,9 +319,11 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
     return team.staff.find((person) => person.id === staffIdParam) ?? null;
   }, [staffIdParam, team.staff]);
 
-  const [stepIndex, setStepIndex] = useState(() =>
-    rescheduleUidParam && initialMatchedService ? steps.indexOf("time") : 0
+  const shouldStartAtTimeStep = Boolean(
+    initialMatchedService && (rescheduleUidParam || initialMatchedStaff)
   );
+
+  const [stepIndex, setStepIndex] = useState(() => (shouldStartAtTimeStep ? steps.indexOf("time") : 0));
   const [stepDirection, setStepDirection] = useState<1 | -1>(1);
   const paneMotion = useMemo(
     () => buildPaneMotion(stepDirection, reducedMotion),
@@ -342,9 +344,9 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const [selectedDateStr, setSelectedDateStr] = useState<string | null>(() => dayjs().format("YYYY-MM-DD"));
   const [selectedSlotIso, setSelectedSlotIso] = useState<string | null>(null);
 
-  const [name, setName] = useState("");
+  const [name, setName] = useState(() => searchParams?.get("name")?.trim() ?? "");
   const [phoneInput, setPhoneInput] = useState("");
-  const [emailInput, setEmailInput] = useState("");
+  const [emailInput, setEmailInput] = useState(() => searchParams?.get("email")?.trim() ?? "");
   const [notes, setNotes] = useState("");
   const [triedDetails, setTriedDetails] = useState(false);
 
@@ -361,7 +363,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   }, []);
 
   useEffect(() => {
-    if (rescheduleUidParam && initialMatchedService) {
+    if (shouldStartAtTimeStep && initialMatchedService) {
       setSelectedService(initialMatchedService);
       setSelectedStaff(initialMatchedStaff ?? (allowAnyStaff ? "any" : (team.staff[0] ?? null)));
       setStepIndex(steps.indexOf("time"));
@@ -382,7 +384,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
     bookableServices,
     team.staff,
     allowAnyStaff,
-    rescheduleUidParam,
+    shouldStartAtTimeStep,
     initialMatchedService,
     initialMatchedStaff,
     steps,
@@ -1107,7 +1109,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                       className="grid gap-5 p-4 sm:p-6"
                       noValidate>
                       <div className="grid gap-4 sm:grid-cols-2">
-                        <Field>
+                        <Field invalid={Boolean(triedDetails && nameInvalid)}>
                           <FieldLabel htmlFor="book-name">{t("team_book_name_label")}</FieldLabel>
                           <Input
                             id="book-name"
@@ -1118,12 +1120,12 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                             aria-invalid={(triedDetails && nameInvalid) || undefined}
                           />
                           {triedDetails && nameInvalid && (
-                            <FieldError>{t("team_error_book_name")}</FieldError>
+                            <FieldError match={true}>{t("team_error_book_name")}</FieldError>
                           )}
                         </Field>
 
                         {isPhoneConfirmation ? (
-                          <Field>
+                          <Field invalid={Boolean(triedDetails && phoneInvalid)}>
                             <FieldLabel htmlFor="book-phone">{t("team_book_phone_label")}</FieldLabel>
                             <div className="relative flex w-full items-center">
                               <span className="pointer-events-none absolute inset-y-0 left-3 z-10 grid place-items-center font-mono text-muted-foreground text-sm">
@@ -1143,17 +1145,18 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                               />
                             </div>
                             {triedDetails && phoneInvalid ? (
-                              <FieldError>{t("team_error_book_phone")}</FieldError>
+                              <FieldError match={true}>{t("team_error_book_phone")}</FieldError>
                             ) : (
                               <FieldDescription>{t("team_book_phone_hint")}</FieldDescription>
                             )}
                           </Field>
                         ) : (
-                          <Field>
+                          <Field invalid={Boolean(triedDetails && emailInvalid)}>
                             <FieldLabel htmlFor="book-email">{t("team_book_email_label")}</FieldLabel>
                             <Input
                               id="book-email"
-                              type="email"
+                              type="text"
+                              inputMode="email"
                               autoComplete="email"
                               placeholder="ad@ornek.com"
                               value={emailInput}
@@ -1162,7 +1165,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                               aria-invalid={(triedDetails && emailInvalid) || undefined}
                             />
                             {triedDetails && emailInvalid ? (
-                              <FieldError>{t("team_error_email_invalid")}</FieldError>
+                              <FieldError match={true}>{t("team_error_email_invalid")}</FieldError>
                             ) : (
                               <FieldDescription>{t("team_book_email_hint")}</FieldDescription>
                             )}
@@ -1239,7 +1242,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                         ) : (
                           <motion.div key="extra-fields" className="grid gap-4">
                             {isPhoneConfirmation ? (
-                              <Field>
+                              <Field invalid={Boolean(triedDetails && emailInvalid)}>
                                 <FieldLabel htmlFor="book-email">
                                   {t("team_book_email_label")}
                                   <span className="font-normal text-muted-foreground text-xs">
@@ -1248,7 +1251,8 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                 </FieldLabel>
                                 <Input
                                   id="book-email"
-                                  type="email"
+                                  type="text"
+                                  inputMode="email"
                                   autoComplete="email"
                                   placeholder="ad@ornek.com"
                                   value={emailInput}
@@ -1257,11 +1261,11 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                   aria-invalid={(triedDetails && emailInvalid) || undefined}
                                 />
                                 {triedDetails && emailInvalid && (
-                                  <FieldError>{t("team_error_email_invalid")}</FieldError>
+                                  <FieldError match={true}>{t("team_error_email_invalid")}</FieldError>
                                 )}
                               </Field>
                             ) : (
-                              <Field>
+                              <Field invalid={Boolean(triedDetails && phoneInvalid)}>
                                 <FieldLabel htmlFor="book-phone">
                                   {t("team_book_phone_label")}
                                   <span className="font-normal text-muted-foreground text-xs">
@@ -1286,7 +1290,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                   />
                                 </div>
                                 {triedDetails && phoneInvalid && (
-                                  <FieldError>{t("team_error_book_phone")}</FieldError>
+                                  <FieldError match={true}>{t("team_error_book_phone")}</FieldError>
                                 )}
                               </Field>
                             )}

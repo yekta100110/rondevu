@@ -285,7 +285,7 @@ describe("determineReschedulePreventionRedirect", () => {
   });
 
   describe("when booking is in the past - Default behaviour(without ENV_PAST_BOOKING_RESCHEDULE_CHANGE_TEAM_IDS)", () => {
-    it("should redirect to new booking page with prefilled params when allowReschedulingPastBookings is false", () => {
+    it("should redirect to booking status page when allowReschedulingPastBookings is false", () => {
       const input = createReschedulePreventionRedirectInput({
         booking: createTestBooking({
           endTime: daysAgo(5),
@@ -300,14 +300,7 @@ describe("determineReschedulePreventionRedirect", () => {
       });
       const result = determineReschedulePreventionRedirect(input);
 
-      expectRedirectToEventBookingPageWithParams({
-        result,
-        eventUrl: "https://example.com/event",
-        params: {
-          name: "John Doe",
-          email: "john.doe@example.com",
-        },
-      });
+      expectRedirectToBookingDetailsPage(result, input.booking.uid);
     });
 
     it("should not prevent reschedule when allowReschedulingPastBookings is true", () => {
@@ -332,14 +325,14 @@ describe("determineReschedulePreventionRedirect", () => {
       vi.mocked(constants).ENV_PAST_BOOKING_RESCHEDULE_CHANGE_TEAM_IDS = "123,456,789";
     });
 
-    it("should redirect to booking status page instead of event URL when the event's teamId is in the environment variable", () => {
+    it("should redirect to booking status page when the event's teamId is in the environment variable", () => {
       const input = createReschedulePreventionRedirectInput({
         booking: createTestBooking({
           uid: "team-booking-uid",
           status: BookingStatus.ACCEPTED,
           endTime: daysAgo(3),
           eventType: {
-            teamId: 456, // This team ID is in the environment variable
+            teamId: 456,
           },
         }),
       });
@@ -348,7 +341,7 @@ describe("determineReschedulePreventionRedirect", () => {
       expectRedirectToBookingDetailsPage(result, input.booking.uid);
     });
 
-    it("should redirect to event URL when the event's teamId is not in the environment variable", () => {
+    it("should redirect to booking status page even when the event's teamId is not in the environment variable", () => {
       const input = createReschedulePreventionRedirectInput({
         booking: createTestBooking({
           uid: "non-team-booking-uid",
@@ -358,24 +351,16 @@ describe("determineReschedulePreventionRedirect", () => {
             disableRescheduling: false,
             allowReschedulingPastBookings: false,
             allowBookingFromCancelledBookingReschedule: false,
-            teamId: 999, // This team ID is NOT in the environment variable
+            teamId: 999,
           },
         }),
       });
       const result = determineReschedulePreventionRedirect(input);
 
-      // Should redirect to eventUrl with name/email params (fallback behavior)
-      expectRedirectToEventBookingPageWithParams({
-        result,
-        eventUrl: "https://example.com/event",
-        params: {
-          name: "John Doe",
-          email: "john.doe@example.com",
-        },
-      });
+      expectRedirectToBookingDetailsPage(result, input.booking.uid);
     });
 
-    it("should redirect to event URL when booking has no team (individual event)", () => {
+    it("should redirect to booking status page when booking has no team (individual event)", () => {
       const input = createReschedulePreventionRedirectInput({
         booking: createTestBooking({
           uid: "no-team-booking-uid",
@@ -385,21 +370,13 @@ describe("determineReschedulePreventionRedirect", () => {
             disableRescheduling: false,
             allowReschedulingPastBookings: false,
             allowBookingFromCancelledBookingReschedule: false,
-            teamId: null, // No team ID
+            teamId: null,
           },
         }),
       });
       const result = determineReschedulePreventionRedirect(input);
 
-      // Should redirect to eventUrl with name/email params (fallback behavior)
-      expectRedirectToEventBookingPageWithParams({
-        result,
-        eventUrl: "https://example.com/event",
-        params: {
-          name: "John Doe",
-          email: "john.doe@example.com",
-        },
-      });
+      expectRedirectToBookingDetailsPage(result, input.booking.uid);
     });
 
     it("should not prevent reschedule when allowReschedulingPastBookings is true even if the teamId is in the environment variable", () => {
@@ -514,16 +491,7 @@ describe("determineReschedulePreventionRedirect", () => {
       });
       const result = determineReschedulePreventionRedirect(input);
 
-      // When booking is in the past, minimum reschedule notice doesn't apply
-      // The past booking logic handles it - it redirects to event URL with params
-      expectRedirectToEventBookingPageWithParams({
-        result,
-        eventUrl: "https://example.com/event",
-        params: {
-          name: "John Doe",
-          email: "john.doe@example.com",
-        },
-      });
+      expectRedirectToBookingDetailsPage(result, input.booking.uid);
     });
 
     it("should not prevent reschedule when startTime is null", () => {
@@ -655,7 +623,7 @@ describe("determineReschedulePreventionRedirect", () => {
   });
 
   describe("Team public booking eventUrl with query parameters", () => {
-    it("should append name and email with & instead of duplicate ? for past team bookings", () => {
+    it("should prevent rescheduling past team bookings by redirecting to booking details page", () => {
       const input = createReschedulePreventionRedirectInput({
         eventUrl: "/team/salon-zen?service=sac-kesimi&staffId=42",
         booking: createTestBooking({
@@ -671,9 +639,7 @@ describe("determineReschedulePreventionRedirect", () => {
 
       const result = determineReschedulePreventionRedirect(input);
 
-      expect(result).toBe(
-        "/team/salon-zen?service=sac-kesimi&staffId=42&name=John+Doe&email=john.doe%40example.com"
-      );
+      expectRedirectToBookingDetailsPage(result, input.booking.uid);
     });
 
     it("should preserve team query URL when cancelled booking allows rebooking", () => {

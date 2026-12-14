@@ -409,6 +409,20 @@ export const getPublicEvent = async (
     };
   }
 
+  const userMatch = orgQuery
+    ? {
+        profiles: {
+          some: {
+            organization: orgQuery,
+            username: username,
+          },
+        },
+      }
+    : {
+        username,
+        profiles: { none: {} },
+      };
+
   const usersOrTeamQuery = isTeamEvent
     ? {
         team: {
@@ -417,23 +431,16 @@ export const getPublicEvent = async (
         },
       }
     : {
-        users: {
-          some: {
-            ...(orgQuery
-              ? {
-                  profiles: {
-                    some: {
-                      organization: orgQuery,
-                      username: username,
-                    },
-                  },
-                }
-              : {
-                  username,
-                  profiles: { none: {} },
-                }),
+        OR: [
+          {
+            users: {
+              some: userMatch,
+            },
           },
-        },
+          {
+            owner: userMatch,
+          },
+        ],
         team: null,
       };
 
@@ -448,22 +455,30 @@ export const getPublicEvent = async (
 
   // If no event was found, check for platform org user event
   if (!event && !orgQuery) {
+    const platformUserMatch = {
+      username,
+      isPlatformManaged: false,
+      profiles: {
+        some: {
+          organization: {
+            isPlatform: true,
+          },
+        },
+      },
+    };
     event = await prisma.eventType.findFirst({
       where: {
         slug: eventSlug,
-        users: {
-          some: {
-            username,
-            isPlatformManaged: false,
-            profiles: {
-              some: {
-                organization: {
-                  isPlatform: true,
-                },
-              },
+        OR: [
+          {
+            users: {
+              some: platformUserMatch,
             },
           },
-        },
+          {
+            owner: platformUserMatch,
+          },
+        ],
       },
       select: getPublicEventSelect(fetchAllUsers),
     });

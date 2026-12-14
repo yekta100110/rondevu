@@ -101,26 +101,8 @@ export function determineReschedulePreventionRedirect(
 
   const isBookingInPast = booking.endTime && new Date(booking.endTime) < new Date();
   if (isBookingInPast && !booking.eventType.allowReschedulingPastBookings) {
-    // Check if this team should apply the redirect behavior for past bookings
-    const isNewPastBookingRescheduleBehaviour = isPastBookingRescheduleBehaviourToPreventBooking(
-      booking.eventType.teamId
-    );
-
-    if (isNewPastBookingRescheduleBehaviour) {
-      return `/booking/${booking.uid}`;
-    }
-
-    const destinationUrlSearchParams = new URLSearchParams();
-    const responses = bookingSeat ? getSafe<string>(bookingSeat.data, ["responses"]) : booking.responses;
-    const name = getFullName(getSafe<string | { firstName: string; lastName?: string }>(responses, ["name"]));
-    const email = getSafe<string>(responses, ["email"]);
-
-    if (name) destinationUrlSearchParams.set("name", name);
-    if (email) destinationUrlSearchParams.set("email", email);
-
-    const searchParamsString = destinationUrlSearchParams.toString();
-    const separator = eventUrl.includes("?") ? "&" : "?";
-    return searchParamsString ? `${eventUrl}${separator}${searchParamsString}` : eventUrl;
+    // Past bookings cannot be rescheduled unless explicitly enabled on the event type.
+    return `/booking/${booking.uid}`;
   }
 
   // Allow reschedule to proceed - default behaviour
