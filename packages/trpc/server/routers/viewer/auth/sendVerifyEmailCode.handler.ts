@@ -45,6 +45,7 @@ export const sendVerifyEmailCode = async ({
       language: input.language,
       isVerifyingEmail: input.isVerifyingEmail,
       hideBranding,
+      ipAddress: identifier,
     });
   } catch (error) {
     if (error instanceof TRPCError) {

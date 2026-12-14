@@ -61,9 +61,12 @@ function cleanupMemoryRateLimitStore(now: number): void {
   if (!isFull && !isPeriodicDue) return;
   lastCleanup = now;
 
-  // Phase 1: Expiry-first sweep. Always remove expired entries first.
+  // Phase 1: Expiry-first sweep using each rate limit type's own windowMs so long windows (e.g. ai, smsMonth) are preserved.
   memoryRateLimitStore.forEach((record, key) => {
-    record.timestamps = record.timestamps.filter((ts: number) => now - ts < 3600 * 1000);
+    const colonIdx = key.indexOf(":");
+    const typeKey = colonIdx > 0 ? key.slice(0, colonIdx) : "core";
+    const windowMs = FALLBACK_CONFIGS[typeKey]?.windowMs ?? 3600 * 1000;
+    record.timestamps = record.timestamps.filter((ts: number) => now - ts < windowMs);
     if (record.timestamps.length === 0) {
       memoryRateLimitStore.delete(key);
     }

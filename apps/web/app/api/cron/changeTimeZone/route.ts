@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import dayjs from "@rondevu/dayjs";
 import { ScheduleRepository } from "@rondevu/features/schedules/repositories/ScheduleRepository";
+import { validateCronAuth } from "@rondevu/lib/validateCronAuth";
 import prisma from "@rondevu/prisma";
 
 const travelScheduleSelect = {
@@ -22,9 +23,7 @@ const travelScheduleSelect = {
 };
 
 async function postHandler(request: NextRequest) {
-  const apiKey = request.headers.get("authorization") || request.nextUrl.searchParams.get("apiKey");
-
-  if (process.env.CRON_API_KEY !== apiKey) {
+  if (!validateCronAuth(request)) {
     return NextResponse.json({ message: "Not authenticated" }, { status: 401 });
   }
 

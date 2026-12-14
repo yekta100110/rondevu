@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { defaultResponderForAppDir } from "app/api/defaultResponderForAppDir";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -22,8 +23,15 @@ async function postHandler(request: NextRequest) {
     return NextResponse.json({ message: "Credential sharing is not enabled" }, { status: 403 });
   }
 
-  const secretHeader = request.headers.get(CREDENTIAL_SYNC_SECRET_HEADER_NAME);
-  if (secretHeader !== CREDENTIAL_SYNC_SECRET) {
+  const secretHeader = request.headers.get(CREDENTIAL_SYNC_SECRET_HEADER_NAME) ?? "";
+  const expectedSecret = CREDENTIAL_SYNC_SECRET ?? "";
+  const secretBuf = Buffer.from(secretHeader);
+  const expectedBuf = Buffer.from(expectedSecret);
+  if (
+    !expectedSecret ||
+    secretBuf.length !== expectedBuf.length ||
+    !timingSafeEqual(secretBuf, expectedBuf)
+  ) {
     return NextResponse.json({ message: "Invalid credential sync secret" }, { status: 403 });
   }
 

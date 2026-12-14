@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { getAppWithMetadata } from "@rondevu/app-store/_appRegistry";
 import { shouldEnableApp } from "@rondevu/app-store/_utils/validateAppKeys";
 import logger from "@rondevu/lib/logger";
+import { validateCronAuth } from "@rondevu/lib/validateCronAuth";
 import { prisma } from "@rondevu/prisma";
 import type { AppCategories, Prisma } from "@rondevu/prisma/client";
 
@@ -18,9 +19,7 @@ const log = logger.getSubLogger({
  * remains synchronized with any changes made to the app config files.
  */
 async function postHandler(request: NextRequest) {
-  const apiKey = request.headers.get("authorization") || request.nextUrl.searchParams.get("apiKey");
-
-  if (process.env.CRON_API_KEY !== apiKey) {
+  if (!validateCronAuth(request)) {
     return NextResponse.json({ message: "Not authenticated" }, { status: 401 });
   }
 

@@ -2,6 +2,9 @@ import { randomUUID } from "node:crypto";
 import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { isSameOriginRequest } from "@lib/server/isSameOriginRequest";
 import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
+import { getBillingService } from "@rondevu/features/billing-polar/di/BillingService.container";
+import { checkRateLimitAndThrowError } from "@rondevu/lib/checkRateLimitAndThrowError";
+import { HttpError } from "@rondevu/lib/http-error";
 import { cookies, headers } from "next/headers";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -25,6 +28,25 @@ export async function POST(request: NextRequest) {
   const session = await getServerSession({ req: buildLegacyRequest(await headers(), await cookies()) });
   if (!session?.user?.id) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const billing = getBillingService();
+  const hasPersonalAccess = await billing.hasAccess(session.user.id);
+  const hasTeamAccess = hasPersonalAccess || (await billing.findFirstCoveredTeamId(session.user.id)) !== null;
+  if (!hasTeamAccess) {
+    return NextResponse.json({ error: "payment_required" }, { status: 402 });
+  }
+
+  try {
+    await checkRateLimitAndThrowError({
+      rateLimitingType: "core",
+      identifier: `galleryUpload:${session.user.id}`,
+    });
+  } catch (err) {
+    if (err instanceof HttpError && err.statusCode === 429) {
+      return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+    }
+    throw err;
   }
 
   let formData: FormData;

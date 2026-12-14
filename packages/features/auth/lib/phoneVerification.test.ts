@@ -58,6 +58,7 @@ describe("phoneVerification caching and replay protection", () => {
   });
 
   it("should invalidate cached verification when a new verification code is requested", async () => {
+    process.env.PHONE_OTP_COOLDOWN_MS = "0";
     const phone = "+905521191987";
     await sendPhoneVerification(phone);
 
@@ -365,5 +366,38 @@ describe("phoneVerification direct Evolution API WhatsApp OTP", () => {
     // Immediate retry should NOT be blocked by cooldown because the previous send failed
     const succeeded = await sendPhoneVerification("+905521191987", { channel: "whatsapp" });
     expect(succeeded.success).toBe(true);
+  });
+
+  it("enforces cooldown on SMS/local TOTP channel and locks local TOTP after 5 failed attempts", async () => {
+    delete process.env.EVOLUTION_API_URL;
+    delete process.env.EVOLUTION_API_KEY;
+    const { sendSMS } = await import("@rondevu/lib/smsTransport");
+    vi.mocked(sendSMS).mockClear();
+    vi.mocked(sendSMS).mockResolvedValue({ success: true });
+
+    const first = await sendPhoneVerification("+905521191987", { channel: "sms" });
+    expect(first.success).toBe(true);
+
+    const second = await sendPhoneVerification("+905521191987", { channel: "sms" });
+    expect(second.success).toBe(false);
+    expect(second.errorCode).toBe("otp_cooldown");
+
+    const smsBody = vi.mocked(sendSMS).mock.calls[0][0].body;
+    const validCode = smsBody.match(/\d{6}/)?.[0] ?? "";
+    const wrongCode = validCode === "000000" ? "111111" : "000000";
+
+    for (let i = 0; i < 4; i++) {
+      const res = await checkPhoneVerification("+905521191987", wrongCode);
+      expect(res.success).toBe(false);
+      expect(res.errorCode).toBe("invalid_code");
+    }
+
+    const fifth = await checkPhoneVerification("+905521191987", wrongCode);
+    expect(fifth.success).toBe(false);
+    expect(fifth.errorCode).toBe("otp_locked");
+
+    const afterLock = await checkPhoneVerification("+905521191987", validCode);
+    expect(afterLock.success).toBe(false);
+    expect(afterLock.errorCode).toBe("otp_locked");
   });
 });

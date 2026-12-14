@@ -37,28 +37,14 @@ export function validateCronAuth(request: CronAuthRequestLike): boolean {
 
   const authHeader = request.headers.get("authorization") || "";
 
-  let queryApiKey: string | null = null;
-  if ("nextUrl" in request && request.nextUrl?.searchParams) {
-    queryApiKey = request.nextUrl.searchParams.get("apiKey");
-  } else if ("url" in request && typeof request.url === "string") {
-    try {
-      const url = new URL(request.url);
-      queryApiKey = url.searchParams.get("apiKey");
-    } catch {
-      // ignore parsing error
-    }
-  }
-
   // 1. Validate Bearer token against CRON_SECRET
   if (cronSecret && safeCompare(authHeader, `Bearer ${cronSecret}`)) {
     return true;
   }
 
-  // 2. Validate Authorization header or query param against CRON_API_KEY
-  if (cronApiKey) {
-    if (safeCompare(authHeader, cronApiKey) || (queryApiKey && safeCompare(queryApiKey, cronApiKey))) {
-      return true;
-    }
+  // 2. Validate Authorization header against CRON_API_KEY (query params are rejected to avoid leaking secrets in logs)
+  if (cronApiKey && safeCompare(authHeader, cronApiKey)) {
+    return true;
   }
 
   return false;

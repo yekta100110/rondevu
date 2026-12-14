@@ -64,7 +64,7 @@ describe("validateCronAuth", () => {
     expect(validateCronAuth(request)).toBe(true);
   });
 
-  test("should accept valid CRON_API_KEY in query params", () => {
+  test("should reject CRON_API_KEY passed in query params", () => {
     process.env.CRON_API_KEY = "my-cron-api-key";
     const request = {
       headers: {
@@ -76,6 +76,6 @@ describe("validateCronAuth", () => {
         },
       },
     };
-    expect(validateCronAuth(request)).toBe(true);
+    expect(validateCronAuth(request)).toBe(false);
   });
 });

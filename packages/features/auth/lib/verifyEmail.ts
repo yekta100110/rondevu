@@ -29,6 +29,7 @@ interface VerifyEmailType {
   isPlatform?: boolean;
   extraParams?: Record<string, string>;
   hideBranding?: boolean;
+  ipAddress?: string;
 }
 
 export const sendEmailVerification = async ({
@@ -97,6 +98,7 @@ export const sendEmailVerificationByCode = async ({
   username,
   isVerifyingEmail,
   hideBranding,
+  ipAddress,
 }: VerifyEmailType) => {
   const { default: isSmsCalEmail } = await import("@rondevu/lib/isSmsCalEmail");
   const isSms = isSmsCalEmail(email);
@@ -104,7 +106,7 @@ export const sendEmailVerificationByCode = async ({
   if (isSms) {
     const rawDigits = email.split("@")[0].replace(/\D/g, "");
     const { sendPhoneVerification } = await import("./phoneVerification");
-    const result = await sendPhoneVerification(rawDigits);
+    const result = await sendPhoneVerification(rawDigits, { ipAddress });
 
     if (!result.success) {
       log.error("Failed to send verification code", result.error);
