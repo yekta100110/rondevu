@@ -1,13 +1,5 @@
 import { prisma } from "@rondevu/prisma";
-import type {
-  Booking,
-  EventType,
-  BookingReference,
-  Attendee,
-  Credential,
-  DestinationCalendar,
-  User,
-} from "@rondevu/prisma/client";
+import type { Prisma } from "@rondevu/prisma/client";
 import { MembershipRole, SchedulingType } from "@rondevu/prisma/enums";
 
 import { TRPCError } from "@trpc/server";
@@ -15,39 +7,136 @@ import { TRPCError } from "@trpc/server";
 import authedProcedure from "../../../procedures/authedProcedure";
 import { commonBookingSchema } from "./types";
 
+const destinationCalendarSelect = {
+  id: true,
+  integration: true,
+  externalId: true,
+  primaryEmail: true,
+  userId: true,
+  eventTypeId: true,
+  credentialId: true,
+  delegationCredentialId: true,
+  createdAt: true,
+  updatedAt: true,
+  customCalendarReminder: true,
+} satisfies Prisma.DestinationCalendarSelect;
+
+const bookingSelect = {
+  id: true,
+  uid: true,
+  idempotencyKey: true,
+  userId: true,
+  userPrimaryEmail: true,
+  eventTypeId: true,
+  title: true,
+  description: true,
+  customInputs: true,
+  responses: true,
+  startTime: true,
+  endTime: true,
+  location: true,
+  createdAt: true,
+  updatedAt: true,
+  status: true,
+  paid: true,
+  destinationCalendarId: true,
+  cancellationReason: true,
+  rejectionReason: true,
+  reassignReason: true,
+  reassignById: true,
+  dynamicEventSlugRef: true,
+  dynamicGroupSlugRef: true,
+  rescheduled: true,
+  fromReschedule: true,
+  recurringEventId: true,
+  smsReminderNumber: true,
+  scheduledJobs: true,
+  metadata: true,
+  isRecorded: true,
+  iCalUID: true,
+  iCalSequence: true,
+  rating: true,
+  ratingFeedback: true,
+  noShowHost: true,
+  oneTimePassword: true,
+  cancelledBy: true,
+  rescheduledBy: true,
+  creationSource: true,
+  attendees: {
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      timeZone: true,
+      locale: true,
+      phoneNumber: true,
+      bookingId: true,
+      noShow: true,
+    },
+  },
+  eventType: {
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      metadata: true,
+      recurringEvent: true,
+      seatsPerTimeSlot: true,
+      seatsShowAttendees: true,
+      hideOrganizerEmail: true,
+      customReplyToEmail: true,
+      team: {
+        select: {
+          id: true,
+          name: true,
+          parentId: true,
+        },
+      },
+    },
+  },
+  destinationCalendar: {
+    select: destinationCalendarSelect,
+  },
+  references: {
+    select: {
+      id: true,
+      type: true,
+      uid: true,
+      meetingId: true,
+      meetingPassword: true,
+      meetingUrl: true,
+      bookingId: true,
+      externalCalendarId: true,
+      deleted: true,
+      credentialId: true,
+      delegationCredentialId: true,
+      thirdPartyRecurringEventId: true,
+    },
+  },
+  user: {
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      timeZone: true,
+      locale: true,
+      destinationCalendar: {
+        select: destinationCalendarSelect,
+      },
+      profiles: {
+        select: {
+          organizationId: true,
+        },
+      },
+    },
+  },
+} satisfies Prisma.BookingSelect;
+
 export const bookingsProcedure = authedProcedure
   .input(commonBookingSchema)
   .use(async ({ ctx, input, next }) => {
-    // Endpoints that just read the logged in user's data - like 'list' don't necessary have any input
     const { bookingId } = input;
     const loggedInUser = ctx.user;
-    const bookingInclude = {
-      attendees: true,
-      eventType: {
-        include: {
-          team: {
-            select: {
-              id: true,
-              name: true,
-              parentId: true,
-            },
-          },
-        },
-      },
-      destinationCalendar: true,
-      references: true,
-      user: {
-        include: {
-          destinationCalendar: true,
-          credentials: true,
-          profiles: {
-            select: {
-              organizationId: true,
-            },
-          },
-        },
-      },
-    };
 
     const bookingByBeingAdmin = await prisma.booking.findFirst({
       where: {
@@ -65,10 +154,10 @@ export const bookingsProcedure = authedProcedure
           },
         },
       },
-      include: bookingInclude,
+      select: bookingSelect,
     });
 
-    if (!!bookingByBeingAdmin) {
+    if (bookingByBeingAdmin) {
       return next({ ctx: { booking: bookingByBeingAdmin } });
     }
 
@@ -78,9 +167,7 @@ export const bookingsProcedure = authedProcedure
         AND: [
           {
             OR: [
-              /* If user is organizer */
               { userId: ctx.user.id },
-              /* Or part of a collective booking */
               {
                 eventType: {
                   schedulingType: SchedulingType.COLLECTIVE,
@@ -95,7 +182,7 @@ export const bookingsProcedure = authedProcedure
           },
         ],
       },
-      include: bookingInclude,
+      select: bookingSelect,
     });
 
     if (!bookingByBeingOrganizerOrCollectiveEventMember) throw new TRPCError({ code: "UNAUTHORIZED" });
@@ -104,21 +191,5 @@ export const bookingsProcedure = authedProcedure
   });
 
 export type BookingsProcedureContext = {
-  booking: Booking & {
-    eventType:
-      | (EventType & {
-          team?: { id: number; name: string; parentId?: number | null } | null;
-        })
-      | null;
-    destinationCalendar: DestinationCalendar | null;
-    user:
-      | (User & {
-          destinationCalendar: DestinationCalendar | null;
-          credentials: Credential[];
-          profiles: { organizationId: number }[];
-        })
-      | null;
-    references: BookingReference[];
-    attendees: Attendee[];
-  };
+  booking: Prisma.BookingGetPayload<{ select: typeof bookingSelect }>;
 };

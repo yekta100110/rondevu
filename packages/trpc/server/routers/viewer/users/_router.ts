@@ -1,5 +1,6 @@
 import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { sanitizeTimezone } from "@rondevu/lib/dayjs";
+import type { Prisma } from "@rondevu/prisma/client";
 import { CreationSource, RedirectType } from "@rondevu/prisma/enums";
 import { UserSchema } from "@rondevu/prisma/zod/modelSchema/UserSchema";
 import { authedAdminProcedure } from "@rondevu/trpc/server/procedures/authedProcedure";
@@ -13,6 +14,38 @@ export type UserAdminRouterOutputs = inferRouterOutputs<UserAdminRouter>;
 
 const userIdSchema = z.object({ userId: z.coerce.number() });
 
+const listUsersInputSchema = z
+  .object({
+    limit: z.number().int().min(1).max(100).default(50),
+    cursor: z.number().int().positive().optional(),
+  })
+  .optional();
+
+const adminUserListSelect = {
+  id: true,
+  username: true,
+  email: true,
+  name: true,
+  timeZone: true,
+  weekStart: true,
+  theme: true,
+  defaultScheduleId: true,
+  locale: true,
+  timeFormat: true,
+  allowDynamicBooking: true,
+  identityProvider: true,
+  role: true,
+  createdDate: true,
+  locked: true,
+} satisfies Prisma.UserSelect;
+
+const adminUserDetailSelect = {
+  ...adminUserListSelect,
+  bio: true,
+  avatarUrl: true,
+  movedToProfileId: true,
+} satisfies Prisma.UserSelect;
+
 const userBodySchema = UserSchema.pick({
   name: true,
   email: true,
@@ -24,23 +57,18 @@ const userBodySchema = UserSchema.pick({
   defaultScheduleId: true,
   locale: true,
   timeFormat: true,
-  // brandColor: true,
-  // darkBrandColor: true,
   allowDynamicBooking: true,
   identityProvider: true,
   role: true,
   avatarUrl: true,
 });
 
-/** Reusable logic that checks for admin permissions and if the requested user exists */
-//const authedAdminWithUserMiddleware = middleware();
-
 const authedAdminProcedureWithRequestedUser = authedAdminProcedure.use(async ({ ctx, next, getRawInput }) => {
   const { prisma } = ctx;
   const parsed = userIdSchema.safeParse(await getRawInput());
   if (!parsed.success) throw new TRPCError({ code: "BAD_REQUEST", message: "User id is required" });
   const { userId: id } = parsed.data;
-  const user = await prisma.user.findUnique({ where: { id } });
+  const user = await prisma.user.findUnique({ where: { id }, select: adminUserDetailSelect });
   if (!user) throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
   return next({
     ctx: {
@@ -55,16 +83,33 @@ export const userAdminRouter = router({
     const { requestedUser } = ctx;
     return { user: requestedUser };
   }),
-  list: authedAdminProcedure.query(async ({ ctx }) => {
+  list: authedAdminProcedure.input(listUsersInputSchema).query(async ({ ctx, input }) => {
     const { prisma } = ctx;
-    // TODO: Add search, pagination, etc.
-    const users = await prisma.user.findMany();
-    return users;
+    const limit = input?.limit ?? 50;
+    const cursor = input?.cursor;
+
+    const rows = await prisma.user.findMany({
+      take: limit + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      orderBy: { id: "asc" },
+      select: adminUserListSelect,
+    });
+
+    let nextCursor: number | undefined;
+    if (rows.length > limit) {
+      const nextItem = rows.pop();
+      nextCursor = nextItem?.id;
+    }
+
+    return {
+      items: rows,
+      nextCursor,
+    };
   }),
   add: authedAdminProcedure.input(userBodySchema).mutation(async ({ ctx, input }) => {
     const { prisma } = ctx;
     const safeTimezone = sanitizeTimezone(input.timeZone);
-    const user = await prisma.user.create({
+    const created = await prisma.user.create({
       data: {
         ...input,
         timeZone: safeTimezone,
@@ -87,7 +132,8 @@ export const userAdminRouter = router({
           },
         },
       },
-      include: {
+      select: {
+        ...adminUserDetailSelect,
         schedules: {
           select: {
             id: true,
@@ -97,14 +143,20 @@ export const userAdminRouter = router({
       },
     });
 
-    if (user.schedules?.[0]?.id) {
+    const defaultScheduleId = created.schedules?.[0]?.id ?? created.defaultScheduleId;
+    if (created.schedules?.[0]?.id) {
       await prisma.user.update({
-        where: { id: user.id },
-        data: { defaultScheduleId: user.schedules[0].id },
+        where: { id: created.id },
+        data: { defaultScheduleId: created.schedules[0].id },
+        select: { id: true },
       });
     }
 
-    return { user, message: `User with id: ${user.id} added successfully` };
+    const { schedules: _schedules, ...user } = created;
+    return {
+      user: { ...user, defaultScheduleId },
+      message: `User with id: ${user.id} added successfully`,
+    };
   }),
   update: authedAdminProcedureWithRequestedUser
     .input(userBodySchema.partial())
@@ -115,9 +167,12 @@ export const userAdminRouter = router({
       }
 
       const user = await prisma.$transaction(async (tx) => {
-        const userInternal = await tx.user.update({ where: { id: requestedUser.id }, data: input });
+        const userInternal = await tx.user.update({
+          where: { id: requestedUser.id },
+          data: input,
+          select: adminUserDetailSelect,
+        });
 
-        // If the profile has been moved to an Org -> we can easily access the profile we need to update
         if (requestedUser.movedToProfileId && input.username) {
           const profile = await tx.profile.update({
             where: {
@@ -126,9 +181,11 @@ export const userAdminRouter = router({
             data: {
               username: input.username,
             },
+            select: {
+              organizationId: true,
+            },
           });
 
-          // Update all of this users tempOrgRedirectUrls
           if (requestedUser.username && profile.organizationId) {
             const data = await tx.team.findUnique({
               where: {
@@ -139,19 +196,17 @@ export const userAdminRouter = router({
               },
             });
 
-            // We should never hit this
             if (!data?.slug) {
               throw new Error("Team has no attached slug.");
             }
 
             const orgUrlPrefix = WEBAPP_URL;
-
             const toUrl = `${orgUrlPrefix}/${input.username}`;
 
             await tx.tempOrgRedirect.updateMany({
               where: {
                 type: RedirectType.User,
-                from: requestedUser.username, // Old username
+                from: requestedUser.username,
               },
               data: {
                 toUrl,
@@ -162,12 +217,6 @@ export const userAdminRouter = router({
           return userInternal;
         }
 
-        /**
-         * TODO (Sean/Hariom): Change this to profile specific when we have a way for a user to have > 1 orgs
-         * If the user wasnt a CAL account before being moved to an org they dont have the movedToProfileId value
-         * So we update all of their profiles to this new username - this tx will rollback if there is a username
-         * conflict here somehow (Note for now users only have ONE profile.)
-         **/
         if (input.username) {
           await tx.profile.updateMany({
             where: {

@@ -1,9 +1,6 @@
-import { buildLegacyRequest } from "@lib/buildLegacyCtx";
-import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
+import { requireAdminPage } from "@lib/auth/requireAdminPage";
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
 import { _generateMetadata, getTranslate } from "app/_utils";
-import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
 import BillingAccessAdminView from "~/settings/admin/billing-access-view";
 
 export const generateMetadata = async () =>
@@ -16,8 +13,7 @@ export const generateMetadata = async () =>
   );
 
 const Page = async () => {
-  const session = await getServerSession({ req: buildLegacyRequest(await headers(), await cookies()) });
-  if (session?.user?.role !== "ADMIN") redirect("/settings/my-account/profile");
+  await requireAdminPage("/settings/admin/billing-access");
 
   const t = await getTranslate();
   return (

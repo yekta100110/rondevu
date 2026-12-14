@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@lib/auth/requireAdminPage";
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
 import { Button } from "@rondevu/ui/components/button";
 import { _generateMetadata, getTranslate } from "app/_utils";
@@ -13,6 +14,7 @@ export const generateMetadata = async () =>
   );
 
 const Page = async () => {
+  await requireAdminPage("/settings/admin/users");
   const t = await getTranslate();
   return (
     <SettingsHeader

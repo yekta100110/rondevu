@@ -1,14 +1,10 @@
-import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
+import { requireAdminPage } from "@lib/auth/requireAdminPage";
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
-import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { getTranslate } from "app/_utils";
-import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { WebhookDeliveryAdmin } from "~/settings/admin/WebhookDeliveryAdmin";
 
 export default async function Page() {
-  const session = await getServerSession({ req: buildLegacyRequest(await headers(), await cookies()) });
-  if (session?.user.role !== "ADMIN") redirect("/settings/my-account/profile");
+  await requireAdminPage("/settings/admin/webhook-deliveries");
   const t = await getTranslate();
   return (
     <SettingsHeader

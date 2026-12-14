@@ -1,7 +1,9 @@
+import { requireAdminPage } from "@lib/auth/requireAdminPage";
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
 import { Icon } from "@rondevu/ui/components/icon";
 import { _generateMetadata, getTranslate } from "app/_utils";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 
 const LINKS = [
   {
@@ -22,6 +24,10 @@ export const generateMetadata = async () =>
   );
 
 const Page = async () => {
+  if (process.env.NODE_ENV !== "development") {
+    notFound();
+  }
+  await requireAdminPage("/settings/admin/playground");
   const t = await getTranslate();
   return (
     <SettingsHeader title={t("playground")} description={t("admin_playground_description")}>

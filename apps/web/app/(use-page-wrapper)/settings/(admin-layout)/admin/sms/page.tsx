@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@lib/auth/requireAdminPage";
 import { _generateMetadata, getTranslate } from "app/_utils";
 
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
@@ -14,6 +15,7 @@ export const generateMetadata = async () =>
   );
 
 const Page = async () => {
+  await requireAdminPage("/settings/admin/sms");
   const t = await getTranslate();
   return (
     <SettingsHeader title={t("sms_system")} description={t("admin_sms_description")}>

@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@lib/auth/requireAdminPage";
 import { _generateMetadata } from "app/_utils";
 import { getTranslate } from "app/_utils";
 
@@ -13,7 +14,8 @@ export const generateMetadata = async ({ params }: { params: Promise<{ category:
     `/settings/admin/apps/${(await params).category}`
   );
 
-const Page = async () => {
+const Page = async ({ params }: { params: Promise<{ category: string }> }) => {
+  await requireAdminPage(`/settings/admin/apps/${(await params).category}`);
   const t = await getTranslate();
 
   return (

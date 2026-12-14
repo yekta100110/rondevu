@@ -1,20 +1,11 @@
+import { requireAdminPage } from "@lib/auth/requireAdminPage";
 import { _generateMetadata, getTranslate } from "app/_utils";
-import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
-
-import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
-
-import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 
 import OAuthClientsAdminView from "~/settings/admin/oauth-clients-admin-view";
 
 const Page = async () => {
-  const session = await getServerSession({ req: buildLegacyRequest(await headers(), await cookies()) });
+  await requireAdminPage("/settings/admin/oauth");
   await getTranslate();
-
-  if (!session) {
-    redirect("/auth/login?callbackUrl=/settings/admin/oauth");
-  }
 
   return <OAuthClientsAdminView />;
 };

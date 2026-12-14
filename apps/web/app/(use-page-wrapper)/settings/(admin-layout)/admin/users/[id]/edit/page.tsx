@@ -1,16 +1,22 @@
+import { requireAdminPage } from "@lib/auth/requireAdminPage";
+import { buildLegacyRequest } from "@lib/buildLegacyCtx";
+import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
 import { UserRepository } from "@rondevu/features/users/repositories/UserRepository";
 import { prisma } from "@rondevu/prisma";
+import { UserPermissionRole } from "@rondevu/prisma/enums";
 import type { Params } from "app/_types";
 import { _generateMetadata, getTranslate } from "app/_utils";
+import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { UsersEditView } from "~/users/views/users-edit-view";
 
 const userIdSchema = z.object({ id: z.coerce.number() });
 
 export const generateMetadata = async ({ params }: { params: Params }) => {
+  const session = await getServerSession({ req: buildLegacyRequest(await headers(), await cookies()) });
   const input = userIdSchema.safeParse(await params);
-  if (!input.success) {
+  if (!input.success || session?.user?.role !== UserPermissionRole.ADMIN) {
     return await _generateMetadata(
       (t) => t("editing_user"),
       (t) => t("admin_users_edit_description"),
@@ -34,6 +40,7 @@ export const generateMetadata = async ({ params }: { params: Params }) => {
 
 const Page = async ({ params }: { params: Params }) => {
   const input = userIdSchema.safeParse(await params);
+  await requireAdminPage(input.success ? `/settings/admin/users/${input.data.id}/edit` : "/settings/admin/users");
 
   if (!input.success) throw new Error("Invalid access");
 
