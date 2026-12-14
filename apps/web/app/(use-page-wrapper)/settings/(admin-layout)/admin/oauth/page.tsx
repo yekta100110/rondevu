@@ -1,6 +1,5 @@
 import { requireAdminPage } from "@lib/auth/requireAdminPage";
 import { _generateMetadata, getTranslate } from "app/_utils";
-
 import OAuthClientsAdminView from "~/settings/admin/oauth-clients-admin-view";
 
 const Page = async () => {

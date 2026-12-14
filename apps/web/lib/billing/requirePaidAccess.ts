@@ -45,9 +45,7 @@ export async function requireAuthenticatedSession(options?: {
 
   if (!userId) {
     const pathname = options?.callbackUrl ?? _headers.get("x-pathname") ?? "";
-    const loginUrl = pathname
-      ? `/auth/login?callbackUrl=${encodeURIComponent(pathname)}`
-      : "/auth/login";
+    const loginUrl = pathname ? `/auth/login?callbackUrl=${encodeURIComponent(pathname)}` : "/auth/login";
     redirect(loginUrl);
   }
 
@@ -78,9 +76,7 @@ export async function requirePaidAccess(options?: {
 
   if (!userId) {
     if (options?.redirectUnauthenticated === false) return;
-    const loginUrl = pathname
-      ? `/auth/login?callbackUrl=${encodeURIComponent(pathname)}`
-      : "/auth/login";
+    const loginUrl = pathname ? `/auth/login?callbackUrl=${encodeURIComponent(pathname)}` : "/auth/login";
     redirect(loginUrl);
   }
 

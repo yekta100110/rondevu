@@ -40,7 +40,9 @@ export const generateMetadata = async ({ params }: { params: Params }) => {
 
 const Page = async ({ params }: { params: Params }) => {
   const input = userIdSchema.safeParse(await params);
-  await requireAdminPage(input.success ? `/settings/admin/users/${input.data.id}/edit` : "/settings/admin/users");
+  await requireAdminPage(
+    input.success ? `/settings/admin/users/${input.data.id}/edit` : "/settings/admin/users"
+  );
 
   if (!input.success) throw new Error("Invalid access");
 

@@ -1,10 +1,8 @@
 import { requireAuthenticatedSession } from "@lib/billing/requirePaidAccess";
+import { meRouter } from "@rondevu/trpc/server/routers/viewer/me/_router";
 import { createRouterCaller } from "app/_trpc/context";
 import { _generateMetadata } from "app/_utils";
 import { redirect } from "next/navigation";
-
-import { meRouter } from "@rondevu/trpc/server/routers/viewer/me/_router";
-
 import ProfileView from "~/settings/my-account/profile-view";
 
 export const generateMetadata = async () =>

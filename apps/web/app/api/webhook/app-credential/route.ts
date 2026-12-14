@@ -1,14 +1,17 @@
 import { timingSafeEqual } from "node:crypto";
+import process from "node:process";
+import { appStoreMetadata } from "@rondevu/app-store/appStoreMetaData";
+import {
+  APP_CREDENTIAL_SHARING_ENABLED,
+  CREDENTIAL_SYNC_SECRET,
+  CREDENTIAL_SYNC_SECRET_HEADER_NAME,
+} from "@rondevu/lib/constants";
+import { symmetricDecrypt } from "@rondevu/lib/crypto";
+import prisma from "@rondevu/prisma";
 import { defaultResponderForAppDir } from "app/api/defaultResponderForAppDir";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import z from "zod";
-
-import { appStoreMetadata } from "@rondevu/app-store/appStoreMetaData";
-import { CREDENTIAL_SYNC_SECRET, CREDENTIAL_SYNC_SECRET_HEADER_NAME } from "@rondevu/lib/constants";
-import { APP_CREDENTIAL_SHARING_ENABLED } from "@rondevu/lib/constants";
-import { symmetricDecrypt } from "@rondevu/lib/crypto";
-import prisma from "@rondevu/prisma";
 
 const appCredentialWebhookRequestBodySchema = z.object({
   // UserId of the rondevu.org user

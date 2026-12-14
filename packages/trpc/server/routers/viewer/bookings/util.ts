@@ -1,9 +1,7 @@
 import { prisma } from "@rondevu/prisma";
 import type { Prisma } from "@rondevu/prisma/client";
 import { MembershipRole, SchedulingType } from "@rondevu/prisma/enums";
-
 import { TRPCError } from "@trpc/server";
-
 import authedProcedure from "../../../procedures/authedProcedure";
 import { commonBookingSchema } from "./types";
 

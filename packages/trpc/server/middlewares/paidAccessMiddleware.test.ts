@@ -124,7 +124,12 @@ describe("assertPaidAccessForMutation", () => {
     };
     await expect(
       assertPaidAccessForMutation(
-        { type: "mutation", path: "viewer.availability.schedule.update", userId: 7, workspaceCookie: "team:42" },
+        {
+          type: "mutation",
+          path: "viewer.availability.schedule.update",
+          userId: 7,
+          workspaceCookie: "team:42",
+        },
         async () => checker
       )
     ).rejects.toMatchObject({

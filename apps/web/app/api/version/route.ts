@@ -1,3 +1,4 @@
+import process from "node:process";
 import { defaultResponderForAppDir } from "app/api/defaultResponderForAppDir";
 import { NextResponse } from "next/server";
 import packageJson from "package.json";

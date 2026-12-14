@@ -1,13 +1,13 @@
-import { defaultResponderForAppDir } from "app/api/defaultResponderForAppDir";
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
-
+import process from "node:process";
 import { getAppWithMetadata } from "@rondevu/app-store/_appRegistry";
 import { shouldEnableApp } from "@rondevu/app-store/_utils/validateAppKeys";
 import logger from "@rondevu/lib/logger";
 import { validateCronAuth } from "@rondevu/lib/validateCronAuth";
 import { prisma } from "@rondevu/prisma";
 import type { AppCategories, Prisma } from "@rondevu/prisma/client";
+import { defaultResponderForAppDir } from "app/api/defaultResponderForAppDir";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 
 const isDryRun = process.env.CRON_ENABLE_APP_SYNC !== "true";
 const log = logger.getSubLogger({

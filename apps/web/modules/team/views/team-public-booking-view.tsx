@@ -319,9 +319,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
     return team.staff.find((person) => person.id === staffIdParam) ?? null;
   }, [staffIdParam, team.staff]);
 
-  const shouldStartAtTimeStep = Boolean(
-    initialMatchedService && (rescheduleUidParam || initialMatchedStaff)
-  );
+  const shouldStartAtTimeStep = Boolean(initialMatchedService && (rescheduleUidParam || initialMatchedStaff));
 
   const [stepIndex, setStepIndex] = useState(() => (shouldStartAtTimeStep ? steps.indexOf("time") : 0));
   const [stepDirection, setStepDirection] = useState<1 | -1>(1);

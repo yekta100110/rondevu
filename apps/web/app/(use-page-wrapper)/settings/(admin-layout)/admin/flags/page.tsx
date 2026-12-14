@@ -1,8 +1,7 @@
 import { requireAdminPage } from "@lib/auth/requireAdminPage";
-import { _generateMetadata, getTranslate } from "app/_utils";
-
-import { FlagListingView } from "@rondevu/web/modules/feature-flags/views/flag-listing-view";
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
+import { FlagListingView } from "@rondevu/web/modules/feature-flags/views/flag-listing-view";
+import { _generateMetadata, getTranslate } from "app/_utils";
 
 export const generateMetadata = async () =>
   await _generateMetadata(

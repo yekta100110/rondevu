@@ -1,8 +1,6 @@
 import { requireAdminPage } from "@lib/auth/requireAdminPage";
-import { _generateMetadata, getTranslate } from "app/_utils";
-
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
-
+import { _generateMetadata, getTranslate } from "app/_utils";
 import LockedSMSView from "~/settings/admin/locked-sms-view";
 
 export const generateMetadata = async () =>

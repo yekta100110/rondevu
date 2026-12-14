@@ -1,10 +1,10 @@
+import process from "node:process";
 import type { IconName } from "@rondevu/ui/components/icon";
 import { IconSprites } from "@rondevu/ui/components/icon";
 import { _generateMetadataForStaticPage } from "app/_utils";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { notFound } from "next/navigation";
-
 import { lucideIconList } from "../../../../packages/ui/components/icon/icon-list.mjs";
 import { IconGrid } from "./IconGrid";
 

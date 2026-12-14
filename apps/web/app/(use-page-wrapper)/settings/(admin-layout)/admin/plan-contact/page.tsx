@@ -1,8 +1,6 @@
 import { requireAdminPage } from "@lib/auth/requireAdminPage";
-import { _generateMetadata, getTranslate } from "app/_utils";
-
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
-
+import { _generateMetadata, getTranslate } from "app/_utils";
 import PlanContactAdminView from "~/settings/admin/plan-contact-view";
 
 export const generateMetadata = async () =>
