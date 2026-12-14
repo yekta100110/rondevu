@@ -14,7 +14,7 @@ export default async function submitPublicReviewHandler({
   ctx,
 }: {
   input: TSubmitPublicReviewInputSchema;
-  ctx?: Pick<TRPCContext, "req">;
+  ctx?: { req?: TRPCContext["req"] };
 }) {
   const ipIdentifier = ctx?.req ? piiHasher.hash(getIP(ctx.req as NextApiRequest)) : input.bookingUid;
   try {

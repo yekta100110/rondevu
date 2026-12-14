@@ -11,7 +11,7 @@ import type { TSubmitRatingInputSchema } from "./submitRating.schema";
 
 type SubmitRatingOptions = {
   input: TSubmitRatingInputSchema;
-  ctx?: Pick<TRPCContext, "req">;
+  ctx?: { req?: TRPCContext["req"] };
 };
 
 export const submitRatingHandler = async ({ input, ctx }: SubmitRatingOptions) => {

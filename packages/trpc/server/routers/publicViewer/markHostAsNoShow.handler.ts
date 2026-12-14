@@ -12,7 +12,7 @@ import type { TNoShowInputSchema } from "./markHostAsNoShow.schema";
 
 type NoShowOptions = {
   input: TNoShowInputSchema;
-  ctx?: Pick<TRPCContext, "req">;
+  ctx?: { req?: TRPCContext["req"] };
 };
 
 export const noShowHandler = async ({ input, ctx }: NoShowOptions) => {
