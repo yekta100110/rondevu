@@ -7,15 +7,14 @@
  * For App Router, use app-providers-app-dir.tsx instead.
  */
 
-import process from "node:process";
 import type { ParsedUrlQuery } from "node:querystring";
-import { FeatureProvider } from "@rondevu/features/flags/context/provider";
-import { useFlags } from "@rondevu/web/modules/feature-flags/hooks/useFlags";
 import { useViewerI18n } from "@components/I18nLanguageHandler";
 import useIsBookingPage from "@lib/hooks/useIsBookingPage";
 import { useNuqsParams } from "@lib/hooks/useNuqsParams";
 import type { WithLocaleProps } from "@lib/withLocale";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
+import { FeatureProvider } from "@rondevu/features/flags/context/provider";
+import { useFlags } from "@rondevu/web/modules/feature-flags/hooks/useFlags";
 import { dir } from "i18next";
 import type { AppProps as NextAppProps, AppProps as NextJsAppProps } from "next/app";
 import type { Session } from "next-auth";

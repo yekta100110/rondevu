@@ -1,4 +1,3 @@
-import process from "node:process";
 import BookingPageTagManager from "@rondevu/app-store/BookingPageTagManager";
 import { Timezone as PlatformTimezoneSelect } from "@rondevu/atoms/timezone";
 import dayjs from "@rondevu/dayjs";

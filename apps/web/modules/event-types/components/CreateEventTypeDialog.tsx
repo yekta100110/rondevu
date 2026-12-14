@@ -1,4 +1,3 @@
-import process from "node:process";
 import { Dialog } from "@rondevu/features/components/controlled-dialog";
 import CreateEventTypeForm from "@rondevu/features/eventtypes/components/CreateEventTypeForm";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
