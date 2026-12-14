@@ -38,7 +38,7 @@ export function HomeView({ isLoggedIn = false, initialContact, initialLocale }: 
 
           <section
             id="fiyat"
-            className="mx-auto max-w-6xl scroll-mt-24 px-4 py-24 sm:px-6 lg:py-32"
+            className="mx-auto max-w-6xl scroll-mt-24 px-4 py-20 sm:px-6 lg:py-28"
             aria-labelledby="fiyat-title">
             <Reveal onView className="mb-12 grid max-w-2xl gap-4">
               <h2 id="fiyat-title" className="type-title-1">

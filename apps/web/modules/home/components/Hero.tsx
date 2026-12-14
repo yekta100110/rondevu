@@ -54,17 +54,17 @@ export function Hero({
 
   const frame = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: frame, offset: ["start end", "start 0.3"] });
-  const scale = useTransform(scrollYProgress, [0, 1], [0.95, 1]);
-  const rotateX = useTransform(scrollYProgress, [0, 1], [12, 0]);
+  const scale = useTransform(scrollYProgress, [0, 1], [0.97, 1]);
+  const rotateX = useTransform(scrollYProgress, [0, 1], [5, 0]);
 
   return (
     <section className="relative overflow-hidden" aria-labelledby="hero-title">
-      <div className="relative mx-auto max-w-6xl px-4 pt-36 sm:px-6 lg:pt-44">
+      <div className="relative mx-auto max-w-6xl px-4 pt-28 sm:px-6 lg:pt-[8.5rem]">
         <DayRing
           selected={selected}
           pulse={pulse}
           booked={content.preview.appointments}
-          className="pointer-events-none absolute top-[380px] left-1/2 size-[880px] max-w-none -translate-x-1/2 -translate-y-1/2 text-foreground opacity-90 sm:top-[360px] sm:size-[1040px]"
+          className="pointer-events-none absolute top-[340px] left-1/2 size-[880px] max-w-none -translate-x-1/2 -translate-y-1/2 text-foreground opacity-75 sm:top-[320px] sm:size-[1040px]"
         />
         <div className="relative mx-auto grid max-w-3xl justify-items-center gap-7 text-center">
           <h1 id="hero-title" className="type-display">
@@ -101,7 +101,7 @@ export function Hero({
           </Reveal>
         </div>
 
-        <div id="urun" className="relative mt-24 scroll-mt-24 pb-16 [perspective:1600px] sm:mt-32 lg:pb-24">
+        <div id="urun" className="relative mt-14 scroll-mt-24 pb-16 [perspective:1600px] sm:mt-20 lg:pb-24">
           <motion.div
             ref={frame}
             style={reducedMotion ? undefined : { scale, rotateX, transformOrigin: "50% 0%" }}

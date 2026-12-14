@@ -218,8 +218,8 @@ export const homeContent: Record<Locale, HomeContent> = {
       ],
       notifications: [
         { title: "Yeni randevu", body: "Zeynep Arslan · yarın 14:30" },
-        { title: "Onay e-postası gitti", body: "Elif Karaca · bugün 09:00" },
-        { title: "Hatırlatma gönderildi", body: "Burak Şahin · bugün 16:00" },
+        { title: "WhatsApp onayı gönderildi", body: "Elif Karaca · bugün 09:00" },
+        { title: "SMS hatırlatma gönderildi", body: "Burak Şahin · bugün 16:00" },
       ],
       now: "şimdi",
     },
@@ -505,8 +505,8 @@ export const homeContent: Record<Locale, HomeContent> = {
       ],
       notifications: [
         { title: "New booking", body: "Zeynep Arslan · tomorrow 14:30" },
-        { title: "Confirmation email sent", body: "Elif Karaca · today 09:00" },
-        { title: "Reminder sent", body: "Burak Şahin · today 16:00" },
+        { title: "WhatsApp confirmation sent", body: "Elif Karaca · today 09:00" },
+        { title: "SMS reminder sent", body: "Burak Şahin · today 16:00" },
       ],
       now: "now",
     },
