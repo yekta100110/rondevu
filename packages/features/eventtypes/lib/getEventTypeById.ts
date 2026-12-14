@@ -7,6 +7,8 @@ import { getBookingFieldsWithSystemFields } from "@rondevu/features/bookings/lib
 import { EventTypeRepository } from "@rondevu/features/eventtypes/repositories/eventTypeRepository";
 import { UserRepository } from "@rondevu/features/users/repositories/UserRepository";
 import { WEBSITE_URL } from "@rondevu/lib/constants";
+import { ErrorCode } from "@rondevu/lib/errorCodes";
+import { ErrorWithCode } from "@rondevu/lib/errors";
 import { getUserAvatarUrl } from "@rondevu/lib/getAvatarUrl";
 import { parseBookingLimit } from "@rondevu/lib/intervalLimits/isBookingLimits";
 import { parseDurationLimit } from "@rondevu/lib/intervalLimits/isDurationLimits";
@@ -17,7 +19,6 @@ import type { PrismaClient } from "@rondevu/prisma";
 import type { Prisma } from "@rondevu/prisma/client";
 import { MembershipRole, SchedulingType } from "@rondevu/prisma/enums";
 import { customInputSchema } from "@rondevu/prisma/zod-utils";
-import { TRPCError } from "@trpc/server";
 
 const getOrganizationRepository = () => ({ findById: async (..._args: unknown[]) => null });
 const getBookerBaseUrl = async (_orgSlug?: string | number | null): Promise<string> =>
@@ -65,11 +66,7 @@ export const getEventTypeById = async ({
   });
 
   if (!rawEventType) {
-    if (isTrpcCall) {
-      throw new TRPCError({ code: "NOT_FOUND" });
-    } else {
-      throw new Error("Event type not found");
-    }
+    throw new ErrorWithCode(ErrorCode.NotFound, "Event type not found");
   }
 
   const { locations, metadata, ...restEventType } = rawEventType;
@@ -169,14 +166,10 @@ export const getEventTypeById = async ({
       select: userSelect,
     });
     if (!fallbackUser) {
-      if (isTrpcCall) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "The event type doesn't have user and no fallback user was found",
-        });
-      } else {
-        throw Error("The event type doesn't have user and no fallback user was found");
-      }
+      throw new ErrorWithCode(
+        ErrorCode.NotFound,
+        "The event type doesn't have user and no fallback user was found"
+      );
     }
     eventType.users.push(fallbackUser);
   }
@@ -192,10 +185,7 @@ export const getEventTypeById = async ({
   const t = await getTranslation(userLocale ?? currentUser?.locale ?? "en", "common");
 
   if (!currentUser?.id && !eventType.teamId) {
-    throw new TRPCError({
-      code: "NOT_FOUND",
-      message: "Could not find user or team",
-    });
+    throw new ErrorWithCode(ErrorCode.NotFound, "Could not find user or team");
   }
 
   const locationOptions = await getLocationGroupedOptions(

@@ -1,18 +1,16 @@
-import type { ReadonlyHeaders, ReadonlyRequestCookies } from "app/_types";
-import { cookies, headers } from "next/headers";
-
+import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { getServerSession } from "@rondevu/features/auth/lib/getServerSession";
 import { createContext } from "@rondevu/trpc/server/createContext";
 import { createCallerFactory } from "@rondevu/trpc/server/trpc";
 import type { TRPCContext } from "@rondevu/trpc/types/server/createContext";
-
-import { buildLegacyRequest } from "@lib/buildLegacyCtx";
-
 import type { AnyRouter } from "@trpc/server";
+import type { ReadonlyHeaders, ReadonlyRequestCookies } from "app/_types";
+import type { NextApiResponse } from "next";
+import { cookies, headers } from "next/headers";
 
 export const getTRPCContext = async (_headers?: ReadonlyHeaders, _cookies?: ReadonlyRequestCookies) => {
   const legacyReq = buildLegacyRequest(_headers ?? (await headers()), _cookies ?? (await cookies()));
-  return await createContext({ req: legacyReq, res: {} as any }, getServerSession);
+  return await createContext({ req: legacyReq, res: {} as unknown as NextApiResponse }, getServerSession);
 };
 
 export async function createRouterCaller<TRouter extends AnyRouter>(router: TRouter, context?: TRPCContext) {

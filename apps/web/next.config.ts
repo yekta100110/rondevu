@@ -412,6 +412,19 @@ const nextConfig = (phase: string): NextConfig => {
               key: "Strict-Transport-Security",
               value: "max-age=31536000; includeSubDomains",
             },
+            {
+              key: "Permissions-Policy",
+              value: "camera=(), microphone=(), geolocation=()",
+            },
+          ],
+        },
+        {
+          source: "/video/:path*",
+          headers: [
+            {
+              key: "Permissions-Policy",
+              value: "camera=(self), microphone=(self), geolocation=()",
+            },
           ],
         },
         {

@@ -1,21 +1,17 @@
+import type { IconName } from "@rondevu/ui/components/icon";
+import { IconSprites } from "@rondevu/ui/components/icon";
 import { _generateMetadataForStaticPage } from "app/_utils";
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import localFont from "next/font/local";
-
-import { IconSprites } from "@rondevu/ui/components/icon";
-import type { IconName } from "@rondevu/ui/components/icon";
+import { notFound } from "next/navigation";
 
 import { lucideIconList } from "../../../../packages/ui/components/icon/icon-list.mjs";
 import { IconGrid } from "./IconGrid";
-
-export const dynamic = "force-static";
 
 export async function generateMetadata(): Promise<Metadata> {
   return await _generateMetadataForStaticPage("Icons Showcase", "", undefined, undefined, "/icons");
 }
 
-const interFont = Inter({ subsets: ["latin"], variable: "--font-sans", preload: true, display: "swap" });
 const calFont = localFont({
   src: "../../fonts/RondevuSans-SemiBold.woff2",
   variable: "--font-display",
@@ -25,10 +21,14 @@ const calFont = localFont({
 });
 
 export default function IconsPage() {
+  if (process.env.NODE_ENV !== "development") {
+    notFound();
+  }
+
   const icons = Array.from(lucideIconList).sort() as IconName[];
 
   return (
-    <div className={`${interFont.variable} ${calFont.variable}`}>
+    <div className={calFont.variable}>
       <div className="bg-subtle flex h-screen">
         <IconSprites />
         <div className="bg-default m-auto min-w-full rounded-md p-10 text-right ltr:text-left">
