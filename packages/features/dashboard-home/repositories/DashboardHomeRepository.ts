@@ -698,4 +698,32 @@ export class DashboardHomeRepository {
       },
     });
   }
+
+  async findVoiceConfirmationCallsInRange({
+    scope,
+    from,
+    to,
+  }: {
+    scope: DashboardScope;
+    from: Date;
+    to: Date;
+  }) {
+    const bookingWhere =
+      scope.eventTypeIds.length === 0
+        ? { userId: scope.userId, startTime: { gte: from, lt: to } }
+        : {
+            OR: [{ userId: scope.userId }, { eventTypeId: { in: scope.eventTypeIds } }],
+            startTime: { gte: from, lt: to },
+          };
+
+    return this.prismaClient.voiceConfirmationCall.findMany({
+      where: { booking: bookingWhere },
+      select: {
+        bookingId: true,
+        status: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+  }
 }

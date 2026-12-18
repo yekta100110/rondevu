@@ -90,13 +90,6 @@ const STATIC_ACTIONS: ActionConfig[] = [
     meta: "/ekip",
     href: "/ekip",
   },
-  {
-    id: "cash",
-    name: "dash_nav_cash",
-    groupKey: "dash_nav_group_setup",
-    meta: "/kasa",
-    href: "/kasa",
-  },
   { id: "app-store", name: "app_store", groupKey: "apps", meta: "A S", href: "/apps" },
   { id: "profile", name: "profile", groupKey: "settings", meta: "P S", href: "/settings/my-account/profile" },
   { id: "general", name: "general", groupKey: "settings", meta: "C T", href: "/settings/my-account/general" },

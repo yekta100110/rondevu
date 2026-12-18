@@ -1,5 +1,6 @@
 import { getDashboardService } from "@rondevu/features/dashboard/di/DashboardService.container";
 import { getTeamPermissionService } from "@rondevu/features/team-rbac/di/TeamPermissionService.container";
+import { getVoiceConfirmationService } from "@rondevu/features/voice-confirmation/di/VoiceConfirmationService.container";
 import { parseWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
 import authedProcedure from "../../../procedures/authedProcedure";
 import { router } from "../../../trpc";
@@ -34,14 +35,45 @@ export const dashboardRbacRouter = router({
       getTeamPermissionService().resolveActiveWorkspaceAccess(id, workspacePref),
     ]);
 
-    const staff = access.permissions.canViewTeamStats ? result.staff : null;
+    const enrichment = await getVoiceConfirmationService().getDashboardStatsEnrichment({
+      userId: id,
+      from: new Date(result.from),
+      to: new Date(result.to),
+    });
+
+    const enrichedStaff =
+      access.permissions.canViewTeamStats && result.staff
+        ? result.staff.map((s) => {
+            const extra = enrichment.staffRevenueByUserId.get(s.userId);
+            return {
+              ...s,
+              completed: extra?.completed ?? 0,
+              revenue: access.permissions.canViewFinance ? Math.round((extra?.revenue ?? 0) * 100) / 100 : 0,
+            };
+          })
+        : null;
+
+    const zeroRevenueSummary = {
+      total: 0,
+      completedRevenue: 0,
+      confirmedRevenue: 0,
+      averageBookingValue: 0,
+    };
+
     if (access.permissions.canViewFinance) {
-      return { ...result, staff };
+      return {
+        ...result,
+        staff: enrichedStaff,
+        revenueSummary: enrichment.revenueSummary,
+        voiceConfirmation: enrichment.voiceConfirmation,
+      };
     }
 
     return {
       ...result,
-      staff,
+      staff: enrichedStaff,
+      revenueSummary: zeroRevenueSummary,
+      voiceConfirmation: enrichment.voiceConfirmation,
       kpis: {
         ...result.kpis,
         revenue: { value: 0, previous: 0 },

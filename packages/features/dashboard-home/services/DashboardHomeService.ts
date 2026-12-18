@@ -25,6 +25,7 @@ import {
   type ActiveWorkspaceAccess,
   TeamPermissionService,
 } from "@rondevu/features/team-rbac/services/TeamPermissionService";
+import { summarizeVoiceConfirmationCalls } from "@rondevu/features/voice-confirmation/services/VoiceConfirmationService";
 import { contructEmailFromPhoneNumber } from "@rondevu/lib/contructEmailFromPhoneNumber";
 import { ErrorCode } from "@rondevu/lib/errorCodes";
 import { ErrorWithCode } from "@rondevu/lib/errors";
@@ -837,7 +838,7 @@ export class DashboardHomeService {
     const from = startDay.toDate();
     const to = endDayExclusive.toDate();
 
-    const [bookingRows, ledgerEntries, noShowRows] = await Promise.all([
+    const [bookingRows, ledgerEntries, noShowRows, voiceCallRows] = await Promise.all([
       this.repo.findBookingsInRange({
         scope,
         from,
@@ -848,6 +849,9 @@ export class DashboardHomeService {
       permissions.canViewFinance ? this.repo.getUserLedger(ledgerOwnerId) : Promise.resolve([]),
       typeof this.repo.findNoShowAttendeesInRange === "function"
         ? this.repo.findNoShowAttendeesInRange({ scope, from, to })
+        : Promise.resolve([]),
+      typeof this.repo.findVoiceConfirmationCallsInRange === "function"
+        ? this.repo.findVoiceConfirmationCallsInRange({ scope, from, to })
         : Promise.resolve([]),
     ]);
 
@@ -863,6 +867,9 @@ export class DashboardHomeService {
     let cancelledBookings = 0;
     let noShowBookings = 0;
     let bookingRevenue = 0;
+    let completedRevenue = 0;
+    let confirmedRevenue = 0;
+    let paidRevenueBookings = 0;
 
     // 7 days (0=Mon .. 6=Sun) x 24 hours bucket matrix for heatmap
     const hourBuckets: number[][] = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
@@ -923,7 +930,14 @@ export class DashboardHomeService {
 
       if (noShow) noShowBookings += 1;
       else if (displayStatus === "completed") completedBookings += 1;
-      if (permissions.canViewFinance) bookingRevenue += realizedAmount;
+      if (permissions.canViewFinance) {
+        bookingRevenue += realizedAmount;
+        if (realizedAmount > 0) {
+          paidRevenueBookings += 1;
+          if (displayStatus === "completed") completedRevenue += realizedAmount;
+          else if (displayStatus === "confirmed") confirmedRevenue += realizedAmount;
+        }
+      }
 
       const dayEntry = trendByDate.get(dateKey) ?? {
         bookings: 0,
@@ -1115,6 +1129,16 @@ export class DashboardHomeService {
         : null,
       ledgerByCategory: permissions.canViewFinance ? summarizeLedgerByCategory(periodLedger) : [],
       topNoShowClients,
+      revenueSummary: permissions.canViewFinance
+        ? {
+            total: roundMoney(bookingRevenue),
+            completedRevenue: roundMoney(completedRevenue),
+            confirmedRevenue: roundMoney(confirmedRevenue),
+            averageBookingValue:
+              paidRevenueBookings > 0 ? roundMoney(bookingRevenue / paidRevenueBookings) : 0,
+          }
+        : null,
+      voiceConfirmation: summarizeVoiceConfirmationCalls(voiceCallRows),
     };
   }
 

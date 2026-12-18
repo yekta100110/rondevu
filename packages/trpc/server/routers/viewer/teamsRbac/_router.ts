@@ -6,7 +6,11 @@ import {
   toMembershipRole,
 } from "@rondevu/features/team-rbac/lib/permissions";
 import { getTeamBookingConfigService } from "@rondevu/features/team-rbac/services/TeamBookingConfigService";
+import { getVoiceConfirmationService } from "@rondevu/features/voice-confirmation/di/VoiceConfirmationService.container";
+import { ErrorCode } from "@rondevu/lib/errorCodes";
+import { ErrorWithCode } from "@rondevu/lib/errors";
 import { parseWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import authedProcedure, { authedProcedureWithoutPaywall } from "../../../procedures/authedProcedure";
 import publicProcedure from "../../../procedures/publicProcedure";
@@ -245,4 +249,34 @@ export const teamsRbacRouter = router({
   deleteTeamService: authedProcedure
     .input(ZDeleteTeamServiceSchema)
     .mutation(async ({ ctx, input }) => (await loadTeamService()).deleteService(ctx.user.id, input)),
+
+  dailySchedule: authedProcedure
+    .input(
+      z.object({
+        teamId: z.number().int().positive().optional(),
+        dateKey: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      const workspacePref = parseWorkspaceCookie(ctx.req?.cookies?.[WORKSPACE_COOKIE_NAME]);
+      const resolvedTeamId =
+        input.teamId ??
+        (workspacePref?.mode === "team" && workspacePref.teamId ? workspacePref.teamId : undefined);
+      try {
+        return await getVoiceConfirmationService().getTeamDailySchedule({
+          userId: ctx.user.id,
+          teamId: resolvedTeamId,
+          dateKey: input.dateKey,
+          viewerTimeZone: ctx.user.timeZone,
+        });
+      } catch (err) {
+        if (err instanceof ErrorWithCode) {
+          throw new TRPCError({
+            code: err.code === ErrorCode.Forbidden ? "FORBIDDEN" : "BAD_REQUEST",
+            message: err.message,
+          });
+        }
+        throw err;
+      }
+    }),
 });

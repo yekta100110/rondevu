@@ -1,5 +1,6 @@
 import type { BookingDisplayStatus } from "@rondevu/features/dashboard/types";
 import type { TeamPermissions, TeamStaffRole } from "@rondevu/features/team-rbac/lib/permissions";
+import type { VoiceConfirmationStatsDto } from "@rondevu/features/voice-confirmation/types";
 
 export type DashboardPeriod = "today" | "week" | "month";
 export type DetailedStatsRange = "7d" | "30d" | "90d" | "1y" | "custom";
@@ -267,6 +268,13 @@ export interface DetailedStatsDto {
     | null;
   ledgerByCategory: LedgerCategorySummaryDto[];
   topNoShowClients: TopNoShowClientDto[];
+  revenueSummary: {
+    total: number;
+    completedRevenue: number;
+    confirmedRevenue: number;
+    averageBookingValue: number;
+  } | null;
+  voiceConfirmation: VoiceConfirmationStatsDto;
 }
 
 export interface CustomerCrmContactDto {

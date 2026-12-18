@@ -18,13 +18,11 @@ export const MORE_SEPARATOR_NAME = "more";
 
 const getNavigationItems = ({
   showTeam,
-  showFinance,
   showAvailability,
   isTeamMode,
   teamMemberCount,
 }: {
   showTeam: boolean;
-  showFinance: boolean;
   showAvailability: boolean;
   isTeamMode: boolean;
   teamMemberCount?: number;
@@ -60,18 +58,6 @@ const getNavigationItems = ({
     moreOnMobile: true,
     isCurrent: ({ pathname }) => pathname === "/istatistik",
   },
-  ...(showFinance
-    ? [
-        {
-          name: "dash_nav_cash",
-          href: "/kasa",
-          icon: "credit-card" as const,
-          group: "workspace" as const,
-          moreOnMobile: true,
-          isCurrent: ({ pathname }: { pathname: string | null }) => pathname === "/kasa",
-        },
-      ]
-    : []),
   {
     name: isTeamMode ? "shell_team_services" : "event_types_page_title",
     href: "/event-types",
@@ -121,7 +107,6 @@ const useNavigationItems = () => {
   const permissions = user?.teamPermissions ?? null;
   const isTeamAdmin = user?.teamRole === "OWNER" || user?.teamRole === "ADMIN";
   const canManageTeam = !isTeamMode || !user?.hasTeam || isTeamAdmin;
-  const showFinance = !isTeamMode || !permissions || permissions.canViewFinance;
   const showAvailability = !isTeamMode || !permissions || permissions.canManageOwnAvailability;
   const showTeam = Boolean(user?.hasPendingTeamInvites || (isTeamMode && canManageTeam));
   const teamMemberCount = user?.teamSummary?.memberCount;
@@ -129,7 +114,6 @@ const useNavigationItems = () => {
   return useMemo(() => {
     const items = getNavigationItems({
       showTeam,
-      showFinance,
       showAvailability,
       isTeamMode,
       teamMemberCount,
@@ -149,7 +133,7 @@ const useNavigationItems = () => {
       mobileNavigationBottomItems,
       mobileNavigationMoreItems,
     };
-  }, [showTeam, showFinance, showAvailability, isTeamMode, teamMemberCount]);
+  }, [showTeam, showAvailability, isTeamMode, teamMemberCount]);
 };
 
 export const Navigation = ({ collapsed = false }: { collapsed?: boolean }) => {

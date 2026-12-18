@@ -512,13 +512,15 @@ model User {
   oAuthClients                   OAuthClient[]
   holidaySettings                UserHolidaySettings?
 
-  autoOptInFeatures       Boolean             @default(false)
-  bannerUrl               String?
-  reviewMode              BusinessReviewMode  @default(PUBLIC_REVIEW)
-  reviewScope             BusinessReviewScope @default(BOTH)
-  reviewNotify            Boolean             @default(true)
-  businessReviewsReceived BusinessReview[]    @relation("BusinessReviewOwner")
-  staffReviewsReceived    BusinessReview[]    @relation("BusinessReviewStaff")
+  autoOptInFeatures         Boolean                    @default(false)
+  bannerUrl                 String?
+  reviewMode                BusinessReviewMode         @default(PUBLIC_REVIEW)
+  reviewScope               BusinessReviewScope        @default(BOTH)
+  reviewNotify              Boolean                    @default(true)
+  businessReviewsReceived   BusinessReview[]           @relation("BusinessReviewOwner")
+  staffReviewsReceived      BusinessReview[]           @relation("BusinessReviewStaff")
+  voiceConfirmationSettings VoiceConfirmationSettings?
+  trustedPhones             TrustedPhone[]
 
   @@unique([email])
   @@unique([email, username])
@@ -655,10 +657,12 @@ model Team {
   seatChangeLogs    SeatChangeLog[]
   monthlyProrations MonthlyProration[]
 
-  reviewMode      BusinessReviewMode  @default(PUBLIC_REVIEW)
-  reviewScope     BusinessReviewScope @default(BOTH)
-  reviewNotify    Boolean             @default(true)
-  businessReviews BusinessReview[]
+  reviewMode                BusinessReviewMode         @default(PUBLIC_REVIEW)
+  reviewScope               BusinessReviewScope        @default(BOTH)
+  reviewNotify              Boolean                    @default(true)
+  businessReviews           BusinessReview[]
+  voiceConfirmationSettings VoiceConfirmationSettings?
+  trustedPhones             TrustedPhone[]
 
   @@unique([slug, parentId])
   @@index([parentId])
@@ -929,6 +933,7 @@ model Booking {
   report                 BookingReport?
   wrongAssignmentReports WrongAssignmentReport[]
   businessReview         BusinessReview?
+  voiceConfirmationCalls VoiceConfirmationCall[]
 
   // @@partial_index([reassignById])
 
@@ -3012,4 +3017,77 @@ model BusinessReview {
   @@index([teamId, createdAt])
   @@index([staffUserId, isPublic])
   @@index([ownerUserId, isRead])
+}
+
+enum VoiceConfirmScheduleMode {
+  HOURS_BEFORE
+  FIXED_TIME_ON_DAY
+}
+
+enum VoiceConfirmationStatus {
+  PENDING
+  CALLING
+  CONFIRMED
+  CANCELLED
+  NO_ANSWER
+  FAILED
+  SKIPPED_TRUSTED
+}
+
+model VoiceConfirmationSettings {
+  id                Int                      @id @default(autoincrement())
+  ownerUserId       Int?                     @unique
+  ownerUser         User?                    @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  teamId            Int?                     @unique
+  team              Team?                    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  enabled           Boolean                  @default(false)
+  scheduleMode      VoiceConfirmScheduleMode @default(HOURS_BEFORE)
+  hoursBefore       Int                      @default(3)
+  fixedTimeHHMM     String                   @default("09:00")
+  skipTrustedPhones Boolean                  @default(true)
+  maxRetries        Int                      @default(2)
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+
+  @@index([enabled])
+}
+
+model TrustedPhone {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamId    Int?
+  team      Team?    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  phone     String
+  label     String?
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, phone])
+  @@unique([teamId, phone])
+  @@index([userId])
+  @@index([teamId])
+  @@index([phone])
+}
+
+model VoiceConfirmationCall {
+  id            Int                     @id @default(autoincrement())
+  bookingId     Int
+  booking       Booking                 @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  phone         String
+  status        VoiceConfirmationStatus @default(PENDING)
+  twilioCallSid String?                 @unique
+  digitPressed  String?
+  attempts      Int                     @default(0)
+  scheduledFor  DateTime
+  calledAt      DateTime?
+  respondedAt   DateTime?
+  lastError     String?
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  @@index([bookingId])
+  @@index([status, scheduledFor])
+  @@index([phone])
 }

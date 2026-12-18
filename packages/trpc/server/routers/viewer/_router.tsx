@@ -31,6 +31,7 @@ import { slotsRouter } from "./slots/_router";
 import { teamsRbacRouter } from "./teamsRbac/_router";
 import { travelSchedulesRouter } from "./travelSchedules/_router";
 import { userAdminRouter } from "./users/_router";
+import { voiceConfirmationRouter } from "./voiceConfirmation/_router";
 import { webhookRouter } from "./webhook/_router";
 
 export const viewerRouter = router({
@@ -67,4 +68,5 @@ export const viewerRouter = router({
   payments: paymentsRouter,
   holidays: holidaysRouter,
   travelSchedules: travelSchedulesRouter,
+  voiceConfirmation: voiceConfirmationRouter,
 });

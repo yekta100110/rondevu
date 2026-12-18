@@ -40,4 +40,5 @@ export const ENDPOINTS = [
   "credits",
   "filterSegments",
   "phoneNumber",
+  "voiceConfirmation",
 ] as const;
