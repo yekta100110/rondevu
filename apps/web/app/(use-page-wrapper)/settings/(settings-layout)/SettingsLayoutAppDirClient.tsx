@@ -41,6 +41,7 @@ const getGroups = ({ isAdmin, hideTwoFactor }: { isAdmin: boolean; hideTwoFactor
         { name: "general", href: "/settings/my-account/general" },
         { name: "appearance", href: "/settings/my-account/appearance" },
         { name: "push_notifications", href: "/settings/my-account/push-notifications" },
+        { name: "voice_settings_title", href: "/settings/my-account/voice-confirmation" },
         { name: "plan_billing", href: "/settings/my-account/billing" },
       ],
     },
