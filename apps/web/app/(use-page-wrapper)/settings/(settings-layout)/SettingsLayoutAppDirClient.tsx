@@ -40,22 +40,17 @@ const getGroups = ({ isAdmin, hideTwoFactor }: { isAdmin: boolean; hideTwoFactor
         { name: "profile", href: "/settings/my-account/profile" },
         { name: "general", href: "/settings/my-account/general" },
         { name: "appearance", href: "/settings/my-account/appearance" },
-        { name: "push_notifications", href: "/settings/my-account/push-notifications" },
-        { name: "voice_settings_title", href: "/settings/my-account/voice-confirmation" },
         { name: "plan_billing", href: "/settings/my-account/billing" },
       ],
     },
     {
       name: "set_group_calendar",
       items: [
+        { name: "push_notifications", href: "/settings/my-account/push-notifications" },
+        { name: "voice_settings_title", href: "/settings/my-account/voice-confirmation" },
         { name: "calendars", href: "/settings/my-account/calendars" },
         { name: "conferencing", href: "/settings/my-account/conferencing" },
-        { name: "out_of_office", href: OUT_OF_OFFICE_HREF, query: { key: "type", value: null } },
-        {
-          name: "holidays",
-          href: `${OUT_OF_OFFICE_HREF}?type=holidays`,
-          query: { key: "type", value: "holidays" },
-        },
+        { name: "out_of_office", href: OUT_OF_OFFICE_HREF },
       ],
     },
     {
