@@ -1,7 +1,6 @@
-import { useSearchParams, usePathname } from "next/navigation";
-import { useMemo } from "react";
-
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useMemo } from "react";
 
 export function useBookingStatusTab() {
   const { t } = useLocale();
@@ -23,12 +22,6 @@ export function useBookingStatusTab() {
         label: "unconfirmed",
         path: "/bookings/unconfirmed",
         dataTestId: "unconfirmed",
-      },
-      {
-        value: "recurring",
-        label: "recurring",
-        path: "/bookings/recurring",
-        dataTestId: "recurring",
       },
       {
         value: "past",

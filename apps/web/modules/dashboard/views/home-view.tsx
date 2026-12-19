@@ -12,7 +12,6 @@ import {
   EllipsisIcon,
   MailIcon,
   MessageCircleIcon,
-  PhoneCallIcon,
   PhoneIcon,
   PlusIcon,
   RefreshCwIcon,
@@ -1120,22 +1119,6 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
     },
   });
 
-  const quickConfirmMut = trpc.viewer.bookings.confirm.useMutation({
-    onSuccess: (_res, vars) => {
-      triggerHaptic("success");
-      invalidateHome();
-      void utils.viewer.bookings.invalidate();
-      showToast(
-        vars.confirmed ? t("booking_confirmation_success") : t("dash_toast_booking_rejected"),
-        "success"
-      );
-    },
-    onError: (err) => {
-      triggerHaptic("error");
-      showToast(err.message || t("something_went_wrong"), "error");
-    },
-  });
-
   const manualVoiceActionMut = trpc.viewer.voiceConfirmation.manualConfirmOrCancel.useMutation({
     onSuccess: (_res, vars) => {
       invalidateHome();
@@ -1217,7 +1200,6 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
     markCreditMut.isPending ||
     removeCreditMut.isPending ||
     settleLedgerMut.isPending ||
-    quickConfirmMut.isPending ||
     manualVoiceActionMut.isPending ||
     triggerCallMut.isPending ||
     addTrustedMut.isPending ||
@@ -1242,16 +1224,10 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
     isMutating,
   };
 
-  type TopViewKey = "schedule" | "list" | "week" | "month";
-
-  const activeTopView: TopViewKey = period === "week" ? "week" : period === "month" ? "month" : teamViewMode;
-
-  const teamViewOptions = useMemo(
+  const teamModeOptions = useMemo(
     () => [
       { value: "schedule" as const, label: t("dash_view_staff_schedule") },
       { value: "list" as const, label: t("dash_view_confirmation_list") },
-      { value: "week" as const, label: t("dash_period_week") },
-      { value: "month" as const, label: t("dash_period_month") },
     ],
     [t]
   );
@@ -1271,17 +1247,6 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
     setSelectedTeamEntry(null);
     setSelectedDateKey(null);
     router.replace(next === "today" ? "/bugun" : `/bugun?period=${next}`, { scroll: false });
-  };
-
-  const handleTopViewChange = (next: TopViewKey) => {
-    if (next === "week" || next === "month") {
-      handlePeriodChange(next);
-      return;
-    }
-    setTeamViewMode(next);
-    if (period !== "today") {
-      handlePeriodChange("today");
-    }
   };
 
   if (isPending && !data) return <TodaySkeleton />;
@@ -1306,14 +1271,6 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
   const confirmationCounts = teamSchedule ? computeConfirmationCounts(teamSchedule) : null;
 
   const pendingBookings = data.bookings.filter((b) => b.displayStatus === "pending");
-
-  const nowMs = new Date(data.now).getTime();
-  const upcomingBookings = data.bookings
-    .filter((b) => {
-      if (b.displayStatus === "cancelled" || b.noShow) return false;
-      return new Date(b.end).getTime() >= nowMs;
-    })
-    .slice(0, 6);
 
   const dayBookings = selectedDateKey
     ? data.bookings.filter((b) => b.dateKey === selectedDateKey)
@@ -1468,14 +1425,6 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
           </div>
           <div className="flex items-center gap-1.5 md:hidden">
             <Button
-              variant="outline"
-              size="icon-sm"
-              render={<Link href="/settings/my-account/voice-confirmation" />}
-              aria-label={t("voice_settings_title")}
-              title={t("voice_settings_title")}>
-              <PhoneCallIcon className="size-4" />
-            </Button>
-            <Button
               size="sm"
               className="h-9 rounded-[10px] px-3"
               onClick={() => {
@@ -1488,52 +1437,19 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
           </div>
         </div>
 
-        {/* Desktop & Mobile View / Period Selector */}
+        {/* Desktop & Mobile Period Selector (3-way: Day | Week | Month) */}
         <div className="w-full md:w-auto">
-          {isTeamWorkspace ? (
-            <Segmented
-              value={activeTopView}
-              options={teamViewOptions}
-              onChange={handleTopViewChange}
-              label={t("dash_view_label")}
-              layoutId="home-team-view"
-              className="grid h-10 w-full grid-cols-4 md:inline-flex md:h-9 md:w-auto"
-            />
-          ) : (
-            <Segmented
-              value={period}
-              options={periodOptions}
-              onChange={handlePeriodChange}
-              label={t("dash_period_label")}
-              layoutId="home-period"
-              className="grid h-10 w-full grid-cols-3 md:inline-flex md:h-9 md:w-auto"
-            />
-          )}
+          <Segmented
+            value={period}
+            options={periodOptions}
+            onChange={handlePeriodChange}
+            label={t("dash_period_label")}
+            layoutId="home-period"
+            className="grid h-10 w-full grid-cols-3 md:inline-flex md:h-9 md:w-auto"
+          />
         </div>
 
         <div className="hidden items-center gap-2 md:flex">
-          <Button
-            variant="outline"
-            size="icon"
-            className="size-9"
-            render={<Link href="/settings/my-account/voice-confirmation" />}
-            aria-label={t("voice_settings_title")}
-            title={t("voice_settings_title")}>
-            <PhoneCallIcon className="size-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="size-9"
-            onClick={() => {
-              void refetch();
-              if (isTeamWorkspace && period === "today") void refetchTeamSchedule();
-            }}
-            disabled={isAnyFetching}
-            aria-label={t("dash_refresh")}
-            title={t("dash_refresh")}>
-            <RefreshCwIcon className={cn("size-4", isAnyFetching && "animate-spin")} />
-          </Button>
           <Button
             className="h-9 rounded-[10px] px-3.5"
             onClick={() => {
@@ -1593,54 +1509,20 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
             />
           )}
 
-          {/* Mobile Urgent Pending Actions (only in personal mode) */}
+          {/* Mobile Compact Pending Strip */}
           {!showTeamScheduleMode && pendingBookings.length > 0 && (
-            <div className="lg:hidden">
-              <SectionCard
-                title={t("dash_urgent_pending_title")}
-                action={
-                  <Button size="xs" variant="ghost" render={<Link href="/bookings/unconfirmed" />}>
-                    {t("dash_view_all")}
-                    <ArrowUpRightIcon className="size-3" />
-                  </Button>
-                }
-                bodyClassName="p-2">
-                <ul className="divide-y divide-border/60">
-                  {pendingBookings.slice(0, 3).map((b) => (
-                    <li key={b.id} className="flex items-center justify-between gap-2 px-2 py-2">
-                      <button
-                        type="button"
-                        onClick={() => handleSelectBooking(b)}
-                        className="min-w-0 flex-1 text-left">
-                        <p className="truncate font-medium text-xs">
-                          {b.clientName ?? t("dash_unknown_client")}
-                        </p>
-                        <p className="type-micro tnum truncate text-muted-foreground">
-                          {fmtClock(b.startMinute)} · {b.service}
-                        </p>
-                      </button>
-                      <div className="flex shrink-0 items-center gap-1">
-                        <Button
-                          size="xs"
-                          disabled={quickConfirmMut.isPending}
-                          onClick={() => quickConfirmMut.mutate({ bookingId: b.id, confirmed: true })}>
-                          <CheckIcon className="size-3" />
-                          {t("confirm")}
-                        </Button>
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          aria-label={t("reject")}
-                          disabled={quickConfirmMut.isPending}
-                          onClick={() => quickConfirmMut.mutate({ bookingId: b.id, confirmed: false })}>
-                          <XIcon className="size-3" />
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </SectionCard>
-            </div>
+            <Link
+              href="/bookings/unconfirmed"
+              className="tactile flex items-center justify-between gap-2 rounded-xl border border-[var(--signal-warn)]/35 bg-[var(--signal-warn)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground transition-colors hover:bg-[var(--signal-warn)]/15 lg:hidden">
+              <span className="inline-flex min-w-0 items-center gap-2 truncate">
+                <span className="size-1.5 shrink-0 rounded-full bg-[var(--signal-warn)]" aria-hidden="true" />
+                {t("dash_pulse_pending_count", { count: pendingBookings.length })}
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 text-muted-foreground">
+                {t("dash_view_all")}
+                <ArrowUpRightIcon className="size-3.5" />
+              </span>
+            </Link>
           )}
 
           {/* C. Bant 2: Symmetric 8+4 Bento (Timeline / Team Schedule + Detail) */}
@@ -1650,15 +1532,22 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
               className="flex h-full min-h-[460px] flex-col lg:col-span-8"
               action={
                 <div className="flex items-center gap-2">
-                  {period !== "month" && !showTeamScheduleMode && (
-                    <span className="font-mono text-muted-foreground text-xs tabular-nums">
-                      {fmtClock(data.window.start)} – {fmtClock(data.window.end)}
-                    </span>
+                  {showTeamScheduleMode ? (
+                    <Segmented
+                      value={teamViewMode}
+                      options={teamModeOptions}
+                      onChange={setTeamViewMode}
+                      label={t("dash_view_label")}
+                      layoutId="home-team-day-mode"
+                      className="inline-flex h-8"
+                    />
+                  ) : (
+                    period !== "month" && (
+                      <span className="font-mono text-muted-foreground text-xs tabular-nums">
+                        {fmtClock(data.window.start)} – {fmtClock(data.window.end)}
+                      </span>
+                    )
                   )}
-                  <Button size="xs" variant="ghost" render={<Link href="/istatistik" />}>
-                    {t("dash_detailed_stats_link")}
-                    <ArrowUpRightIcon className="size-3" />
-                  </Button>
                 </div>
               }
               bodyClassName="flex-1 overflow-hidden p-2 sm:p-3">
@@ -1702,109 +1591,25 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
                   )}
                 </>
               )}
-
-              {/* Day Pulse Strip (kasa kaldırıldı -> Sesli teyit durumu) */}
-              <div className="mt-3 grid grid-cols-1 gap-2 border-border/60 border-t pt-3 sm:grid-cols-3">
-                <button
-                  type="button"
-                  disabled={!data.bookings[0]}
-                  onClick={() => {
-                    const nextB =
-                      data.bookings.find(
-                        (b) => b.displayStatus === "confirmed" || b.displayStatus === "pending"
-                      ) ?? data.bookings[0];
-                    if (nextB) handleSelectBooking(nextB);
-                  }}
-                  className="tactile rounded-lg border border-border/70 bg-muted/25 px-3 py-2 text-left transition-colors hover:border-foreground/25 disabled:opacity-60">
-                  <p className="type-micro text-muted-foreground">{t("dash_pulse_next_booking")}</p>
-                  <p className="tnum mt-0.5 truncate font-medium text-foreground text-xs">
-                    {(() => {
-                      const nextB =
-                        data.bookings.find(
-                          (b) => b.displayStatus === "confirmed" || b.displayStatus === "pending"
-                        ) ?? data.bookings[0];
-                      return nextB
-                        ? `${fmtClock(nextB.startMinute)} · ${nextB.clientName ?? t("dash_unknown_client")}`
-                        : t("dash_pulse_no_next");
-                    })()}
-                  </p>
-                </button>
-                <Link
-                  href="/bookings/unconfirmed"
-                  className="tactile rounded-lg border border-border/70 bg-muted/25 px-3 py-2 text-left transition-colors hover:border-foreground/25">
-                  <p className="type-micro text-muted-foreground">{t("dash_pulse_pending")}</p>
-                  <p className="tnum mt-0.5 font-medium text-foreground text-xs">
-                    {pendingBookings.length > 0
-                      ? t("dash_pulse_pending_count", { count: pendingBookings.length })
-                      : t("dash_pulse_all_clear")}
-                  </p>
-                </Link>
-                <Link
-                  href="/settings/my-account/voice-confirmation"
-                  className="tactile rounded-lg border border-border/70 bg-muted/25 px-3 py-2 text-left transition-colors hover:border-foreground/25">
-                  <p className="type-micro text-muted-foreground">{t("dash_pulse_voice_status")}</p>
-                  <p className="mt-0.5 inline-flex items-center gap-1.5 font-medium text-foreground text-xs">
-                    <span
-                      className={cn(
-                        "size-1.5 shrink-0 rounded-full",
-                        teamSchedule?.voiceSettings.enabled ? "bg-emerald-500/90" : "bg-muted-foreground/40"
-                      )}
-                      aria-hidden="true"
-                    />
-                    {teamSchedule?.voiceSettings.enabled
-                      ? t("dash_pulse_voice_active")
-                      : t("dash_pulse_voice_off")}
-                  </p>
-                </Link>
-              </div>
             </SectionCard>
 
-            <div className="hidden flex-col gap-4 lg:col-span-4 lg:flex">
+            <div className="hidden flex-col gap-3 lg:col-span-4 lg:flex">
               {!showTeamScheduleMode && pendingBookings.length > 0 && (
-                <SectionCard
-                  title={`${t("dash_urgent_pending_title")} (${pendingBookings.length})`}
-                  action={
-                    <Button size="xs" variant="ghost" render={<Link href="/bookings/unconfirmed" />}>
-                      {t("dash_view_all")}
-                      <ArrowUpRightIcon className="size-3" />
-                    </Button>
-                  }
-                  bodyClassName="p-2">
-                  <ul className="divide-y divide-border/60">
-                    {pendingBookings.slice(0, 3).map((b) => (
-                      <li key={b.id} className="flex items-center justify-between gap-2 px-2 py-2">
-                        <button
-                          type="button"
-                          onClick={() => handleSelectBooking(b)}
-                          className="min-w-0 flex-1 text-left">
-                          <p className="truncate font-medium text-xs">
-                            {b.clientName ?? t("dash_unknown_client")}
-                          </p>
-                          <p className="type-micro tnum truncate text-muted-foreground">
-                            {fmtClock(b.startMinute)} · {b.service}
-                          </p>
-                        </button>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <Button
-                            size="xs"
-                            disabled={quickConfirmMut.isPending}
-                            onClick={() => quickConfirmMut.mutate({ bookingId: b.id, confirmed: true })}>
-                            <CheckIcon className="size-3" />
-                            {t("confirm")}
-                          </Button>
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            aria-label={t("reject")}
-                            disabled={quickConfirmMut.isPending}
-                            onClick={() => quickConfirmMut.mutate({ bookingId: b.id, confirmed: false })}>
-                            <XIcon className="size-3" />
-                          </Button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </SectionCard>
+                <Link
+                  href="/bookings/unconfirmed"
+                  className="tactile flex items-center justify-between gap-2 rounded-xl border border-[var(--signal-warn)]/35 bg-[var(--signal-warn)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground transition-colors hover:bg-[var(--signal-warn)]/15">
+                  <span className="inline-flex min-w-0 items-center gap-2 truncate">
+                    <span
+                      className="size-1.5 shrink-0 rounded-full bg-[var(--signal-warn)]"
+                      aria-hidden="true"
+                    />
+                    {t("dash_pulse_pending_count", { count: pendingBookings.length })}
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 text-muted-foreground">
+                    {t("dash_view_all")}
+                    <ArrowUpRightIcon className="size-3.5" />
+                  </span>
+                </Link>
               )}
 
               <aside className="flex flex-1 flex-col justify-between rounded-xl border border-border bg-card p-4 shadow-[inset_0_1px_0_var(--glass-specular)]">
@@ -1879,72 +1684,6 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
               )}
             </FluidSheet>
           </div>
-
-          {/* D. Bant 3: Upcoming Appointments (Full width — CashLedgerSection removed) */}
-          <SectionCard
-            title={t("dash_upcoming_title")}
-            description={t("dash_upcoming_subtitle", { count: upcomingBookings.length })}
-            className="flex h-full flex-col"
-            action={
-              <Button size="xs" variant="ghost" render={<Link href="/bookings/upcoming" />}>
-                {t("dash_view_all")}
-                <ArrowUpRightIcon className="size-3" />
-              </Button>
-            }
-            bodyClassName="flex-1 p-2">
-            {upcomingBookings.length === 0 ? (
-              <div className="flex h-full min-h-[140px] items-center justify-center px-4 text-center text-muted-foreground text-xs">
-                {t("dash_upcoming_empty")}
-              </div>
-            ) : (
-              <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                {upcomingBookings.map((b) => {
-                  const waDigits = b.clientPhone ? toWhatsAppDigits(b.clientPhone) : null;
-                  const isSelected = selectedBooking?.id === b.id;
-                  return (
-                    <li
-                      key={b.id}
-                      className={cn(
-                        "flex h-[52px] items-center justify-between gap-2.5 rounded-lg px-2.5 transition-colors",
-                        isSelected ? "bg-muted/60" : "hover:bg-muted/30"
-                      )}>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectBooking(b)}
-                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
-                        <span className="tnum w-11 shrink-0 font-mono text-muted-foreground text-xs">
-                          {fmtClock(b.startMinute)}
-                        </span>
-                        <span
-                          className={cn(
-                            "size-1.5 shrink-0 rounded-full",
-                            b.displayStatus === "pending" ? "bg-[var(--signal-warn)]" : "bg-foreground/80"
-                          )}
-                          aria-hidden="true"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium text-xs">
-                            {b.clientName ?? t("dash_unknown_client")}
-                          </p>
-                          <p className="type-micro truncate text-muted-foreground">{b.service}</p>
-                        </div>
-                      </button>
-                      {waDigits && (
-                        <a
-                          href={`https://wa.me/${waDigits}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label="WhatsApp"
-                          className="tactile inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border/60 text-muted-foreground hover:bg-muted hover:text-foreground">
-                          <MessageCircleIcon className="size-3.5" />
-                        </a>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </SectionCard>
         </>
       )}
       <ManualBookingSheet
