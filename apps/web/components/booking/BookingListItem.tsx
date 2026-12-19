@@ -33,29 +33,16 @@ import {
   DropdownMenuTrigger,
 } from "@rondevu/ui/components/dropdown";
 import { Icon } from "@rondevu/ui/components/icon";
-import { MeetingTimeInTimezones } from "@rondevu/ui/components/popover";
 import { showToast } from "@rondevu/ui/components/toast";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
 import { buildBookingLink } from "../../modules/bookings/lib/buildBookingLink";
 import { useBookingDetailsSheetStore } from "../../modules/bookings/store/bookingDetailsSheetStore";
 import type { BookingAttendee } from "../../modules/bookings/types";
-import { WrongAssignmentDialog } from "../dialog/WrongAssignmentDialog";
 import { AcceptBookingButton } from "./AcceptBookingButton";
 import { BookingActionsDropdown } from "./actions/BookingActionsDropdown";
-import {
-  BookingActionsStoreProvider,
-  useBookingActionsStoreContext,
-} from "./actions/BookingActionsStoreProvider";
-import {
-  type BookingActionContext,
-  getReportAction,
-  isActionDisabled,
-  shouldShowIndividualReportButton,
-  shouldShowPendingActions,
-  shouldShowRecurringCancelAction,
-} from "./actions/bookingActions";
+import { BookingActionsStoreProvider } from "./actions/BookingActionsStoreProvider";
+import { type BookingActionContext, shouldShowPendingActions } from "./actions/bookingActions";
 import { BookingStatusBadge, getBookingDisplayStatus } from "./BookingStatusBadge";
-import { RejectBookingButton } from "./RejectBookingButton";
 import type { BookingItemProps } from "./types";
 
 type ParsedBooking = ReturnType<typeof buildParsedBooking>;
@@ -258,22 +245,20 @@ function BookingListItem(booking: BookingItemProps) {
   });
 
   const title = booking.title;
+  const primaryAttendee = booking.attendees[0];
+  const primaryAttendeeName = primaryAttendee?.name?.trim() || primaryAttendee?.phoneNumber?.trim() || title;
+  const serviceTitle = parsedBooking.eventType?.title;
+  const secondaryMeta = [
+    serviceTitle,
+    parsedBooking.eventType?.team?.name,
+    primaryAttendee?.phoneNumber && primaryAttendee.phoneNumber !== primaryAttendeeName
+      ? primaryAttendee.phoneNumber
+      : null,
+  ]
+    .filter((part): part is string => Boolean(part && part.trim()))
+    .join(" · ");
 
   const showPendingPayment = paymentAppData.enabled && booking.payment.length && !booking.paid;
-
-  const setIsOpenReportDialog = useBookingActionsStoreContext((state) => state.setIsOpenReportDialog);
-  const setIsCancelDialogOpen = useBookingActionsStoreContext((state) => state.setIsCancelDialogOpen);
-  const isOpenWrongAssignmentDialog = useBookingActionsStoreContext(
-    (state) => state.isOpenWrongAssignmentDialog
-  );
-  const setIsOpenWrongAssignmentDialog = useBookingActionsStoreContext(
-    (state) => state.setIsOpenWrongAssignmentDialog
-  );
-  const reportAction = getReportAction(actionContext);
-  const reportActionWithHandler = {
-    ...reportAction,
-    onClick: () => setIsOpenReportDialog(true),
-  };
 
   return (
     <div
@@ -288,206 +273,88 @@ function BookingListItem(booking: BookingItemProps) {
         isSelected &&
           "bg-accent before:absolute before:top-0 before:left-0 before:h-full before:w-[3px] before:bg-foreground"
       )}>
-      <div className="flex flex-col sm:flex-row">
-        <div className="sm:min-w-48 hidden align-top ltr:pl-3 rtl:pr-6 sm:table-cell">
-          <div className="flex h-full items-center">
-            {/* Monochrome list: the event type colour is not used as an accent (docs/design-system.md §1). */}
-            <div
-              aria-hidden="true"
-              className={classNames(
-                "h-[60%] w-[3px] rounded-full transition-colors",
-                isSelected ? "bg-foreground" : "bg-border group-hover:bg-foreground/40"
-              )}
-            />
-            <ConditionalLink onClick={onClick} bookingLink={bookingLink} className="ml-3">
-              <div className="cursor-pointer py-4">
-                <div className="font-sans font-medium text-[13px] text-foreground tabular-nums leading-6 antialiased">
-                  {startTime}
-                </div>
-                <div className="font-sans text-[12px] text-muted-foreground tabular-nums antialiased">
-                  {formatTime(booking.startTime, userTimeFormat, userTimeZone)} -{" "}
-                  {formatTime(booking.endTime, userTimeFormat, userTimeZone)}
-                  <MeetingTimeInTimezones
-                    timeFormat={userTimeFormat}
-                    userTimezone={userTimeZone}
-                    startTime={booking.startTime}
-                    endTime={booking.endTime}
-                    attendees={booking.attendees}
-                  />
-                </div>
-                {!isPending && (
-                  <div>
-                    {(provider?.label ||
-                      (typeof locationToDisplay === "string" && locationToDisplay?.startsWith("https://"))) &&
-                      locationToDisplay.startsWith("http") && (
-                        <a
-                          href={locationToDisplay}
-                          onClick={(e) => e.stopPropagation()}
-                          target="_blank"
-                          title={locationToDisplay}
-                          rel="noreferrer"
-                          className="text-foreground text-sm leading-6 underline-offset-4 hover:underline">
-                          <div className="flex items-center gap-2">
-                            {provider?.iconUrl && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={provider.iconUrl}
-                                width={16}
-                                height={16}
-                                className="h-4 w-4 rounded-sm"
-                                alt={`${provider?.label} logo`}
-                              />
-                            )}
-                            {provider?.label
-                              ? t("join_event_location", { eventLocationType: provider?.label })
-                              : t("join_meeting")}
-                          </div>
-                        </a>
-                      )}
-                  </div>
-                )}
-              </div>
-            </ConditionalLink>
+      <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center">
+        {/* Column 1: Date & Time */}
+        <ConditionalLink
+          onClick={onClick}
+          bookingLink={bookingLink}
+          className="flex cursor-pointer items-center justify-between gap-2 sm:w-36 sm:shrink-0 sm:flex-col sm:items-start sm:gap-0.5">
+          <div className="font-sans font-medium text-[13px] text-foreground tabular-nums leading-snug antialiased">
+            {startTime}
           </div>
-        </div>
+          <div className="font-mono text-[12px] text-muted-foreground tabular-nums antialiased">
+            {formatTime(booking.startTime, userTimeFormat, userTimeZone)} –{" "}
+            {formatTime(booking.endTime, userTimeFormat, userTimeZone)}
+          </div>
+        </ConditionalLink>
+
+        {/* Column 2: Customer Name & Service (unclamped flexible width) */}
         <div
           data-testid="title-and-attendees"
-          className={classNames("flex-1 px-4", isRejected && "line-through")}>
-          <ConditionalLink onClick={onClick} bookingLink={bookingLink} className="flex h-full flex-col">
-            {/* Time and Badges for mobile */}
-            <div className="w-full pb-2 pt-4 sm:hidden">
-              <div className="flex w-full items-center justify-between sm:hidden">
-                <div className="font-sans font-medium text-[13px] text-foreground tabular-nums leading-6 antialiased">
-                  {startTime}
-                </div>
-                <div className="pr-2 font-sans text-[12px] text-muted-foreground tabular-nums antialiased">
-                  {formatTime(booking.startTime, userTimeFormat, userTimeZone)} -{" "}
-                  {formatTime(booking.endTime, userTimeFormat, userTimeZone)}
-                  <MeetingTimeInTimezones
-                    timeFormat={userTimeFormat}
-                    userTimezone={userTimeZone}
-                    startTime={booking.startTime}
-                    endTime={booking.endTime}
-                    attendees={booking.attendees}
-                  />
-                </div>
-              </div>
-
-              <BookingStatusBadge status={displayStatus} className="ltr:mr-2 rtl:ml-2 sm:hidden" />
-              {booking.eventType?.team && (
-                <Badge className="font-mono text-[11px] ltr:mr-2 rtl:ml-2 sm:hidden" variant="gray">
-                  {booking.eventType.team.name}
-                </Badge>
-              )}
+          className={classNames("min-w-0 flex-1", isRejected && "line-through")}>
+          <ConditionalLink
+            onClick={onClick}
+            bookingLink={bookingLink}
+            className="block min-w-0 cursor-pointer">
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                title={primaryAttendeeName}
+                className={classNames(
+                  "line-clamp-1 font-semibold text-[14px] text-foreground leading-snug",
+                  isCancelled && "line-through opacity-70"
+                )}>
+                {primaryAttendeeName}
+              </span>
               {showPendingPayment && (
-                <Badge className="font-mono text-[11px] ltr:mr-2 rtl:ml-2 sm:hidden" variant="gray">
+                <Badge className="shrink-0 font-mono text-[11px]" variant="gray">
                   {t("pending_payment")}
                 </Badge>
               )}
-              {isRescheduled && (
-                <Tooltip content={`${t("rescheduled_by")} ${booking.rescheduler}`}>
-                  <Badge variant="gray" className="font-mono text-[11px] ltr:mr-2 rtl:ml-2 sm:hidden">
-                    {t("rescheduled")}
-                  </Badge>
-                </Tooltip>
-              )}
-              {recurringDates !== undefined && (
-                <div className="text-muted text-sm sm:hidden">
-                  <RecurringBookingsTooltip
-                    userTimeFormat={userTimeFormat}
-                    userTimeZone={userTimeZone}
-                    booking={booking}
-                    recurringDates={recurringDates}
-                  />
-                </div>
-              )}
             </div>
-
-            <div className="cursor-pointer py-4">
-              <div
-                title={title}
-                className={classNames(
-                  "max-w-10/12 break-words font-medium text-foreground text-sm leading-6 sm:max-w-56 md:max-w-full",
-                  isCancelled ? "line-through" : ""
-                )}>
-                {title}
-                <span> </span>
-
-                {showPendingPayment && (
-                  <Badge className="hidden font-mono text-[11px] sm:inline-flex" variant="gray">
-                    {t("pending_payment")}
-                  </Badge>
-                )}
-              </div>
-              {booking.description && (
-                <div
-                  className="max-w-10/12 truncate text-muted-foreground text-sm sm:max-w-32 md:max-w-52 xl:max-w-80"
-                  title={booking.description}>
-                  &quot;{booking.description}&quot;
-                </div>
+            {secondaryMeta && (
+              <p
+                title={secondaryMeta}
+                className="mt-0.5 truncate text-[12.5px] text-muted-foreground leading-snug">
+                {secondaryMeta}
+              </p>
+            )}
+            {!isPending &&
+              (provider?.label ||
+                (typeof locationToDisplay === "string" && locationToDisplay?.startsWith("https://"))) &&
+              locationToDisplay.startsWith("http") && (
+                <a
+                  href={locationToDisplay}
+                  onClick={(e) => e.stopPropagation()}
+                  target="_blank"
+                  title={locationToDisplay}
+                  rel="noreferrer"
+                  className="mt-1 inline-flex items-center gap-1.5 text-foreground text-xs underline-offset-4 hover:underline">
+                  {provider?.iconUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={provider.iconUrl}
+                      width={14}
+                      height={14}
+                      className="h-3.5 w-3.5 rounded-sm"
+                      alt={`${provider?.label} logo`}
+                    />
+                  )}
+                  {provider?.label
+                    ? t("join_event_location", { eventLocationType: provider?.label })
+                    : t("join_meeting")}
+                </a>
               )}
-              {booking.attendees.length !== 0 && (
-                <DisplayAttendees
-                  attendees={attendeeList}
-                  user={booking.user}
-                  currentEmail={userEmail}
-                  bookingUid={booking.uid}
-                  isBookingInPast={isBookingInPast}
-                  hideOrganizerEmail={booking.eventType?.hideOrganizerEmail}
-                  organizerEmail={booking.user?.email}
-                  eventTypeHosts={booking.eventType?.hosts}
-                />
-              )}
-              {!isPending && (
-                <div className="sm:hidden">
-                  {(provider?.label ||
-                    (typeof locationToDisplay === "string" && locationToDisplay?.startsWith("https://"))) &&
-                    locationToDisplay.startsWith("http") && (
-                      <a
-                        href={locationToDisplay}
-                        onClick={(e) => e.stopPropagation()}
-                        target="_blank"
-                        title={locationToDisplay}
-                        rel="noreferrer"
-                        className="text-foreground text-sm leading-6 underline-offset-4 hover:underline">
-                        <div className="flex items-center gap-2">
-                          {provider?.iconUrl && (
-                            <img
-                              src={provider.iconUrl}
-                              width={16}
-                              height={16}
-                              className="h-4 w-4 rounded-sm"
-                              alt={`${provider?.label} logo`}
-                            />
-                          )}
-                          {provider?.label
-                            ? t("join_event_location", { eventLocationType: provider?.label })
-                            : t("join_meeting")}
-                        </div>
-                      </a>
-                    )}
-                </div>
-              )}
-              {isCancelled && booking.rescheduled && (
-                <div className="mt-2 inline-block md:hidden">
-                  <RequestSentMessage />
-                </div>
-              )}
-            </div>
           </ConditionalLink>
         </div>
-        <div className="flex flex-col flex-wrap items-end justify-end gap-2 py-4 pl-4 text-right font-medium text-sm ltr:pr-3 rtl:pl-3 sm:flex-shrink-0 sm:flex-row sm:flex-nowrap sm:items-center sm:pl-0">
-          <BookingStatusBadge status={displayStatus} className="hidden sm:inline-flex" />
-          {shouldShowPendingActions(actionContext) && (
-            <div className="flex space-x-2 rtl:space-x-reverse">
-              <RejectBookingButton
-                bookingId={booking.id}
-                bookingUid={booking.uid}
-                recurringEventId={booking.recurringEventId}
-                isRecurring={isRecurring}
-                isTabRecurring={isTabRecurring}
-                isTabUnconfirmed={isTabUnconfirmed}
-              />
+
+        {/* Column 3: Status & Single Actions Menu */}
+        <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
+          <div className="flex items-center gap-2">
+            <BookingStatusBadge status={displayStatus} />
+            {isCancelled && booking.rescheduled && <RequestSentMessage />}
+          </div>
+          <div className="flex items-center gap-1.5">
+            {shouldShowPendingActions(actionContext) && (
               <AcceptBookingButton
                 bookingId={booking.id}
                 bookingUid={booking.uid}
@@ -496,45 +363,9 @@ function BookingListItem(booking: BookingItemProps) {
                 isTabRecurring={isTabRecurring}
                 isTabUnconfirmed={isTabUnconfirmed}
               />
-            </div>
-          )}
-          {shouldShowRecurringCancelAction(actionContext) && (
-            <Button
-              className="whitespace-nowrap"
-              key="cancel"
-              data-testid="cancel"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsCancelDialogOpen(true);
-              }}
-              StartIcon="circle-x"
-              disabled={isActionDisabled("cancel", actionContext)}
-              data-booking-uid={booking.uid}
-              color="destructive">
-              {t("cancel_all_remaining")}
-            </Button>
-          )}
-          {isCancelled && booking.rescheduled && (
-            <div className="hidden items-center md:flex">
-              <RequestSentMessage />
-            </div>
-          )}
-          {shouldShowIndividualReportButton(actionContext) && (
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="icon"
-                color="destructive"
-                StartIcon={reportActionWithHandler.icon}
-                onClick={reportActionWithHandler.onClick}
-                disabled={reportActionWithHandler.disabled}
-                data-testid={reportActionWithHandler.id}
-                className="min-h-[34px] min-w-[34px]"
-                tooltip={reportActionWithHandler.label}
-              />
-            </div>
-          )}
-          <BookingActionsDropdown booking={booking} context="list" />
+            )}
+            <BookingActionsDropdown booking={booking} context="list" />
+          </div>
         </div>
       </div>
       <BookingItemBadges
@@ -570,8 +401,28 @@ const BookingItemBadges = ({
 }) => {
   const { t } = useLocale();
 
+  const hasRecurringBadge = Boolean(
+    recurringDates !== undefined &&
+      booking.recurringInfo &&
+      booking.eventType?.recurringEvent?.freq != null &&
+      (booking.listingStatus === "recurring" ||
+        booking.listingStatus === "unconfirmed" ||
+        booking.listingStatus === "cancelled")
+  );
+  const hasAnyBadge =
+    isRescheduled ||
+    Boolean(booking.eventType?.team) ||
+    booking?.assignmentReasonSortedByCreatedAt.length > 0 ||
+    Boolean(booking.report) ||
+    Boolean(booking.paid) ||
+    hasRecurringBadge;
+
+  if (!hasAnyBadge) {
+    return null;
+  }
+
   return (
-    <div className="hidden h-9 flex-row items-center pb-4 pl-[4.25rem] sm:flex">
+    <div className="flex flex-wrap items-center gap-2 px-4 pb-3 sm:pl-[10rem]">
       {isRescheduled && (
         <Tooltip content={`${t("rescheduled_by")} ${booking.rescheduler}`}>
           <Badge variant="gray" className="font-mono text-[11px] ltr:mr-2 rtl:ml-2">

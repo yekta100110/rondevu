@@ -19,7 +19,6 @@ import { MembershipRole, SchedulingType } from "@rondevu/prisma/enums";
 import type { RouterOutputs } from "@rondevu/trpc/react";
 import { trpc } from "@rondevu/trpc/react";
 import classNames from "@rondevu/ui/classNames";
-import { ArrowButton } from "@rondevu/ui/components/arrow-button";
 import { UserAvatarGroup } from "@rondevu/ui/components/avatar";
 import { Badge } from "@rondevu/ui/components/badge";
 import { Button } from "@rondevu/ui/components/button";
@@ -585,19 +584,6 @@ export const InfiniteEventTypeList = ({
               <li key={type.id}>
                 <div className="flex w-full items-center justify-between transition-colors duration-150 hover:bg-accent">
                   <div className="group flex w-full max-w-full items-center justify-between overflow-hidden px-4 py-4 sm:px-6">
-                    {!(firstItem && firstItem.id === type.id) && (
-                      <ArrowButton
-                        onClick={() => moveEventType(LIMIT * pageIdx + index, -1)}
-                        arrowDirection="up"
-                      />
-                    )}
-
-                    {!(lastItem && lastItem.id === type.id) && (
-                      <ArrowButton
-                        onClick={() => moveEventType(LIMIT * pageIdx + index, 1)}
-                        arrowDirection="down"
-                      />
-                    )}
                     <MemoizedItem type={type} group={group} readOnly={readOnly} />
                     <div className="hidden shrink-0 items-center gap-2 sm:flex">
                       {!!type.teamId && !isManagedEventType && (
@@ -637,6 +623,21 @@ export const InfiniteEventTypeList = ({
                           </div>
                         </Tooltip>
                       )}
+                      {!isManagedEventType && (
+                        <Tooltip content={t("copy_link")}>
+                          <Button
+                            type="button"
+                            variant="icon"
+                            color="minimal"
+                            StartIcon="link"
+                            aria-label={t("copy_link")}
+                            onClick={() => {
+                              showToast(t("link_copied"), "success");
+                              copyToClipboard(rondevuLink);
+                            }}
+                          />
+                        </Tooltip>
+                      )}
                       <Dropdown modal={false}>
                         <DropdownMenuTrigger asChild data-testid={`event-type-options-${type.id}`}>
                           <Button
@@ -656,6 +657,26 @@ export const InfiniteEventTypeList = ({
                                 StartIcon="pencil"
                                 onClick={() => router.push(`/event-types/${type.id}`)}>
                                 {t("edit")}
+                              </DropdownItem>
+                            </DropdownMenuItem>
+                          )}
+                          {!(firstItem && firstItem.id === type.id) && (
+                            <DropdownMenuItem className="outline-none">
+                              <DropdownItem
+                                type="button"
+                                StartIcon="arrow-up"
+                                onClick={() => moveEventType(LIMIT * pageIdx + index, -1)}>
+                                {t("move_up")}
+                              </DropdownItem>
+                            </DropdownMenuItem>
+                          )}
+                          {!(lastItem && lastItem.id === type.id) && (
+                            <DropdownMenuItem className="outline-none">
+                              <DropdownItem
+                                type="button"
+                                StartIcon="arrow-down"
+                                onClick={() => moveEventType(LIMIT * pageIdx + index, 1)}>
+                                {t("move_down")}
                               </DropdownItem>
                             </DropdownMenuItem>
                           )}

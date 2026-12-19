@@ -5,7 +5,6 @@ import type useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
 import BookingListItem from "@rondevu/web/components/booking/BookingListItem";
 import { createColumnHelper } from "@tanstack/react-table";
 import { useMemo } from "react";
-
 import type { BookingListingStatus, RowData } from "../types";
 
 export function useBookingListColumns({
@@ -76,18 +75,6 @@ export function useBookingListColumns({
         },
       }),
       columnHelper.accessor((row) => row, {
-        id: "attendeeEmail",
-        header: t("attendee_email_variable"),
-        enableColumnFilter: true,
-        enableSorting: false,
-        cell: () => null,
-        meta: {
-          filter: {
-            type: ColumnFilterType.TEXT,
-          },
-        },
-      }),
-      columnHelper.accessor((row) => row, {
         id: "dateRange",
         header: t("date_range"),
         enableColumnFilter: true,
@@ -97,22 +84,7 @@ export function useBookingListColumns({
           filter: {
             type: ColumnFilterType.DATE_RANGE,
             dateRangeOptions: {
-              range: status === "past" ? "past" : status === "cancelled" ? "any" : "future", // upcoming, unconfirmed, recurring are all future-only
-            },
-          },
-        },
-      }),
-      columnHelper.accessor((row) => !isSeparatorRow(row) && row.booking.uid, {
-        id: "bookingUid",
-        header: t("booking_uid"),
-        enableColumnFilter: true,
-        enableSorting: false,
-        cell: () => null,
-        meta: {
-          filter: {
-            type: ColumnFilterType.TEXT,
-            textOptions: {
-              allowedOperators: ["equals"],
+              range: status === "past" ? "past" : status === "cancelled" ? "any" : "future",
             },
           },
         },

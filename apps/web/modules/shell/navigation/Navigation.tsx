@@ -139,12 +139,23 @@ const useNavigationItems = () => {
 export const Navigation = ({ collapsed = false }: { collapsed?: boolean }) => {
   const { desktopNavigationItems } = useNavigationItems();
   const { t } = useLocale();
+  const workspaceItems = desktopNavigationItems.filter((item) => item.group !== "setup");
+  const setupItems = desktopNavigationItems.filter((item) => item.group === "setup");
 
   return (
     <nav
       className={classNames("flex flex-col", collapsed ? "gap-1" : "gap-0.5")}
       aria-label={t("navigation")}>
-      {desktopNavigationItems.map((item) => (
+      {workspaceItems.map((item) => (
+        <NavigationItem key={item.name} item={item} collapsed={collapsed} />
+      ))}
+      {setupItems.length > 0 && (
+        <div
+          aria-hidden="true"
+          className={classNames("my-2 h-px bg-border/50", collapsed ? "mx-1.5" : "mx-2")}
+        />
+      )}
+      {setupItems.map((item) => (
         <NavigationItem key={item.name} item={item} collapsed={collapsed} />
       ))}
     </nav>

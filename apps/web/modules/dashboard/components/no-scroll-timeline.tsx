@@ -25,10 +25,11 @@ const WEEKDAY_ANCHORS = [
   "2026-11-22",
 ];
 
-const DAY_HOUR_HEIGHT = 64;
-const WEEK_HOUR_HEIGHT = 48;
+const DAY_HOUR_HEIGHT = 84;
+const WEEK_HOUR_HEIGHT = 56;
 const TIMELINE_TOP_PAD = 12;
 const TIMELINE_BOTTOM_PAD = 16;
+const MAX_VISIBLE_LANES = 2;
 
 function statusBarClass(booking: HomeBookingDto): string {
   if (booking.displayStatus === "no_show" || booking.creditStatus === "open") {
@@ -69,7 +70,7 @@ export function FullDayTimeline({
     [start, end]
   );
 
-  const heightPx = useCallback((dur: number) => Math.max(28, (dur / 60) * DAY_HOUR_HEIGHT), []);
+  const heightPx = useCallback((dur: number) => Math.max(44, (dur / 60) * DAY_HOUR_HEIGHT), []);
 
   const hours = useMemo(() => {
     const list: number[] = [];
@@ -107,7 +108,7 @@ export function FullDayTimeline({
     >();
 
     for (const block of positioned) {
-      if (block.lanes <= 3 || block.lane < 2) {
+      if (block.lanes <= MAX_VISIBLE_LANES || block.lane < MAX_VISIBLE_LANES - 1) {
         visible.push(block);
       } else {
         const key = block.start;
@@ -220,10 +221,11 @@ export function FullDayTimeline({
           {visibleBlocks.map((block) => {
             const b = block.booking;
             const isSelected = b.id === selectedId;
-            const effectiveLanes = Math.min(3, block.lanes);
+            const effectiveLanes = Math.min(MAX_VISIBLE_LANES, block.lanes);
             const widthPct = 100 / effectiveLanes;
             const blockHeight = heightPx(b.durationMinutes) - 2;
-            const isTallBlock = blockHeight >= 48;
+            const hasAmberSignal =
+              b.historicalNoShowCount > 0 || b.creditStatus === "open" || b.displayStatus === "no_show";
 
             return (
               <button
@@ -253,68 +255,35 @@ export function FullDayTimeline({
                   aria-hidden="true"
                 />
 
-                {isTallBlock ? (
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-medium text-[13px] leading-tight text-foreground">
-                        {b.clientName ?? t("dash_unknown_client")}
-                      </span>
-                      <span className="hidden shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums sm:inline">
-                        {fmtClock(b.startMinute)}–{fmtClock(b.startMinute + b.durationMinutes)}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="truncate text-[11.5px] leading-tight text-muted-foreground">
-                        {b.service}
-                      </span>
-                      {b.creditStatus === "open" && (
-                        <span className="shrink-0 rounded bg-[#F59E0B]/15 px-1.5 py-px font-mono text-[10px] text-[#F59E0B]">
-                          {t("dash_credit_badge")}
-                        </span>
-                      )}
-                      {b.displayStatus === "no_show" && (
-                        <span className="shrink-0 rounded bg-[#F59E0B]/15 px-1.5 py-px font-mono text-[10px] text-[#F59E0B]">
-                          {t("dash_status_no_show")}
-                        </span>
-                      )}
-                      {b.historicalNoShowCount > 0 && (
-                        <span
-                          data-testid="timeline-no-show-history"
-                          className="shrink-0 rounded border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-1.5 py-px font-mono text-[10px] text-[#F59E0B]">
-                          {t("dash_no_show_history_short", { count: b.historicalNoShowCount })}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ) : (
+                <div className="flex min-w-0 flex-col gap-0.5">
                   <div className="flex min-w-0 items-center justify-between gap-2">
-                    <span className="min-w-0 flex-1 truncate text-[12px] leading-none">
-                      <span className="font-medium text-foreground">
-                        {b.clientName ?? t("dash_unknown_client")}
-                      </span>
-                      <span className="text-muted-foreground"> · {b.service}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium text-[13px] leading-[1.25] text-foreground">
+                      {b.clientName ?? t("dash_unknown_client")}
                     </span>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      {b.historicalNoShowCount > 0 && (
-                        <span
-                          data-testid="timeline-no-show-history"
-                          className="rounded border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-1 py-px font-mono text-[10px] text-[#F59E0B]">
-                          {t("dash_no_show_history_short", { count: b.historicalNoShowCount })}
-                        </span>
-                      )}
-                      {effectiveLanes === 1 && (
-                        <span className="hidden font-mono text-[10.5px] text-muted-foreground tabular-nums sm:inline">
-                          {fmtClock(b.startMinute)}–{fmtClock(b.startMinute + b.durationMinutes)}
-                        </span>
-                      )}
-                    </div>
+                    {effectiveLanes === 1 && (
+                      <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums sm:inline">
+                        {fmtClock(b.startMinute)}
+                      </span>
+                    )}
                   </div>
-                )}
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="min-w-0 flex-1 truncate text-[11.5px] leading-[1.2] text-muted-foreground">
+                      {b.service}
+                    </span>
+                    {hasAmberSignal && (
+                      <span
+                        data-testid={b.historicalNoShowCount > 0 ? "timeline-no-show-history" : undefined}
+                        className="size-1.5 shrink-0 rounded-full bg-[#F59E0B]"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                </div>
               </button>
             );
           })}
 
-          {/* Overflow (+N) pills when > 3 overlapping bookings */}
+          {/* Overflow (+N) pills when > 2 overlapping bookings */}
           {overflowBadges.map((ov) => (
             <button
               key={`ov-${ov.start}`}
@@ -327,8 +296,8 @@ export function FullDayTimeline({
               style={{
                 top: `${topPx(ov.start) + 1}px`,
                 height: `${heightPx(ov.end - ov.start) - 2}px`,
-                left: `calc(56px + (100% - 56px - 12px) * ${2 / 3})`,
-                width: `calc((100% - 56px - 12px) / 3 - 4px)`,
+                left: `calc(56px + (100% - 56px - 12px) * ${1 / MAX_VISIBLE_LANES})`,
+                width: `calc((100% - 56px - 12px) / ${MAX_VISIBLE_LANES} - 4px)`,
               }}>
               +{ov.count}
             </button>
@@ -386,7 +355,7 @@ export function NoScrollWeekTimeline({
     const clamped = Math.max(start, Math.min(end, m));
     return TIMELINE_TOP_PAD + ((clamped - start) / 60) * WEEK_HOUR_HEIGHT;
   };
-  const heightPx = (dur: number) => Math.max(22, (dur / 60) * WEEK_HOUR_HEIGHT);
+  const heightPx = (dur: number) => Math.max(32, (dur / 60) * WEEK_HOUR_HEIGHT);
 
   const weekdayFmt = useMemo(
     () => new Intl.DateTimeFormat(i18n.language, { weekday: "short", timeZone: "UTC" }),
@@ -417,7 +386,7 @@ export function NoScrollWeekTimeline({
     <div
       data-testid="no-scroll-week-timeline"
       className="w-full overflow-x-auto rounded-xl border border-border/50 bg-background/40 select-none dark:border-white/[0.06] dark:bg-[#131315]">
-      <div className="min-w-[560px]">
+      <div className="min-w-[780px]">
         {/* Header row: 48px time gutter + 7 equal columns */}
         <div className="grid h-9 shrink-0 grid-cols-[48px_repeat(7,minmax(0,1fr))] gap-1 border-b border-border/60 pr-2 dark:border-white/[0.07]">
           <div />
@@ -506,38 +475,106 @@ export function NoScrollWeekTimeline({
                     />
                   )}
 
-                  {dayBookings.map((b) => {
-                    const isSelected = b.id === selectedId;
-                    const shortName = (b.clientName ?? t("dash_unknown_client")).split(/\s+/)[0] ?? "";
-                    return (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          triggerHaptic("selection");
-                          onSelectBooking(b);
-                        }}
-                        title={`${fmtClock(b.startMinute)} · ${b.clientName ?? t("dash_unknown_client")} · ${b.service}`}
-                        className={cn(
-                          "tactile absolute inset-x-0.5 z-[1] flex items-center justify-between gap-1 overflow-hidden rounded-[6px] border px-1.5 text-left transition-colors",
-                          b.displayStatus === "no_show" || b.creditStatus === "open"
-                            ? "border-[#F59E0B]/40 bg-[#F59E0B]/15 text-foreground"
-                            : isSelected
-                              ? "border-foreground bg-foreground text-background dark:border-[#F4F4F2] dark:bg-[#F4F4F2] dark:text-[#121214]"
-                              : "border-border/70 bg-card text-foreground hover:border-foreground/40 dark:border-white/[0.1] dark:bg-[#222226]"
-                        )}
-                        style={{
-                          top: `${topPx(b.startMinute) + 1}px`,
-                          height: `${heightPx(b.durationMinutes) - 2}px`,
-                        }}>
-                        <span className="truncate font-medium text-[10.5px] leading-none">{shortName}</span>
-                        {b.historicalNoShowCount > 0 && (
-                          <span className="size-1.5 shrink-0 rounded-full bg-[#F59E0B]" aria-hidden="true" />
-                        )}
-                      </button>
+                  {(() => {
+                    const dayPositioned = assignLanes(
+                      dayBookings.map((booking) => ({
+                        booking,
+                        start: booking.startMinute,
+                        end: booking.startMinute + Math.max(15, booking.durationMinutes),
+                      }))
                     );
-                  })}
+                    const visibleDayBlocks: typeof dayPositioned = [];
+                    const dayOverflows = new Map<
+                      number,
+                      { start: number; end: number; count: number; first: HomeBookingDto }
+                    >();
+                    for (const block of dayPositioned) {
+                      if (block.lanes <= MAX_VISIBLE_LANES || block.lane < MAX_VISIBLE_LANES - 1) {
+                        visibleDayBlocks.push(block);
+                      } else {
+                        const existing = dayOverflows.get(block.start);
+                        if (existing) {
+                          existing.count += 1;
+                          existing.end = Math.max(existing.end, block.end);
+                        } else {
+                          dayOverflows.set(block.start, {
+                            start: block.start,
+                            end: block.end,
+                            count: 1,
+                            first: block.booking,
+                          });
+                        }
+                      }
+                    }
+
+                    return (
+                      <>
+                        {visibleDayBlocks.map((block) => {
+                          const b = block.booking;
+                          const isSelected = b.id === selectedId;
+                          const effectiveLanes = Math.min(MAX_VISIBLE_LANES, block.lanes);
+                          const widthPct = 100 / effectiveLanes;
+                          return (
+                            <button
+                              key={b.id}
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                triggerHaptic("selection");
+                                onSelectBooking(b);
+                              }}
+                              title={`${fmtClock(b.startMinute)} · ${b.clientName ?? t("dash_unknown_client")} · ${b.service}`}
+                              className={cn(
+                                "tactile absolute z-[1] flex items-center gap-1 overflow-hidden rounded-[6px] border px-1.5 text-left transition-colors",
+                                b.displayStatus === "no_show" || b.creditStatus === "open"
+                                  ? "border-[#F59E0B]/40 bg-[#F59E0B]/15 text-foreground"
+                                  : isSelected
+                                    ? "border-foreground bg-foreground text-background dark:border-[#F4F4F2] dark:bg-[#F4F4F2] dark:text-[#121214]"
+                                    : "border-border/70 bg-card text-foreground hover:border-foreground/40 dark:border-white/[0.1] dark:bg-[#222226]"
+                              )}
+                              style={{
+                                top: `${topPx(b.startMinute) + 1}px`,
+                                height: `${heightPx(b.durationMinutes) - 2}px`,
+                                left: `calc(2px + (100% - 4px) * ${(block.lane * widthPct) / 100})`,
+                                width: `calc((100% - 4px) * ${widthPct / 100} - ${effectiveLanes > 1 ? 2 : 0}px)`,
+                              }}>
+                              <span className="shrink-0 font-mono text-[10px] opacity-75 tabular-nums">
+                                {fmtClock(b.startMinute)}
+                              </span>
+                              <span className="min-w-0 flex-1 truncate font-medium text-[11.5px] leading-none">
+                                {b.clientName ?? t("dash_unknown_client")}
+                              </span>
+                              {b.historicalNoShowCount > 0 && (
+                                <span
+                                  className="size-1.5 shrink-0 rounded-full bg-[#F59E0B]"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+                        {Array.from(dayOverflows.values()).map((ov) => (
+                          <button
+                            key={`wk-ov-${key}-${ov.start}`}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              triggerHaptic("selection");
+                              onSelectBooking(ov.first);
+                            }}
+                            className="tactile absolute z-[2] flex items-center justify-center rounded-[6px] border border-border/70 bg-muted/90 font-mono font-medium text-[10px] text-foreground hover:bg-accent"
+                            style={{
+                              top: `${topPx(ov.start) + 1}px`,
+                              height: `${heightPx(ov.end - ov.start) - 2}px`,
+                              left: `calc(2px + (100% - 4px) * ${1 / MAX_VISIBLE_LANES})`,
+                              width: `calc((100% - 4px) / ${MAX_VISIBLE_LANES} - 2px)`,
+                            }}>
+                            +{ov.count}
+                          </button>
+                        ))}
+                      </>
+                    );
+                  })()}
                 </div>
               );
             })}

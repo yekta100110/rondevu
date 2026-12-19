@@ -16,7 +16,7 @@ import { useBookingListData } from "~/bookings/hooks/useBookingListData";
 import { useBookingStatusTab } from "~/bookings/hooks/useBookingStatusTab";
 import { useFacetedUniqueValues } from "~/bookings/hooks/useFacetedUniqueValues";
 import { useListAutoSelector } from "~/bookings/hooks/useListAutoSelector";
-import { DataTableFilters, DataTableSegment } from "~/data-table/components";
+import { DataTableFilters } from "~/data-table/components";
 import { useDataTable } from "~/data-table/hooks/useDataTable";
 import { useDisplayedFilterCount } from "~/data-table/hooks/useDisplayedFilterCount";
 import {
@@ -87,7 +87,7 @@ function BookingListInner({
   const { t } = useLocale();
   const user = useMeQuery().data;
   const setSelectedBookingUid = useBookingDetailsSheetStore((state) => state.setSelectedBookingUid);
-  const [showFilters, setShowFilters] = useState(true);
+  const [showFilters, setShowFilters] = useState(false);
 
   // Handle auto-selection for list view
   useListAutoSelector(bookings);
@@ -177,8 +177,6 @@ function BookingListInner({
         {/* Desktop: auto-pushed to right via flex-grow spacer, Mobile: continue on second row */}
         <div className="hidden grow md:block" />
 
-        <DataTableSegment.Select />
-        {/* <BookingsCsvDownload status={status} /> */}
         {bookingsV3Enabled && <ViewToggleButton bookingsV3Enabled={bookingsV3Enabled} />}
       </div>
       {displayedFilterCount > 0 && showFilters && (
@@ -190,7 +188,6 @@ function BookingListInner({
           <div className="hidden flex-grow md:block" />
 
           <DataTableFilters.ClearFiltersButton />
-          <DataTableSegment.SaveButton />
         </div>
       )}
       <div className="mt-4">

@@ -36,7 +36,7 @@ export interface TeamBookingWithStaff {
   status: ConfirmationDisplayStatus;
 }
 
-const HOUR_HEIGHT_PX = 64;
+const HOUR_HEIGHT_PX = 84;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -267,90 +267,171 @@ export function TeamDaySchedule({
         </div>
       )}
 
-      {/* Confirmation List View (Desktop & Mobile) */}
+      {/* Confirmation List View (Desktop 5-column table, Mobile/Tablet cards) */}
       {mode === "list" ? (
-        <div className="w-full overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("dash_col_time")}</TableHead>
-                <TableHead>{t("dash_col_staff")}</TableHead>
-                <TableHead>{t("dash_col_customer")}</TableHead>
-                <TableHead className="hidden md:table-cell">{t("dash_col_service")}</TableHead>
-                <TableHead>{t("dash_col_confirmation")}</TableHead>
-                <TableHead className="text-right">{t("dash_col_actions")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredEntries.map((entry) => {
-                const { booking, staff, status } = entry;
-                const isSelected = booking.bookingId === selectedBookingId;
-                const calledTime = formatCalledTime(
-                  booking.voiceCall?.calledAt,
-                  schedule.timeZone,
-                  i18n.language
-                );
-                return (
-                  <TableRow
-                    key={booking.bookingId}
-                    onClick={() => onSelectBooking(entry)}
-                    className={cn(
-                      "cursor-pointer transition-colors",
-                      isSelected ? "bg-accent/70" : "hover:bg-muted/35"
-                    )}>
-                    <TableCell className="tnum font-mono text-xs text-foreground">
-                      {fmtClock(booking.startMinute)}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-muted font-medium text-[10px] text-foreground">
-                          {getInitials(staff.name)}
-                        </span>
-                        <span className="max-w-[120px] truncate text-xs font-medium text-foreground">
-                          {staff.name}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="min-w-0">
-                        <p className="max-w-[160px] truncate font-medium text-xs text-foreground">
-                          {booking.customerName ?? t("dash_unknown_client")}
-                        </p>
-                        {booking.customerPhone && (
-                          <p className="tnum font-mono text-[11px] text-muted-foreground">
-                            {booking.customerPhone}
+        <>
+          <div className="hidden w-full overflow-x-auto lg:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[72px]">{t("dash_col_time")}</TableHead>
+                  <TableHead className="min-w-[200px]">{t("dash_col_customer")}</TableHead>
+                  <TableHead className="min-w-[180px]">{t("dash_col_service")}</TableHead>
+                  <TableHead className="w-[136px]">{t("dash_col_confirmation")}</TableHead>
+                  <TableHead className="w-auto text-right">{t("dash_col_actions")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredEntries.map((entry) => {
+                  const { booking, staff, status } = entry;
+                  const isSelected = booking.bookingId === selectedBookingId;
+                  const calledTime = formatCalledTime(
+                    booking.voiceCall?.calledAt,
+                    schedule.timeZone,
+                    i18n.language
+                  );
+                  return (
+                    <TableRow
+                      key={booking.bookingId}
+                      onClick={() => onSelectBooking(entry)}
+                      className={cn(
+                        "cursor-pointer transition-colors",
+                        isSelected ? "bg-accent/70" : "hover:bg-muted/35"
+                      )}>
+                      <TableCell className="tnum w-[72px] font-mono text-xs text-foreground">
+                        {fmtClock(booking.startMinute)}
+                      </TableCell>
+                      <TableCell className="min-w-[200px]">
+                        <div className="min-w-0">
+                          <p
+                            title={booking.customerName ?? t("dash_unknown_client")}
+                            className={cn(
+                              "truncate font-medium text-[13px] text-foreground leading-snug",
+                              status === "cancelled" && "line-through opacity-70"
+                            )}>
+                            {booking.customerName ?? t("dash_unknown_client")}
                           </p>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden max-w-[160px] truncate text-xs text-muted-foreground md:table-cell">
-                      {booking.serviceTitle}
-                    </TableCell>
-                    <TableCell>
-                      <div className="grid gap-0.5">
-                        <ConfirmationBadge status={status} />
-                        {calledTime && (
-                          <span className="type-micro tnum text-muted-foreground">
-                            {t("confirm_called_at", { time: calledTime })}
-                          </span>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div
-                        className="inline-flex items-center justify-end gap-1"
-                        onClick={(e) => e.stopPropagation()}
-                        onKeyDown={(e) => e.stopPropagation()}>
-                        <ConfirmationQuickButtons booking={booking} handlers={handlers} />
-                        <ConfirmationActionMenu booking={booking} handlers={handlers} />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+                          {booking.customerPhone && (
+                            <p className="tnum font-mono text-[11.5px] text-muted-foreground">
+                              {booking.customerPhone}
+                            </p>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="min-w-[180px]">
+                        <div className="min-w-0">
+                          <p
+                            title={booking.serviceTitle}
+                            className="truncate text-xs text-foreground leading-snug">
+                            {booking.serviceTitle}
+                          </p>
+                          <div className="mt-0.5 flex items-center gap-1.5">
+                            <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border bg-muted font-medium text-[9px] text-foreground">
+                              {getInitials(staff.name)}
+                            </span>
+                            <span className="truncate text-[11.5px] text-muted-foreground">{staff.name}</span>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="w-[136px]">
+                        <div className="grid gap-0.5">
+                          <ConfirmationBadge status={status} />
+                          {calledTime && (
+                            <span className="type-micro tnum text-muted-foreground">
+                              {t("confirm_called_at", { time: calledTime })}
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="w-auto text-right">
+                        <div
+                          className="inline-flex items-center justify-end gap-1"
+                          onClick={(e) => e.stopPropagation()}
+                          onKeyDown={(e) => e.stopPropagation()}>
+                          <ConfirmationQuickButtons booking={booking} handlers={handlers} />
+                          <ConfirmationActionMenu booking={booking} handlers={handlers} />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+
+          <div className="grid gap-2 lg:hidden">
+            {filteredEntries.map((entry) => {
+              const { booking, staff, status } = entry;
+              const isSelected = booking.bookingId === selectedBookingId;
+              const calledTime = formatCalledTime(
+                booking.voiceCall?.calledAt,
+                schedule.timeZone,
+                i18n.language
+              );
+              return (
+                <div
+                  key={booking.bookingId}
+                  onClick={() => onSelectBooking(entry)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelectBooking(entry);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  className={cn(
+                    "tactile relative overflow-hidden rounded-xl border bg-card p-3.5 pl-4 text-left transition-colors",
+                    isSelected ? "border-foreground bg-accent/50" : "border-border hover:border-foreground/25"
+                  )}>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "pointer-events-none absolute inset-y-0 left-0 w-[3px]",
+                      confirmationAccentBarClass(status)
+                    )}
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="tnum font-mono text-xs text-muted-foreground">
+                      {fmtClock(booking.startMinute)}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {calledTime && (
+                        <span className="type-micro tnum text-muted-foreground">
+                          {t("confirm_called_at", { time: calledTime })}
+                        </span>
+                      )}
+                      <ConfirmationBadge status={status} />
+                    </div>
+                  </div>
+                  <p
+                    className={cn(
+                      "mt-1 line-clamp-2 font-medium text-[14px] text-foreground leading-snug",
+                      status === "cancelled" && "line-through opacity-70"
+                    )}>
+                    {booking.customerName ?? t("dash_unknown_client")}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {booking.serviceTitle}
+                    {schedule.staff.length > 1 ? ` · ${staff.name}` : ""}
+                  </p>
+                  {booking.customerPhone && (
+                    <p className="tnum mt-0.5 font-mono text-[11.5px] text-muted-foreground">
+                      {booking.customerPhone}
+                    </p>
+                  )}
+                  <div
+                    className="mt-2.5 flex items-center justify-between gap-2 border-border/60 border-t pt-2"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}>
+                    <ConfirmationQuickButtons booking={booking} handlers={handlers} />
+                    <ConfirmationActionMenu booking={booking} handlers={handlers} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
       ) : (
         <>
           {/* Mobile (<768px): Staff Selector Strip + Chronological Cards */}
@@ -475,7 +556,7 @@ export function TeamDaySchedule({
                       return (
                         <div
                           key={member.userId}
-                          className="relative flex min-w-[184px] flex-1 items-center justify-between gap-2 px-3 py-2.5">
+                          className="relative flex min-w-[232px] flex-1 items-center justify-between gap-2 px-3 py-2.5">
                           <div className="flex min-w-0 items-center gap-2">
                             <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted font-medium text-[11px] text-foreground">
                               {getInitials(member.name)}
@@ -548,10 +629,9 @@ export function TeamDaySchedule({
                       const memberBookings = member.bookings.filter(
                         (b) => filter === "all" || deriveConfirmationStatus(b) === filter
                       );
-                      const isCompactCol = schedule.staff.length >= 4;
 
                       return (
-                        <div key={member.userId} className="relative min-w-[184px] flex-1">
+                        <div key={member.userId} className="relative min-w-[232px] flex-1">
                           {memberBookings.map((booking) => {
                             const status = deriveConfirmationStatus(booking);
                             const topPx = Math.max(
@@ -559,7 +639,7 @@ export function TeamDaySchedule({
                               ((booking.startMinute - startHour * 60) / 60) * HOUR_HEIGHT_PX
                             );
                             const rawHeightPx = (Math.max(15, booking.durationMinutes) / 60) * HOUR_HEIGHT_PX;
-                            const heightPx = Math.max(46, rawHeightPx - 3);
+                            const heightPx = Math.max(56, rawHeightPx - 3);
                             const isSelected = booking.bookingId === selectedBookingId;
                             const entry: TeamBookingWithStaff = { booking, staff: member, status };
 
@@ -575,9 +655,10 @@ export function TeamDaySchedule({
                                     onSelectBooking(entry);
                                   }
                                 }}
+                                title={`${fmtClock(booking.startMinute)} · ${booking.customerName ?? t("dash_unknown_client")} · ${booking.serviceTitle}`}
                                 style={{ top: `${topPx + 1}px`, height: `${heightPx}px` }}
                                 className={cn(
-                                  "tactile group absolute inset-x-1.5 z-[5] overflow-hidden rounded-lg border bg-card px-2.5 py-1.5 pl-3 text-left transition-colors",
+                                  "tactile group absolute inset-x-1.5 z-[5] flex flex-col justify-center overflow-hidden rounded-lg border bg-card px-2.5 py-1.5 pl-3 text-left transition-colors",
                                   isSelected
                                     ? "z-10 border-foreground bg-accent/80 shadow-sm"
                                     : "border-border/85 hover:border-foreground/35"
@@ -589,33 +670,35 @@ export function TeamDaySchedule({
                                     confirmationAccentBarClass(status)
                                   )}
                                 />
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="type-micro tnum font-mono text-muted-foreground">
+                                <div className="flex min-w-0 items-center justify-between gap-1.5">
+                                  <p
+                                    className={cn(
+                                      "min-w-0 flex-1 truncate font-medium text-[13px] text-foreground leading-snug",
+                                      status === "cancelled" && "line-through opacity-70"
+                                    )}>
+                                    {booking.customerName ?? t("dash_unknown_client")}
+                                  </p>
+                                  <ConfirmationBadge status={status} compact />
+                                </div>
+                                <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[11.5px] text-muted-foreground leading-tight">
+                                  <span className="tnum shrink-0 font-mono text-[11px]">
                                     {fmtClock(booking.startMinute)}
                                   </span>
-                                  <div className="flex items-center gap-1">
-                                    <ConfirmationBadge status={status} compact={isCompactCol} />
-                                    <div className="opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-                                      <ConfirmationActionMenu
-                                        booking={booking}
-                                        handlers={handlers}
-                                        triggerClassName="size-5 rounded-md"
-                                      />
-                                    </div>
-                                  </div>
+                                  <span aria-hidden="true" className="shrink-0">
+                                    ·
+                                  </span>
+                                  <span className="min-w-0 flex-1 truncate">{booking.serviceTitle}</span>
                                 </div>
-                                <p
-                                  className={cn(
-                                    "truncate font-medium text-[13px] text-foreground leading-tight",
-                                    status === "cancelled" && "line-through opacity-70"
-                                  )}>
-                                  {booking.customerName ?? t("dash_unknown_client")}
-                                </p>
-                                {heightPx >= 58 && (
-                                  <p className="truncate text-muted-foreground text-xs leading-tight">
-                                    {booking.serviceTitle}
-                                  </p>
-                                )}
+                                <div
+                                  onClick={(e) => e.stopPropagation()}
+                                  onKeyDown={(e) => e.stopPropagation()}
+                                  className="absolute top-1.5 right-1.5 z-10 rounded-md bg-card/95 opacity-0 backdrop-blur-xs transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                                  <ConfirmationActionMenu
+                                    booking={booking}
+                                    handlers={handlers}
+                                    triggerClassName="size-6 rounded-md"
+                                  />
+                                </div>
                               </div>
                             );
                           })}

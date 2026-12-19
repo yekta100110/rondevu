@@ -6051,5 +6051,8 @@
   "stats_voice_manage_link": "Go to voice confirmation settings",
   "stats_staff_col_revenue": "Est. Revenue",
   "stats_revenue_footnote": "Revenue figures are estimated from service prices and do not represent actual accounting records.",
-  "stats_revenue_empty_hint": "Add prices to your services to see your revenue summary here."
+  "stats_revenue_empty_hint": "Add prices to your services to see your revenue summary here.",
+  "whatsapp_support": "WhatsApp Support",
+  "move_up": "Move up",
+  "move_down": "Move down"
 }
