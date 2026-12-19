@@ -1,15 +1,13 @@
 "use client";
 
 import {
-  CircleHelpIcon,
   EllipsisIcon,
   LogOutIcon,
-  MapIcon,
+  MessageCircleIcon,
   MoonIcon,
-  SettingsIcon,
+  PaintbrushIcon,
   UserIcon,
 } from "@coss/ui/icons";
-import { ROADMAP } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
 import classNames from "@rondevu/ui/classNames";
@@ -23,22 +21,9 @@ import {
 import { Tooltip } from "@rondevu/ui/components/tooltip";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-declare global {
-  interface Window {
-    Support?: {
-      open: () => void;
-      shouldShowTriggerButton: (showTrigger: boolean) => void;
-    };
-    Beacon?: BeaconFunction;
-  }
-}
-
-type BeaconFunction = {
-  (command: "session-data", data: Record<string, string | number>): void;
-  (...args: unknown[]): void;
-};
+const WHATSAPP_SUPPORT_URL = "https://wa.me/905521191987";
 
 interface UserDropdownProps {
   small?: boolean;
@@ -48,50 +33,7 @@ interface UserDropdownProps {
 export function UserDropdown({ small, align }: UserDropdownProps) {
   const { t } = useLocale();
   const { data: user, isPending } = useMeQuery();
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const sendSessionData = () => {
-      const Beacon = window.Beacon;
-      if (Beacon) {
-        Beacon("session-data", {
-          username: user?.username || "Unknown",
-          screenResolution: `${screen.width}x${screen.height}`,
-        });
-        return true;
-      }
-      return false;
-    };
-
-    if (!sendSessionData()) {
-      const intervalId = setInterval(() => {
-        if (sendSessionData()) {
-          clearInterval(intervalId);
-        }
-      }, 1000);
-
-      return () => clearInterval(intervalId);
-    }
-  }, [user?.username]);
-
   const [menuOpen, setMenuOpen] = useState(false);
-  const [openSupportAfterClose, setOpenSupportAfterClose] = useState(false);
-
-  const handleHelpClick = () => {
-    setOpenSupportAfterClose(true);
-    setMenuOpen(false);
-  };
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!menuOpen && openSupportAfterClose) {
-      setTimeout(() => {
-        window.Support?.open();
-      }, 0);
-      setOpenSupportAfterClose(false);
-    }
-  }, [menuOpen, openSupportAfterClose]);
 
   if (!user && !isPending) {
     return null;
@@ -175,17 +117,6 @@ export function UserDropdown({ small, align }: UserDropdownProps) {
               <span>{t("my_profile")}</span>
             </Link>
             <Link
-              href="/settings/my-account/general"
-              role="menuitem"
-              onClick={() => {
-                triggerHaptic("selection");
-                close();
-              }}
-              className={menuLinkClass}>
-              <SettingsIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span>{t("my_settings")}</span>
-            </Link>
-            <Link
               href="/settings/my-account/out-of-office"
               role="menuitem"
               onClick={() => {
@@ -196,11 +127,22 @@ export function UserDropdown({ small, align }: UserDropdownProps) {
               <MoonIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span>{t("out_of_office")}</span>
             </Link>
+            <Link
+              href="/settings/my-account/appearance"
+              role="menuitem"
+              onClick={() => {
+                triggerHaptic("selection");
+                close();
+              }}
+              className={menuLinkClass}>
+              <PaintbrushIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span>{t("appearance")}</span>
+            </Link>
 
             <OriginMenuSeparator />
 
             <a
-              href={ROADMAP}
+              href={WHATSAPP_SUPPORT_URL}
               target="_blank"
               rel="noreferrer"
               role="menuitem"
@@ -209,17 +151,9 @@ export function UserDropdown({ small, align }: UserDropdownProps) {
                 close();
               }}
               className={menuLinkClass}>
-              <MapIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span>{t("visit_roadmap")}</span>
+              <MessageCircleIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{t("whatsapp_support")}</span>
             </a>
-            <OriginMenuItem
-              onSelect={() => {
-                triggerHaptic("selection");
-                handleHelpClick();
-              }}>
-              <CircleHelpIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span>{t("help")}</span>
-            </OriginMenuItem>
 
             <OriginMenuSeparator />
 

@@ -1,14 +1,11 @@
 "use client";
 
-import { ArrowLeftIcon, ArrowRightIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from "@coss/ui/icons";
-import { ENABLE_PROFILE_SWITCHER, IS_VISUAL_REGRESSION_TESTING, WEBAPP_URL } from "@rondevu/lib/constants";
-import { getPlaceholderAvatar } from "@rondevu/lib/defaultAvatarImage";
+import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "@coss/ui/icons";
+import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { useIsStandalone } from "@rondevu/lib/hooks/useIsStandalone";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
 import classNames from "@rondevu/ui/classNames";
-import { Avatar } from "@rondevu/ui/components/avatar";
-import { Credits } from "@rondevu/ui/components/credits";
 import {
   REDUCED_TRANSITION,
   SPRINGS,
@@ -26,7 +23,6 @@ import { Wordmark } from "./components/Wordmark";
 import { Navigation } from "./navigation/Navigation";
 import type { NavigationItemType } from "./navigation/NavigationItem";
 import { NavigationItem } from "./navigation/NavigationItem";
-import { ProfileDropdown } from "./user-dropdown/ProfileDropdown";
 import { UserDropdown } from "./user-dropdown/UserDropdown";
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = "rondevu-sidebar-collapsed";
@@ -157,34 +153,16 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
           </Link>
 
           {!collapsed && (
-            <div className="flex items-center gap-1">
-              <div className="hidden todesktop:flex">
-                <button
-                  type="button"
-                  onClick={() => window.history.back()}
-                  aria-label="Back"
-                  className="rounded-md p-1 text-muted-foreground hover:text-foreground">
-                  <ArrowLeftIcon className="size-4 shrink-0" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => window.history.forward()}
-                  aria-label="Forward"
-                  className="rounded-md p-1 text-muted-foreground hover:text-foreground">
-                  <ArrowRightIcon className="size-4 shrink-0" />
-                </button>
-              </div>
-              <Tooltip side="right" sideOffset={8} content={`${toggleLabel} (⌘B)`}>
-                <button
-                  type="button"
-                  onClick={toggleCollapsed}
-                  aria-label={toggleLabel}
-                  data-testid="sidebar-collapse-toggle"
-                  className="tactile flex size-7 items-center justify-center rounded-[8px] text-muted-foreground transition-colors touch-manipulation hover:bg-foreground/[0.05] hover:text-foreground active:scale-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-sidebar dark:hover:bg-white/[0.06]">
-                  <PanelLeftCloseIcon className="size-4 shrink-0" aria-hidden="true" />
-                </button>
-              </Tooltip>
-            </div>
+            <Tooltip side="right" sideOffset={8} content={`${toggleLabel} (⌘B)`}>
+              <button
+                type="button"
+                onClick={toggleCollapsed}
+                aria-label={toggleLabel}
+                data-testid="sidebar-collapse-toggle"
+                className="tactile flex size-7 items-center justify-center rounded-[8px] text-muted-foreground transition-colors touch-manipulation hover:bg-foreground/[0.05] hover:text-foreground active:scale-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-sidebar dark:hover:bg-white/[0.06]">
+                <PanelLeftCloseIcon className="size-4 shrink-0" aria-hidden="true" />
+              </button>
+            </Tooltip>
           )}
         </div>
 
@@ -215,35 +193,9 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
               <NavigationItem item={SETTINGS_NAV_ITEM} collapsed={collapsed} />
             </nav>
 
-            {!IS_VISUAL_REGRESSION_TESTING && !collapsed && <Credits />}
-
-            {user?.org ? (
-              !ENABLE_PROFILE_SWITCHER ? (
-                <div className="flex items-center gap-1">
-                  <Link
-                    href="/settings/my-account/profile"
-                    className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] p-2 text-sm hover:bg-foreground/[0.045] dark:hover:bg-white/[0.05]">
-                    <Avatar
-                      alt={`${user.org.name} logo`}
-                      imageSrc={getPlaceholderAvatar(user.org.logoUrl, user.org.name)}
-                      size="xsm"
-                    />
-                    {!collapsed && <span className="truncate font-medium">{user.org.name}</span>}
-                  </Link>
-                  {!collapsed && (
-                    <div data-testid="user-dropdown-trigger" className="flex">
-                      <UserDropdown small align="start" />
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <ProfileDropdown />
-              )
-            ) : (
-              <div data-testid="user-dropdown-trigger" className="w-full">
-                <UserDropdown small={collapsed} align="start" />
-              </div>
-            )}
+            <div data-testid="user-dropdown-trigger" className="w-full">
+              <UserDropdown small={collapsed} align="start" />
+            </div>
           </div>
         </LayoutGroup>
       </motion.aside>

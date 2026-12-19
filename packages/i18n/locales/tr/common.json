@@ -6050,5 +6050,8 @@
   "stats_voice_manage_link": "Sesli teyit ayarlarına git",
   "stats_staff_col_revenue": "Tahmini Ciro",
   "stats_revenue_footnote": "Ciro tutarları hizmet fiyatlarından hesaplanan tahmini değerlerdir; fiili tahsilat veya muhasebe kaydı değildir.",
-  "stats_revenue_empty_hint": "Hizmetlerinize fiyat eklediğinizde ciro özeti burada hesaplanır."
+  "stats_revenue_empty_hint": "Hizmetlerinize fiyat eklediğinizde ciro özeti burada hesaplanır.",
+  "whatsapp_support": "WhatsApp Destek",
+  "move_up": "Yukarı taşı",
+  "move_down": "Aşağı taşı"
 }

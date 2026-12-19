@@ -130,7 +130,7 @@ export function ShellMain(props: LayoutProps) {
         <div
           className={classNames(
             "mb-4 flex items-center md:mb-6",
-            !props.disableSticky && "sticky top-0 z-10 bg-background/85 backdrop-blur-md md:top-14"
+            props.disableSticky === false && "sticky top-0 z-10 bg-background/85 backdrop-blur-md md:top-14"
           )}>
           {!!props.backPath && (
             <Button
