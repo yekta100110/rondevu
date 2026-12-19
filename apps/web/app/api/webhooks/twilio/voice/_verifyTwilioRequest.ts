@@ -57,35 +57,86 @@ export function resolveAppBaseUrl(request: NextRequest): string {
   return `${url.protocol}//${url.host}`;
 }
 
+function buildSearchCandidates(reqUrl: URL): string[] {
+  const candidates = new Set<string>();
+  const rawSearch = reqUrl.search;
+  candidates.add(rawSearch);
+
+  if (rawSearch.length > 1) {
+    // NextRequest normalizes query strings via URLSearchParams (spaces become "+"),
+    // while Twilio signs the exact URL from <Gather action="..."> where spaces are "%20".
+    candidates.add(rawSearch.replace(/\+/g, "%20"));
+
+    // Cover encodeURIComponent serialization for characters like ! ' ( ) * that
+    // URLSearchParams encodes differently from encodeURIComponent.
+    const encodedPairs: string[] = [];
+    reqUrl.searchParams.forEach((value, key) => {
+      encodedPairs.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
+    });
+    if (encodedPairs.length > 0) {
+      candidates.add(`?${encodedPairs.join("&")}`);
+    }
+  }
+
+  return Array.from(candidates);
+}
+
+export function buildCandidateWebhookUrls(request: NextRequest): string[] {
+  const reqUrl = new URL(request.url);
+  const origins = new Set<string>();
+
+  const forwardedProto = firstHeaderToken(request.headers.get("x-forwarded-proto"));
+  const forwardedHost =
+    firstHeaderToken(request.headers.get("x-forwarded-host")) ||
+    firstHeaderToken(request.headers.get("host"));
+  if (forwardedProto && forwardedHost) {
+    origins.add(`${forwardedProto}://${forwardedHost}`);
+  }
+
+  if (process.env.NEXT_PUBLIC_WEBAPP_URL) {
+    origins.add(process.env.NEXT_PUBLIC_WEBAPP_URL.trim().replace(/\/$/, ""));
+  }
+
+  origins.add(reqUrl.origin);
+
+  const searchCandidates = buildSearchCandidates(reqUrl);
+  const urls = new Set<string>();
+
+  for (const origin of Array.from(origins)) {
+    for (const search of searchCandidates) {
+      urls.add(`${origin}${reqUrl.pathname}${search}`);
+    }
+  }
+
+  return Array.from(urls);
+}
+
 export function verifyTwilioWebhookRequest(request: NextRequest, params: Record<string, string>): boolean {
   const config = getTwilioVoiceConfig();
   const signature = request.headers.get("x-twilio-signature");
 
   const validateAgainstCandidates = (): boolean => {
-    const primaryUrl = resolvePublicRequestUrl(request);
-    if (
-      validateTwilioSignature({
-        url: primaryUrl,
-        params,
-        signature,
-        authToken: config.authToken,
-      })
-    ) {
-      return true;
-    }
-
-    // Reverse proxies (Traefik/Cloudflare/Docker) can rewrite internal host/port; also check canonical webapp URL.
-    if (process.env.NEXT_PUBLIC_WEBAPP_URL) {
-      const reqUrl = new URL(request.url);
-      const canonicalUrl = `${resolveAppBaseUrl(request)}${reqUrl.pathname}${reqUrl.search}`;
-      if (canonicalUrl !== primaryUrl) {
-        return validateTwilioSignature({
-          url: canonicalUrl,
+    const candidateUrls = buildCandidateWebhookUrls(request);
+    for (const url of candidateUrls) {
+      if (
+        validateTwilioSignature({
+          url,
           params,
           signature,
           authToken: config.authToken,
-        });
+        })
+      ) {
+        return true;
       }
+    }
+
+    if (process.env.NODE_ENV !== "test") {
+      const reqUrl = new URL(request.url);
+      console.warn("[twilio-voice] Invalid Twilio webhook signature", {
+        pathname: reqUrl.pathname,
+        hasSignature: Boolean(signature),
+        candidateCount: candidateUrls.length,
+      });
     }
 
     return false;
