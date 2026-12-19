@@ -1,14 +1,23 @@
-import { describe, expect, it } from "vitest";
+import process from "node:process";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildGatherResponseTwiml,
   buildVoiceConfirmationTwiml,
   computeTwilioSignature,
+  getTwilioVoiceConfig,
+  getTwilioVoiceConfigSummary,
   isTwilioVoiceSimulationMode,
   placeTwilioVoiceCall,
   validateTwilioSignature,
+  verifyTwilioVoiceAccount,
 } from "./twilioVoice";
 
 describe("twilioVoice", () => {
+  const originalEnv = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+  });
   it("builds valid Turkish TwiML with Gather numDigits=1 and XML escaping", () => {
     const xml = buildVoiceConfirmationTwiml({
       businessName: "Güzellik & Bakım <Studio>",
@@ -72,5 +81,86 @@ describe("twilioVoice", () => {
       statusCallbackUrl: "https://rondevu.org/status",
     });
     expect(invalidResult.success).toBe(false);
+  });
+
+  it("reads trimmed Twilio env keys with SMS fallback and never exposes secrets in summary", () => {
+    process.env.TWILIO_SID = " AC-test-account-sid-example ";
+    process.env.TWILIO_TOKEN = " secret-token-value ";
+    process.env.TWILIO_VOICE_FROM_NUMBER = "+905521191987";
+    process.env.TWILIO_PHONE_NUMBER = "+14155553253";
+    delete process.env.TWILIO_ACCOUNT_SID;
+    delete process.env.TWILIO_AUTH_TOKEN;
+
+    const config = getTwilioVoiceConfig();
+    expect(config.accountSid).toBe("AC-test-account-sid-example");
+    expect(config.authToken).toBe("secret-token-value");
+    expect(config.fromNumber).toBe("+905521191987");
+
+    const summary = getTwilioVoiceConfigSummary();
+    expect(summary.configured).toBe(true);
+    expect(summary.accountSidSource).toBe("TWILIO_SID");
+    expect(summary.authTokenSource).toBe("TWILIO_TOKEN");
+    expect(summary.fromNumberSource).toBe("TWILIO_VOICE_FROM_NUMBER");
+    expect(summary.fromNumberMasked).toBe("+90******1987");
+    expect(JSON.stringify(summary)).not.toContain("secret-token-value");
+    expect(JSON.stringify(summary)).not.toContain("AC-test-account-sid-example");
+  });
+
+  it("verifies Twilio account and matches verified OutgoingCallerId read-only", async () => {
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.endsWith("/IncomingPhoneNumbers.json")) {
+        return new Response(
+          JSON.stringify({
+            incoming_phone_numbers: [{ phone_number: "+14155553253", capabilities: { voice: true } }],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith("/OutgoingCallerIds.json")) {
+        return new Response(
+          JSON.stringify({
+            outgoing_caller_ids: [{ phone_number: "+905521191987" }],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(
+        JSON.stringify({ status: "active", type: "Trial", friendly_name: "Test Account" }),
+        { status: 200 }
+      );
+    }) as unknown as typeof fetch;
+
+    const res = await verifyTwilioVoiceAccount(
+      { accountSid: "AC123", authToken: "tok", fromNumber: "+905521191987" },
+      mockFetch
+    );
+
+    expect(res.ok).toBe(true);
+    expect(res.accountStatus).toBe("active");
+    expect(res.accountType).toBe("Trial");
+    expect(res.fromNumberMatch).toBe("outgoing_caller_id");
+    expect(res.incomingVoiceCount).toBe(1);
+    expect(res.verifiedCallerIdCount).toBe(1);
+  });
+
+  it("supports inline TwiML dry-run simulation without outbound HTTP calls", async () => {
+    const twiml = buildVoiceConfirmationTwiml({
+      businessName: "Test Klinik",
+      customerName: "Ali",
+      timeLabel: "saat 10:00",
+      gatherActionUrl: "https://rondevu.org/api/webhooks/twilio/voice/gather?test=1",
+    });
+
+    const result = await placeTwilioVoiceCall({
+      to: "0555 111 22 33",
+      twiml,
+      forceSimulation: true,
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.mode).toBe("simulation");
+    expect(result.normalizedTo).toBe("+905551112233");
+    expect(result.callSid).toMatch(/^SIM_/);
   });
 });

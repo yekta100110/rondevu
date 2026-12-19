@@ -8,16 +8,48 @@ export interface TwilioVoiceConfig {
   fromNumber: string | undefined;
 }
 
+export interface TwilioVoiceConfigSummary {
+  configured: boolean;
+  mode: "twilio" | "simulation";
+  forcedSimulation: boolean;
+  hasAccountSid: boolean;
+  accountSidSource: "TWILIO_SID" | "TWILIO_ACCOUNT_SID" | null;
+  hasAuthToken: boolean;
+  authTokenSource: "TWILIO_TOKEN" | "TWILIO_AUTH_TOKEN" | null;
+  fromNumberMasked: string | null;
+  fromNumberSource: "TWILIO_VOICE_FROM_NUMBER" | "TWILIO_PHONE_NUMBER" | null;
+  voiceFromNumberMasked: string | null;
+  smsFromNumberMasked: string | null;
+  hasMessagingSid: boolean;
+  hasVerifySid: boolean;
+  webhookBaseUrl: string;
+}
+
+export interface TwilioVoiceAccountVerification {
+  ok: boolean;
+  accountStatus?: string;
+  accountType?: string;
+  friendlyName?: string;
+  fromNumberMasked?: string | null;
+  fromNumberMatch?: "incoming_voice" | "incoming_no_voice" | "outgoing_caller_id" | "not_found";
+  incomingVoiceCount?: number;
+  verifiedCallerIdCount?: number;
+  error?: string;
+}
+
 export interface PlaceVoiceCallInput {
   to: string;
-  twimlUrl: string;
-  statusCallbackUrl: string;
+  twimlUrl?: string;
+  twiml?: string;
+  statusCallbackUrl?: string;
+  forceSimulation?: boolean;
 }
 
 export interface PlaceVoiceCallResult {
   success: boolean;
   mode: "twilio" | "simulation";
   callSid?: string;
+  normalizedTo?: string;
   error?: string;
 }
 
@@ -34,11 +66,22 @@ export interface BuildGatherResponseTwimlInput {
   retryActionUrl?: string;
 }
 
+function readEnv(key: string): string | undefined {
+  const value = process.env[key]?.trim();
+  return value ? value : undefined;
+}
+
+function maskPhone(phone: string | undefined): string | null {
+  if (!phone) return null;
+  if (phone.length <= 4) return "****";
+  return `${phone.slice(0, 3)}${"*".repeat(Math.max(0, phone.length - 7))}${phone.slice(-4)}`;
+}
+
 export function getTwilioVoiceConfig(): TwilioVoiceConfig {
   return {
-    accountSid: process.env.TWILIO_ACCOUNT_SID || process.env.TWILIO_SID,
-    authToken: process.env.TWILIO_AUTH_TOKEN || process.env.TWILIO_TOKEN,
-    fromNumber: process.env.TWILIO_VOICE_FROM_NUMBER || process.env.TWILIO_PHONE_NUMBER,
+    accountSid: readEnv("TWILIO_SID") || readEnv("TWILIO_ACCOUNT_SID"),
+    authToken: readEnv("TWILIO_TOKEN") || readEnv("TWILIO_AUTH_TOKEN"),
+    fromNumber: readEnv("TWILIO_VOICE_FROM_NUMBER") || readEnv("TWILIO_PHONE_NUMBER"),
   };
 }
 
@@ -48,8 +91,128 @@ export function isTwilioVoiceConfigured(config: TwilioVoiceConfig = getTwilioVoi
 
 export function isTwilioVoiceSimulationMode(config: TwilioVoiceConfig = getTwilioVoiceConfig()): boolean {
   if (process.env.NODE_ENV === "test") return true;
-  if (process.env.TWILIO_VOICE_SIMULATION === "true") return true;
+  if (readEnv("TWILIO_VOICE_SIMULATION") === "true") return true;
   return !isTwilioVoiceConfigured(config);
+}
+
+export function getTwilioVoiceConfigSummary(): TwilioVoiceConfigSummary {
+  const config = getTwilioVoiceConfig();
+  const twilioSid = readEnv("TWILIO_SID");
+  const twilioAccountSid = readEnv("TWILIO_ACCOUNT_SID");
+  const twilioToken = readEnv("TWILIO_TOKEN");
+  const twilioAuthToken = readEnv("TWILIO_AUTH_TOKEN");
+  const voiceFrom = readEnv("TWILIO_VOICE_FROM_NUMBER");
+  const smsFrom = readEnv("TWILIO_PHONE_NUMBER");
+  const forcedSimulation = readEnv("TWILIO_VOICE_SIMULATION") === "true";
+  const configured = isTwilioVoiceConfigured(config);
+  const simulation = isTwilioVoiceSimulationMode(config);
+
+  return {
+    configured,
+    mode: simulation ? "simulation" : "twilio",
+    forcedSimulation,
+    hasAccountSid: Boolean(config.accountSid),
+    accountSidSource: twilioSid ? "TWILIO_SID" : twilioAccountSid ? "TWILIO_ACCOUNT_SID" : null,
+    hasAuthToken: Boolean(config.authToken),
+    authTokenSource: twilioToken ? "TWILIO_TOKEN" : twilioAuthToken ? "TWILIO_AUTH_TOKEN" : null,
+    fromNumberMasked: maskPhone(config.fromNumber),
+    fromNumberSource: voiceFrom ? "TWILIO_VOICE_FROM_NUMBER" : smsFrom ? "TWILIO_PHONE_NUMBER" : null,
+    voiceFromNumberMasked: maskPhone(voiceFrom),
+    smsFromNumberMasked: maskPhone(smsFrom),
+    hasMessagingSid: Boolean(readEnv("TWILIO_MESSAGING_SID")),
+    hasVerifySid: Boolean(readEnv("TWILIO_VERIFY_SID")),
+    webhookBaseUrl: (readEnv("NEXT_PUBLIC_WEBAPP_URL") || "https://rondevu.org").replace(/\/$/, ""),
+  };
+}
+
+export async function verifyTwilioVoiceAccount(
+  config: TwilioVoiceConfig = getTwilioVoiceConfig(),
+  fetchImpl: typeof fetch = fetch
+): Promise<TwilioVoiceAccountVerification> {
+  if (!config.accountSid || !config.authToken) {
+    return {
+      ok: false,
+      error: "TWILIO_SID/TWILIO_ACCOUNT_SID veya TWILIO_TOKEN/TWILIO_AUTH_TOKEN eksik.",
+    };
+  }
+
+  const basicAuth = Buffer.from(`${config.accountSid}:${config.authToken}`).toString("base64");
+  const headers = { Authorization: `Basic ${basicAuth}` };
+  const baseUrl = `https://api.twilio.com/2010-04-01/Accounts/${config.accountSid}`;
+
+  try {
+    const [accRes, incomingRes, callerIdRes] = await Promise.all([
+      fetchImpl(`${baseUrl}.json`, { method: "GET", headers }),
+      fetchImpl(`${baseUrl}/IncomingPhoneNumbers.json`, { method: "GET", headers }),
+      fetchImpl(`${baseUrl}/OutgoingCallerIds.json`, { method: "GET", headers }),
+    ]);
+
+    const accData = (await accRes.json().catch(() => ({}))) as {
+      status?: string;
+      type?: string;
+      friendly_name?: string;
+      message?: string;
+    };
+
+    if (!accRes.ok) {
+      return {
+        ok: false,
+        error: accData.message || `Twilio doğrulama hatası (HTTP ${accRes.status})`,
+      };
+    }
+
+    const incomingData = incomingRes.ok
+      ? ((await incomingRes.json().catch(() => ({}))) as {
+          incoming_phone_numbers?: Array<{
+            phone_number?: string;
+            capabilities?: { voice?: boolean };
+          }>;
+        })
+      : {};
+
+    const callerIdData = callerIdRes.ok
+      ? ((await callerIdRes.json().catch(() => ({}))) as {
+          outgoing_caller_ids?: Array<{ phone_number?: string }>;
+        })
+      : {};
+
+    const incomingNumbers = incomingData.incoming_phone_numbers ?? [];
+    const callerIds = callerIdData.outgoing_caller_ids ?? [];
+    const normalizedFrom = config.fromNumber ? normalizePhoneNumber(config.fromNumber, "twilio") : undefined;
+
+    let fromNumberMatch: TwilioVoiceAccountVerification["fromNumberMatch"] = "not_found";
+    if (normalizedFrom) {
+      const matchedIncoming = incomingNumbers.find(
+        (n) => n.phone_number && normalizePhoneNumber(n.phone_number, "twilio") === normalizedFrom
+      );
+      if (matchedIncoming) {
+        fromNumberMatch = matchedIncoming.capabilities?.voice ? "incoming_voice" : "incoming_no_voice";
+      } else {
+        const matchedCallerId = callerIds.find(
+          (c) => c.phone_number && normalizePhoneNumber(c.phone_number, "twilio") === normalizedFrom
+        );
+        if (matchedCallerId) {
+          fromNumberMatch = "outgoing_caller_id";
+        }
+      }
+    }
+
+    return {
+      ok: true,
+      accountStatus: accData.status,
+      accountType: accData.type,
+      friendlyName: accData.friendly_name,
+      fromNumberMasked: maskPhone(config.fromNumber),
+      fromNumberMatch,
+      incomingVoiceCount: incomingNumbers.filter((n) => n.capabilities?.voice).length,
+      verifiedCallerIdCount: callerIds.length,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
 }
 
 export function escapeXml(value: string): string {
@@ -179,21 +342,31 @@ export async function placeTwilioVoiceCall(input: PlaceVoiceCallInput): Promise<
   if (!normalizedTo || normalizedTo.length < 8) {
     return {
       success: false,
-      mode: isTwilioVoiceSimulationMode() ? "simulation" : "twilio",
+      mode: input.forceSimulation || isTwilioVoiceSimulationMode() ? "simulation" : "twilio",
       error: "Geçersiz telefon numarası.",
     };
   }
 
   const config = getTwilioVoiceConfig();
-  if (isTwilioVoiceSimulationMode(config)) {
+  if (input.forceSimulation || isTwilioVoiceSimulationMode(config)) {
     const callSid = `SIM_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
     console.info(
-      `[rOndevu Sesli Teyit Simülasyonu] Alıcı: ${normalizedTo} | CallSid: ${callSid} | TwiML: ${input.twimlUrl}`
+      `[rOndevu Sesli Teyit Simülasyonu] Alıcı: ${normalizedTo} | CallSid: ${callSid} | TwiML: ${input.twimlUrl ?? "inline"}`
     );
     return {
       success: true,
       mode: "simulation",
       callSid,
+      normalizedTo,
+    };
+  }
+
+  if (!input.twiml && !input.twimlUrl) {
+    return {
+      success: false,
+      mode: "twilio",
+      normalizedTo,
+      error: "TwiML içeriği veya TwiML URL belirtilmelidir.",
     };
   }
 
@@ -205,14 +378,20 @@ export async function placeTwilioVoiceCall(input: PlaceVoiceCallInput): Promise<
   const params = new URLSearchParams();
   params.append("To", normalizedTo);
   params.append("From", fromNumber);
-  params.append("Url", input.twimlUrl);
-  params.append("Method", "POST");
-  params.append("StatusCallback", input.statusCallbackUrl);
-  params.append("StatusCallbackMethod", "POST");
-  params.append("StatusCallbackEvent", "completed");
-  params.append("StatusCallbackEvent", "busy");
-  params.append("StatusCallbackEvent", "no-answer");
-  params.append("StatusCallbackEvent", "failed");
+  if (input.twiml) {
+    params.append("Twiml", input.twiml);
+  } else if (input.twimlUrl) {
+    params.append("Url", input.twimlUrl);
+    params.append("Method", "POST");
+  }
+  if (input.statusCallbackUrl) {
+    params.append("StatusCallback", input.statusCallbackUrl);
+    params.append("StatusCallbackMethod", "POST");
+    params.append("StatusCallbackEvent", "completed");
+    params.append("StatusCallbackEvent", "busy");
+    params.append("StatusCallbackEvent", "no-answer");
+    params.append("StatusCallbackEvent", "failed");
+  }
 
   try {
     const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Calls.json`, {
@@ -229,6 +408,7 @@ export async function placeTwilioVoiceCall(input: PlaceVoiceCallInput): Promise<
       return {
         success: false,
         mode: "twilio",
+        normalizedTo,
         error: data.message || `Twilio Voice HTTP Error ${res.status}`,
       };
     }
@@ -237,11 +417,13 @@ export async function placeTwilioVoiceCall(input: PlaceVoiceCallInput): Promise<
       success: true,
       mode: "twilio",
       callSid: data.sid,
+      normalizedTo,
     };
   } catch (err) {
     return {
       success: false,
       mode: "twilio",
+      normalizedTo,
       error: err instanceof Error ? err.message : String(err),
     };
   }

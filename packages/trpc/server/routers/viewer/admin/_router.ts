@@ -8,11 +8,12 @@ import { ZListMembersSchema } from "./listPaginated.schema";
 import { ZAdminLockUserAccountSchema } from "./lockUserAccount.schema";
 import { ZAdminRemoveTwoFactor } from "./removeTwoFactor.schema";
 import { ZAdminPasswordResetSchema } from "./sendPasswordReset.schema";
-import { ZSetSMSLockState } from "./setSMSLockState.schema";
 import { ZSendTestSMSSchema } from "./sendTestSMS.schema";
+import { ZSetSMSLockState } from "./setSMSLockState.schema";
 import { toggleFeatureFlag } from "./toggleFeatureFlag.procedure";
 import { ZAdminUnassignFeatureFromTeamSchema } from "./unassignFeatureFromTeam.schema";
 import { ZUpdatePlanContactSchema } from "./updatePlanContact.schema";
+import { ZPreviewVoiceTwimlSchema, ZSendTestVoiceCallSchema } from "./voiceConfirmationTest.handler";
 import { watchlistRouter } from "./watchlist/_router";
 
 const NAMESPACE = "admin";
@@ -49,6 +50,22 @@ export const adminRouter = router({
     const { default: handler } = await import("./sendTestSMS.handler");
     return handler(opts);
   }),
+  getVoiceConfig: authedAdminProcedure.query(async (opts) => {
+    const { getVoiceConfigHandler } = await import("./voiceConfirmationTest.handler");
+    return getVoiceConfigHandler(opts);
+  }),
+  verifyVoiceConfig: authedAdminProcedure.mutation(async (opts) => {
+    const { verifyVoiceConfigHandler } = await import("./voiceConfirmationTest.handler");
+    return verifyVoiceConfigHandler(opts);
+  }),
+  previewVoiceTwiml: authedAdminProcedure.input(ZPreviewVoiceTwimlSchema).query(async (opts) => {
+    const { previewVoiceTwimlHandler } = await import("./voiceConfirmationTest.handler");
+    return previewVoiceTwimlHandler(opts);
+  }),
+  sendTestVoiceCall: authedAdminProcedure.input(ZSendTestVoiceCallSchema).mutation(async (opts) => {
+    const { sendTestVoiceCallHandler } = await import("./voiceConfirmationTest.handler");
+    return sendTestVoiceCallHandler(opts);
+  }),
   setSMSLockState: authedAdminProcedure.input(ZSetSMSLockState).mutation(async (opts) => {
     const { default: handler } = await import("./setSMSLockState.handler");
     return handler(opts);
@@ -81,11 +98,9 @@ export const adminRouter = router({
     const { default: handler } = await import("./getPlanContact.handler");
     return handler(opts);
   }),
-  updatePlanContact: authedAdminProcedure
-    .input(ZUpdatePlanContactSchema)
-    .mutation(async (opts) => {
-      const { default: handler } = await import("./updatePlanContact.handler");
-      return handler(opts);
-    }),
+  updatePlanContact: authedAdminProcedure.input(ZUpdatePlanContactSchema).mutation(async (opts) => {
+    const { default: handler } = await import("./updatePlanContact.handler");
+    return handler(opts);
+  }),
   watchlist: watchlistRouter,
 });

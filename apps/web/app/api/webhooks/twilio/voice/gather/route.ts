@@ -1,4 +1,5 @@
 import { getVoiceConfirmationService } from "@rondevu/features/voice-confirmation/di/VoiceConfirmationService.container";
+import { buildGatherResponseTwiml } from "@rondevu/lib/twilioVoice";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import {
@@ -15,9 +16,23 @@ export async function POST(request: NextRequest) {
     return new NextResponse("Invalid Twilio signature", { status: 403 });
   }
 
+  const digit = params.Digits ?? request.nextUrl.searchParams.get("Digits");
+
+  if (request.nextUrl.searchParams.get("test") === "1") {
+    const businessName = request.nextUrl.searchParams.get("businessName")?.trim() || undefined;
+    const cleanDigit = digit?.trim();
+    const retryActionUrl =
+      cleanDigit !== "1" && cleanDigit !== "2"
+        ? `${resolveAppBaseUrl(request)}/api/webhooks/twilio/voice/gather?test=1${
+            businessName ? `&businessName=${encodeURIComponent(businessName)}` : ""
+          }`
+        : undefined;
+    const twiml = buildGatherResponseTwiml({ digit, businessName, retryActionUrl });
+    return new NextResponse(twiml, { status: 200, headers: XML_HEADERS });
+  }
+
   const callIdRaw = request.nextUrl.searchParams.get("callId");
   const callId = callIdRaw ? Number(callIdRaw) : null;
-  const digit = params.Digits ?? request.nextUrl.searchParams.get("Digits");
   const callSid = params.CallSid ?? null;
 
   const { twiml } = await getVoiceConfirmationService().handleGatherCallback({

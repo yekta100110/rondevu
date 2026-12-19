@@ -31,9 +31,17 @@ export async function parseTwilioFormParams(request: NextRequest): Promise<Recor
   return {};
 }
 
+function firstHeaderToken(value: string | null): string | null {
+  if (!value) return null;
+  const token = value.split(",")[0]?.trim();
+  return token ? token : null;
+}
+
 export function resolvePublicRequestUrl(request: NextRequest): string {
-  const forwardedProto = request.headers.get("x-forwarded-proto");
-  const forwardedHost = request.headers.get("x-forwarded-host");
+  const forwardedProto = firstHeaderToken(request.headers.get("x-forwarded-proto"));
+  const forwardedHost =
+    firstHeaderToken(request.headers.get("x-forwarded-host")) ||
+    firstHeaderToken(request.headers.get("host"));
   if (forwardedProto && forwardedHost) {
     const url = new URL(request.url);
     return `${forwardedProto}://${forwardedHost}${url.pathname}${url.search}`;
@@ -43,7 +51,7 @@ export function resolvePublicRequestUrl(request: NextRequest): string {
 
 export function resolveAppBaseUrl(request: NextRequest): string {
   if (process.env.NEXT_PUBLIC_WEBAPP_URL) {
-    return process.env.NEXT_PUBLIC_WEBAPP_URL.replace(/\/$/, "");
+    return process.env.NEXT_PUBLIC_WEBAPP_URL.trim().replace(/\/$/, "");
   }
   const url = new URL(resolvePublicRequestUrl(request));
   return `${url.protocol}//${url.host}`;
@@ -53,24 +61,44 @@ export function verifyTwilioWebhookRequest(request: NextRequest, params: Record<
   const config = getTwilioVoiceConfig();
   const signature = request.headers.get("x-twilio-signature");
 
+  const validateAgainstCandidates = (): boolean => {
+    const primaryUrl = resolvePublicRequestUrl(request);
+    if (
+      validateTwilioSignature({
+        url: primaryUrl,
+        params,
+        signature,
+        authToken: config.authToken,
+      })
+    ) {
+      return true;
+    }
+
+    // Reverse proxies (Traefik/Cloudflare/Docker) can rewrite internal host/port; also check canonical webapp URL.
+    if (process.env.NEXT_PUBLIC_WEBAPP_URL) {
+      const reqUrl = new URL(request.url);
+      const canonicalUrl = `${resolveAppBaseUrl(request)}${reqUrl.pathname}${reqUrl.search}`;
+      if (canonicalUrl !== primaryUrl) {
+        return validateTwilioSignature({
+          url: canonicalUrl,
+          params,
+          signature,
+          authToken: config.authToken,
+        });
+      }
+    }
+
+    return false;
+  };
+
   // In live mode, Twilio signature validation is strictly mandatory.
   if (!isTwilioVoiceSimulationMode(config)) {
-    return validateTwilioSignature({
-      url: resolvePublicRequestUrl(request),
-      params,
-      signature,
-      authToken: config.authToken,
-    });
+    return validateAgainstCandidates();
   }
 
   // In simulation mode, validate if both authToken and signature are provided; otherwise allow simulated calls.
   if (config.authToken && signature) {
-    return validateTwilioSignature({
-      url: resolvePublicRequestUrl(request),
-      params,
-      signature,
-      authToken: config.authToken,
-    });
+    return validateAgainstCandidates();
   }
 
   return true;

@@ -75,6 +75,7 @@ const getGroups = ({ isAdmin, hideTwoFactor }: { isAdmin: boolean; hideTwoFactor
         { name: "apps", href: "/settings/admin/apps/calendar" },
         { name: "users", href: "/settings/admin/users" },
         { name: "sms_system", href: "/settings/admin/sms" },
+        { name: "admin_voice_confirmation", href: "/settings/admin/voice-confirmation" },
         { name: "platform_webhook_deliveries", href: "/settings/admin/webhook-deliveries" },
         { name: "plan_contact", href: "/settings/admin/plan-contact" },
         { name: "billing_manual_access", href: "/settings/admin/billing-access" },
