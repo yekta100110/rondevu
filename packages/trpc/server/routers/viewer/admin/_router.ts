@@ -13,7 +13,11 @@ import { ZSetSMSLockState } from "./setSMSLockState.schema";
 import { toggleFeatureFlag } from "./toggleFeatureFlag.procedure";
 import { ZAdminUnassignFeatureFromTeamSchema } from "./unassignFeatureFromTeam.schema";
 import { ZUpdatePlanContactSchema } from "./updatePlanContact.schema";
-import { ZPreviewVoiceTwimlSchema, ZSendTestVoiceCallSchema } from "./voiceConfirmationTest.handler";
+import {
+  ZPreviewVoiceTwimlSchema,
+  ZSendTestVoiceCallSchema,
+  ZVerifyVoiceConfigSchema,
+} from "./voiceConfirmationTest.handler";
 import { watchlistRouter } from "./watchlist/_router";
 
 const NAMESPACE = "admin";
@@ -54,7 +58,7 @@ export const adminRouter = router({
     const { getVoiceConfigHandler } = await import("./voiceConfirmationTest.handler");
     return getVoiceConfigHandler(opts);
   }),
-  verifyVoiceConfig: authedAdminProcedure.mutation(async (opts) => {
+  verifyVoiceConfig: authedAdminProcedure.input(ZVerifyVoiceConfigSchema).mutation(async (opts) => {
     const { verifyVoiceConfigHandler } = await import("./voiceConfirmationTest.handler");
     return verifyVoiceConfigHandler(opts);
   }),

@@ -107,5 +107,5 @@ export interface VoiceCronProcessSummary {
   callsTriggered: number;
   skippedTrusted: number;
   failedCalls: number;
-  mode: "twilio" | "simulation";
+  mode: "twilio" | "netgsm" | "simulation";
 }

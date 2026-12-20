@@ -9,11 +9,16 @@ import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
 import {
   buildGatherResponseTwiml,
   buildVoiceConfirmationTwiml,
-  isTwilioVoiceSimulationMode,
   type PlaceVoiceCallInput,
   type PlaceVoiceCallResult,
-  placeTwilioVoiceCall,
 } from "@rondevu/lib/twilioVoice";
+import {
+  buildGatherResponsePromptText,
+  buildVoiceConfirmationPromptText,
+  getVoiceProvider,
+  mapNetgsmCallStatus,
+  type VoiceProvider,
+} from "@rondevu/lib/voice";
 import {
   BookingStatus,
   MembershipRole,
@@ -41,6 +46,7 @@ import type {
 
 export interface IVoiceConfirmationServiceDeps {
   repository: VoiceConfirmationRepository;
+  voiceProvider?: VoiceProvider;
   placeCall?: (input: PlaceVoiceCallInput) => Promise<PlaceVoiceCallResult>;
   cancelBooking?: (params: {
     bookingId: number;
@@ -59,7 +65,11 @@ const TERMINAL_OR_ACTIVE_STATUSES: ReadonlySet<VoiceConfirmationStatus> = new Se
   VoiceConfirmationStatus.CALLING,
 ]);
 
-function toSettingsDto(row: VoiceSettingsRow | null, scope: VoiceScope): VoiceConfirmationSettingsDto {
+function toSettingsDto(
+  row: VoiceSettingsRow | null,
+  scope: VoiceScope,
+  simulationMode: boolean
+): VoiceConfirmationSettingsDto {
   return {
     id: row?.id ?? null,
     ownerUserId: row?.ownerUserId ?? (scope.type === "user" ? scope.userId : null),
@@ -70,7 +80,7 @@ function toSettingsDto(row: VoiceSettingsRow | null, scope: VoiceScope): VoiceCo
     fixedTimeHHMM: row?.fixedTimeHHMM ?? "09:00",
     skipTrustedPhones: row?.skipTrustedPhones ?? true,
     maxRetries: row?.maxRetries ?? 2,
-    simulationMode: isTwilioVoiceSimulationMode(),
+    simulationMode,
   };
 }
 
@@ -213,7 +223,7 @@ async function defaultCancelBooking(params: {
 }
 
 export class VoiceConfirmationService {
-  private readonly placeCall: (input: PlaceVoiceCallInput) => Promise<PlaceVoiceCallResult>;
+  private readonly customPlaceCall?: (input: PlaceVoiceCallInput) => Promise<PlaceVoiceCallResult>;
   private readonly cancelBooking: (params: {
     bookingId: number;
     bookingUid: string;
@@ -222,8 +232,57 @@ export class VoiceConfirmationService {
   }) => Promise<void>;
 
   constructor(private readonly deps: IVoiceConfirmationServiceDeps) {
-    this.placeCall = deps.placeCall ?? placeTwilioVoiceCall;
+    this.customPlaceCall = deps.placeCall;
     this.cancelBooking = deps.cancelBooking ?? defaultCancelBooking;
+  }
+
+  private getProvider(): VoiceProvider {
+    return this.deps.voiceProvider ?? getVoiceProvider();
+  }
+
+  private async dispatchVoiceCall(params: {
+    to: string;
+    callId: number;
+    appBaseUrl: string;
+    businessName?: string;
+    customerName?: string | null;
+    timeLabel?: string;
+  }): Promise<{ success: boolean; callSid?: string; error?: string }> {
+    const provider = this.getProvider();
+    const webhookUrls = provider.buildWebhookUrls({
+      callId: params.callId,
+      appBaseUrl: params.appBaseUrl,
+    });
+
+    if (this.customPlaceCall) {
+      return this.customPlaceCall({
+        to: params.to,
+        twimlUrl: webhookUrls.outboundUrl,
+        statusCallbackUrl: webhookUrls.statusUrl,
+      });
+    }
+
+    const promptText =
+      params.businessName && params.timeLabel
+        ? buildVoiceConfirmationPromptText({
+            businessName: params.businessName,
+            customerName: params.customerName,
+            timeLabel: params.timeLabel,
+          })
+        : undefined;
+
+    return provider.placeCall({
+      to: params.to,
+      callId: params.callId,
+      appBaseUrl: params.appBaseUrl,
+      twimlUrl: webhookUrls.outboundUrl,
+      gatherActionUrl: webhookUrls.gatherUrl,
+      statusCallbackUrl: webhookUrls.statusUrl,
+      promptText,
+      businessName: params.businessName,
+      customerName: params.customerName,
+      timeLabel: params.timeLabel,
+    });
   }
 
   private async assertTeamAdminAccess(userId: number, teamId: number): Promise<void> {
@@ -247,7 +306,7 @@ export class VoiceConfirmationService {
   async getSettings(userId: number, teamId?: number | null): Promise<VoiceConfirmationSettingsDto> {
     const scope = await this.resolveScope(userId, teamId);
     const row = await this.deps.repository.findSettings(scope);
-    return toSettingsDto(row, scope);
+    return toSettingsDto(row, scope, this.getProvider().isSimulationMode());
   }
 
   async updateSettings(
@@ -268,7 +327,7 @@ export class VoiceConfirmationService {
     }
 
     const updated = await this.deps.repository.upsertSettings(scope, input);
-    return toSettingsDto(updated, scope);
+    return toSettingsDto(updated, scope, this.getProvider().isSimulationMode());
   }
 
   async listTrustedPhones(userId: number, teamId?: number | null): Promise<TrustedPhoneDto[]> {
@@ -342,7 +401,7 @@ export class VoiceConfirmationService {
     callSid?: string | null;
     digit: string | null | undefined;
     appBaseUrl: string;
-  }): Promise<{ twiml: string; status: VoiceConfirmationStatus | null }> {
+  }): Promise<{ twiml: string; promptText: string; status: VoiceConfirmationStatus | null }> {
     const call = params.callId
       ? await this.deps.repository.findVoiceCallById(params.callId)
       : params.callSid
@@ -352,6 +411,7 @@ export class VoiceConfirmationService {
     if (!call) {
       return {
         twiml: buildGatherResponseTwiml({ digit: null }),
+        promptText: buildGatherResponsePromptText({ digit: null }),
         status: null,
       };
     }
@@ -376,6 +436,7 @@ export class VoiceConfirmationService {
       }
       return {
         twiml: buildGatherResponseTwiml({ digit: "1", businessName }),
+        promptText: buildGatherResponsePromptText({ digit: "1", businessName }),
         status: VoiceConfirmationStatus.CONFIRMED,
       };
     }
@@ -397,13 +458,18 @@ export class VoiceConfirmationService {
       }
       return {
         twiml: buildGatherResponseTwiml({ digit: "2", businessName }),
+        promptText: buildGatherResponsePromptText({ digit: "2", businessName }),
         status: VoiceConfirmationStatus.CANCELLED,
       };
     }
 
-    const retryActionUrl = `${params.appBaseUrl.replace(/\/$/, "")}/api/webhooks/twilio/voice/gather?callId=${call.id}`;
+    const retryActionUrl = this.getProvider().buildWebhookUrls({
+      callId: call.id,
+      appBaseUrl: params.appBaseUrl,
+    }).gatherUrl;
     return {
       twiml: buildGatherResponseTwiml({ digit, businessName, retryActionUrl }),
+      promptText: buildGatherResponsePromptText({ digit, businessName, hasRetry: true }),
       status: call.status,
     };
   }
@@ -429,7 +495,7 @@ export class VoiceConfirmationService {
       return { updated: false, status: call.status };
     }
 
-    const normalizedStatus = (params.callStatus ?? "").trim().toLowerCase();
+    const normalizedStatus = mapNetgsmCallStatus(params.callStatus);
     let nextStatus: VoiceConfirmationStatus | null = null;
 
     if (normalizedStatus === "no-answer" || normalizedStatus === "busy") {
@@ -446,7 +512,7 @@ export class VoiceConfirmationService {
 
     await this.deps.repository.updateVoiceCall(call.id, {
       status: nextStatus,
-      lastError: normalizedStatus === "failed" ? `Twilio CallStatus: ${normalizedStatus}` : null,
+      lastError: normalizedStatus === "failed" ? `Voice CallStatus: ${normalizedStatus}` : null,
     });
     return { updated: true, status: nextStatus };
   }
@@ -456,7 +522,8 @@ export class VoiceConfirmationService {
     appBaseUrl: string = process.env.NEXT_PUBLIC_WEBAPP_URL || "https://rondevu.org"
   ): Promise<VoiceCronProcessSummary> {
     const enabledSettings = await this.deps.repository.findEnabledSettings();
-    const mode = isTwilioVoiceSimulationMode() ? "simulation" : "twilio";
+    const provider = this.getProvider();
+    const mode = provider.isSimulationMode() ? "simulation" : provider.id;
     const summary: VoiceCronProcessSummary = {
       settingsChecked: enabledSettings.length,
       bookingsEvaluated: 0,
@@ -565,13 +632,18 @@ export class VoiceConfirmationService {
               calledAt: now,
             });
 
-        const twimlUrl = `${cleanBaseUrl}/api/webhooks/twilio/voice/outbound?callId=${callRecord.id}`;
-        const statusCallbackUrl = `${cleanBaseUrl}/api/webhooks/twilio/voice/status?callId=${callRecord.id}`;
+        const businessName =
+          (isTeam ? setting.team?.name : setting.ownerUser?.name || setting.ownerUser?.username) || "rOndevu";
+        const customerName = booking.attendees[0]?.name ?? null;
+        const timeLabel = formatTurkishTimeLabel(booking.startTime, timeZone);
 
-        const result = await this.placeCall({
+        const result = await this.dispatchVoiceCall({
           to: normalizedPhone,
-          twimlUrl,
-          statusCallbackUrl,
+          callId: callRecord.id,
+          appBaseUrl: cleanBaseUrl,
+          businessName,
+          customerName,
+          timeLabel,
         });
 
         if (result.success) {
@@ -652,10 +724,19 @@ export class VoiceConfirmationService {
         });
 
     const cleanBaseUrl = params.appBaseUrl.replace(/\/$/, "");
-    const result = await this.placeCall({
+    const businessName =
+      booking.eventType?.team?.name || booking.user?.name || booking.user?.username || "rOndevu";
+    const timeZone = booking.eventType?.team?.timeZone || booking.user?.timeZone || "Europe/Istanbul";
+    const customerName = booking.attendees[0]?.name ?? null;
+    const timeLabel = formatTurkishTimeLabel(booking.startTime, timeZone);
+
+    const result = await this.dispatchVoiceCall({
       to: normalizedPhone,
-      twimlUrl: `${cleanBaseUrl}/api/webhooks/twilio/voice/outbound?callId=${callRecord.id}`,
-      statusCallbackUrl: `${cleanBaseUrl}/api/webhooks/twilio/voice/status?callId=${callRecord.id}`,
+      callId: callRecord.id,
+      appBaseUrl: cleanBaseUrl,
+      businessName,
+      customerName,
+      timeLabel,
     });
 
     if (!result.success) {
@@ -821,7 +902,7 @@ export class VoiceConfirmationService {
       teamName: team.name,
       dateKey: params.dateKey,
       timeZone,
-      voiceSettings: toSettingsDto(settingsRow, scope),
+      voiceSettings: toSettingsDto(settingsRow, scope, this.getProvider().isSimulationMode()),
       staff: Array.from(staffMap.values()),
       summary: {
         totalBookings,
