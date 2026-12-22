@@ -60,6 +60,7 @@ import { BookEventForm } from "./BookEventForm/BookEventForm";
 import { BookFormAsModal } from "./BookEventForm/BookFormAsModal";
 import { BookerStepper } from "./BookerStepper";
 import { BookerMobileSummaryBar, BookerSummaryCard } from "./BookerSummaryCard";
+import { CustomerRestrictionCard, useCustomerNoShowStatus } from "./CustomerNoShowStatusBanner";
 import { DatePicker } from "./DatePicker";
 import { DryRunMessage } from "./DryRunMessage";
 import { EventMeta } from "./EventMeta";
@@ -322,6 +323,15 @@ const BookerComponent = ({
   const onSubmit = (timeSlot?: string) =>
     renderConfirmNotVerifyEmailButtonCond ? handleBookEvent(timeSlot) : handleVerifyEmail();
 
+  const watchedPhone = bookerForm.bookingForm.watch("responses.attendeePhoneNumber");
+  const { status: customerNoShowStatus } = useCustomerNoShowStatus({
+    eventTypeId: event.data?.id ?? null,
+    attendeeEmail: bookerForm.formEmail,
+    attendeePhone: typeof watchedPhone === "string" ? watchedPhone : null,
+  });
+  const isCustomerRestricted = Boolean(customerNoShowStatus?.restricted);
+  const effectiveConfirmButtonDisabled = confirmButtonDisabled || isCustomerRestricted;
+
   const EventBooker = useMemo(() => {
     if (bookerState !== "booking") {
       return null;
@@ -357,7 +367,7 @@ const BookerComponent = ({
         eventQuery={event}
         extraOptions={extraOptions}
         isVerificationCodeSending={isVerificationCodeSending}
-        confirmButtonDisabled={confirmButtonDisabled}
+        confirmButtonDisabled={effectiveConfirmButtonDisabled}
         classNames={{
           confirmButton: customClassNames?.confirmStep?.confirmButton,
           backButton: customClassNames?.confirmStep?.backButton,
@@ -699,6 +709,11 @@ const BookerComponent = ({
                         ) : null}
                       </div>
                     ) : null}
+                    {isCustomerRestricted && (
+                      <div className="mb-4">
+                        <CustomerRestrictionCard status={customerNoShowStatus} />
+                      </div>
+                    )}
                     {EventBooker}
                   </BookerSection>
 

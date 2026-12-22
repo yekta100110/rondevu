@@ -17,3 +17,12 @@ export function UnconfirmedCountBadge() {
     </Link>
   );
 }
+
+export function UnreadReviewsCountBadge() {
+  const { data } = trpc.viewer.dashboardHome.listReviews.useQuery(undefined, {
+    staleTime: 60_000,
+  });
+  const count = data?.unreadCount ?? 0;
+  if (count <= 0) return null;
+  return <span className="tnum text-[11px] font-medium text-muted-foreground">{count}</span>;
+}

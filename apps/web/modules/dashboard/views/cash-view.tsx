@@ -20,7 +20,6 @@ import { showToast } from "@rondevu/ui/components/toast";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { CouponsSection } from "../components/coupons-section";
 import { SectionCard } from "../components/primitives";
 import { RecurringExpensesSection } from "../components/recurring-expenses-section";
 import { TodaySkeleton } from "../components/skeletons";
@@ -696,9 +695,6 @@ export function CashView() {
           onLedgerChanged={invalidateAll}
         />
       </div>
-
-      {/* Discount Coupons */}
-      <CouponsSection canViewFinance={canViewFinance} canManageFinance={canManageFinance} />
 
       {/* Add / Edit Entry Sheet */}
       <FluidSheet

@@ -31,12 +31,13 @@ export const authedProcedureWithoutPaywall = procedure
   .use(perfMiddleware)
   .use(errorConversionMiddleware)
   .use(isAuthed);
-const authedProcedure = authedProcedureWithoutPaywall.use(async ({ ctx, type, path, next }) => {
+const authedProcedure = authedProcedureWithoutPaywall.use(async ({ ctx, type, path, getRawInput, next }) => {
   await assertPaidAccessForMutation({
     type,
     path,
     userId: ctx.user.id,
     workspaceCookie: ctx.req?.cookies?.[WORKSPACE_COOKIE_NAME],
+    rawInput: type === "mutation" ? await getRawInput() : undefined,
   });
   return next();
 });

@@ -55,6 +55,11 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { CouponCodeInput } from "@rondevu/web/modules/bookings/components/CouponCodeInput";
+import {
+  CustomerRestrictionCard,
+  LoyaltyDiscountSummaryStrip,
+  useCustomerNoShowStatus,
+} from "@rondevu/web/modules/bookings/components/CustomerNoShowStatusBanner";
 import { BookingCoverBanner, getCoverAvatarClass } from "@rondevu/web/modules/gallery/BookingCoverBanner";
 import { BusinessPhotoShowcase } from "@rondevu/web/modules/gallery/BusinessPhotoShowcase";
 import { ServiceCoverThumbnail, ServicePhotoStrip } from "@rondevu/web/modules/gallery/ServicePhotoShowcase";
@@ -401,6 +406,12 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const [teamGalleryPhotos, setTeamGalleryPhotos] = useState<GalleryPhoto[]>([]);
   const [servicePhotosById, setServicePhotosById] = useState<Record<number, GalleryPhoto[]>>({});
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponMetadata | null>(null);
+  const { status: customerNoShowStatus } = useCustomerNoShowStatus({
+    eventTypeId: selectedService?.id ?? null,
+    attendeeEmail: emailInput,
+    attendeePhone: phoneInput,
+  });
+  const isCustomerRestricted = Boolean(customerNoShowStatus?.restricted);
   const [teamBannerUrl, setTeamBannerUrl] = useState<string | null>(null);
   const [reviewsOpen, setReviewsOpen] = useState(false);
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
@@ -1329,22 +1340,26 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                         </div>
                       )}
 
+                      {isCustomerRestricted && <CustomerRestrictionCard status={customerNoShowStatus} />}
+
                       <div className="flex items-center justify-between gap-3 pt-1">
                         <Button variant="ghost" disabled={isSubmittingDetails} onClick={goBack}>
                           <ArrowLeftIcon />
                           {t("back")}
                         </Button>
-                        <BrandButton
-                          type="submit"
-                          disabled={
-                            isSubmittingDetails || (requiresVerification && codeSent && code.length < 6)
-                          }>
-                          {isSubmittingDetails
-                            ? t("loading")
-                            : !requiresVerification || codeSent
-                              ? t("team_confirm_booking_btn")
-                              : t("team_send_code_btn")}
-                        </BrandButton>
+                        {!isCustomerRestricted && (
+                          <BrandButton
+                            type="submit"
+                            disabled={
+                              isSubmittingDetails || (requiresVerification && codeSent && code.length < 6)
+                            }>
+                            {isSubmittingDetails
+                              ? t("loading")
+                              : !requiresVerification || codeSent
+                                ? t("team_confirm_booking_btn")
+                                : t("team_send_code_btn")}
+                          </BrandButton>
+                        )}
                       </div>
                     </motion.form>
                   )}
@@ -1431,6 +1446,10 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                       )}
                     </AnimatePresence>
                   </div>
+                  <LoyaltyDiscountSummaryStrip
+                    status={customerNoShowStatus}
+                    hasCouponApplied={Boolean(appliedCoupon)}
+                  />
                   <p className="text-muted-foreground text-xs">{t("book_pay_at_venue")}</p>
                 </div>
               </aside>

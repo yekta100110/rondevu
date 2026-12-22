@@ -146,4 +146,60 @@ describe("assertPaidAccessForMutation", () => {
       message: "billing_access_required",
     });
   });
+
+  it("blocks team-covered mutations when rawInput targets null or a different teamId", async () => {
+    const checker = {
+      hasAccess: vi.fn().mockResolvedValue(false),
+      hasTeamAccess: vi.fn().mockResolvedValue(true),
+      isBookingInTeam: vi.fn().mockResolvedValue(false),
+    };
+    await expect(
+      assertPaidAccessForMutation(
+        {
+          type: "mutation",
+          path: "viewer.noShowPolicy.updateSettings",
+          userId: 7,
+          workspaceCookie: "team:42",
+          rawInput: { teamId: null, loyaltyEnabled: true },
+        },
+        async () => checker
+      )
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "billing_access_required",
+    });
+
+    await expect(
+      assertPaidAccessForMutation(
+        {
+          type: "mutation",
+          path: "viewer.teams.update",
+          userId: 7,
+          workspaceCookie: "team:42",
+          rawInput: { id: 99 },
+        },
+        async () => checker
+      )
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "billing_access_required",
+    });
+
+    await expect(
+      assertPaidAccessForMutation(
+        {
+          type: "mutation",
+          path: "viewer.bookings.confirm",
+          userId: 7,
+          workspaceCookie: "team:42",
+          rawInput: { bookingId: 123 },
+        },
+        async () => checker
+      )
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "billing_access_required",
+    });
+    expect(checker.isBookingInTeam).toHaveBeenCalledWith({ id: 123, uid: undefined }, 42);
+  });
 });

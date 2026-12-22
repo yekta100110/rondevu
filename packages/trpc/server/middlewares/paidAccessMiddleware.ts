@@ -5,11 +5,38 @@ type AccessChecker = {
   hasAccess(userId: number): Promise<boolean>;
   hasTeamAccess?: (userId: number, teamId: number) => Promise<boolean>;
   findFirstCoveredTeamId?: (userId: number) => Promise<number | null>;
+  isBookingInTeam?: (bookingRef: { id?: number; uid?: string }, teamId: number) => Promise<boolean>;
 };
 
 const loadAccessChecker = async (): Promise<AccessChecker> => {
   const { getBillingService } = await import("@rondevu/features/billing-polar/di/BillingService.container");
-  return getBillingService();
+  const { prisma } = await import("@rondevu/prisma");
+  const billingService = getBillingService();
+  return {
+    hasAccess: (userId) => billingService.hasAccess(userId),
+    hasTeamAccess: (userId, teamId) => billingService.hasTeamAccess(userId, teamId),
+    findFirstCoveredTeamId: (userId) => billingService.findFirstCoveredTeamId(userId),
+    isBookingInTeam: async (bookingRef, teamId) => {
+      const booking = await prisma.booking.findFirst({
+        where: bookingRef.uid ? { uid: bookingRef.uid } : { id: bookingRef.id },
+        select: {
+          eventType: { select: { teamId: true } },
+          user: {
+            select: {
+              teams: {
+                where: { teamId, accepted: true },
+                select: { id: true },
+                take: 1,
+              },
+            },
+          },
+        },
+      });
+      if (!booking) return false;
+      if (booking.eventType?.teamId === teamId) return true;
+      return Boolean(booking.user?.teams.length);
+    },
+  };
 };
 
 const PERSONAL_ONLY_MUTATION_PATHS = new Set<string>([
@@ -25,12 +52,67 @@ const TEAM_COVERED_MUTATION_PREFIXES = [
   "viewer.ooo.",
   "viewer.reviews.",
   "viewer.dashboard.",
+  "viewer.noShowPolicy.",
 ];
 
 function isTeamCoveredMutationPath(path?: string): boolean {
   if (!path) return true;
   if (PERSONAL_ONLY_MUTATION_PATHS.has(path)) return false;
   return TEAM_COVERED_MUTATION_PREFIXES.some((prefix) => path.startsWith(prefix));
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+async function assertTargetMatchesTeamScope(params: {
+  path?: string;
+  rawInput?: unknown;
+  workspaceTeamId: number;
+  checker: AccessChecker;
+}): Promise<void> {
+  const inputObj = asRecord(params.rawInput);
+  if (!inputObj) return;
+
+  // Reject explicit personal scope (teamId: null) or cross-team scope (teamId !== workspaceTeamId).
+  if ("teamId" in inputObj && inputObj.teamId !== undefined) {
+    if (inputObj.teamId !== params.workspaceTeamId) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "billing_access_required" });
+    }
+  }
+
+  // Team router mutations sometimes pass the target team as `id`.
+  if (params.path?.startsWith("viewer.teams.") && typeof inputObj.id === "number") {
+    if (inputObj.id !== params.workspaceTeamId) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "billing_access_required" });
+    }
+  }
+
+  // Booking mutations targeting a specific booking must belong to the active covered team.
+  if (params.path?.startsWith("viewer.bookings.") && params.checker.isBookingInTeam) {
+    const bookingId =
+      typeof inputObj.bookingId === "number"
+        ? inputObj.bookingId
+        : typeof inputObj.id === "number"
+          ? inputObj.id
+          : undefined;
+    const bookingUid =
+      typeof inputObj.bookingUid === "string"
+        ? inputObj.bookingUid
+        : typeof inputObj.uid === "string"
+          ? inputObj.uid
+          : undefined;
+    if (bookingId !== undefined || bookingUid !== undefined) {
+      const belongsToTeam = await params.checker.isBookingInTeam(
+        { id: bookingId, uid: bookingUid },
+        params.workspaceTeamId
+      );
+      if (!belongsToTeam) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "billing_access_required" });
+      }
+    }
+  }
 }
 
 /**
@@ -43,7 +125,13 @@ function isTeamCoveredMutationPath(path?: string): boolean {
  * strictly require personal paid access to prevent personal-resource paywall bypass.
  */
 export async function assertPaidAccessForMutation(
-  input: { type: string; userId: number | undefined; workspaceCookie?: string | null; path?: string },
+  input: {
+    type: string;
+    userId: number | undefined;
+    workspaceCookie?: string | null;
+    path?: string;
+    rawInput?: unknown;
+  },
   getChecker: () => Promise<AccessChecker> = loadAccessChecker
 ): Promise<void> {
   if (input.type !== "mutation") return;
@@ -58,7 +146,15 @@ export async function assertPaidAccessForMutation(
 
   const workspace = parseWorkspaceCookie(input.workspaceCookie);
   if (workspace?.mode === "team" && checker.hasTeamAccess) {
-    if (await checker.hasTeamAccess(input.userId, workspace.teamId)) return;
+    if (await checker.hasTeamAccess(input.userId, workspace.teamId)) {
+      await assertTargetMatchesTeamScope({
+        path: input.path,
+        rawInput: input.rawInput,
+        workspaceTeamId: workspace.teamId,
+        checker,
+      });
+      return;
+    }
   }
 
   throw new TRPCError({ code: "FORBIDDEN", message: "billing_access_required" });

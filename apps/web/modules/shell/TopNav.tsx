@@ -131,6 +131,7 @@ function resolveDesktopContextKey(pathname: string | null): string | null {
   if (pathname === "/bugun") return "dash_nav_home";
   if (pathname.startsWith("/bookings")) return "bookings";
   if (pathname === "/musteriler") return "dash_nav_customers";
+  if (pathname.startsWith("/indirim-yorum")) return "dash_nav_incentives_reviews";
   if (pathname === "/istatistik") return "dash_nav_stats";
   if (pathname.startsWith("/event-types")) return "event_types_page_title";
   if (pathname.startsWith("/availability")) return "availability";

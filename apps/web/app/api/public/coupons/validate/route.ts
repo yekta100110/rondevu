@@ -1,4 +1,7 @@
 import { CouponService } from "@rondevu/features/coupons/services/CouponService";
+import { checkRateLimitAndThrowError } from "@rondevu/lib/checkRateLimitAndThrowError";
+import getIP from "@rondevu/lib/getIP";
+import { piiHasher } from "@rondevu/lib/server/PiiHasher";
 import { prisma } from "@rondevu/prisma";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -12,6 +15,18 @@ const validateCouponInputSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  try {
+    await checkRateLimitAndThrowError({
+      rateLimitingType: "core",
+      identifier: `api:public-coupons-validate:${piiHasher.hash(getIP(request))}`,
+    });
+  } catch {
+    return NextResponse.json(
+      { valid: false, reason: "rate_limited" },
+      { status: 429, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();

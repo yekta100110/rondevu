@@ -63,6 +63,31 @@ const STATIC_ACTIONS: ActionConfig[] = [
     href: "/musteriler",
   },
   {
+    id: "incentives-reviews",
+    name: "dash_nav_incentives_reviews",
+    groupKey: "shell_group_workspace",
+    meta: "/indirim-yorum",
+    href: "/indirim-yorum",
+  },
+  {
+    id: "incentives-coupons",
+    name: "incentives_tab_coupons",
+    groupKey: "dash_nav_incentives_reviews",
+    href: "/indirim-yorum?tab=kuponlar",
+  },
+  {
+    id: "incentives-loyalty",
+    name: "incentives_tab_loyalty",
+    groupKey: "dash_nav_incentives_reviews",
+    href: "/indirim-yorum?tab=sadakat",
+  },
+  {
+    id: "incentives-reviews-tab",
+    name: "incentives_tab_reviews",
+    groupKey: "dash_nav_incentives_reviews",
+    href: "/indirim-yorum?tab=yorumlar",
+  },
+  {
     id: "stats",
     name: "dash_nav_stats",
     groupKey: "shell_group_workspace",

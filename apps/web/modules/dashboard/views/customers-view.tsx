@@ -10,16 +10,14 @@ import {
   MessageCircleIcon,
   PhoneIcon,
   SearchIcon,
-  SettingsIcon,
 } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
-import type { CustomerCrmDto, CustomerLoyaltySettingsDto } from "@rondevu/features/dashboard-home/types";
+import type { CustomerCrmDto } from "@rondevu/features/dashboard-home/types";
 import { formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import { trpc } from "@rondevu/trpc/react";
 import {
-  FluidSegmentedControl,
   FluidSheet,
   OriginPopover,
   REDUCED_TRANSITION,
@@ -28,9 +26,9 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
-import { FeedbackTabView } from "@rondevu/web/modules/reviews/FeedbackTabView";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { SectionCard, Segmented, StatusBadge } from "../components/primitives";
 import { TodaySkeleton } from "../components/skeletons";
@@ -471,32 +469,31 @@ function CustomerDetailBody({
   );
 }
 
-export default function CustomersView({
-  initialTab = "customers",
-}: {
-  initialTab?: "customers" | "feedback";
-} = {}) {
+export default function CustomersView() {
   const { t, i18n } = useLocale();
   const { reducedMotion } = useAccessibilityPrefs();
   const utils = trpc.useUtils();
-  const [activeTab, setActiveTab] = useState<"customers" | "feedback">(initialTab);
   const { data: me } = trpc.viewer.me.get.useQuery(undefined, { staleTime: 60_000 });
-  const reviewsBadgeQuery = trpc.viewer.dashboardHome.listReviews.useQuery(undefined, {
-    staleTime: 60_000,
-  });
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams?.get("q") ?? "";
 
   const { data, isLoading, isError, refetch } = trpc.viewer.dashboardHome.listCustomers.useQuery(undefined, {
     staleTime: 30_000,
   });
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialQuery);
   const [filter, setFilter] = useState<CustomerFilter>("all");
   const [sortBy, setSortBy] = useState<CustomerSort>("recent");
   const [recency, setRecency] = useState<RecencyFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
-  const [loyaltySheetOpen, setLoyaltySheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (initialQuery) {
+      setSearch(initialQuery);
+    }
+  }, [initialQuery]);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
@@ -511,34 +508,6 @@ export default function CustomersView({
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
   }, []);
-
-  const [loyaltyDraft, setLoyaltyDraft] = useState<CustomerLoyaltySettingsDto>({
-    enabled: false,
-    targetVisits: 5,
-    rewardTitle: "5. randevuda %20 indirim",
-    discountType: "percent",
-    discountValue: 20,
-    discountPercent: 20,
-    eventTypeIds: [],
-  });
-
-  useEffect(() => {
-    if (data?.loyaltySettings) {
-      setLoyaltyDraft(data.loyaltySettings);
-    }
-  }, [data?.loyaltySettings]);
-
-  const updateLoyaltyMutation = trpc.viewer.dashboardHome.updateLoyaltySettings.useMutation({
-    onSuccess: () => {
-      triggerHaptic("success");
-      showToast(t("dash_crm_loyalty_saved"), "success");
-      setLoyaltySheetOpen(false);
-      void utils.viewer.dashboardHome.listCustomers.invalidate();
-    },
-    onError: (err) => {
-      showToast(err.message || t("something_went_wrong"), "error");
-    },
-  });
 
   const saveNoteMutation = trpc.viewer.dashboardHome.saveCustomerNote.useMutation({
     onSuccess: () => {
@@ -684,535 +653,263 @@ export default function CustomersView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <FluidSegmentedControl<"customers" | "feedback">
-            size="sm"
-            value={activeTab}
-            onChange={setActiveTab}
-            ariaLabel={t("dash_customers_page_title")}
-            options={[
-              { value: "customers", label: t("dash_customers_page_title") },
-              {
-                value: "feedback",
-                label: t("feedback_tab_label"),
-                badge:
-                  (reviewsBadgeQuery.data?.unreadCount ?? 0) > 0
-                    ? reviewsBadgeQuery.data?.unreadCount
-                    : undefined,
-              },
-            ]}
+        {canManageLoyalty && (
+          <Link
+            href="/indirim-yorum?tab=sadakat"
+            className="tactile inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 type-caption font-medium text-muted-foreground transition-colors hover:text-foreground">
+            <span>{t("incentives_tab_loyalty")}</span>
+            <ArrowUpRightIcon className="size-3.5" />
+          </Link>
+        )}
+      </div>
+
+      {/* Filter & Search Bar */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative w-full lg:max-w-sm">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t("dash_crm_search_placeholder")}
+            className="h-9 w-full rounded-xl border border-border bg-card pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
-          {activeTab === "customers" && canManageLoyalty && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                triggerHaptic("light");
-                setLoyaltySheetOpen(true);
-              }}>
-              <SettingsIcon className="size-3.5" />
-              {t("dash_crm_loyalty_settings")}
-              <span
-                className={cn(
-                  "ml-1 size-1.5 rounded-full",
-                  data.loyaltySettings.enabled ? "bg-foreground" : "bg-muted-foreground/40"
-                )}
-                aria-hidden="true"
-              />
-            </Button>
-          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="overflow-x-auto">
+            <Segmented
+              value={filter}
+              options={filterOptions}
+              onChange={(v) => setFilter(v)}
+              label={t("dash_customers_page_title")}
+              layoutId="customers-filter"
+            />
+          </div>
+
+          <select
+            aria-label={t("dash_crm_recency_filter")}
+            value={recency}
+            onChange={(e) => setRecency(e.target.value as RecencyFilter)}
+            className="h-8 rounded-xl border border-border bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+            <option value="all">{t("dash_crm_recency_all")}</option>
+            <option value="30d">{t("dash_crm_recency_30d")}</option>
+            <option value="90d">{t("dash_crm_recency_90d")}</option>
+            <option value="inactive_90d">{t("dash_crm_recency_inactive_90d")}</option>
+          </select>
+
+          <select
+            aria-label={t("dash_crm_sort_label")}
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as CustomerSort)}
+            className="h-8 rounded-xl border border-border bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+            <option value="recent">{t("dash_crm_sort_recent")}</option>
+            <option value="visits">{t("dash_crm_sort_visits")}</option>
+            {canViewFinance && <option value="spend">{t("dash_crm_sort_spend")}</option>}
+            {canViewFinance && <option value="credit">{t("dash_crm_sort_credit")}</option>}
+          </select>
         </div>
       </div>
 
-      {activeTab === "feedback" ? (
-        <FeedbackTabView
-          onNavigateCustomer={(q) => {
-            setSearch(q);
-            setActiveTab("customers");
-          }}
+      {/* Main 12-Col Symmetric Split */}
+      {data.customers.length === 0 ? (
+        <PanelEmptyState
+          variant="first-use"
+          sketch="customers"
+          title={t("dash_crm_empty_title")}
+          description={t("dash_crm_empty_desc")}
+          primaryAction={
+            <Button
+              size="sm"
+              onClick={() => {
+                const slug =
+                  me?.accountMode === "team" && me?.teamSummary?.slug ? me.teamSummary.slug : me?.username;
+                const url = slug ? `${window.location.origin}/${slug}` : window.location.origin;
+                handleCopy(url);
+              }}>
+              <CopyIcon className="size-3.5" />
+              {t("copy_booking_link")}
+            </Button>
+          }
+          secondaryAction={
+            <Button size="sm" variant="outline" render={<Link href="/bugun?manual=1" />}>
+              {t("dash_manual_booking_btn")}
+            </Button>
+          }
         />
       ) : (
-        <>
-          {/* Filter & Search Bar */}
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="relative w-full lg:max-w-sm">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t("dash_crm_search_placeholder")}
-                className="h-9 w-full rounded-xl border border-border bg-card pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="overflow-x-auto">
-                <Segmented
-                  value={filter}
-                  options={filterOptions}
-                  onChange={(v) => setFilter(v)}
-                  label={t("dash_customers_page_title")}
-                  layoutId="customers-filter"
-                />
-              </div>
-
-              <select
-                aria-label={t("dash_crm_recency_filter")}
-                value={recency}
-                onChange={(e) => setRecency(e.target.value as RecencyFilter)}
-                className="h-8 rounded-xl border border-border bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-                <option value="all">{t("dash_crm_recency_all")}</option>
-                <option value="30d">{t("dash_crm_recency_30d")}</option>
-                <option value="90d">{t("dash_crm_recency_90d")}</option>
-                <option value="inactive_90d">{t("dash_crm_recency_inactive_90d")}</option>
-              </select>
-
-              <select
-                aria-label={t("dash_crm_sort_label")}
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as CustomerSort)}
-                className="h-8 rounded-xl border border-border bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-                <option value="recent">{t("dash_crm_sort_recent")}</option>
-                <option value="visits">{t("dash_crm_sort_visits")}</option>
-                {canViewFinance && <option value="spend">{t("dash_crm_sort_spend")}</option>}
-                {canViewFinance && <option value="credit">{t("dash_crm_sort_credit")}</option>}
-              </select>
-            </div>
-          </div>
-
-          {/* Main 12-Col Symmetric Split */}
-          {data.customers.length === 0 ? (
-            <PanelEmptyState
-              variant="first-use"
-              sketch="customers"
-              title={t("dash_crm_empty_title")}
-              description={t("dash_crm_empty_desc")}
-              primaryAction={
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+          {/* Left: Customer List (7 cols) */}
+          <SectionCard
+            title={t("dash_crm_list_title")}
+            description={t("dash_crm_list_count", { count: filteredCustomers.length })}
+            className="flex h-full flex-col lg:col-span-7"
+            bodyClassName="flex-1 p-0">
+            {filteredCustomers.length === 0 ? (
+              <div className="p-8 text-center">
+                <p className="font-medium text-sm">{t("dash_crm_no_match_title")}</p>
+                <p className="type-caption mt-1 text-muted-foreground">{t("dash_crm_no_match_desc")}</p>
                 <Button
-                  size="sm"
+                  size="xs"
+                  variant="outline"
+                  className="mt-3"
                   onClick={() => {
-                    const slug =
-                      me?.accountMode === "team" && me?.teamSummary?.slug
-                        ? me.teamSummary.slug
-                        : me?.username;
-                    const url = slug ? `${window.location.origin}/${slug}` : window.location.origin;
-                    handleCopy(url);
+                    setSearch("");
+                    setFilter("all");
+                    setRecency("all");
                   }}>
-                  <CopyIcon className="size-3.5" />
-                  {t("copy_booking_link")}
+                  {t("dash_crm_clear_filters")}
                 </Button>
-              }
-              secondaryAction={
-                <Button size="sm" variant="outline" render={<Link href="/bugun?manual=1" />}>
-                  {t("dash_manual_booking_btn")}
-                </Button>
-              }
-            />
-          ) : (
-            <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
-              {/* Left: Customer List (7 cols) */}
-              <SectionCard
-                title={t("dash_crm_list_title")}
-                description={t("dash_crm_list_count", { count: filteredCustomers.length })}
-                className="flex h-full flex-col lg:col-span-7"
-                bodyClassName="flex-1 p-0">
-                {filteredCustomers.length === 0 ? (
-                  <div className="p-8 text-center">
-                    <p className="font-medium text-sm">{t("dash_crm_no_match_title")}</p>
-                    <p className="type-caption mt-1 text-muted-foreground">{t("dash_crm_no_match_desc")}</p>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      className="mt-3"
-                      onClick={() => {
-                        setSearch("");
-                        setFilter("all");
-                        setRecency("all");
-                      }}>
-                      {t("dash_crm_clear_filters")}
-                    </Button>
-                  </div>
-                ) : (
-                  <ul className="max-h-[680px] divide-y divide-border/60 overflow-y-auto">
-                    {filteredCustomers.map((customer) => {
-                      const isSelected = selectedCustomer?.id === customer.id;
-                      return (
-                        <li key={customer.id}>
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => {
-                              triggerHaptic("selection");
-                              setSelectedId(customer.id);
-                              if (isMobileViewport) {
-                                setMobileDetailOpen(true);
-                              }
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                setSelectedId(customer.id);
-                                if (isMobileViewport) {
-                                  setMobileDetailOpen(true);
-                                }
-                              }
-                            }}
-                            className={cn(
-                              "flex min-h-[64px] cursor-pointer items-center justify-between gap-3 px-4 py-2.5 transition-colors",
-                              isSelected ? "bg-muted/60" : "hover:bg-muted/30"
-                            )}>
-                            <div className="flex min-w-0 items-center gap-3">
-                              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted font-medium text-foreground text-xs">
-                                {getInitials(customer.name)}
-                              </div>
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="truncate font-medium text-sm">{customer.name}</span>
-                                  {customer.loyalty.isRewardReady && (
-                                    <span className="type-micro shrink-0 rounded-full border border-border bg-card px-1.5 py-0.5 text-foreground">
-                                      {t("dash_crm_loyalty_reward_badge")}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                                  <span className="tnum truncate font-mono text-muted-foreground text-xs">
-                                    {customer.primaryPhone ??
-                                      (customer.primaryEmail && !isSmsCalEmail(customer.primaryEmail)
-                                        ? customer.primaryEmail
-                                        : null) ??
-                                      "—"}
-                                  </span>
-                                  <MergedContactsBadge customer={customer} onCopy={handleCopy} />
-                                </div>
-                              </div>
+              </div>
+            ) : (
+              <ul className="max-h-[680px] divide-y divide-border/60 overflow-y-auto">
+                {filteredCustomers.map((customer) => {
+                  const isSelected = selectedCustomer?.id === customer.id;
+                  return (
+                    <li key={customer.id}>
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => {
+                          triggerHaptic("selection");
+                          setSelectedId(customer.id);
+                          if (isMobileViewport) {
+                            setMobileDetailOpen(true);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setSelectedId(customer.id);
+                            if (isMobileViewport) {
+                              setMobileDetailOpen(true);
+                            }
+                          }
+                        }}
+                        className={cn(
+                          "flex min-h-[64px] cursor-pointer items-center justify-between gap-3 px-4 py-2.5 transition-colors",
+                          isSelected ? "bg-muted/60" : "hover:bg-muted/30"
+                        )}>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted font-medium text-foreground text-xs">
+                            {getInitials(customer.name)}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate font-medium text-sm">{customer.name}</span>
+                              {customer.loyalty.isRewardReady && (
+                                <span className="type-micro shrink-0 rounded-full border border-border bg-card px-1.5 py-0.5 text-foreground">
+                                  {t("dash_crm_loyalty_reward_badge")}
+                                </span>
+                              )}
                             </div>
-
-                            <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
-                              <span className="tnum font-medium text-xs">
-                                {t("dash_crm_visits_short", { count: customer.completedBookings })}
-                                {canViewFinance && (customer.totalSpend ?? 0) > 0
-                                  ? ` · ${formatLira(customer.totalSpend ?? 0)}`
-                                  : ""}
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                              <span className="tnum truncate font-mono text-muted-foreground text-xs">
+                                {customer.primaryPhone ??
+                                  (customer.primaryEmail && !isSmsCalEmail(customer.primaryEmail)
+                                    ? customer.primaryEmail
+                                    : null) ??
+                                  "—"}
                               </span>
-                              <div className="flex items-center gap-2">
-                                {canViewFinance && (customer.openCreditTotal ?? 0) > 0 && (
-                                  <span className="type-micro tnum inline-flex items-center gap-1 text-foreground">
-                                    <span
-                                      className="size-1.5 rounded-full bg-[var(--signal-warn)]"
-                                      aria-hidden="true"
-                                    />
-                                    {t("dash_cash_kind_credit")}: {formatLira(customer.openCreditTotal ?? 0)}
-                                  </span>
-                                )}
-                                {customer.noShowCount > 0 && (
-                                  <span className="type-micro tnum inline-flex items-center gap-1 text-muted-foreground">
-                                    <span
-                                      className="size-1.5 rounded-full bg-[var(--signal-warn)]"
-                                      aria-hidden="true"
-                                    />
-                                    {customer.noShowCount} {t("dash_status_no_show")}
-                                  </span>
-                                )}
-                                {!((customer.openCreditTotal ?? 0) > 0) && customer.noShowCount === 0 && (
-                                  <span className="type-micro tnum text-muted-foreground">
-                                    {formatShortDate(customer.lastBookingAt, i18n.language)}
-                                  </span>
-                                )}
-                              </div>
+                              <MergedContactsBadge customer={customer} onCopy={handleCopy} />
                             </div>
                           </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </SectionCard>
+                        </div>
 
-              {/* Right: Selected Customer Detail (5 cols, desktop) */}
-              <SectionCard
-                title={t("dash_crm_detail_title")}
-                className="hidden h-full flex-col lg:col-span-5 lg:flex"
-                bodyClassName="flex-1">
-                {selectedCustomer ? (
-                  <CustomerDetailBody
-                    customer={selectedCustomer}
-                    canViewFinance={canViewFinance}
-                    isSavingNote={saveNoteMutation.isPending}
-                    onCopy={handleCopy}
-                    onSaveNote={(note) => {
-                      saveNoteMutation.mutate({
-                        customerKey: selectedCustomer.id,
-                        contactKeys: selectedCustomer.contactKeys,
-                        note,
-                      });
-                    }}
-                  />
-                ) : (
-                  <div className="flex h-full min-h-[260px] items-center justify-center text-center text-muted-foreground text-sm">
-                    {t("dash_crm_select_customer")}
-                  </div>
-                )}
-              </SectionCard>
-            </div>
-          )}
+                        <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
+                          <span className="tnum font-medium text-xs">
+                            {t("dash_crm_visits_short", { count: customer.completedBookings })}
+                            {canViewFinance && (customer.totalSpend ?? 0) > 0
+                              ? ` · ${formatLira(customer.totalSpend ?? 0)}`
+                              : ""}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            {canViewFinance && (customer.openCreditTotal ?? 0) > 0 && (
+                              <span className="type-micro tnum inline-flex items-center gap-1 text-foreground">
+                                <span
+                                  className="size-1.5 rounded-full bg-[var(--signal-warn)]"
+                                  aria-hidden="true"
+                                />
+                                {t("dash_cash_kind_credit")}: {formatLira(customer.openCreditTotal ?? 0)}
+                              </span>
+                            )}
+                            {customer.noShowCount > 0 && (
+                              <span className="type-micro tnum inline-flex items-center gap-1 text-muted-foreground">
+                                <span
+                                  className="size-1.5 rounded-full bg-[var(--signal-warn)]"
+                                  aria-hidden="true"
+                                />
+                                {customer.noShowCount} {t("dash_status_no_show")}
+                              </span>
+                            )}
+                            {!((customer.openCreditTotal ?? 0) > 0) && customer.noShowCount === 0 && (
+                              <span className="type-micro tnum text-muted-foreground">
+                                {formatShortDate(customer.lastBookingAt, i18n.language)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </SectionCard>
 
-          {/* Mobile Detail Sheet (strictly mobile/tablet < 1024px) */}
-          <FluidSheet
-            open={isMobileViewport && mobileDetailOpen && selectedCustomer !== null}
-            onOpenChange={setMobileDetailOpen}
-            side="bottom"
-            title={selectedCustomer?.name ?? t("dash_crm_detail_title")}
-            closeLabel={t("close")}>
-            {selectedCustomer && (
-              <div className="pb-4">
-                <CustomerDetailBody
-                  customer={selectedCustomer}
-                  canViewFinance={canViewFinance}
-                  isSavingNote={saveNoteMutation.isPending}
-                  onCopy={handleCopy}
-                  onSaveNote={(note) => {
-                    saveNoteMutation.mutate({
-                      customerKey: selectedCustomer.id,
-                      contactKeys: selectedCustomer.contactKeys,
-                      note,
-                    });
-                  }}
-                />
+          {/* Right: Selected Customer Detail (5 cols, desktop) */}
+          <SectionCard
+            title={t("dash_crm_detail_title")}
+            className="hidden h-full flex-col lg:col-span-5 lg:flex"
+            bodyClassName="flex-1">
+            {selectedCustomer ? (
+              <CustomerDetailBody
+                customer={selectedCustomer}
+                canViewFinance={canViewFinance}
+                isSavingNote={saveNoteMutation.isPending}
+                onCopy={handleCopy}
+                onSaveNote={(note) => {
+                  saveNoteMutation.mutate({
+                    customerKey: selectedCustomer.id,
+                    contactKeys: selectedCustomer.contactKeys,
+                    note,
+                  });
+                }}
+              />
+            ) : (
+              <div className="flex h-full min-h-[260px] items-center justify-center text-center text-muted-foreground text-sm">
+                {t("dash_crm_select_customer")}
               </div>
             )}
-          </FluidSheet>
-
-          {/* Loyalty Settings Sheet */}
-          <FluidSheet
-            open={loyaltySheetOpen}
-            onOpenChange={setLoyaltySheetOpen}
-            side="right"
-            title={t("dash_crm_loyalty_settings")}
-            closeLabel={t("close")}>
-            <form
-              className="grid gap-4 pt-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                updateLoyaltyMutation.mutate({
-                  enabled: loyaltyDraft.enabled,
-                  targetVisits: loyaltyDraft.targetVisits,
-                  rewardTitle: loyaltyDraft.rewardTitle,
-                  discountType: loyaltyDraft.discountType,
-                  discountValue: loyaltyDraft.discountValue,
-                  discountPercent:
-                    loyaltyDraft.discountType === "percent" ? loyaltyDraft.discountValue : null,
-                  eventTypeIds: loyaltyDraft.eventTypeIds,
-                });
-              }}>
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3.5">
-                <div className="min-w-0">
-                  <p className="font-medium text-sm">{t("dash_crm_loyalty_enable_label")}</p>
-                  <p className="type-micro mt-0.5 text-muted-foreground">
-                    {t("dash_crm_loyalty_enable_desc")}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={loyaltyDraft.enabled}
-                  onClick={() => setLoyaltyDraft((d) => ({ ...d, enabled: !d.enabled }))}
-                  className={cn(
-                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors",
-                    loyaltyDraft.enabled ? "bg-foreground" : "bg-muted-foreground/30"
-                  )}>
-                  <span
-                    className={cn(
-                      "pointer-events-none block size-4 rounded-full bg-background shadow-xs transition-transform",
-                      loyaltyDraft.enabled ? "translate-x-5" : "translate-x-1"
-                    )}
-                  />
-                </button>
-              </div>
-
-              <div className="grid gap-1.5">
-                <label htmlFor="loyalty-target" className="type-caption font-medium">
-                  {t("dash_crm_loyalty_target_label")}
-                </label>
-                <input
-                  id="loyalty-target"
-                  type="number"
-                  min={2}
-                  max={50}
-                  value={loyaltyDraft.targetVisits}
-                  onChange={(e) =>
-                    setLoyaltyDraft((d) => ({
-                      ...d,
-                      targetVisits: Math.max(2, Math.min(50, Number(e.target.value) || 2)),
-                    }))
-                  }
-                  className="tnum h-9 rounded-xl border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-                <p className="type-micro text-muted-foreground">{t("dash_crm_loyalty_target_hint")}</p>
-              </div>
-
-              <div className="grid gap-1.5">
-                <label htmlFor="loyalty-reward" className="type-caption font-medium">
-                  {t("dash_crm_loyalty_reward_label")}
-                </label>
-                <input
-                  id="loyalty-reward"
-                  type="text"
-                  maxLength={120}
-                  required
-                  value={loyaltyDraft.rewardTitle}
-                  onChange={(e) => setLoyaltyDraft((d) => ({ ...d, rewardTitle: e.target.value }))}
-                  placeholder={t("dash_crm_loyalty_reward_placeholder")}
-                  className="h-9 rounded-xl border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-              </div>
-
-              <div className="grid gap-1.5">
-                <span className="type-caption font-medium">{t("dash_crm_loyalty_discount_type_label")}</span>
-                <div
-                  className="grid grid-cols-2 gap-2"
-                  role="radiogroup"
-                  aria-label={t("dash_crm_loyalty_discount_type_label")}>
-                  {(["percent", "amount"] as const).map((dtype) => {
-                    const active = loyaltyDraft.discountType === dtype;
-                    return (
-                      <button
-                        key={dtype}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        onClick={() =>
-                          setLoyaltyDraft((d) => ({
-                            ...d,
-                            discountType: dtype,
-                            discountValue:
-                              dtype === "percent"
-                                ? Math.min(100, Math.max(1, d.discountValue ?? 20))
-                                : Math.max(1, d.discountValue ?? 100),
-                          }))
-                        }
-                        className={cn(
-                          "tactile rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors",
-                          active
-                            ? "border-foreground bg-foreground/[0.06] text-foreground"
-                            : "border-border bg-background text-muted-foreground hover:text-foreground"
-                        )}>
-                        {dtype === "percent"
-                          ? t("dash_crm_loyalty_discount_type_percent")
-                          : t("dash_crm_loyalty_discount_type_amount")}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid gap-1.5">
-                <label htmlFor="loyalty-discount" className="type-caption font-medium">
-                  {loyaltyDraft.discountType === "amount"
-                    ? t("dash_crm_loyalty_discount_amount_label")
-                    : t("dash_crm_loyalty_discount_label")}
-                </label>
-                <div className="relative">
-                  <input
-                    id="loyalty-discount"
-                    type="number"
-                    min={1}
-                    max={loyaltyDraft.discountType === "percent" ? 100 : 100000}
-                    step={loyaltyDraft.discountType === "percent" ? 1 : 5}
-                    value={loyaltyDraft.discountValue ?? ""}
-                    onChange={(e) => {
-                      const raw = e.target.value.trim();
-                      const parsed = raw ? Number(raw) : null;
-                      setLoyaltyDraft((d) => ({
-                        ...d,
-                        discountValue:
-                          parsed !== null && Number.isFinite(parsed)
-                            ? d.discountType === "percent"
-                              ? Math.max(1, Math.min(100, Math.round(parsed)))
-                              : Math.max(1, parsed)
-                            : null,
-                      }));
-                    }}
-                    placeholder={loyaltyDraft.discountType === "amount" ? "150" : "20"}
-                    className="tnum h-9 w-full rounded-xl border border-border bg-background pr-10 pl-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                  />
-                  <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 font-mono text-xs text-muted-foreground">
-                    {loyaltyDraft.discountType === "amount" ? "₺" : "%"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Service scope selector */}
-              <div className="grid gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="type-caption font-medium">{t("dash_crm_loyalty_services_label")}</span>
-                  {loyaltyDraft.eventTypeIds.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setLoyaltyDraft((d) => ({ ...d, eventTypeIds: [] }))}
-                      className="type-micro text-muted-foreground underline hover:text-foreground">
-                      {t("dash_crm_loyalty_services_all")}
-                    </button>
-                  )}
-                </div>
-                <p className="type-micro text-muted-foreground">
-                  {loyaltyDraft.eventTypeIds.length === 0
-                    ? t("dash_crm_loyalty_services_all_hint")
-                    : t("dash_crm_loyalty_services_selected_hint", {
-                        count: loyaltyDraft.eventTypeIds.length,
-                      })}
-                </p>
-                {(data?.availableServices ?? []).length > 0 && (
-                  <div className="grid max-h-44 gap-1.5 overflow-y-auto rounded-xl border border-border/70 bg-muted/15 p-2">
-                    {(data?.availableServices ?? []).map((svc) => {
-                      const checked = loyaltyDraft.eventTypeIds.includes(svc.id);
-                      return (
-                        <label
-                          key={svc.id}
-                          className={cn(
-                            "flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors",
-                            checked ? "bg-foreground/[0.07] text-foreground" : "hover:bg-muted/40"
-                          )}>
-                          <span className="flex min-w-0 items-center gap-2">
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() =>
-                                setLoyaltyDraft((d) => ({
-                                  ...d,
-                                  eventTypeIds: checked
-                                    ? d.eventTypeIds.filter((id) => id !== svc.id)
-                                    : [...d.eventTypeIds, svc.id],
-                                }))
-                              }
-                              className="size-3.5 rounded border-border accent-foreground"
-                            />
-                            <span className="truncate font-medium">{svc.title}</span>
-                          </span>
-                          {svc.price !== null && (
-                            <span className="tnum shrink-0 font-mono text-[11px] text-muted-foreground">
-                              {formatLira(svc.price)}
-                            </span>
-                          )}
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex justify-end gap-2 border-t border-border/60 pt-3">
-                <Button type="button" variant="outline" size="sm" onClick={() => setLoyaltySheetOpen(false)}>
-                  {t("cancel")}
-                </Button>
-                <Button type="submit" size="sm" disabled={updateLoyaltyMutation.isPending}>
-                  {updateLoyaltyMutation.isPending ? t("saving") : t("save")}
-                </Button>
-              </div>
-            </form>
-          </FluidSheet>
-        </>
+          </SectionCard>
+        </div>
       )}
+
+      {/* Mobile Detail Sheet (strictly mobile/tablet < 1024px) */}
+      <FluidSheet
+        open={isMobileViewport && mobileDetailOpen && selectedCustomer !== null}
+        onOpenChange={setMobileDetailOpen}
+        side="bottom"
+        title={selectedCustomer?.name ?? t("dash_crm_detail_title")}
+        closeLabel={t("close")}>
+        {selectedCustomer && (
+          <div className="pb-4">
+            <CustomerDetailBody
+              customer={selectedCustomer}
+              canViewFinance={canViewFinance}
+              isSavingNote={saveNoteMutation.isPending}
+              onCopy={handleCopy}
+              onSaveNote={(note) => {
+                saveNoteMutation.mutate({
+                  customerKey: selectedCustomer.id,
+                  contactKeys: selectedCustomer.contactKeys,
+                  note,
+                });
+              }}
+            />
+          </div>
+        )}
+      </FluidSheet>
     </motion.div>
   );
 }

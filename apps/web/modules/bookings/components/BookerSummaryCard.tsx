@@ -22,6 +22,7 @@ import type { TFunction } from "i18next";
 import { useState } from "react";
 import i18nConfiguration from "../../../../../i18n.json";
 import { CouponCodeInput } from "./CouponCodeInput";
+import { LoyaltyDiscountSummaryStrip, useCustomerNoShowStatus } from "./CustomerNoShowStatusBanner";
 import { getDurationFormatted } from "./event-meta/Duration";
 
 type SummaryEvent = Pick<
@@ -199,6 +200,12 @@ export function BookerSummaryCard({
         })
       : null;
 
+  const { status: noShowStatus } = useCustomerNoShowStatus({
+    eventTypeId: event.id,
+    attendeeEmail,
+    attendeePhone,
+  });
+
   return (
     <aside
       data-testid="booker-summary-card"
@@ -264,6 +271,7 @@ export function BookerSummaryCard({
               )}
             </span>
           </div>
+          <LoyaltyDiscountSummaryStrip status={noShowStatus} hasCouponApplied={Boolean(appliedCoupon)} />
           <p className="text-[12px] text-muted-foreground">{t("book_pay_at_venue")}</p>
         </div>
       ) : event.requiresConfirmation ? (
@@ -303,6 +311,11 @@ export function BookerMobileSummaryBar({
   const { timeFormat, timezone } = useBookerTime();
   const selectedDuration = useBookerStoreContext((state) => state.selectedDuration);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const { status: noShowStatus } = useCustomerNoShowStatus({
+    eventTypeId: event.id,
+    attendeeEmail,
+    attendeePhone,
+  });
 
   const locale = userLocale ?? (typeof navigator !== "undefined" ? navigator.language : i18n.language);
   const serviceTitle = getTranslatedTitle(event, locale);
@@ -381,16 +394,19 @@ export function BookerMobileSummaryBar({
           requiresConfirmation={event.requiresConfirmation}
           t={t}
         />
-        {displayPrice && onApplyCoupon && (
-          <div className="mt-4 border-border border-t pt-4">
-            <CouponCodeInput
-              eventTypeId={event.id}
-              hasPrice={Boolean(displayPrice)}
-              attendeeEmail={attendeeEmail}
-              attendeePhone={attendeePhone}
-              appliedCoupon={appliedCoupon ?? null}
-              onApply={onApplyCoupon}
-            />
+        {displayPrice && (
+          <div className="mt-4 grid gap-3 border-border border-t pt-4">
+            {onApplyCoupon && (
+              <CouponCodeInput
+                eventTypeId={event.id}
+                hasPrice={Boolean(displayPrice)}
+                attendeeEmail={attendeeEmail}
+                attendeePhone={attendeePhone}
+                appliedCoupon={appliedCoupon ?? null}
+                onApply={onApplyCoupon}
+              />
+            )}
+            <LoyaltyDiscountSummaryStrip status={noShowStatus} hasCouponApplied={Boolean(appliedCoupon)} />
           </div>
         )}
       </FluidSheet>

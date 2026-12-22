@@ -103,7 +103,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html
-      className={classNames("dark bg-default antialiased")}
+      className={classNames(embedColorScheme === "light" ? "light" : "dark", "bg-default antialiased")}
       lang={locale}
       dir={direction}
       style={{ colorScheme: (embedColorScheme as string) || "dark" }}
@@ -122,12 +122,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         `}</style>
         <script
           nonce={nonce}
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: Fast synchronous dark theme initialization script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: Fast synchronous theme initialization script respecting embedColorScheme
           dangerouslySetInnerHTML={{
             __html: `(function() {
               try {
-                document.documentElement.classList.add("dark");
-                document.documentElement.classList.remove("light");
+                var scheme = ${JSON.stringify(embedColorScheme === "light" ? "light" : "dark")};
+                document.documentElement.classList.add(scheme);
+                document.documentElement.classList.remove(scheme === "light" ? "dark" : "light");
               } catch (e) {}
             })();`,
           }}

@@ -124,7 +124,7 @@ export const homeContent: Record<Locale, HomeContent> = {
     hero: {
       title: "Telefon ve mesaj trafiğini azaltın, randevularınız düzenli aksın.",
       subtitle:
-        "Müşteriniz uygulama indirmeden bağlantınızdan boş saati seçer; hatırlatma mesajı zamanında gider, gelmeyenler azalır. Müşteri geçmişinden günlük kasaya kadar tüm işiniz tek ekranda toplanır.",
+        "Müşteriniz bağlantınızdan boş saati seçer; hatırlatma zamanında gider, tüm takviminiz tek ekranda toplanır.",
       primary: "Hemen Başla",
       secondary: "Nasıl çalışır",
       ringIdle: "1440 dakika, tek halkada",
@@ -411,7 +411,7 @@ export const homeContent: Record<Locale, HomeContent> = {
     hero: {
       title: "Cut the phone tag and messages. Keep your calendar running smoothly.",
       subtitle:
-        "Clients pick an open slot from your link without installing an app, and timely reminders cut no-shows. From client history to your daily cash register, your whole day stays in one place.",
+        "Clients pick an open slot from your link; reminders go out on time, and your entire calendar stays in one place.",
       primary: "Get Started",
       secondary: "How it works",
       ringIdle: "1440 minutes, one ring",

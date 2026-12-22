@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 
-export default function OnboardingPersonalRedirectPage() {
-  redirect("/onboarding/personal/settings");
-}
+const Page = () => {
+  redirect("/getting-started");
+};
+
+export default Page;

@@ -484,3 +484,46 @@ html.light [data-framer-root] {
     animation-duration: 160ms !important;
   }
 }
+
+@media (prefers-reduced-transparency: reduce) {
+  .material-thick,
+  .material-regular,
+  .material-thin,
+  .translucent-chrome {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: var(--card) !important;
+  }
+  .material-thick {
+    background-color: var(--background) !important;
+  }
+  .scroll-edge-bar[data-scrolled="true"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: var(--card) !important;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .material-thick,
+  .material-regular,
+  .material-thin,
+  .translucent-chrome {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: var(--card) !important;
+  }
+  button,
+  [role="button"],
+  input,
+  select,
+  textarea,
+  .bg-card {
+    border-color: var(--border-strong, var(--foreground));
+  }
+  :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--foreground) !important;
+    outline-offset: 2px !important;
+  }
+}

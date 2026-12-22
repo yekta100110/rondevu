@@ -11,8 +11,9 @@ import {
   ClockIcon,
   CopyIcon,
   ExternalLinkIcon,
-  Link2Icon,
-  SparklesIcon,
+  MessageCircleIcon,
+  PlusIcon,
+  Trash2Icon,
   UserIcon,
   UsersIcon,
 } from "@coss/ui/icons";
@@ -27,7 +28,9 @@ import { serializeWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/wo
 import type { RouterOutputs } from "@rondevu/trpc/react";
 import { trpc } from "@rondevu/trpc/react";
 import {
+  FluidSegmentedControl,
   REDUCED_TRANSITION,
+  ScrollEdgeBar,
   SPRINGS,
   triggerHaptic,
   useAccessibilityPrefs,
@@ -47,12 +50,26 @@ type PageProps = {
 
 type AccountTypeChoice = "personal" | "team";
 type SchedulePresetId = "weekdays" | "mon_sat" | "custom";
-type BookingOrderChoice = "service_first" | "staff_first";
+type BookingOrderChoice = "service" | "staff";
+type ServiceLocationMode = "in_person" | "online";
 
-const TOTAL_STEPS = 4;
-const DURATION_OPTIONS = [15, 30, 45, 60] as const;
+interface ServiceDraft {
+  id: string;
+  title: string;
+  duration: number;
+  price: string;
+  locationMode: ServiceLocationMode;
+}
 
-// Monday-first visual order mapped to JS Date day index (0 = Sun .. 6 = Sat)
+interface AddedStaffItem {
+  label: string;
+  mode: "managed" | "invite";
+}
+
+const TOTAL_STEPS = 5;
+const DURATION_OPTIONS = [15, 30, 45, 60, 90] as const;
+const BRAND_COLOR_PRESETS = ["#18181B", "#0F766E", "#1D4ED8", "#7C3AED", "#B45309", "#BE123C"] as const;
+
 const WEEKDAY_BUTTONS = [
   { dayIndex: 1, key: "onboarding_day_mon" },
   { dayIndex: 2, key: "onboarding_day_tue" },
@@ -72,23 +89,37 @@ function buildScheduleArray({
   activeDays,
   startTime,
   endTime,
+  saturdayCustom,
+  satStartTime,
+  satEndTime,
   includeLunchBreak,
+  lunchStartTime,
+  lunchEndTime,
 }: {
   activeDays: number[];
   startTime: string;
   endTime: string;
+  saturdayCustom: boolean;
+  satStartTime: string;
+  satEndTime: string;
   includeLunchBreak: boolean;
+  lunchStartTime: string;
+  lunchEndTime: string;
 }) {
   const activeSet = new Set(activeDays);
-  const start = timeStrToUtcDate(startTime);
-  const end = timeStrToUtcDate(endTime);
-  const lunchStart = timeStrToUtcDate("12:00");
-  const lunchEnd = timeStrToUtcDate("13:00");
-  const canSplitLunch =
-    includeLunchBreak && start.getTime() < lunchStart.getTime() && end.getTime() > lunchEnd.getTime();
+  const lunchStart = timeStrToUtcDate(lunchStartTime);
+  const lunchEnd = timeStrToUtcDate(lunchEndTime);
 
   return Array.from({ length: 7 }, (_, dayIdx) => {
     if (!activeSet.has(dayIdx)) return [];
+    const useSat = saturdayCustom && dayIdx === 6;
+    const start = timeStrToUtcDate(useSat ? satStartTime : startTime);
+    const end = timeStrToUtcDate(useSat ? satEndTime : endTime);
+    const canSplitLunch =
+      includeLunchBreak &&
+      start.getTime() < lunchStart.getTime() &&
+      lunchStart.getTime() < lunchEnd.getTime() &&
+      end.getTime() > lunchEnd.getTime();
     if (canSplitLunch) {
       return [
         { start, end: lunchStart },
@@ -101,6 +132,12 @@ function buildScheduleArray({
 
 function stripProtocol(url: string) {
   return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+}
+
+function parsePriceAmount(raw: string): number | null {
+  const cleaned = raw.replace(/[^\d.,]/g, "").replace(",", ".");
+  const num = Number(cleaned);
+  return Number.isFinite(num) && num > 0 ? Math.round(num) : null;
 }
 
 const OnboardingPage = ({ user }: PageProps) => {
@@ -116,30 +153,49 @@ const OnboardingPage = ({ user }: PageProps) => {
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
 
-  // Step 1: Account type, profile & avatar
+  // Step 1: Identity, contact & brand
   const [accountType, setAccountType] = useState<AccountTypeChoice>(initialAccountType);
   const [displayName, setDisplayName] = useState(user.name ?? "");
   const [slug, setSlug] = useState(user.username ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(user.username));
+  const [contactPhone, setContactPhone] = useState(
+    typeof existingMeta.contactPhone === "string" ? existingMeta.contactPhone : ""
+  );
+  const [bio, setBio] = useState(user.bio ?? "");
+  const [brandColor, setBrandColor] = useState(user.brandColor || "#18181B");
   const [avatarUrl, setAvatarUrl] = useState<string>(
     user.avatarUrl || getDefaultAvatarUrl(user.id ?? user.username ?? user.name)
   );
+  const [createdTeamId, setCreatedTeamId] = useState<number | null>(
+    user.teamSummary?.id ?? user.teams?.[0]?.id ?? null
+  );
 
-  // Step 2: Simple availability
+  // Step 2: Working hours
   const [schedulePreset, setSchedulePreset] = useState<SchedulePresetId>("weekdays");
   const [activeDays, setActiveDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("18:00");
+  const [saturdayCustom, setSaturdayCustom] = useState(false);
+  const [satStartTime, setSatStartTime] = useState("10:00");
+  const [satEndTime, setSatEndTime] = useState("15:00");
   const [includeLunchBreak, setIncludeLunchBreak] = useState(false);
+  const [lunchStartTime, setLunchStartTime] = useState("12:00");
+  const [lunchEndTime, setLunchEndTime] = useState("13:00");
 
-  // Step 3: First service
-  const [serviceTitle, setServiceTitle] = useState("");
-  const [serviceDuration, setServiceDuration] = useState<number>(30);
-  const [servicePrice, setServicePrice] = useState<string>("");
-  const [bookingOrder, setBookingOrder] = useState<BookingOrderChoice>("service_first");
-  const [serviceCreated, setServiceCreated] = useState(false);
+  // Step 3: Multiple services + team booking order
+  const [services, setServices] = useState<ServiceDraft[]>([
+    { id: "svc-1", title: "", duration: 30, price: "", locationMode: "in_person" },
+  ]);
+  const [bookingOrder, setBookingOrder] = useState<BookingOrderChoice>("service");
+  const [servicesSaved, setServicesSaved] = useState(false);
 
-  // Step 4: Link copy feedback
+  // Step 4: Staff (team) & Calendar / Reminders
+  const [staffAddMode, setStaffAddMode] = useState<"managed" | "invite">("managed");
+  const [staffNameInput, setStaffNameInput] = useState("");
+  const [staffEmailInput, setStaffEmailInput] = useState("");
+  const [addedStaff, setAddedStaff] = useState<AddedStaffItem[]>([]);
+
+  // Step 5: Share & Ready
   const [linkCopied, setLinkCopied] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -147,17 +203,18 @@ const OnboardingPage = ({ user }: PageProps) => {
   const updateSchedule = trpc.viewer.availability.schedule.update.useMutation();
   const createSchedule = trpc.viewer.availability.schedule.create.useMutation();
   const createEventType = trpc.viewer.eventTypesHeavy.create.useMutation();
+  const createTeam = trpc.viewer.teams.create.useMutation();
+  const updateTeam = trpc.viewer.teams.update.useMutation();
+  const addManagedStaff = trpc.viewer.teams.addManagedStaff.useMutation();
+  const inviteMember = trpc.viewer.teams.inviteMember.useMutation();
 
   const baseHost = useMemo(() => stripProtocol(WEBAPP_URL), []);
   const cleanSlug = slugify(slug || displayName || "isletmem");
   const publicUrl = `${baseHost}/${accountType === "team" ? `team/${cleanSlug}` : cleanSlug}`;
   const fullPublicHref = `${WEBAPP_URL.replace(/\/$/, "")}/${accountType === "team" ? `team/${cleanSlug}` : cleanSlug}`;
 
-  const parsedPrice = useMemo(() => {
-    const cleaned = servicePrice.replace(/[^\d.,]/g, "").replace(",", ".");
-    const num = Number(cleaned);
-    return Number.isFinite(num) && num > 0 ? Math.round(num) : null;
-  }, [servicePrice]);
+  const phoneDigits = contactPhone.replace(/\D/g, "");
+  const phoneHasError = contactPhone.trim().length > 0 && phoneDigits.length < 10;
 
   const applyPreset = (preset: SchedulePresetId) => {
     triggerHaptic("selection");
@@ -166,6 +223,7 @@ const OnboardingPage = ({ user }: PageProps) => {
       setActiveDays([1, 2, 3, 4, 5]);
       setStartTime("09:00");
       setEndTime("18:00");
+      setSaturdayCustom(false);
     } else if (preset === "mon_sat") {
       setActiveDays([1, 2, 3, 4, 5, 6]);
       setStartTime("10:00");
@@ -199,21 +257,51 @@ const OnboardingPage = ({ user }: PageProps) => {
       showToast(t("onboarding_v2_name_required"), "error");
       return;
     }
+    if (phoneHasError) {
+      showToast(t("onboarding_phone_invalid"), "error");
+      return;
+    }
     setIsSaving(true);
     try {
-      const nextUsername = slugify(slug || trimmedName);
+      const nextSlug = slugify(slug || trimmedName) || "isletmem";
       await updateProfile.mutateAsync({
         name: trimmedName,
-        ...(nextUsername && nextUsername !== user.username ? { username: nextUsername } : {}),
+        ...(accountType === "personal" && nextSlug !== user.username ? { username: nextSlug } : {}),
+        bio: bio.trim() || undefined,
+        brandColor,
         avatarUrl,
         metadata: {
           ...existingMeta,
           accountType,
+          ...(contactPhone.trim() ? { contactPhone: contactPhone.trim() } : {}),
         },
       });
-      if (typeof document !== "undefined" && accountType === "personal") {
+
+      if (accountType === "team") {
+        let teamId = createdTeamId;
+        if (!teamId) {
+          const created = await createTeam.mutateAsync({
+            name: trimmedName,
+            slug: nextSlug,
+            bookingOrder,
+          });
+          teamId = created.id ?? null;
+          if (teamId) setCreatedTeamId(teamId);
+        } else {
+          await updateTeam.mutateAsync({
+            teamId,
+            name: trimmedName,
+            slug: nextSlug,
+            bookingOrder,
+          });
+        }
+        if (typeof document !== "undefined" && teamId) {
+          document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "team", teamId })}; path=/; max-age=31536000; samesite=lax`;
+        }
+      } else if (typeof document !== "undefined") {
         document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "personal" })}; path=/; max-age=31536000; samesite=lax`;
       }
+
       triggerHaptic("selection");
       advanceStep(1);
     } catch (err) {
@@ -235,7 +323,12 @@ const OnboardingPage = ({ user }: PageProps) => {
         activeDays,
         startTime,
         endTime,
+        saturdayCustom,
+        satStartTime,
+        satEndTime,
         includeLunchBreak,
+        lunchStartTime,
+        lunchEndTime,
       });
       if (user.defaultScheduleId) {
         await updateSchedule.mutateAsync({
@@ -258,28 +351,42 @@ const OnboardingPage = ({ user }: PageProps) => {
     }
   };
 
-  const handleStep3Next = async (skipService = false) => {
+  const handleStep3Next = async (skipServices = false) => {
     setIsSaving(true);
     try {
-      const trimmedTitle = serviceTitle.trim();
-      if (!skipService && trimmedTitle && !serviceCreated) {
-        await createEventType.mutateAsync({
-          title: trimmedTitle,
-          slug: slugify(trimmedTitle) || `hizmet-${serviceDuration}`,
-          length: serviceDuration,
-          metadata: parsedPrice
-            ? {
-                displayPrice: {
-                  amount: parsedPrice,
-                  currency: "TRY",
-                },
-              }
-            : undefined,
-        });
-        setServiceCreated(true);
+      if (!skipServices && !servicesSaved) {
+        const validServices = services.filter((s) => s.title.trim().length > 0);
+        for (let idx = 0; idx < validServices.length; idx++) {
+          const svc = validServices[idx];
+          const amount = parsePriceAmount(svc.price);
+          const baseSlug = slugify(svc.title) || `hizmet-${svc.duration}`;
+          await createEventType.mutateAsync({
+            title: svc.title.trim(),
+            slug: idx === 0 ? baseSlug : `${baseSlug}-${idx + 1}`,
+            length: svc.duration,
+            locations:
+              svc.locationMode === "online"
+                ? [{ type: "integrations:daily" }]
+                : bio.trim()
+                  ? [{ type: "inPerson", address: bio.trim(), displayLocationPublicly: true }]
+                  : undefined,
+            metadata: amount
+              ? {
+                  displayPrice: {
+                    amount,
+                    currency: "TRY",
+                  },
+                }
+              : undefined,
+          });
+        }
+        if (validServices.length > 0) setServicesSaved(true);
       }
-      if (accountType === "team") {
-        localStorage.setItem("rondevuTeamBookingOrder", bookingOrder);
+      if (accountType === "team" && createdTeamId) {
+        await updateTeam.mutateAsync({
+          teamId: createdTeamId,
+          bookingOrder,
+        });
       }
       triggerHaptic("selection");
       advanceStep(3);
@@ -290,28 +397,72 @@ const OnboardingPage = ({ user }: PageProps) => {
     }
   };
 
+  const handleAddStaff = async () => {
+    if (!createdTeamId) return;
+    if (staffAddMode === "managed") {
+      const name = staffNameInput.trim();
+      if (name.length < 2) {
+        showToast(t("onboarding_staff_name_required"), "error");
+        return;
+      }
+      setIsSaving(true);
+      try {
+        await addManagedStaff.mutateAsync({
+          teamId: createdTeamId,
+          name,
+        });
+        setAddedStaff((prev) => [...prev, { label: name, mode: "managed" }]);
+        setStaffNameInput("");
+        triggerHaptic("success");
+        showToast(t("team_toast_staff_added"), "success");
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : t("something_went_wrong"), "error");
+      } finally {
+        setIsSaving(false);
+      }
+    } else {
+      const email = staffEmailInput.trim();
+      if (!email.includes("@")) {
+        showToast(t("onboarding_staff_email_invalid"), "error");
+        return;
+      }
+      setIsSaving(true);
+      try {
+        await inviteMember.mutateAsync({
+          teamId: createdTeamId,
+          email,
+        });
+        setAddedStaff((prev) => [...prev, { label: email, mode: "invite" }]);
+        setStaffEmailInput("");
+        triggerHaptic("success");
+        showToast(t("team_toast_invite_sent"), "success");
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : t("something_went_wrong"), "error");
+      } finally {
+        setIsSaving(false);
+      }
+    }
+  };
+
   const handleFinish = async () => {
     setIsSaving(true);
     try {
       await updateProfile.mutateAsync({
         completedOnboarding: true,
         avatarUrl,
+        brandColor,
         metadata: {
           ...existingMeta,
           accountType,
+          ...(contactPhone.trim() ? { contactPhone: contactPhone.trim() } : {}),
         },
       });
-      await utils.viewer.me.get.invalidate();
+      await Promise.all([utils.viewer.me.get.invalidate(), utils.viewer.teams.get.invalidate()]);
       triggerHaptic("success");
       const redirectUrl = localStorage.getItem("onBoardingRedirect");
       localStorage.removeItem("onBoardingRedirect");
       if (redirectUrl) {
         router.push(redirectUrl);
-        return;
-      }
-      if (accountType === "team") {
-        const hasTeam = (user.teams?.length ?? 0) > 0;
-        router.push(hasTeam ? "/ekip" : "/onboarding/team");
         return;
       }
       router.push("/bugun");
@@ -333,53 +484,60 @@ const OnboardingPage = ({ user }: PageProps) => {
     }
   };
 
-  const previewServiceTitle = serviceTitle.trim() || t("onboarding_v2_preview_default_service");
+  const firstService = services[0];
+  const previewServiceTitle = firstService?.title.trim() || t("onboarding_v2_preview_default_service");
+  const previewPrice = firstService ? parsePriceAmount(firstService.price) : null;
   const previewName = displayName.trim() || t("onboarding_v2_preview_default_name");
+  const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
+    t("onboarding_whatsapp_share_text", { name: previewName, url: fullPublicHref })
+  )}`;
 
   return (
     <div
       className="min-h-[100dvh] bg-background font-sans text-foreground antialiased"
       data-testid="onboarding">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-20 border-border/60 border-b bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex h-[64px] max-w-[960px] items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <span className="font-semibold text-[18px] tracking-[-0.03em] text-foreground">rOndevu</span>
-          </div>
+      {/* Top Bar using ScrollEdgeBar (§12.2) */}
+      <div className="sticky top-0 z-20">
+        <ScrollEdgeBar as="header" className="w-full">
+          <div className="mx-auto flex h-[64px] max-w-[960px] items-center justify-between gap-4 px-4 sm:px-6">
+            <div className="flex items-center gap-2.5">
+              <span className="font-semibold text-[18px] tracking-[-0.03em] text-foreground">rOndevu</span>
+            </div>
 
-          {/* 4-segment progress bar */}
-          <div
-            className="flex flex-1 max-w-[220px] items-center gap-1.5"
-            role="progressbar"
-            aria-valuenow={step + 1}
-            aria-valuemin={1}
-            aria-valuemax={TOTAL_STEPS}
-            aria-label={t("onboarding_v2_progress_label", { current: step + 1, total: TOTAL_STEPS })}>
-            {Array.from({ length: TOTAL_STEPS }, (_, idx) => (
-              <span
-                key={idx}
-                className={cn(
-                  "h-1 flex-1 rounded-full transition-colors duration-300",
-                  idx <= step ? "bg-foreground" : "bg-border"
-                )}
-              />
-            ))}
-          </div>
+            {/* 5-segment progress bar */}
+            <div
+              className="flex max-w-[240px] flex-1 items-center gap-1.5"
+              role="progressbar"
+              aria-valuenow={step + 1}
+              aria-valuemin={1}
+              aria-valuemax={TOTAL_STEPS}
+              aria-label={t("onboarding_v2_progress_label", { current: step + 1, total: TOTAL_STEPS })}>
+              {Array.from({ length: TOTAL_STEPS }, (_, idx) => (
+                <span
+                  key={idx}
+                  className={cn(
+                    "h-1 flex-1 rounded-full transition-colors duration-300",
+                    idx <= step ? "bg-foreground" : "bg-border"
+                  )}
+                />
+              ))}
+            </div>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            data-testid="sign-out"
-            onClick={() => signOut({ callbackUrl: "/auth/logout" })}
-            className="text-muted-foreground hover:text-foreground">
-            {t("sign_out")}
-          </Button>
-        </div>
-      </header>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              data-testid="sign-out"
+              onClick={() => signOut({ callbackUrl: "/auth/logout" })}
+              className="text-muted-foreground hover:text-foreground">
+              {t("sign_out")}
+            </Button>
+          </div>
+        </ScrollEdgeBar>
+      </div>
 
       {/* Mobile compact live preview strip */}
-      <div className="border-border/60 border-b bg-card/50 px-4 py-3 lg:hidden">
+      <div className="border-b border-border/60 bg-card/50 px-4 py-3 lg:hidden">
         <div className="mx-auto flex max-w-[540px] items-center gap-3">
           <img
             src={avatarUrl}
@@ -390,15 +548,16 @@ const OnboardingPage = ({ user }: PageProps) => {
             <p className="truncate font-medium text-[13px] text-foreground">{previewName}</p>
             <p className="truncate text-[12px] text-muted-foreground">{publicUrl}</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 font-medium text-[12px] text-foreground">
-            <span className="size-1.5 rounded-full bg-emerald-500/90" aria-hidden="true" />
-            {startTime}
-          </span>
+          <span
+            className="size-2.5 shrink-0 rounded-full ring-1 ring-border"
+            style={{ backgroundColor: brandColor }}
+            aria-hidden="true"
+          />
         </div>
       </div>
 
       {/* Main 2-column stage */}
-      <main className="mx-auto grid min-h-[calc(100dvh-65px)] max-w-[960px] grid-cols-1 items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:py-10">
+      <main className="mx-auto grid min-h-[calc(100dvh-65px)] max-w-[960px] grid-cols-1 items-start gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:py-10">
         {/* Left column: Step Content */}
         <div className="w-full min-w-0">
           <AnimatePresence mode="wait" initial={false}>
@@ -409,19 +568,15 @@ const OnboardingPage = ({ user }: PageProps) => {
               exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: direction * -24 }}
               transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
               className="space-y-6">
-              {/* STEP 1: Account type & Profile */}
+              {/* STEP 1: Identity, Contact & Brand */}
               {step === 0 && (
                 <>
                   <div className="space-y-1.5">
                     <p className="font-medium text-[12px] text-muted-foreground tabular-nums">
                       {t("onboarding_v2_step_counter", { current: 1, total: TOTAL_STEPS })}
                     </p>
-                    <h1 className="font-semibold text-[24px] text-foreground leading-[1.2] tracking-[-0.02em]">
-                      {t("onboarding_v2_step1_title")}
-                    </h1>
-                    <p className="text-[14px] text-muted-foreground leading-[1.5]">
-                      {t("onboarding_v2_step1_subtitle")}
-                    </p>
+                    <h1 className="type-title-2 text-foreground">{t("onboarding_v2_step1_title")}</h1>
+                    <p className="type-callout text-muted-foreground">{t("onboarding_v2_step1_subtitle")}</p>
                   </div>
 
                   {/* Account Type Cards */}
@@ -487,7 +642,7 @@ const OnboardingPage = ({ user }: PageProps) => {
                     })}
                   </div>
 
-                  {/* Business / Full Name + Live Slug */}
+                  {/* Name & Slug */}
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="grid gap-1.5">
                       <span className="font-medium text-[13px] text-foreground">
@@ -499,9 +654,7 @@ const OnboardingPage = ({ user }: PageProps) => {
                         onChange={(e) => {
                           const next = e.target.value;
                           setDisplayName(next);
-                          if (!slugTouched) {
-                            setSlug(slugify(next));
-                          }
+                          if (!slugTouched) setSlug(slugify(next));
                         }}
                         placeholder={t("onboarding_v2_business_name_placeholder")}
                         data-testid="onboarding-name-input"
@@ -515,7 +668,7 @@ const OnboardingPage = ({ user }: PageProps) => {
                       </span>
                       <div className="flex h-10 items-center overflow-hidden rounded-xl border border-border bg-card focus-within:border-foreground">
                         <span className="shrink-0 pl-3 text-[12px] text-muted-foreground select-none">
-                          {baseHost}/
+                          {baseHost}/{accountType === "team" ? "team/" : ""}
                         </span>
                         <input
                           type="text"
@@ -532,15 +685,93 @@ const OnboardingPage = ({ user }: PageProps) => {
                     </label>
                   </div>
 
-                  {/* Optional Avatar Picker */}
-                  <div className="rounded-2xl border border-border bg-card/60 p-4">
-                    <AvatarPicker
-                      value={avatarUrl}
-                      onChange={setAvatarUrl}
-                      seed={user.id}
-                      label={t("onboarding_v2_avatar_label")}
-                      hint={t("onboarding_v2_avatar_hint")}
-                    />
+                  {/* Phone & Short Bio / Address */}
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="grid gap-1.5">
+                      <span className="font-medium text-[13px] text-foreground">
+                        {t("onboarding_phone_label")}
+                      </span>
+                      <input
+                        type="tel"
+                        value={contactPhone}
+                        onChange={(e) => setContactPhone(e.target.value)}
+                        placeholder="+90 532 123 45 67"
+                        data-testid="onboarding-phone-input"
+                        className={cn(
+                          "tnum h-10 w-full rounded-xl border bg-card px-3 text-[14px] text-foreground outline-none placeholder:text-muted-foreground",
+                          phoneHasError ? "border-destructive" : "border-border focus:border-foreground"
+                        )}
+                      />
+                      {phoneHasError && (
+                        <span className="type-micro text-destructive">{t("onboarding_phone_invalid")}</span>
+                      )}
+                    </label>
+
+                    <label className="grid gap-1.5">
+                      <span className="font-medium text-[13px] text-foreground">
+                        {t("onboarding_bio_address_label")}
+                      </span>
+                      <input
+                        type="text"
+                        maxLength={140}
+                        value={bio}
+                        onChange={(e) => setBio(e.target.value)}
+                        placeholder={t("onboarding_bio_address_placeholder")}
+                        className="h-10 w-full rounded-xl border border-border bg-card px-3 text-[14px] text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Brand Color + Avatar */}
+                  <div className="grid gap-4 rounded-2xl border border-border bg-card/60 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="font-medium text-[13px] text-foreground">
+                          {t("onboarding_brand_color_label")}
+                        </p>
+                        <p className="type-micro text-muted-foreground">{t("onboarding_brand_color_hint")}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {BRAND_COLOR_PRESETS.map((hex) => {
+                          const active = brandColor.toLowerCase() === hex.toLowerCase();
+                          return (
+                            <button
+                              key={hex}
+                              type="button"
+                              aria-label={hex}
+                              onClick={() => {
+                                triggerHaptic("selection");
+                                setBrandColor(hex);
+                              }}
+                              className={cn(
+                                "tactile size-7 rounded-full border transition-transform",
+                                active
+                                  ? "scale-110 border-foreground ring-2 ring-foreground/30"
+                                  : "border-border"
+                              )}
+                              style={{ backgroundColor: hex }}
+                            />
+                          );
+                        })}
+                        <input
+                          type="color"
+                          value={brandColor}
+                          onChange={(e) => setBrandColor(e.target.value)}
+                          aria-label={t("onboarding_brand_color_custom")}
+                          className="size-7 cursor-pointer rounded-full border border-border bg-transparent p-0"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="border-t border-border/60 pt-4">
+                      <AvatarPicker
+                        value={avatarUrl}
+                        onChange={setAvatarUrl}
+                        seed={user.id}
+                        label={t("onboarding_v2_avatar_label")}
+                        hint={t("onboarding_v2_avatar_hint")}
+                      />
+                    </div>
                   </div>
 
                   <div className="flex justify-end pt-2">
@@ -557,19 +788,15 @@ const OnboardingPage = ({ user }: PageProps) => {
                 </>
               )}
 
-              {/* STEP 2: Simple Working Hours */}
+              {/* STEP 2: Working Hours */}
               {step === 1 && (
                 <>
                   <div className="space-y-1.5">
                     <p className="font-medium text-[12px] text-muted-foreground tabular-nums">
                       {t("onboarding_v2_step_counter", { current: 2, total: TOTAL_STEPS })}
                     </p>
-                    <h1 className="font-semibold text-[24px] text-foreground leading-[1.2] tracking-[-0.02em]">
-                      {t("onboarding_v2_step2_title")}
-                    </h1>
-                    <p className="text-[14px] text-muted-foreground leading-[1.5]">
-                      {t("onboarding_v2_step2_subtitle")}
-                    </p>
+                    <h1 className="type-title-2 text-foreground">{t("onboarding_v2_step2_title")}</h1>
+                    <p className="type-callout text-muted-foreground">{t("onboarding_v2_step2_subtitle")}</p>
                   </div>
 
                   {/* 3 Quick Presets */}
@@ -614,7 +841,7 @@ const OnboardingPage = ({ user }: PageProps) => {
                     })}
                   </div>
 
-                  {/* Day toggles + Start/End + Lunch Break */}
+                  {/* Day toggles + Start/End + Saturday Custom + Editable Lunch Break */}
                   <div className="space-y-4 rounded-2xl border border-border bg-card/60 p-4">
                     <div className="space-y-2">
                       <span className="font-medium text-[13px] text-foreground">
@@ -676,23 +903,88 @@ const OnboardingPage = ({ user }: PageProps) => {
                       </label>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 border-border/60 border-t pt-3">
-                      <div>
-                        <p className="font-medium text-[13px] text-foreground">
-                          {t("onboarding_v2_lunch_break_label")}
-                        </p>
-                        <p className="text-[12px] text-muted-foreground">
-                          {t("onboarding_v2_lunch_break_hint")}
-                        </p>
+                    {/* Optional Saturday different hours */}
+                    {activeDays.includes(6) && (
+                      <div className="space-y-3 border-t border-border/60 pt-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <p className="font-medium text-[13px] text-foreground">
+                              {t("onboarding_saturday_custom_label")}
+                            </p>
+                            <p className="text-[12px] text-muted-foreground">
+                              {t("onboarding_saturday_custom_hint")}
+                            </p>
+                          </div>
+                          <Switch
+                            checked={saturdayCustom}
+                            onCheckedChange={(checked) => {
+                              triggerHaptic("selection");
+                              setSaturdayCustom(Boolean(checked));
+                            }}
+                            aria-label={t("onboarding_saturday_custom_label")}
+                          />
+                        </div>
+                        {saturdayCustom && (
+                          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5">
+                            <input
+                              type="time"
+                              value={satStartTime}
+                              onChange={(e) => setSatStartTime(e.target.value)}
+                              className="h-9 w-full rounded-xl border border-border bg-background px-3 text-[13px] text-foreground tabular-nums outline-none focus:border-foreground"
+                            />
+                            <span className="text-muted-foreground" aria-hidden="true">
+                              –
+                            </span>
+                            <input
+                              type="time"
+                              value={satEndTime}
+                              onChange={(e) => setSatEndTime(e.target.value)}
+                              className="h-9 w-full rounded-xl border border-border bg-background px-3 text-[13px] text-foreground tabular-nums outline-none focus:border-foreground"
+                            />
+                          </div>
+                        )}
                       </div>
-                      <Switch
-                        checked={includeLunchBreak}
-                        onCheckedChange={(checked) => {
-                          triggerHaptic("selection");
-                          setIncludeLunchBreak(Boolean(checked));
-                        }}
-                        aria-label={t("onboarding_v2_lunch_break_label")}
-                      />
+                    )}
+
+                    {/* Customizable lunch break */}
+                    <div className="space-y-3 border-t border-border/60 pt-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <p className="font-medium text-[13px] text-foreground">
+                            {t("onboarding_v2_lunch_break_label")}
+                          </p>
+                          <p className="text-[12px] text-muted-foreground">
+                            {t("onboarding_v2_lunch_break_hint")}
+                          </p>
+                        </div>
+                        <Switch
+                          checked={includeLunchBreak}
+                          onCheckedChange={(checked) => {
+                            triggerHaptic("selection");
+                            setIncludeLunchBreak(Boolean(checked));
+                          }}
+                          aria-label={t("onboarding_v2_lunch_break_label")}
+                        />
+                      </div>
+                      {includeLunchBreak && (
+                        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5">
+                          <input
+                            type="time"
+                            value={lunchStartTime}
+                            onChange={(e) => setLunchStartTime(e.target.value)}
+                            className="h-9 w-full rounded-xl border border-border bg-background px-3 text-[13px] text-foreground tabular-nums outline-none focus:border-foreground"
+                          />
+                          <span className="text-muted-foreground" aria-hidden="true">
+                            –
+                          </span>
+                          <input
+                            type="time"
+                            value={lunchEndTime}
+                            onChange={(e) => setLunchEndTime(e.target.value)}
+                            className="h-9 w-full rounded-xl border border-border bg-background px-3 text-[13px] text-foreground tabular-nums outline-none focus:border-foreground"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -714,91 +1006,159 @@ const OnboardingPage = ({ user }: PageProps) => {
                 </>
               )}
 
-              {/* STEP 3: First Service */}
+              {/* STEP 3: Multiple Services + Team Booking Order */}
               {step === 2 && (
                 <>
                   <div className="space-y-1.5">
                     <p className="font-medium text-[12px] text-muted-foreground tabular-nums">
                       {t("onboarding_v2_step_counter", { current: 3, total: TOTAL_STEPS })}
                     </p>
-                    <h1 className="font-semibold text-[24px] text-foreground leading-[1.2] tracking-[-0.02em]">
-                      {t("onboarding_v2_step3_title")}
-                    </h1>
-                    <p className="text-[14px] text-muted-foreground leading-[1.5]">
-                      {t("onboarding_v2_step3_subtitle")}
-                    </p>
+                    <h1 className="type-title-2 text-foreground">{t("onboarding_v2_step3_title")}</h1>
+                    <p className="type-callout text-muted-foreground">{t("onboarding_v2_step3_subtitle")}</p>
                   </div>
 
-                  <div className="space-y-4 rounded-2xl border border-border bg-card/60 p-4">
-                    <label className="grid gap-1.5">
-                      <span className="font-medium text-[13px] text-foreground">
-                        {t("onboarding_v2_service_name_label")}
-                      </span>
-                      <input
-                        type="text"
-                        value={serviceTitle}
-                        onChange={(e) => setServiceTitle(e.target.value)}
-                        placeholder={t("onboarding_v2_service_name_placeholder")}
-                        data-testid="onboarding-service-title"
-                        className="h-10 w-full rounded-xl border border-border bg-background px-3 text-[14px] text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground"
-                      />
-                    </label>
-
-                    <div className="space-y-1.5">
-                      <span className="font-medium text-[13px] text-foreground">
-                        {t("onboarding_v2_service_duration_label")}
-                      </span>
-                      <div className="grid grid-cols-4 gap-2">
-                        {DURATION_OPTIONS.map((mins) => {
-                          const active = serviceDuration === mins;
-                          return (
+                  <div className="grid gap-3">
+                    {services.map((svc, idx) => (
+                      <div key={svc.id} className="space-y-3 rounded-2xl border border-border bg-card/60 p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="type-caption font-medium text-muted-foreground tnum">
+                            {t("onboarding_service_index", { index: idx + 1 })}
+                          </span>
+                          {services.length > 1 && (
                             <button
-                              key={mins}
                               type="button"
                               onClick={() => {
-                                triggerHaptic("selection");
-                                setServiceDuration(mins);
+                                triggerHaptic("light");
+                                setServices((prev) => prev.filter((item) => item.id !== svc.id));
                               }}
-                              className={cn(
-                                "tactile h-10 rounded-xl border font-medium text-[13px] tabular-nums transition-colors",
-                                active
-                                  ? "border-foreground bg-foreground text-background"
-                                  : "border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground"
-                              )}>
-                              {mins} {t("minute_timeUnit")}
+                              className="tactile inline-flex items-center gap-1 rounded-md px-2 py-1 type-micro text-muted-foreground hover:bg-muted hover:text-foreground">
+                              <Trash2Icon className="size-3.5" />
+                              {t("delete")}
                             </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                          )}
+                        </div>
 
-                    <label className="grid gap-1.5">
-                      <span className="font-medium text-[13px] text-foreground">
-                        {t("onboarding_v2_service_price_label")}
-                      </span>
-                      <div className="flex h-10 items-center overflow-hidden rounded-xl border border-border bg-background focus-within:border-foreground">
-                        <span className="pl-3 font-medium text-[13px] text-muted-foreground">₺</span>
                         <input
                           type="text"
-                          inputMode="numeric"
-                          value={servicePrice}
-                          onChange={(e) => setServicePrice(e.target.value)}
-                          placeholder={t("onboarding_v2_service_price_placeholder")}
-                          className="h-full min-w-0 flex-1 bg-transparent px-2 text-[14px] text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
+                          value={svc.title}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setServices((prev) =>
+                              prev.map((item) => (item.id === svc.id ? { ...item, title: val } : item))
+                            );
+                          }}
+                          placeholder={t("onboarding_v2_service_name_placeholder")}
+                          data-testid={idx === 0 ? "onboarding-service-title" : undefined}
+                          className="h-10 w-full rounded-xl border border-border bg-background px-3 text-[14px] text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground"
                         />
+
+                        <div className="grid grid-cols-5 gap-1.5">
+                          {DURATION_OPTIONS.map((mins) => {
+                            const active = svc.duration === mins;
+                            return (
+                              <button
+                                key={mins}
+                                type="button"
+                                onClick={() => {
+                                  triggerHaptic("selection");
+                                  setServices((prev) =>
+                                    prev.map((item) =>
+                                      item.id === svc.id ? { ...item, duration: mins } : item
+                                    )
+                                  );
+                                }}
+                                className={cn(
+                                  "tactile h-9 rounded-lg border font-medium text-[12px] tabular-nums transition-colors",
+                                  active
+                                    ? "border-foreground bg-foreground text-background"
+                                    : "border-border bg-background text-muted-foreground hover:text-foreground"
+                                )}>
+                                {mins} {t("minute_timeUnit")}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div className="flex h-10 items-center overflow-hidden rounded-xl border border-border bg-background focus-within:border-foreground">
+                            <span className="pl-3 font-medium text-[13px] text-muted-foreground">₺</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={svc.price}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setServices((prev) =>
+                                  prev.map((item) => (item.id === svc.id ? { ...item, price: val } : item))
+                                );
+                              }}
+                              placeholder={t("onboarding_v2_service_price_placeholder")}
+                              className="h-full min-w-0 flex-1 bg-transparent px-2 text-[14px] text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
+                            />
+                          </div>
+
+                          <FluidSegmentedControl<ServiceLocationMode>
+                            size="sm"
+                            ariaLabel={t("location")}
+                            value={svc.locationMode}
+                            onChange={(val) =>
+                              setServices((prev) =>
+                                prev.map((item) =>
+                                  item.id === svc.id ? { ...item, locationMode: val } : item
+                                )
+                              )
+                            }
+                            options={[
+                              { value: "in_person", label: t("onboarding_location_in_person") },
+                              { value: "online", label: t("onboarding_location_online") },
+                            ]}
+                          />
+                        </div>
                       </div>
-                    </label>
+                    ))}
+
+                    {services.length < 5 && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="w-fit"
+                        onClick={() => {
+                          triggerHaptic("light");
+                          setServices((prev) => [
+                            ...prev,
+                            {
+                              id: `svc-${Date.now()}`,
+                              title: "",
+                              duration: 30,
+                              price: "",
+                              locationMode: "in_person",
+                            },
+                          ]);
+                        }}>
+                        <PlusIcon className="size-3.5" />
+                        {t("onboarding_add_another_service")}
+                      </Button>
+                    )}
 
                     {accountType === "team" && (
-                      <div className="space-y-1.5 border-border/60 border-t pt-3">
+                      <div className="space-y-2 rounded-2xl border border-border bg-card/60 p-4">
                         <span className="font-medium text-[13px] text-foreground">
                           {t("onboarding_v2_booking_order_label")}
                         </span>
                         <div className="grid grid-cols-2 gap-2">
                           {(
                             [
-                              { id: "service_first" as const, label: t("onboarding_v2_order_service_first") },
-                              { id: "staff_first" as const, label: t("onboarding_v2_order_staff_first") },
+                              {
+                                id: "service" as const,
+                                label: t("onboarding_v2_order_service_first"),
+                                flow: t("onboarding_order_flow_service_first"),
+                              },
+                              {
+                                id: "staff" as const,
+                                label: t("onboarding_v2_order_staff_first"),
+                                flow: t("onboarding_order_flow_staff_first"),
+                              },
                             ] as const
                           ).map((opt) => (
                             <button
@@ -809,12 +1169,13 @@ const OnboardingPage = ({ user }: PageProps) => {
                                 setBookingOrder(opt.id);
                               }}
                               className={cn(
-                                "tactile h-10 rounded-xl border font-medium text-[13px] transition-colors",
+                                "tactile rounded-xl border p-3 text-left transition-colors",
                                 bookingOrder === opt.id
                                   ? "border-foreground bg-foreground text-background"
                                   : "border-border bg-background text-muted-foreground hover:text-foreground"
                               )}>
-                              {opt.label}
+                              <p className="font-medium text-[13px]">{opt.label}</p>
+                              <p className="mt-0.5 text-[11px] opacity-80">{opt.flow}</p>
                             </button>
                           ))}
                         </div>
@@ -849,59 +1210,198 @@ const OnboardingPage = ({ user }: PageProps) => {
                 </>
               )}
 
-              {/* STEP 4: Mini Product Tour & Ready */}
+              {/* STEP 4: Team Staff & Calendar / Reminders (Skippable) */}
               {step === 3 && (
                 <>
                   <div className="space-y-1.5">
                     <p className="font-medium text-[12px] text-muted-foreground tabular-nums">
                       {t("onboarding_v2_step_counter", { current: 4, total: TOTAL_STEPS })}
                     </p>
-                    <h1 className="font-semibold text-[24px] text-foreground leading-[1.2] tracking-[-0.02em]">
-                      {t("onboarding_v2_step4_title")}
+                    <h1 className="type-title-2 text-foreground">
+                      {accountType === "team"
+                        ? t("onboarding_step4_team_title")
+                        : t("onboarding_step4_personal_title")}
                     </h1>
-                    <p className="text-[14px] text-muted-foreground leading-[1.5]">
-                      {t("onboarding_v2_step4_subtitle")}
+                    <p className="type-callout text-muted-foreground">
+                      {accountType === "team"
+                        ? t("onboarding_step4_team_subtitle")
+                        : t("onboarding_step4_personal_subtitle")}
                     </p>
                   </div>
 
-                  <div className="grid gap-3">
-                    {[
-                      {
-                        icon: Link2Icon,
-                        title: t("onboarding_v2_tour_link_title"),
-                        desc: t("onboarding_v2_tour_link_desc"),
-                      },
-                      {
-                        icon: CalendarDaysIcon,
-                        title: t("onboarding_v2_tour_today_title"),
-                        desc: t("onboarding_v2_tour_today_desc"),
-                      },
-                      {
-                        icon: BellIcon,
-                        title: t("onboarding_v2_tour_reminders_title"),
-                        desc: t("onboarding_v2_tour_reminders_desc"),
-                      },
-                    ].map((card) => {
-                      const CardIcon = card.icon;
-                      return (
-                        <div
-                          key={card.title}
-                          className="flex items-start gap-3.5 rounded-2xl border border-border bg-card/70 p-4">
-                          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-foreground/[0.07] text-foreground">
-                            <CardIcon className="size-4" aria-hidden="true" />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <p className="font-semibold text-[14px] text-foreground">{card.title}</p>
-                            <p className="mt-0.5 text-[13px] text-muted-foreground leading-[1.45]">
-                              {card.desc}
-                            </p>
-                          </div>
+                  {accountType === "team" && createdTeamId && (
+                    <div className="space-y-3 rounded-2xl border border-border bg-card/60 p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-medium text-[13px] text-foreground">
+                          {t("onboarding_add_staff_heading")}
+                        </p>
+                        <FluidSegmentedControl<"managed" | "invite">
+                          size="sm"
+                          ariaLabel={t("onboarding_add_staff_heading")}
+                          value={staffAddMode}
+                          onChange={setStaffAddMode}
+                          options={[
+                            { value: "managed", label: t("onboarding_staff_managed") },
+                            { value: "invite", label: t("onboarding_staff_invite") },
+                          ]}
+                        />
+                      </div>
+
+                      <div className="flex gap-2">
+                        {staffAddMode === "managed" ? (
+                          <input
+                            type="text"
+                            value={staffNameInput}
+                            onChange={(e) => setStaffNameInput(e.target.value)}
+                            placeholder={t("onboarding_staff_name_placeholder")}
+                            className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-[14px] text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground"
+                          />
+                        ) : (
+                          <input
+                            type="email"
+                            value={staffEmailInput}
+                            onChange={(e) => setStaffEmailInput(e.target.value)}
+                            placeholder={t("onboarding_staff_email_placeholder")}
+                            className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-[14px] text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground"
+                          />
+                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={isSaving}
+                          onClick={() => void handleAddStaff()}>
+                          <PlusIcon className="size-3.5" />
+                          {t("add")}
+                        </Button>
+                      </div>
+
+                      {addedStaff.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {addedStaff.map((s, i) => (
+                            <span
+                              key={`${s.label}-${i}`}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 type-caption text-foreground">
+                              <CheckIcon className="size-3 text-foreground" />
+                              {s.label}
+                            </span>
+                          ))}
                         </div>
-                      );
-                    })}
+                      )}
+                    </div>
+                  )}
+
+                  {/* Calendar Sync & Auto Reminders Cards */}
+                  <div className="grid gap-3">
+                    <div className="flex items-start justify-between gap-3.5 rounded-2xl border border-border bg-card/70 p-4">
+                      <div className="flex items-start gap-3">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-foreground/[0.07] text-foreground">
+                          <CalendarDaysIcon className="size-4" aria-hidden="true" />
+                        </span>
+                        <div>
+                          <p className="font-semibold text-[14px] text-foreground">
+                            {t("onboarding_calendar_sync_title")}
+                          </p>
+                          <p className="mt-0.5 text-[13px] text-muted-foreground leading-[1.45]">
+                            {t("onboarding_calendar_sync_desc")}
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        render={<a href="/settings/my-account/calendars" target="_blank" rel="noreferrer" />}>
+                        {t("connect")}
+                      </Button>
+                    </div>
+
+                    <div className="flex items-start gap-3.5 rounded-2xl border border-border bg-card/70 p-4">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-foreground/[0.07] text-foreground">
+                        <BellIcon className="size-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-[14px] text-foreground">
+                          {t("onboarding_v2_tour_reminders_title")}
+                        </p>
+                        <p className="mt-0.5 text-[13px] text-muted-foreground leading-[1.45]">
+                          {t("onboarding_reminders_auto_summary")}
+                        </p>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between pt-2">
+                    <Button type="button" variant="ghost" onClick={goBack} disabled={isSaving}>
+                      <ArrowLeftIcon className="size-4" aria-hidden="true" />
+                      {t("back")}
+                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={isSaving}
+                        onClick={() => advanceStep(4)}>
+                        {accountType === "team"
+                          ? t("onboarding_only_me_for_now")
+                          : t("onboarding_v2_skip_for_now")}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="lg"
+                        disabled={isSaving}
+                        data-testid="onboarding-step4-next"
+                        onClick={() => advanceStep(4)}>
+                        {t("continue")}
+                        <ArrowRightIcon className="size-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* STEP 5: Ready & Share */}
+              {step === 4 && (
+                <>
+                  <div className="space-y-1.5">
+                    <p className="font-medium text-[12px] text-muted-foreground tabular-nums">
+                      {t("onboarding_v2_step_counter", { current: 5, total: TOTAL_STEPS })}
+                    </p>
+                    <h1 className="type-title-2 text-foreground">{t("onboarding_step5_ready_title")}</h1>
+                    <p className="type-callout text-muted-foreground">
+                      {t("onboarding_step5_ready_subtitle")}
+                    </p>
+                  </div>
+
+                  {/* 3 Concrete First Actions */}
+                  <div className="grid gap-2.5 sm:grid-cols-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="justify-center"
+                      onClick={() => void copyPublicLink()}>
+                      {linkCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+                      {linkCopied ? t("copied") : t("copy_link")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="justify-center"
+                      render={<a href={whatsappShareHref} target="_blank" rel="noreferrer noopener" />}>
+                      <MessageCircleIcon className="size-3.5" />
+                      {t("onboarding_share_whatsapp")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="justify-center"
+                      render={<a href={fullPublicHref} target="_blank" rel="noreferrer noopener" />}>
+                      <ExternalLinkIcon className="size-3.5" />
+                      {t("onboarding_preview_page")}
+                    </Button>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-4">
                     <Button type="button" variant="ghost" onClick={goBack} disabled={isSaving}>
                       <ArrowLeftIcon className="size-4" aria-hidden="true" />
                       {t("back")}
@@ -923,19 +1423,12 @@ const OnboardingPage = ({ user }: PageProps) => {
         </div>
 
         {/* Right column: Live Booking Card Preview (Desktop) */}
-        <aside className="hidden lg:block" aria-label={t("onboarding_v2_preview_heading")}>
+        <aside
+          className="hidden lg:sticky lg:top-24 lg:block"
+          aria-label={t("onboarding_v2_preview_heading")}>
           <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            {/* Preview top bar */}
-            <div className="flex items-center justify-between border-border/60 border-b bg-muted/30 px-4 py-2.5">
-              <span className="inline-flex items-center gap-1.5 font-medium text-[12px] text-muted-foreground">
-                <SparklesIcon className="size-3.5" aria-hidden="true" />
-                {t("onboarding_v2_preview_heading")}
-              </span>
-              <span className="inline-flex items-center gap-1.5 font-medium text-[12px] text-foreground">
-                <span className="size-1.5 rounded-full bg-emerald-500/90" aria-hidden="true" />
-                {t("onboarding_v2_preview_live")}
-              </span>
-            </div>
+            {/* Brand cover strip */}
+            <div className="h-2 w-full transition-colors" style={{ backgroundColor: brandColor }} />
 
             <div className="space-y-5 p-5">
               {/* Profile header */}
@@ -952,6 +1445,8 @@ const OnboardingPage = ({ user }: PageProps) => {
                   <p className="mt-0.5 truncate text-[12px] text-muted-foreground">{publicUrl}</p>
                 </div>
               </div>
+
+              {bio.trim() && <p className="type-caption text-muted-foreground">{bio.trim()}</p>}
 
               {/* First available slot */}
               <div className="flex items-center justify-between rounded-xl border border-border/70 bg-background/60 px-3.5 py-2.5 text-[13px]">
@@ -971,7 +1466,7 @@ const OnboardingPage = ({ user }: PageProps) => {
                     </p>
                     <p className="mt-1 flex items-center gap-1.5 text-[12px] text-muted-foreground tabular-nums">
                       <span>
-                        {serviceDuration} {t("minute_timeUnit")}
+                        {firstService?.duration ?? 30} {t("minute_timeUnit")}
                       </span>
                       <span aria-hidden="true" className="text-muted-foreground/45">
                         ·
@@ -984,37 +1479,15 @@ const OnboardingPage = ({ user }: PageProps) => {
                     </p>
                   </div>
                   <span className="shrink-0 font-semibold text-[14px] text-foreground tabular-nums">
-                    {parsedPrice ? formatLira(parsedPrice, i18n.language) : t("free")}
+                    {previewPrice ? formatLira(previewPrice, i18n.language) : t("free")}
                   </span>
                 </div>
+                {services.length > 1 && (
+                  <p className="type-micro mt-2 text-muted-foreground">
+                    {t("onboarding_more_services_count", { count: services.length - 1 })}
+                  </p>
+                )}
               </div>
-
-              {/* Copy / Preview actions on step 4 */}
-              {step === 3 && (
-                <div className="flex items-center gap-2 border-border/60 border-t pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="flex-1"
-                    onClick={() => void copyPublicLink()}>
-                    {linkCopied ? (
-                      <CheckIcon className="size-3.5 text-emerald-500" aria-hidden="true" />
-                    ) : (
-                      <CopyIcon className="size-3.5" aria-hidden="true" />
-                    )}
-                    {linkCopied ? t("copied") : t("copy_link")}
-                  </Button>
-                  <a
-                    href={fullPublicHref}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border px-3 font-medium text-[12px] text-foreground transition-colors hover:bg-muted">
-                    <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
-                    {t("preview")}
-                  </a>
-                </div>
-              )}
             </div>
           </div>
         </aside>

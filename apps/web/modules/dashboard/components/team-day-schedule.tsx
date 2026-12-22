@@ -542,7 +542,7 @@ export function TeamDaySchedule({
             <div className="relative overflow-x-auto rounded-xl border border-border/70 bg-background/40">
               <div className="min-w-max">
                 {/* Sticky Staff Header Row */}
-                <ScrollEdge className="material-regular sticky top-0 z-20 flex border-border/60 border-b">
+                <ScrollEdge className="sticky top-0 z-20 flex">
                   <div className="w-14 shrink-0 border-border/50 border-r px-2 py-2.5" />
                   <div className="flex flex-1 divide-x divide-border/50">
                     {schedule.staff.map((member) => {

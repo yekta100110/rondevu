@@ -1,6 +1,7 @@
 import { checkRateLimitAndThrowError } from "@rondevu/lib/checkRateLimitAndThrowError";
 import getIP from "@rondevu/lib/getIP";
 import { HttpError } from "@rondevu/lib/http-error";
+import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
 import { piiHasher } from "@rondevu/lib/server/PiiHasher";
 import prisma from "@rondevu/prisma";
 import { BookingStatus } from "@rondevu/prisma/enums";
@@ -16,7 +17,9 @@ export default async function submitPublicReviewHandler({
   input: TSubmitPublicReviewInputSchema;
   ctx?: { req?: TRPCContext["req"] };
 }) {
-  const ipIdentifier = ctx?.req ? piiHasher.hash(getIP(ctx.req as NextApiRequest)) : input.bookingUid;
+  const ipIdentifier = ctx?.req
+    ? piiHasher.hash(getIP(ctx.req as NextApiRequest))
+    : input.bookingUid || input.customerPhone || "anonymous";
   try {
     await checkRateLimitAndThrowError({
       rateLimitingType: "core",
@@ -29,39 +32,67 @@ export default async function submitPublicReviewHandler({
     throw err;
   }
 
-  const booking = await prisma.booking.findUnique({
-    where: { uid: input.bookingUid },
-    select: {
-      id: true,
-      userId: true,
-      title: true,
-      status: true,
-      endTime: true,
-      eventType: {
-        select: {
-          teamId: true,
-          title: true,
-          team: {
-            select: {
-              id: true,
-              reviewMode: true,
-              reviewNotify: true,
-            },
+  const bookingSelect = {
+    id: true,
+    userId: true,
+    title: true,
+    status: true,
+    endTime: true,
+    eventType: {
+      select: {
+        teamId: true,
+        title: true,
+        team: {
+          select: {
+            id: true,
+            reviewMode: true,
+            reviewNotify: true,
           },
         },
       },
-      user: {
-        select: {
-          id: true,
-          reviewMode: true,
-          reviewNotify: true,
-        },
-      },
-      businessReview: {
-        select: { id: true },
+    },
+    user: {
+      select: {
+        id: true,
+        reviewMode: true,
+        reviewNotify: true,
       },
     },
-  });
+    businessReview: {
+      select: { id: true },
+    },
+  } as const;
+
+  let booking = input.bookingUid
+    ? await prisma.booking.findUnique({
+        where: { uid: input.bookingUid },
+        select: bookingSelect,
+      })
+    : null;
+
+  if (!booking && input.customerPhone && (input.teamSlug || input.username)) {
+    const normalizedPhone = normalizePhoneNumber(input.customerPhone) ?? input.customerPhone.trim();
+    const digitsTail = normalizedPhone.replace(/\D/g, "").slice(-10);
+    if (digitsTail.length >= 10) {
+      booking = await prisma.booking.findFirst({
+        where: {
+          status: BookingStatus.ACCEPTED,
+          endTime: { lte: new Date() },
+          businessReview: null,
+          ...(input.teamSlug
+            ? { eventType: { team: { slug: input.teamSlug } } }
+            : { user: { username: input.username } }),
+          attendees: {
+            some: {
+              phoneNumber: { endsWith: digitsTail },
+            },
+          },
+        },
+        orderBy: { endTime: "desc" },
+        select: bookingSelect,
+      });
+    }
+  }
 
   if (!booking) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Booking not found" });

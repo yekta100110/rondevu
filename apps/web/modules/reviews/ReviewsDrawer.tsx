@@ -1,10 +1,13 @@
 "use client";
 
+import { Button } from "@coss/ui/components/button";
+import { cn } from "@coss/ui/lib/utils";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
 import { FluidSheet, triggerHaptic } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
 import { MessageSquarePlusIcon, StarIcon } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 interface ReviewsTriggerPillProps {
@@ -29,13 +32,13 @@ export function ReviewsTriggerPill({ averageRating, totalCount, onClick }: Revie
         triggerHaptic("selection");
         onClick();
       }}
-      className="tactile inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-border bg-muted/40 px-3.5 text-sm transition-colors hover:border-foreground/30 hover:bg-muted/70">
-      <StarIcon className="size-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
-      <span className="font-semibold text-foreground tnum">{formattedRating}</span>
+      className="tactile inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm transition-colors hover:bg-muted/60">
+      <StarIcon className="size-3.5 fill-foreground text-foreground" aria-hidden="true" />
+      <span className="tnum font-semibold text-foreground">{formattedRating}</span>
       <span className="text-muted-foreground" aria-hidden="true">
         ·
       </span>
-      <span className="text-muted-foreground tnum">{t("reviews_count_label", { count: totalCount })}</span>
+      <span className="tnum text-muted-foreground">{t("reviews_count_label", { count: totalCount })}</span>
     </button>
   );
 }
@@ -72,8 +75,8 @@ export function StaffRatingBadge({ averageRating, count, onClick }: StaffRatingB
             onClick();
           }
         }}
-        className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-muted/40 px-2 py-0.5 text-muted-foreground text-xs tnum transition-colors hover:border-foreground/30 hover:text-foreground">
-        <StarIcon className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
+        className="tactile type-caption tnum inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground">
+        <StarIcon className="size-3 fill-foreground text-foreground" aria-hidden="true" />
         <span className="font-medium text-foreground">{formattedRating}</span>
         <span>({count})</span>
       </span>
@@ -81,8 +84,8 @@ export function StaffRatingBadge({ averageRating, count, onClick }: StaffRatingB
   }
 
   return (
-    <span className="inline-flex items-center gap-1 text-muted-foreground text-xs tnum">
-      <StarIcon className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
+    <span className="type-caption tnum inline-flex items-center gap-1 text-muted-foreground">
+      <StarIcon className="size-3 fill-foreground text-foreground" aria-hidden="true" />
       <span className="font-medium text-foreground">{formattedRating}</span>
       <span>({count})</span>
     </span>
@@ -108,9 +111,12 @@ export function ReviewsDrawer({
 }: ReviewsDrawerProps) {
   const { t, i18n } = useLocale();
   const utils = trpc.useUtils();
+  const searchParams = useSearchParams();
+  const urlReviewUid = searchParams?.get("review")?.trim() || "";
+
   const [selectedStaffId, setSelectedStaffId] = useState<number | null>(initialStaffUserId);
-  const [showWriteForm, setShowWriteForm] = useState(false);
-  const [bookingUid, setBookingUid] = useState("");
+  const [showWriteForm, setShowWriteForm] = useState(Boolean(urlReviewUid));
+  const [bookingUid, setBookingUid] = useState(urlReviewUid);
   const [rating, setRating] = useState(5);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -119,8 +125,12 @@ export function ReviewsDrawer({
   useEffect(() => {
     if (open) {
       setSelectedStaffId(initialStaffUserId);
+      if (urlReviewUid) {
+        setBookingUid(urlReviewUid);
+        setShowWriteForm(true);
+      }
     }
-  }, [open, initialStaffUserId]);
+  }, [open, initialStaffUserId, urlReviewUid]);
 
   const reviewsQuery = trpc.viewer.public.getPublicReviews.useQuery(
     {
@@ -138,15 +148,16 @@ export function ReviewsDrawer({
         "success"
       );
       setShowWriteForm(false);
-      setBookingUid("");
+      setBookingUid(urlReviewUid);
       setComment("");
       setCustomerName("");
       setCustomerPhone("");
       setRating(5);
       await utils.viewer.public.getPublicReviews.invalidate();
     },
-    onError: () => {
-      showToast(t("something_went_wrong"), "error");
+    onError: (err) => {
+      triggerHaptic("error");
+      showToast(err.message || t("something_went_wrong"), "error");
     },
   });
 
@@ -157,11 +168,17 @@ export function ReviewsDrawer({
     maximumFractionDigits: 1,
   });
 
+  const phoneDigits = customerPhone.replace(/\D/g, "");
+  const canSubmit =
+    customerName.trim().length >= 2 &&
+    (Boolean(bookingUid.trim()) || phoneDigits.length >= 10) &&
+    !submitMutation.isPending;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (customerName.trim().length < 2 || !bookingUid.trim()) return;
+    if (!canSubmit) return;
     submitMutation.mutate({
-      bookingUid: bookingUid.trim(),
+      ...(bookingUid.trim() ? { bookingUid: bookingUid.trim() } : {}),
       ...(teamSlug ? { teamSlug } : { username }),
       ...(selectedStaffId ? { staffUserId: selectedStaffId } : {}),
       rating,
@@ -182,22 +199,23 @@ export function ReviewsDrawer({
       className="sm:w-[440px]">
       <div className="grid gap-5 pb-4">
         {data && data.totalCount > 0 ? (
-          <div className="grid grid-cols-[auto_1fr] items-center gap-5 rounded-xl border border-border bg-card/70 p-4">
+          <div className="grid grid-cols-[auto_1fr] items-center gap-5 rounded-xl border border-border bg-card p-4">
             <div className="text-center">
-              <p className="type-title-1 font-semibold text-foreground tnum">{formattedAvg}</p>
-              <div className="mt-1 flex items-center justify-center gap-0.5">
+              <p className="type-title-1 tnum font-semibold text-foreground">{formattedAvg}</p>
+              <div className="mt-1 flex items-center justify-center gap-0.5" aria-hidden="true">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <StarIcon
                     key={star}
-                    className={`size-3.5 ${
+                    className={cn(
+                      "size-3.5",
                       star <= Math.round(data.averageRating)
-                        ? "fill-amber-400 text-amber-400"
-                        : "text-muted-foreground/40"
-                    }`}
+                        ? "fill-foreground text-foreground"
+                        : "text-muted-foreground/25"
+                    )}
                   />
                 ))}
               </div>
-              <p className="mt-1 text-muted-foreground text-xs tnum">
+              <p className="type-caption tnum mt-1 text-muted-foreground">
                 {t("verified_bookings_count", { count: data.totalCount })}
               </p>
             </div>
@@ -206,12 +224,12 @@ export function ReviewsDrawer({
                 const count = data.distribution[star] ?? 0;
                 const pct = data.totalCount > 0 ? Math.round((count / data.totalCount) * 100) : 0;
                 return (
-                  <div key={star} className="flex items-center gap-2 text-xs">
-                    <span className="w-3 text-right font-mono text-muted-foreground tnum">{star}</span>
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                  <div key={star} className="flex items-center gap-2 type-caption">
+                    <span className="tnum w-3 text-right font-mono text-muted-foreground">{star}</span>
+                    <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
                       <div className="h-full rounded-full bg-foreground" style={{ width: `${pct}%` }} />
                     </div>
-                    <span className="w-6 text-right font-mono text-muted-foreground tnum">{count}</span>
+                    <span className="tnum w-6 text-right font-mono text-muted-foreground">{count}</span>
                   </div>
                 );
               })}
@@ -227,11 +245,12 @@ export function ReviewsDrawer({
                 triggerHaptic("selection");
                 setSelectedStaffId(null);
               }}
-              className={`tactile shrink-0 rounded-full border px-3 py-1 text-xs transition-colors ${
+              className={cn(
+                "tactile type-caption shrink-0 rounded-lg border px-2.5 py-1 transition-colors",
                 selectedStaffId === null
                   ? "border-foreground bg-foreground font-medium text-background"
                   : "border-border bg-card text-muted-foreground hover:text-foreground"
-              }`}>
+              )}>
               {t("all")}
             </button>
             {data.staffSummaries.map((s) => {
@@ -244,11 +263,12 @@ export function ReviewsDrawer({
                     triggerHaptic("selection");
                     setSelectedStaffId(s.staffUserId);
                   }}
-                  className={`tactile shrink-0 rounded-full border px-3 py-1 text-xs tnum transition-colors ${
+                  className={cn(
+                    "tactile type-caption tnum shrink-0 rounded-lg border px-2.5 py-1 transition-colors",
                     active
                       ? "border-foreground bg-foreground font-medium text-background"
                       : "border-border bg-card text-muted-foreground hover:text-foreground"
-                  }`}>
+                  )}>
                   {s.name} ({s.averageRating.toLocaleString(dateLocale, { minimumFractionDigits: 1 })})
                 </button>
               );
@@ -256,45 +276,49 @@ export function ReviewsDrawer({
           </div>
         ) : null}
 
-        <div className="flex items-center justify-between">
-          <span className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
-            {t("reviews_list_heading")}
-          </span>
-          <button
+        <div className="flex items-center justify-between gap-2">
+          <span className="type-callout font-medium text-foreground">{t("reviews_list_heading")}</span>
+          <Button
             type="button"
-            onClick={() => setShowWriteForm((v) => !v)}
-            className="tactile inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 font-medium text-foreground text-xs hover:bg-muted/60">
+            variant="outline"
+            size="xs"
+            onClick={() => {
+              triggerHaptic("light");
+              setShowWriteForm((v) => !v);
+            }}>
             <MessageSquarePlusIcon className="size-3.5" />
             {showWriteForm ? t("cancel") : t("write_review_cta")}
-          </button>
+          </Button>
         </div>
 
         {showWriteForm ? (
-          <form onSubmit={handleSubmit} className="grid gap-3 rounded-xl border border-border bg-card/80 p-4">
-            <div className="flex items-center gap-1">
+          <form onSubmit={handleSubmit} className="grid gap-3 rounded-xl border border-border bg-card p-4">
+            <div
+              className="flex items-center gap-1"
+              role="radiogroup"
+              aria-label={t("feedback_filter_rating")}>
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
                   type="button"
-                  onClick={() => setRating(star)}
-                  className="tactile p-1"
+                  role="radio"
+                  aria-checked={rating === star}
+                  onClick={() => {
+                    triggerHaptic("selection");
+                    setRating(star);
+                  }}
+                  className="tactile inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg hover:bg-muted/60"
                   aria-label={`${star} / 5`}>
                   <StarIcon
-                    className={`size-5 ${
-                      star <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40"
-                    }`}
+                    className={cn(
+                      "size-5",
+                      star <= rating ? "fill-foreground text-foreground" : "text-muted-foreground/30"
+                    )}
                   />
                 </button>
               ))}
             </div>
-            <input
-              type="text"
-              required
-              value={bookingUid}
-              onChange={(e) => setBookingUid(e.target.value)}
-              placeholder={t("booking_uid_placeholder", { defaultValue: "Randevu kodu" })}
-              className="h-9 rounded-lg border border-border bg-background px-3 text-foreground text-sm outline-none focus:border-foreground"
-            />
+
             <input
               type="text"
               required
@@ -302,64 +326,100 @@ export function ReviewsDrawer({
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
               placeholder={t("your_name")}
-              className="h-9 rounded-lg border border-border bg-background px-3 text-foreground text-sm outline-none focus:border-foreground"
+              className="h-10 rounded-xl border border-border bg-background px-3 text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
             />
-            <input
-              type="tel"
-              value={customerPhone}
-              onChange={(e) => setCustomerPhone(e.target.value)}
-              placeholder={t("phone_number_optional")}
-              className="h-9 rounded-lg border border-border bg-background px-3 text-foreground text-sm outline-none focus:border-foreground"
-            />
-            <textarea
-              rows={3}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder={t("review_comment_placeholder")}
-              className="rounded-lg border border-border bg-background p-3 text-foreground text-sm outline-none focus:border-foreground"
-            />
-            <button
-              type="submit"
-              disabled={submitMutation.isPending || customerName.trim().length < 2 || !bookingUid.trim()}
-              className="tactile h-9 rounded-lg bg-foreground px-4 font-medium text-background text-sm disabled:opacity-50">
-              {t("submit_review")}
-            </button>
+
+            {!urlReviewUid && (
+              <div className="grid gap-1">
+                <input
+                  type="tel"
+                  required={!bookingUid.trim()}
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder={t("review_phone_placeholder")}
+                  className="tnum h-10 rounded-xl border border-border bg-background px-3 text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
+                />
+                <p className="type-micro text-muted-foreground">{t("review_phone_hint")}</p>
+              </div>
+            )}
+
+            <div className="grid gap-1">
+              <textarea
+                rows={3}
+                maxLength={500}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder={t("review_comment_placeholder")}
+                className="rounded-xl border border-border bg-background p-3 text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
+              />
+              <span className="type-micro tnum text-right text-muted-foreground">{comment.length} / 500</span>
+            </div>
+
+            <Button type="submit" size="sm" disabled={!canSubmit}>
+              {submitMutation.isPending ? t("loading") : t("submit_review")}
+            </Button>
           </form>
         ) : null}
 
-        <div className="grid gap-3">
-          {data?.reviews.map((review) => (
-            <article key={review.id} className="grid gap-2 rounded-xl border border-border bg-card/60 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-0.5">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <StarIcon
-                      key={star}
-                      className={`size-3.5 ${
-                        star <= review.rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30"
-                      }`}
-                    />
-                  ))}
+        {reviewsQuery.isLoading ? (
+          <div className="grid gap-3">
+            <div className="h-20 animate-pulse rounded-xl bg-muted/50" />
+            <div className="h-20 animate-pulse rounded-xl bg-muted/50" />
+          </div>
+        ) : reviewsQuery.isError ? (
+          <div className="rounded-xl border border-border bg-card p-5 text-center">
+            <p className="type-footnote text-muted-foreground">{t("reviews_load_error")}</p>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              className="mt-3"
+              onClick={() => void reviewsQuery.refetch()}>
+              {t("try_again")}
+            </Button>
+          </div>
+        ) : !data?.reviews || data.reviews.length === 0 ? (
+          <div className="rounded-xl border border-border bg-card p-5 text-center">
+            <p className="type-footnote text-muted-foreground">{t("reviews_drawer_empty")}</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-border/60">
+            {data.reviews.map((review) => (
+              <article key={review.id} className="grid gap-2 py-4 first:pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-0.5" aria-hidden="true">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <StarIcon
+                        key={star}
+                        className={cn(
+                          "size-3.5",
+                          star <= review.rating
+                            ? "fill-foreground text-foreground"
+                            : "text-muted-foreground/25"
+                        )}
+                      />
+                    ))}
+                  </div>
+                  <time className="type-caption tnum text-muted-foreground">
+                    {new Date(review.createdAt).toLocaleDateString(dateLocale, {
+                      day: "numeric",
+                      month: "long",
+                    })}
+                  </time>
                 </div>
-                <time className="text-muted-foreground text-xs tnum">
-                  {new Date(review.createdAt).toLocaleDateString(dateLocale, {
-                    day: "numeric",
-                    month: "long",
-                  })}
-                </time>
-              </div>
-              {review.comment ? (
-                <p className="type-callout leading-relaxed text-foreground/95">{review.comment}</p>
-              ) : null}
-              <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
-                <span className="font-medium text-foreground/85">{review.customerName}</span>
-                {review.staffName || review.serviceTitle ? (
-                  <span>{[review.staffName, review.serviceTitle].filter(Boolean).join(" · ")}</span>
+                {review.comment ? (
+                  <p className="type-body leading-relaxed text-foreground">{review.comment}</p>
                 ) : null}
-              </div>
-            </article>
-          ))}
-        </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 type-caption text-muted-foreground">
+                  <span className="font-medium text-foreground">{review.customerName}</span>
+                  {review.staffName || review.serviceTitle ? (
+                    <span>{[review.staffName, review.serviceTitle].filter(Boolean).join(" · ")}</span>
+                  ) : null}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </div>
     </FluidSheet>
   );

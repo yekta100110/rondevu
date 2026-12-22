@@ -9,7 +9,7 @@ import { FluidSheet, triggerHaptic } from "@rondevu/ui/components/fluid";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useMemo, useState } from "react";
-import { UnconfirmedCountBadge } from "./NavCountBadge";
+import { UnconfirmedCountBadge, UnreadReviewsCountBadge } from "./NavCountBadge";
 import type { NavigationItemType } from "./NavigationItem";
 import { MobileNavigationItem, MobileNavigationMoreItem, NavigationItem } from "./NavigationItem";
 import { useMobileMoreItems } from "./useMobileMoreItems";
@@ -49,6 +49,15 @@ const getNavigationItems = ({
     group: "workspace",
     moreOnMobile: true,
     isCurrent: ({ pathname }) => pathname === "/musteriler",
+  },
+  {
+    name: "dash_nav_incentives_reviews",
+    href: "/indirim-yorum",
+    icon: "gift",
+    group: "workspace",
+    moreOnMobile: true,
+    badge: <UnreadReviewsCountBadge />,
+    isCurrent: ({ pathname }) => pathname?.startsWith("/indirim-yorum") ?? false,
   },
   {
     name: "dash_nav_stats",
