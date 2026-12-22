@@ -521,6 +521,8 @@ model User {
   staffReviewsReceived      BusinessReview[]           @relation("BusinessReviewStaff")
   voiceConfirmationSettings VoiceConfirmationSettings?
   trustedPhones             TrustedPhone[]
+  noShowPolicySettings      NoShowPolicySettings?
+  customerNoShowStandings   CustomerNoShowStanding[]
 
   @@unique([email])
   @@unique([email, username])
@@ -663,6 +665,8 @@ model Team {
   businessReviews           BusinessReview[]
   voiceConfirmationSettings VoiceConfirmationSettings?
   trustedPhones             TrustedPhone[]
+  noShowPolicySettings      NoShowPolicySettings?
+  customerNoShowStandings   CustomerNoShowStanding[]
 
   @@unique([slug, parentId])
   @@index([parentId])
@@ -3090,4 +3094,62 @@ model VoiceConfirmationCall {
   @@index([bookingId])
   @@index([status, scheduledFor])
   @@index([phone])
+}
+
+enum NoShowDiscountType {
+  PERCENT
+  FIXED
+}
+
+model NoShowPolicySettings {
+  id                         Int                @id @default(autoincrement())
+  ownerUserId                Int?               @unique
+  ownerUser                  User?              @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  teamId                     Int?               @unique
+  team                       Team?              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  loyaltyEnabled             Boolean            @default(false)
+  loyaltyRequiredStreak      Int                @default(5)
+  loyaltyDiscountType        NoShowDiscountType @default(PERCENT)
+  loyaltyDiscountValue       Float              @default(10)
+  restrictionEnabled         Boolean            @default(false)
+  restrictionNoShowThreshold Int                @default(2)
+  restrictionDurationDays    Int                @default(14)
+  createdAt                  DateTime           @default(now())
+  updatedAt                  DateTime           @updatedAt
+
+  @@index([loyaltyEnabled])
+  @@index([restrictionEnabled])
+}
+
+model CustomerNoShowStanding {
+  id                        Int       @id @default(autoincrement())
+  ownerUserId               Int?
+  ownerUser                 User?     @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  teamId                    Int?
+  team                      Team?     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  customerKey               String
+  customerPhone             String?
+  customerEmail             String?
+  customerName              String?
+  consecutiveAttendedCount  Int       @default(0)
+  noShowCount               Int       @default(0)
+  totalNoShowCount          Int       @default(0)
+  loyaltyEligible           Boolean   @default(false)
+  restrictedUntil           DateTime?
+  restrictionTriggeredAt    DateTime?
+  restrictionLiftedAt       DateTime?
+  restrictionLiftedByUserId Int?
+  restrictionLiftReason     String?
+  lastNoShowAt              DateTime?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  @@unique([ownerUserId, customerKey])
+  @@unique([teamId, customerKey])
+  @@index([ownerUserId, restrictedUntil])
+  @@index([teamId, restrictedUntil])
+  @@index([ownerUserId, customerPhone])
+  @@index([teamId, customerPhone])
+  @@index([ownerUserId, customerEmail])
+  @@index([teamId, customerEmail])
 }

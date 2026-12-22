@@ -24,6 +24,7 @@ import { googleWorkspaceRouter } from "./googleWorkspace/_router";
 import { holidaysRouter } from "./holidays/_router";
 import { i18nRouter } from "./i18n/_router";
 import { meRouter } from "./me/_router";
+import { noShowPolicyRouter } from "./noShowPolicy/_router";
 import { oAuthRouter } from "./oAuth/_router";
 import { oooRouter } from "./ooo/_router";
 import { paymentsRouter } from "./payments/_router";
@@ -69,4 +70,5 @@ export const viewerRouter = router({
   holidays: holidaysRouter,
   travelSchedules: travelSchedulesRouter,
   voiceConfirmation: voiceConfirmationRouter,
+  noShowPolicy: noShowPolicyRouter,
 });

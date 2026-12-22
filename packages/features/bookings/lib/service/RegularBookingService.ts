@@ -41,6 +41,7 @@ import { getUsernameList } from "@rondevu/features/eventtypes/lib/defaultEvents"
 import { getEventName, updateHostInEventName } from "@rondevu/features/eventtypes/lib/eventNaming";
 import { getFullName } from "@rondevu/features/form-builder/utils";
 import type { HashedLinkService } from "@rondevu/features/hashedLink/lib/service/HashedLinkService";
+import { getNoShowPolicyService } from "@rondevu/features/noShow/di/NoShowPolicyService.container";
 import { ProfileRepository } from "@rondevu/features/profile/repositories/ProfileRepository";
 import tasker from "@rondevu/features/tasker";
 import { handleAnalyticsEvents } from "@rondevu/features/tasker/tasks/analytics/handleAnalyticsEvents";
@@ -598,6 +599,13 @@ async function handler(
         bookerEmail,
         verificationCode: reqBody.verificationCode,
         isReschedule: !!rawBookingData.rescheduleUid,
+      });
+    }
+    if (!rawBookingData.rescheduleUid && eventTypeId) {
+      await getNoShowPolicyService().assertCustomerNotRestrictedForEventType({
+        eventTypeId,
+        attendeeEmail: effectiveBookerEmail || bookerEmail,
+        attendeePhone: bookerPhoneNumber ?? smsReminderNumber,
       });
     }
   } catch (error) {

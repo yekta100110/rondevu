@@ -1,5 +1,6 @@
 import publicProcedure from "../../procedures/publicProcedure";
 import { router } from "../../trpc";
+import { ZCheckCustomerNoShowStatusInputSchema } from "./checkCustomerNoShowStatus.schema";
 import { ZUserEmailVerificationRequiredSchema } from "./checkIfUserEmailVerificationRequired.schema";
 import { ZGetPublicReviewsInputSchema } from "./getPublicReviews.schema";
 import { ZMarkHostAsNoShowInputSchema } from "./markHostAsNoShow.schema";
@@ -41,4 +42,10 @@ export const publicViewerRouter = router({
     const { default: handler } = await import("./submitPublicReview.handler");
     return handler(opts);
   }),
+  checkCustomerNoShowStatus: publicProcedure
+    .input(ZCheckCustomerNoShowStatusInputSchema)
+    .query(async (opts) => {
+      const { default: handler } = await import("./checkCustomerNoShowStatus.handler");
+      return handler(opts);
+    }),
 });

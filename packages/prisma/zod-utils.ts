@@ -509,6 +509,18 @@ export const appliedCouponMetadataSchema = z.object({
 
 export type AppliedCouponMetadata = z.infer<typeof appliedCouponMetadataSchema>;
 
+export const appliedNoShowLoyaltyMetadataSchema = z.object({
+  requiredStreak: z.number().int().positive(),
+  achievedStreak: z.number().int().positive(),
+  discountType: z.enum(["PERCENT", "FIXED"]),
+  discountValue: z.number().positive(),
+  originalAmount: z.number().nonnegative(),
+  discountAmount: z.number().nonnegative(),
+  netAmount: z.number().nonnegative(),
+});
+
+export type AppliedNoShowLoyaltyMetadata = z.infer<typeof appliedNoShowLoyaltyMetadataSchema>;
+
 export const defaultBookingLimitsSchema = z.object({
   minimumBookingNoticeHours: z.number().int().min(0).max(720),
   maxAdvanceDays: z.number().int().min(1).max(365).nullable(),
@@ -631,6 +643,7 @@ export const bookingMetadataSchema = z
     videoCallUrl: z.string().optional(),
     platformClientId: z.string().optional(),
     appliedCoupon: z.string().optional(),
+    appliedNoShowLoyalty: z.string().optional(),
   })
   .and(z.record(z.string()))
   .nullable()

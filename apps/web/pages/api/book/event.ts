@@ -8,6 +8,8 @@ import { getDashboardHomeService } from "@rondevu/features/dashboard-home/di/Das
 import { serializeAppliedLoyalty } from "@rondevu/features/dashboard-home/lib/customerCrmMath";
 import { EventTypeRepository } from "@rondevu/features/eventtypes/repositories/eventTypeRepository";
 import { FeaturesRepository } from "@rondevu/features/flags/features.repository";
+import { getNoShowPolicyService } from "@rondevu/features/noShow/di/NoShowPolicyService.container";
+import { serializeAppliedNoShowLoyalty } from "@rondevu/features/noShow/lib/noShowPolicyMath";
 import { checkRateLimitAndThrowError } from "@rondevu/lib/checkRateLimitAndThrowError";
 import getIP from "@rondevu/lib/getIP";
 import { HttpError } from "@rondevu/lib/http-error";
@@ -58,6 +60,7 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
 
   delete rawMetadata.appliedCoupon;
   delete rawMetadata.appliedLoyalty;
+  delete rawMetadata.appliedNoShowLoyalty;
   const rawCouponCode = typeof rawMetadata.couponCode === "string" ? rawMetadata.couponCode.trim() : "";
   delete rawMetadata.couponCode;
 
@@ -89,18 +92,33 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
       }
       rawMetadata.appliedCoupon = serializeAppliedCoupon(validation.appliedCoupon);
     } else {
-      let appliedLoyalty = null;
+      let appliedNoShowLoyalty = null;
       try {
-        appliedLoyalty = await getDashboardHomeService().resolveLoyaltyDiscountForEventType({
+        appliedNoShowLoyalty = await getNoShowPolicyService().resolveLoyaltyDiscountForBooking({
           eventTypeId: req.body.eventTypeId,
           attendeeEmail,
           attendeePhone,
         });
       } catch {
-        appliedLoyalty = null;
+        appliedNoShowLoyalty = null;
       }
-      if (appliedLoyalty) {
-        rawMetadata.appliedLoyalty = JSON.stringify(serializeAppliedLoyalty(appliedLoyalty));
+
+      if (appliedNoShowLoyalty) {
+        rawMetadata.appliedNoShowLoyalty = serializeAppliedNoShowLoyalty(appliedNoShowLoyalty);
+      } else {
+        let appliedLoyalty = null;
+        try {
+          appliedLoyalty = await getDashboardHomeService().resolveLoyaltyDiscountForEventType({
+            eventTypeId: req.body.eventTypeId,
+            attendeeEmail,
+            attendeePhone,
+          });
+        } catch {
+          appliedLoyalty = null;
+        }
+        if (appliedLoyalty) {
+          rawMetadata.appliedLoyalty = JSON.stringify(serializeAppliedLoyalty(appliedLoyalty));
+        }
       }
     }
   }

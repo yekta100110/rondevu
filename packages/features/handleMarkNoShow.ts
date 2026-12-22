@@ -2,9 +2,9 @@ import { AttendeeRepository } from "@rondevu/features/bookings/repositories/Atte
 import { BookingRepository } from "@rondevu/features/bookings/repositories/BookingRepository";
 import { BookingAccessService } from "@rondevu/features/bookings/services/BookingAccessService";
 import { WebhookService } from "@rondevu/features/webhooks/lib/WebhookService";
+import { getTranslation } from "@rondevu/i18n/server";
 import { HttpError } from "@rondevu/lib/http-error";
 import logger from "@rondevu/lib/logger";
-import { getTranslation } from "@rondevu/i18n/server";
 import { getTimeFormatStringFromUserTimeFormat } from "@rondevu/lib/timeFormat";
 import { prisma } from "@rondevu/prisma";
 import { WebhookTriggerEvents } from "@rondevu/prisma/enums";
@@ -37,6 +37,7 @@ export const ZNoShowInputSchema = z
 
 export type TNoShowInputSchema = z.infer<typeof ZNoShowInputSchema>;
 
+import { getNoShowPolicyService } from "./noShow/di/NoShowPolicyService.container";
 import handleSendingAttendeeNoShowDataToApps from "./noShow/handleSendingAttendeeNoShowDataToApps";
 
 export type NoShowAttendees = { email: string; noShow: boolean }[];
@@ -214,6 +215,15 @@ const handleMarkNoShow = async ({
       responsePayload.setMessage(payload.message);
 
       await handleSendingAttendeeNoShowDataToApps(bookingUid, attendees);
+
+      try {
+        await getNoShowPolicyService().syncAfterNoShowUpdate({
+          bookingUid,
+          attendees: payload.attendees,
+        });
+      } catch (syncError) {
+        logger.warn("Failed to sync customer no-show standing", syncError);
+      }
     }
 
     if (noShowHost !== undefined) {
@@ -221,7 +231,6 @@ const handleMarkNoShow = async ({
       responsePayload.setNoShowHost(noShowHost);
       responsePayload.setMessage(t("booking_no_show_updated"));
     }
-
 
     return responsePayload.getPayload();
   } catch (error) {
