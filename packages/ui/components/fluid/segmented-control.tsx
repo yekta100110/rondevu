@@ -1,7 +1,7 @@
 "use client";
 
 import classNames from "@rondevu/ui/classNames";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import * as React from "react";
 import { REDUCED_TRANSITION, SPRINGS, triggerHaptic, useAccessibilityPrefs } from "../../lib/fluid-motion";
 
@@ -104,7 +104,7 @@ export function FluidSegmentedControl<T extends string>({
               active ? "text-emphasis" : "text-subtle hover:text-emphasis"
             )}>
             {active && (
-              <motion.span
+              <m.span
                 layoutId={pillId}
                 transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
                 className="bg-default ring-default/70 absolute inset-0 -z-10 rounded-[0.52rem] shadow-[var(--elev-sm)] ring-1"

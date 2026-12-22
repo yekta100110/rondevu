@@ -1,18 +1,21 @@
 "use client";
 
-import { animate, MotionConfig, motion, useInView, useMotionValue } from "framer-motion";
+import { animate, domMax, LazyMotion, MotionConfig, m, useInView, useMotionValue } from "framer-motion";
 import * as React from "react";
 import { REDUCED_TRANSITION, SPRINGS, useAccessibilityPrefs } from "../../lib/fluid-motion";
 
 /**
  * Root Apple Design Motion configuration (§4, §14.1).
- * Enforces critically damped default springs and honors OS reduced-motion preference.
+ * Provides LazyMotion features (domMax for layoutId springs) for `m.*` fluid components,
+ * enforces critically damped default springs, and honors OS reduced-motion preference.
  */
 export function MotionProvider({ children }: { children: React.ReactNode }) {
   return (
-    <MotionConfig reducedMotion="user" transition={SPRINGS.default}>
-      {children}
-    </MotionConfig>
+    <LazyMotion features={domMax}>
+      <MotionConfig reducedMotion="user" transition={SPRINGS.default}>
+        {children}
+      </MotionConfig>
+    </LazyMotion>
   );
 }
 
@@ -42,21 +45,21 @@ export function Reveal({
 
   if (onView) {
     return (
-      <motion.div
+      <m.div
         className={className}
         initial={hidden}
         whileInView={shown}
         viewport={{ once: true, margin, amount: "some" }}
         transition={transition}>
         {children}
-      </motion.div>
+      </m.div>
     );
   }
 
   return (
-    <motion.div className={className} initial={hidden} animate={shown} transition={transition}>
+    <m.div className={className} initial={hidden} animate={shown} transition={transition}>
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -80,14 +83,14 @@ export function WordsIn({
   return (
     <span className={className}>
       {words.map((w, i) => (
-        <motion.span
+        <m.span
           key={`${w}-${i}`}
           className="inline-block whitespace-pre"
           initial={{ opacity: 0, y: "0.28em", filter: "blur(6px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           transition={{ ...SPRINGS.reposition, delay: delay + i * 0.045 }}>
           {w + (i < words.length - 1 ? " " : "")}
-        </motion.span>
+        </m.span>
       ))}
     </span>
   );

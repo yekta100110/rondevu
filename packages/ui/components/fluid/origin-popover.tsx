@@ -1,7 +1,7 @@
 "use client";
 
 import classNames from "@rondevu/ui/classNames";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { REDUCED_TRANSITION, SPRINGS, triggerHaptic, useAccessibilityPrefs } from "../../lib/fluid-motion";
@@ -192,7 +192,7 @@ export function OriginPopover({
         createPortal(
           <AnimatePresence>
             {open && coords && (
-              <motion.div
+              <m.div
                 ref={popRef}
                 role={role}
                 data-testid="origin-popover-content"
@@ -211,7 +211,7 @@ export function OriginPopover({
                   className
                 )}>
                 {typeof children === "function" ? children(close) : children}
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>,
           document.body

@@ -2,7 +2,7 @@
 
 import { XIcon } from "@coss/ui/icons";
 import classNames from "@rondevu/ui/classNames";
-import { animate, motion, useMotionValue, useTransform } from "framer-motion";
+import { animate, m, useMotionValue, useTransform } from "framer-motion";
 import * as React from "react";
 import { createPortal } from "react-dom";
 import {
@@ -370,7 +370,7 @@ export function FluidSheet({
       aria-modal={modal}
       aria-label={titleLabel}>
       {modal && (
-        <motion.div
+        <m.div
           aria-hidden="true"
           data-testid="fluid-sheet-scrim"
           style={{ opacity: scrimOpacity, willChange: "opacity" }}
@@ -379,7 +379,7 @@ export function FluidSheet({
         />
       )}
 
-      <motion.div
+      <m.div
         ref={panelRef}
         data-testid="fluid-sheet-panel"
         style={
@@ -458,7 +458,7 @@ export function FluidSheet({
         </div>
 
         {footer && <div className="border-default shrink-0 border-t px-5 py-4 sm:px-6">{footer}</div>}
-      </motion.div>
+      </m.div>
     </div>,
     document.body
   );

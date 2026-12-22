@@ -2,7 +2,7 @@
 
 import { SearchIcon } from "@coss/ui/icons";
 import classNames from "@rondevu/ui/classNames";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { REDUCED_TRANSITION, SPRINGS, triggerHaptic, useAccessibilityPrefs } from "../../lib/fluid-motion";
@@ -102,7 +102,7 @@ export function CommandPalette({
           role="dialog"
           aria-modal="true"
           aria-label={ariaLabel}>
-          <motion.div
+          <m.div
             aria-hidden="true"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -111,7 +111,7 @@ export function CommandPalette({
             onClick={() => onOpenChange(false)}
             className="fixed inset-0 bg-[var(--scrim)] backdrop-blur-[3px]"
           />
-          <motion.div
+          <m.div
             initial={
               reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: -10, filter: "blur(8px)" }
             }
@@ -187,7 +187,7 @@ export function CommandPalette({
                 </ul>
               )}
             </div>
-          </motion.div>
+          </m.div>
         </div>
       )}
     </AnimatePresence>,

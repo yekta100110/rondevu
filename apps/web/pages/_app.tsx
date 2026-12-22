@@ -1,7 +1,8 @@
 import type { IncomingMessage } from "node:http";
-import { trpc } from "@rondevu/trpc/react";
-import { WebPushProvider } from "@rondevu/web/modules/notifications/components/WebPushContext";
 import type { AppProps } from "@lib/app-providers";
+import { trpc } from "@rondevu/trpc/react";
+import { MotionProvider } from "@rondevu/ui/components/fluid";
+import { WebPushProvider } from "@rondevu/web/modules/notifications/components/WebPushContext";
 import type { NextPageContext } from "next";
 import { SessionProvider } from "next-auth/react";
 import React from "react";
@@ -14,12 +15,14 @@ function MyApp(props: AppProps) {
 
   return (
     <SessionProvider session={pageProps.session ?? undefined}>
-      <WebPushProvider>
-        {/* @ts-expect-error react-inlinesvg/provider is incompatible with @types/react@18.0.26. Remove when these types are compatible. */}
-        <CacheProvider>
-          {Component.PageWrapper ? <Component.PageWrapper {...props} /> : <Component {...pageProps} />}
-        </CacheProvider>
-      </WebPushProvider>
+      <MotionProvider>
+        <WebPushProvider>
+          {/* @ts-expect-error react-inlinesvg/provider is incompatible with @types/react@18.0.26. Remove when these types are compatible. */}
+          <CacheProvider>
+            {Component.PageWrapper ? <Component.PageWrapper {...props} /> : <Component {...pageProps} />}
+          </CacheProvider>
+        </WebPushProvider>
+      </MotionProvider>
     </SessionProvider>
   );
 }

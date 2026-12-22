@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { domMax, LazyMotion } from "framer-motion";
 import { describe, expect, it, vi } from "vitest";
 import { FluidSheet } from "./fluid-sheet";
 
@@ -51,5 +52,23 @@ describe("FluidSheet", () => {
       </FluidSheet>
     );
     expect(screen.getByTestId("fluid-sheet-root")).toHaveAttribute("data-side", "bottom");
+  });
+
+  it("renders without throwing inside <LazyMotion strict>", () => {
+    mockMatchMedia(false);
+    const onOpenChange = vi.fn();
+
+    render(
+      <LazyMotion strict features={domMax}>
+        <FluidSheet open onOpenChange={onOpenChange} side="responsive" title="Müşteri Yorumları">
+          <div>Yorum içeriği</div>
+        </FluidSheet>
+      </LazyMotion>
+    );
+
+    expect(screen.getByTestId("fluid-sheet-root")).toBeInTheDocument();
+    expect(screen.getByTestId("fluid-sheet-scrim")).toBeInTheDocument();
+    expect(screen.getByTestId("fluid-sheet-panel")).toBeInTheDocument();
+    expect(screen.getByText("Yorum içeriği")).toBeInTheDocument();
   });
 });

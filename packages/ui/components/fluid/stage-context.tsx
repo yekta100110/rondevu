@@ -1,7 +1,7 @@
 "use client";
 
 import classNames from "@rondevu/ui/classNames";
-import { type MotionValue, motion, useMotionValue, useTransform } from "framer-motion";
+import { type MotionValue, m, useMotionValue, useTransform } from "framer-motion";
 import * as React from "react";
 import { useAccessibilityPrefs } from "../../lib/fluid-motion";
 
@@ -44,12 +44,12 @@ export function StageProvider({
 
   return (
     <StageContext.Provider value={value}>
-      <motion.div
+      <m.div
         data-fluid-stage=""
         style={{ scale, borderRadius, transformOrigin: "50% 0%" }}
         className={classNames("min-h-svh", className)}>
         {children}
-      </motion.div>
+      </m.div>
     </StageContext.Provider>
   );
 }
