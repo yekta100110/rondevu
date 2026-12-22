@@ -6138,5 +6138,11 @@
   "onboarding_share_whatsapp": "WhatsApp'ta paylaş",
   "onboarding_preview_page": "Sayfayı önizle",
   "onboarding_whatsapp_share_text": "{{name}} online randevu sayfamız açıldı! Buradan kolayca randevu alabilirsiniz: {{url}}",
-  "onboarding_more_services_count": "+{{count}} hizmet daha"
+  "onboarding_more_services_count": "+{{count}} hizmet daha",
+  "undo": "Geri al",
+  "unsaved_changes": "Kaydedilmemiş değişiklikler var",
+  "saving": "Kaydediliyor...",
+  "copied_to_clipboard": "Panoya kopyalandı",
+  "dash_cash_kind_credit": "Alacak",
+  "navigation": "Gezinme menüsü"
 }

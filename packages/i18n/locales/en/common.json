@@ -6139,5 +6139,11 @@
   "onboarding_share_whatsapp": "Share on WhatsApp",
   "onboarding_preview_page": "Preview page",
   "onboarding_whatsapp_share_text": "Book online with {{name}} here: {{url}}",
-  "onboarding_more_services_count": "+{{count}} more services"
+  "onboarding_more_services_count": "+{{count}} more services",
+  "undo": "Undo",
+  "unsaved_changes": "You have unsaved changes",
+  "saving": "Saving...",
+  "copied_to_clipboard": "Copied to clipboard",
+  "dash_cash_kind_credit": "Receivables",
+  "navigation": "Navigation"
 }

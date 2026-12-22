@@ -41,4 +41,5 @@ export const ENDPOINTS = [
   "filterSegments",
   "phoneNumber",
   "voiceConfirmation",
+  "noShowPolicy",
 ] as const;
