@@ -32,7 +32,7 @@ export const OnboardingLayout = ({ userEmail, currentStep, totalSteps, children 
       {/* Logo and container - centered */}
       <div className="flex w-full flex-1 flex-col items-center justify-center gap-6">
         <Logo className="mt-4 shrink-0" />
-        <div className="surface-elevated grid max-h-[690px] min-h-0 w-full max-w-[532px] flex-1 grid-cols-1 gap-12 overflow-auto rounded-2xl px-4 py-2 sm:px-12 sm:py-10 xl:h-[690px] xl:max-w-[1130px] xl:grid-cols-[40%_1fr] xl:pr-0 xl:pl-10">
+        <div className="surface-elevated grid max-h-[740px] min-h-0 w-full max-w-[532px] flex-1 grid-cols-1 gap-12 overflow-auto rounded-2xl px-4 py-2 sm:px-12 sm:py-8 xl:h-[min(740px,calc(100dvh-160px))] xl:max-w-[1130px] xl:grid-cols-[40%_1fr] xl:overflow-hidden xl:pr-0 xl:pl-10">
           {/* Column 1 - Always visible, 40% on xl+ */}
           <div className="flex h-full min-h-0 flex-col">{column1}</div>
           {/* Column 2 - Hidden on mobile, visible on xl+, 60% on xl+ */}
@@ -43,7 +43,7 @@ export const OnboardingLayout = ({ userEmail, currentStep, totalSteps, children 
       </div>
 
       {/* Footer with progress dots and sign out */}
-      <div className="flex w-full flex-col items-center justify-center gap-4 px-10 py-8">
+      <div className="flex w-full flex-col items-center justify-center gap-3 px-10 py-5">
         <div className="flex min-h-[6px] items-center gap-1">
           {totalSteps && totalSteps > 0 ? (
             Array.from({ length: totalSteps }, (_, i) => i + 1).map((step) => {

@@ -43,15 +43,15 @@ export const OnboardingCard = ({
       <AnimatePresence mode="wait">
         <m.div
           key={pathname}
-          className="flex h-full min-h-0 w-full flex-col"
+          className="flex min-h-0 w-full flex-1 flex-col"
           variants={containerVariants}
           initial="initial"
           animate="animate"
           exit="exit"
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
           {/* Card Header */}
-          <div className="mb-2 flex w-full gap-1.5 py-2 md:mb-0 md:py-4">
-            <div className="flex w-full flex-col gap-2">
+          <div className="mb-2 flex w-full shrink-0 gap-1.5 py-2 md:mb-0 md:py-3">
+            <div className="flex w-full flex-col gap-1.5">
               <h1 className="type-title-2 text-foreground">{title}</h1>
               <p className="type-footnote text-muted-foreground">{subtitle}</p>
             </div>
@@ -59,8 +59,8 @@ export const OnboardingCard = ({
 
           {/* Content */}
           <div
-            className={`flex h-full min-h-0 w-full flex-1 flex-col gap-4 overflow-y-auto [container-type:size] ${
-              floatingFooter ? "pb-16" : ""
+            className={`flex min-h-0 w-full flex-1 flex-col gap-4 overflow-y-auto [container-type:size] ${
+              floatingFooter ? "pb-20" : "pb-6"
             }`}>
             {isLoading ? (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -75,12 +75,15 @@ export const OnboardingCard = ({
       </AnimatePresence>
 
       {/* Footer */}
-      {floatingFooter ? (
-        <div className="material-regular sticky right-0 bottom-0 left-0 z-10 flex items-center justify-start rounded-xl p-2 shadow-[var(--elev-md)]">
+      {footer && floatingFooter && (
+        <div className="material-regular sticky right-0 bottom-0 left-0 z-10 flex shrink-0 items-center justify-start rounded-xl p-2 shadow-[var(--elev-md)]">
           {footer}
         </div>
-      ) : (
-        <div className="mt-4 flex w-full items-center justify-start py-2">{footer}</div>
+      )}
+      {footer && !floatingFooter && (
+        <div className="mt-3 flex w-full shrink-0 items-center justify-start border-[var(--hairline)] border-t pt-3 pb-1">
+          {footer}
+        </div>
       )}
     </div>
   );

@@ -760,9 +760,9 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
 
   return (
     <div className={cn("min-h-[calc(100dvh)] bg-background font-sans antialiased", BRAND_SCOPE_CLASS)}>
-      <main className="mx-auto grid w-full max-w-[960px] gap-3.5 px-4 py-4 lg:py-5">
+      <main className="mx-auto grid w-full max-w-[960px] grid-cols-1 gap-3.5 px-4 py-4 lg:py-5">
         <m.header
-          className="surface-elevated overflow-hidden rounded-2xl"
+          className="surface-elevated min-w-0 overflow-hidden rounded-2xl"
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
@@ -799,9 +799,9 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
             ) : null}
           </div>
           {team.bio && (
-            <p className="line-clamp-1 border-t px-4 py-2 text-[13px] text-muted-foreground sm:px-5">
-              {team.bio}
-            </p>
+            <div className="border-t px-4 py-2 sm:px-5">
+              <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{team.bio}</p>
+            </div>
           )}
         </m.header>
 
@@ -821,11 +821,14 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
               ariaLabel={t("team_steps_aria")}
             />
 
-            <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-              <div className="overflow-hidden rounded-xl border bg-card">
+            <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+              <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
                 <AnimatePresence mode="wait" initial={false}>
                   {currentStep === "staff" ? (
-                    <m.div key="step-staff" {...paneMotion} className="grid gap-2 p-4 sm:p-6">
+                    <m.div
+                      key="step-staff"
+                      {...paneMotion}
+                      className="grid min-w-0 grid-cols-1 gap-2 p-4 sm:p-6">
                       <LayoutGroup id="public-staff-choices">
                         {allowAnyStaff && (
                           <button
@@ -836,7 +839,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                               setSelectedSlotIso(null);
                             }}
                             className={cn(
-                              "relative flex w-full items-center gap-4 rounded-lg border px-4 py-4 text-left transition-[border-color,background-color,box-shadow] duration-200",
+                              "relative flex w-full min-w-0 items-center gap-3 rounded-lg border px-3.5 py-3.5 text-left transition-[border-color,background-color,box-shadow] duration-200 sm:gap-4 sm:px-4 sm:py-4",
                               selectedStaff === "any"
                                 ? BRAND_CHOICE_ON_CLASS
                                 : "hover:border-foreground/30 hover:bg-accent/40"
@@ -879,7 +882,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                 }
                               }}
                               className={cn(
-                                "relative flex w-full items-center gap-4 rounded-lg border px-4 py-4 text-left transition-[border-color,background-color,box-shadow] duration-200",
+                                "relative flex w-full min-w-0 items-center gap-3 rounded-lg border px-3.5 py-3.5 text-left transition-[border-color,background-color,box-shadow] duration-200 sm:gap-4 sm:px-4 sm:py-4",
                                 isSelected
                                   ? BRAND_CHOICE_ON_CLASS
                                   : "hover:border-foreground/30 hover:bg-accent/40"
@@ -931,7 +934,10 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                       />
                     </m.div>
                   ) : currentStep === "service" ? (
-                    <m.div key="step-service" {...paneMotion} className="grid gap-2 p-4 sm:p-6">
+                    <m.div
+                      key="step-service"
+                      {...paneMotion}
+                      className="grid min-w-0 grid-cols-1 gap-2 p-4 sm:p-6">
                       {order === "staff" && selectedStaff && selectedStaff !== "any" && (
                         <p className="pb-1 text-muted-foreground text-sm">
                           {t("team_services_for_staff", { name: selectedStaff.name })}
@@ -959,7 +965,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                 }
                               }}
                               className={cn(
-                                "relative flex w-full items-center gap-4 rounded-lg border px-4 py-4 text-left transition-[border-color,background-color,box-shadow] duration-200",
+                                "relative flex w-full min-w-0 items-center gap-3 rounded-lg border px-3.5 py-3.5 text-left transition-[border-color,background-color,box-shadow] duration-200 sm:gap-4 sm:px-4 sm:py-4",
                                 isSelected
                                   ? BRAND_CHOICE_ON_CLASS
                                   : "hover:border-foreground/30 hover:bg-accent/40"
@@ -970,19 +976,19 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                 serviceTitle={svc.title}
                               />
                               <span className="min-w-0 flex-1">
-                                <span className="block font-medium">{svc.title}</span>
+                                <span className="block break-words font-medium">{svc.title}</span>
                                 {svc.description && (
-                                  <span className="mt-0.5 line-clamp-2 block text-muted-foreground text-xs">
+                                  <span className="mt-0.5 line-clamp-2 block break-words text-muted-foreground text-xs">
                                     {svc.description}
                                   </span>
                                 )}
-                                <span className="mt-1 flex flex-wrap gap-x-4 text-muted-foreground text-sm">
-                                  <span className="inline-flex items-center gap-1 tabular-nums">
+                                <span className="mt-1 flex min-w-0 flex-wrap gap-x-4 text-muted-foreground text-sm">
+                                  <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
                                     <ClockIcon className="size-3.5" />
                                     {svc.length} {t("minute_timeUnit")}
                                   </span>
                                   {addressText && (
-                                    <span className="inline-flex min-w-0 items-center gap-1">
+                                    <span className="inline-flex max-w-full min-w-0 items-center gap-1">
                                       <MapPinIcon className="size-3.5 shrink-0" />
                                       <span className="truncate">{addressText}</span>
                                     </span>
@@ -990,7 +996,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                 </span>
                                 <DiscountChip price={svc.price} brand className="mt-2" />
                               </span>
-                              <PriceTag price={svc.price} />
+                              <PriceTag price={svc.price} className="shrink-0" />
                             </button>
                           );
                         })}

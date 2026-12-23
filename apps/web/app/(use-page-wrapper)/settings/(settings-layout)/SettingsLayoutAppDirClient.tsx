@@ -7,7 +7,12 @@ import { IdentityProvider, UserPermissionRole } from "@rondevu/prisma/enums";
 import { trpc } from "@rondevu/trpc/react";
 import classNames from "@rondevu/ui/classNames";
 import { ErrorBoundary } from "@rondevu/ui/components/errorBoundary";
-import { SPRINGS, triggerHaptic } from "@rondevu/ui/components/fluid";
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
 import { LayoutGroup, m } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -103,6 +108,7 @@ const isItemActive = (item: SettingsNavItem, pathname: string | null, type: stri
 
 const SettingsNav = () => {
   const { t } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const pathname = usePathname();
   const searchParams = useCompatSearchParams();
   const type = searchParams?.get("type") ?? null;
@@ -111,10 +117,10 @@ const SettingsNav = () => {
   return (
     <nav
       aria-label={t("settings")}
-      className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto border-[var(--hairline)] border-b px-4 pb-3 lg:sticky lg:top-20 lg:mx-0 lg:flex-col lg:gap-6 lg:self-start lg:overflow-visible lg:border-b-0 lg:px-0 lg:pb-0">
+      className="no-scrollbar isolate -mx-4 flex min-w-0 gap-1 overflow-x-auto border-[var(--hairline)] border-b px-4 pb-3 lg:sticky lg:top-20 lg:mx-0 lg:flex-col lg:gap-6 lg:self-start lg:overflow-hidden lg:border-b-0 lg:px-0 lg:pb-0">
       <LayoutGroup id="settings-nav">
         {groups.map((group) => (
-          <div key={group.name} className="contents lg:flex lg:flex-col lg:gap-0.5">
+          <div key={group.name} className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-0.5">
             <p className="type-micro hidden px-2.5 pb-1 text-muted-foreground/75 lg:block">{t(group.name)}</p>
             {group.items.map((item) => {
               const active = isItemActive(item, pathname, type);
@@ -126,18 +132,18 @@ const SettingsNav = () => {
                   onClick={() => triggerHaptic("selection")}
                   data-testid={`vertical-tab-${item.name}`}
                   className={classNames(
-                    "tactile type-callout relative inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-xl px-3 outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                    "tactile type-callout relative isolate inline-flex h-9 min-w-0 shrink-0 items-center overflow-hidden whitespace-nowrap rounded-xl px-3 outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 lg:w-full",
                     active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"
                   )}>
                   {active && (
                     <m.span
                       layoutId="settings-nav-pill"
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-xl bg-accent"
-                      transition={SPRINGS.default}
+                      className="pointer-events-none absolute inset-0 z-0 rounded-xl bg-accent"
+                      transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
                     />
                   )}
-                  <span className="relative">{t(item.name)}</span>
+                  <span className="relative z-10 truncate">{t(item.name)}</span>
                 </Link>
               );
             })}
