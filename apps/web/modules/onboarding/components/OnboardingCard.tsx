@@ -1,12 +1,8 @@
 "use client";
 
-import {
-  REDUCED_TRANSITION,
-  SPRINGS,
-  useAccessibilityPrefs,
-} from "@rondevu/ui/components/fluid";
+import { REDUCED_TRANSITION, SPRINGS, useAccessibilityPrefs } from "@rondevu/ui/components/fluid";
 import { SkeletonText } from "@rondevu/ui/components/skeleton";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -45,7 +41,7 @@ export const OnboardingCard = ({
   return (
     <div className="relative flex h-full min-h-0 w-full flex-col">
       <AnimatePresence mode="wait">
-        <motion.div
+        <m.div
           key={pathname}
           className="flex h-full min-h-0 w-full flex-col"
           variants={containerVariants}
@@ -75,7 +71,7 @@ export const OnboardingCard = ({
               children
             )}
           </div>
-        </motion.div>
+        </m.div>
       </AnimatePresence>
 
       {/* Footer */}

@@ -10,7 +10,7 @@ import {
   triggerHaptic,
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
 const POLL_INTERVAL_MS = 3000;
@@ -76,10 +76,10 @@ export default function BillingSuccessView({
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4 py-12 text-foreground">
-      <Reveal className="flex w-full max-w-md flex-col gap-5 rounded-2xl border border-border bg-card p-7 shadow-[var(--elev-md)] sm:p-8">
+      <Reveal className="surface-elevated flex w-full max-w-md flex-col gap-5 rounded-2xl p-7 sm:p-8">
         {hasAccess && (
           <svg viewBox="0 0 48 48" className="size-12 text-foreground" aria-hidden="true">
-            <motion.circle
+            <m.circle
               cx="24"
               cy="24"
               r="20"
@@ -91,7 +91,7 @@ export default function BillingSuccessView({
               transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}
               style={{ rotate: -90, transformOrigin: "center" }}
             />
-            <motion.path
+            <m.path
               d="M15.5 24.5 L21.5 30.5 L33 18.5"
               fill="none"
               stroke="currentColor"

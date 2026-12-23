@@ -17,7 +17,7 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { Input, Label, Switch, ToggleGroup } from "@rondevu/ui/components/form";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
@@ -173,7 +173,7 @@ export const EventPriceTab = () => {
 
         <AnimatePresence initial={false}>
           {showPrice && (
-            <motion.div {...reveal} className="grid gap-6 overflow-hidden">
+            <m.div {...reveal} className="grid gap-6 overflow-hidden">
               <div className="grid gap-1.5">
                 <Label htmlFor="price-amount" className="mb-0 font-medium text-foreground text-sm">
                   {t("book_price_list")}
@@ -214,7 +214,7 @@ export const EventPriceTab = () => {
                 </Row>
                 <AnimatePresence initial={false}>
                   {discountOn && (
-                    <motion.div {...reveal} className="grid gap-4 overflow-hidden">
+                    <m.div {...reveal} className="grid gap-4 overflow-hidden">
                       <div className="flex flex-wrap items-center gap-3">
                         <ToggleGroup
                           aria-label={t("book_discount_kind")}
@@ -293,11 +293,11 @@ export const EventPriceTab = () => {
                           }}
                         />
                       )}
-                    </motion.div>
+                    </m.div>
                   )}
                 </AnimatePresence>
               </div>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </section>

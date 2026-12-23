@@ -26,7 +26,7 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -632,7 +632,7 @@ export default function CustomersView() {
   ];
 
   return (
-    <motion.div
+    <m.div
       initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
@@ -641,8 +641,8 @@ export default function CustomersView() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h1 className="font-semibold text-xl tracking-[-0.02em]">{t("dash_customers_page_title")}</h1>
-            <span className="tnum rounded-full border border-border bg-muted/40 px-2 py-0.5 font-mono text-muted-foreground text-xs">
+            <h1 className="type-title-2">{t("dash_customers_page_title")}</h1>
+            <span className="hairline-rim type-micro tnum rounded-full bg-muted/40 px-2 py-0.5 text-muted-foreground">
               {data.summary.totalCustomers}
             </span>
           </div>
@@ -910,6 +910,6 @@ export default function CustomersView() {
           </div>
         )}
       </FluidSheet>
-    </motion.div>
+    </m.div>
   );
 }

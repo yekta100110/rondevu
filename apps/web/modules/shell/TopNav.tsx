@@ -85,7 +85,7 @@ function TopNav() {
               triggerHaptic("light");
               setDrawerOpen(true);
             }}
-            className="tactile flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+            className="tactile flex size-11 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
             <MenuIcon className="size-5 shrink-0" />
           </button>
           <Link

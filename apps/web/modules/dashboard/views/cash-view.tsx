@@ -342,15 +342,11 @@ export function CashView() {
             setKindFilter(kindFilter === "income" ? "all" : "income");
           }}
           className={cn(
-            "tactile flex flex-col gap-1 rounded-xl border bg-card p-4 text-left shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors",
-            kindFilter === "income"
-              ? "border-foreground/40 ring-1 ring-foreground/30"
-              : "border-border hover:border-foreground/25"
+            "surface-interactive tactile flex flex-col gap-1 rounded-xl p-4 text-left",
+            kindFilter === "income" && "border-foreground/40 ring-1 ring-foreground/30"
           )}>
           <span className="type-caption font-medium text-muted-foreground">{t("dash_cash_type_income")}</span>
-          <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-            {formatLira(data.totals.income)}
-          </span>
+          <span className="type-kpi text-foreground">{formatLira(data.totals.income)}</span>
         </button>
 
         <button
@@ -360,15 +356,13 @@ export function CashView() {
             setKindFilter(kindFilter === "expense" ? "all" : "expense");
           }}
           className={cn(
-            "tactile flex flex-col gap-1 rounded-xl border bg-card p-4 text-left shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors",
-            kindFilter === "expense"
-              ? "border-foreground/40 ring-1 ring-foreground/30"
-              : "border-border hover:border-foreground/25"
+            "surface-interactive tactile flex flex-col gap-1 rounded-xl p-4 text-left",
+            kindFilter === "expense" && "border-foreground/40 ring-1 ring-foreground/30"
           )}>
           <span className="type-caption font-medium text-muted-foreground">
             {t("dash_cash_type_expense")}
           </span>
-          <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-destructive">
+          <span className="type-kpi text-destructive">
             {data.totals.expense > 0 ? `-${formatLira(data.totals.expense)}` : formatLira(0)}
           </span>
         </button>
@@ -380,17 +374,11 @@ export function CashView() {
             setKindFilter("all");
           }}
           className={cn(
-            "tactile flex flex-col gap-1 rounded-xl border bg-card p-4 text-left shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors",
-            kindFilter === "all"
-              ? "border-foreground/40 ring-1 ring-foreground/30"
-              : "border-border hover:border-foreground/25"
+            "surface-interactive tactile flex flex-col gap-1 rounded-xl p-4 text-left",
+            kindFilter === "all" && "border-foreground/40 ring-1 ring-foreground/30"
           )}>
           <span className="type-caption font-medium text-muted-foreground">{t("dash_kpi_net_cash")}</span>
-          <span
-            className={cn(
-              "tnum text-2xl font-semibold tracking-[-0.025em]",
-              data.totals.net < 0 ? "text-destructive" : "text-foreground"
-            )}>
+          <span className={cn("type-kpi", data.totals.net < 0 ? "text-destructive" : "text-foreground")}>
             {data.totals.net < 0 ? `-${formatLira(Math.abs(data.totals.net))}` : formatLira(data.totals.net)}
           </span>
         </button>
@@ -402,10 +390,9 @@ export function CashView() {
             setKindFilter(kindFilter === "credit" ? "all" : "credit");
           }}
           className={cn(
-            "tactile flex flex-col gap-1 rounded-xl border bg-card p-4 text-left shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors",
-            kindFilter === "credit" || kindFilter === "debt"
-              ? "border-foreground/40 ring-1 ring-foreground/30"
-              : "border-border hover:border-foreground/25"
+            "surface-interactive tactile flex flex-col gap-1 rounded-xl p-4 text-left",
+            (kindFilter === "credit" || kindFilter === "debt") &&
+              "border-foreground/40 ring-1 ring-foreground/30"
           )}>
           <span className="type-caption inline-flex items-center gap-1.5 font-medium text-muted-foreground">
             {t("dash_cash_open_credit")}
@@ -413,9 +400,7 @@ export function CashView() {
               <span className="size-1.5 rounded-full bg-[var(--signal-warn)]" aria-hidden="true" />
             )}
           </span>
-          <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-            {formatLira(data.totals.openCredit)}
-          </span>
+          <span className="type-kpi text-foreground">{formatLira(data.totals.openCredit)}</span>
           <span className="type-micro tnum text-muted-foreground">
             {t("dash_cash_open_debt")}: {formatLira(data.totals.openDebt)}
           </span>
@@ -423,7 +408,7 @@ export function CashView() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
+      <div className="surface-card flex flex-wrap items-center gap-2 rounded-xl p-3">
         <FluidSegmentedControl
           id="cash-kind-filter"
           size="sm"

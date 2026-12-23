@@ -41,7 +41,7 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -215,7 +215,7 @@ function HomeKpiStrip({
       : t("dash_kpi_occupancy_no_schedule");
 
   const cardClass =
-    "tactile group relative flex h-full min-h-[116px] flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-foreground/25 shadow-[inset_0_1px_0_var(--glass-specular)]";
+    "surface-interactive tactile group relative flex h-full min-h-[116px] flex-col justify-between overflow-hidden rounded-xl p-4 text-left";
 
   if (teamSchedule && data.period === "today") {
     const counts = computeConfirmationCounts(teamSchedule);
@@ -234,9 +234,7 @@ function HomeKpiStrip({
               aria-hidden="true"
             />
           </span>
-          <span className="tnum font-semibold text-2xl tracking-[-0.025em] text-foreground dark:text-[#F4F4F2]">
-            {counts.all}
-          </span>
+          <span className="type-kpi text-foreground">{counts.all}</span>
           <span className="tnum truncate text-xs text-muted-foreground">
             {t("dash_kpi_staff_summary", { count: teamSchedule.staff.length })}
             {occupancyPercent !== null ? ` · ${isTr ? `%${occupancyPercent}` : `${occupancyPercent}%`}` : ""}
@@ -252,7 +250,7 @@ function HomeKpiStrip({
               aria-hidden="true"
             />
           </span>
-          <span className="tnum font-semibold text-2xl tracking-[-0.025em] text-foreground dark:text-[#F4F4F2]">
+          <span className="type-kpi text-foreground">
             {confirmedTotal} / {counts.all}
           </span>
           <span className="tnum truncate text-xs text-muted-foreground">
@@ -284,9 +282,7 @@ function HomeKpiStrip({
               )}
             </span>
           </span>
-          <span className="tnum font-semibold text-2xl tracking-[-0.025em] text-foreground dark:text-[#F4F4F2]">
-            {pendingTotal}
-          </span>
+          <span className="type-kpi text-foreground">{pendingTotal}</span>
           <span className="tnum truncate text-xs text-muted-foreground">
             {counts.called > 0
               ? t("dash_kpi_called_no_answer", { count: counts.called })
@@ -306,7 +302,7 @@ function HomeKpiStrip({
                 aria-hidden="true"
               />
             </span>
-            <span className="tnum font-semibold text-2xl tracking-[-0.025em] text-foreground dark:text-[#F4F4F2]">
+            <span className="type-kpi text-foreground">
               <CountUp
                 key={`rev-team-${data.period}-${kpis.revenue}`}
                 to={kpis.revenue}
@@ -326,9 +322,7 @@ function HomeKpiStrip({
                 aria-hidden="true"
               />
             </span>
-            <span className="tnum font-semibold text-2xl tracking-[-0.025em] text-foreground dark:text-[#F4F4F2]">
-              {kpis.completedCount}
-            </span>
+            <span className="type-kpi text-foreground">{kpis.completedCount}</span>
             <span className="truncate text-xs text-muted-foreground">
               {t("dash_bookings_count", { count: kpis.bookingCount })}
             </span>
@@ -350,9 +344,7 @@ function HomeKpiStrip({
               aria-hidden="true"
             />
           </span>
-          <span className="tnum font-semibold text-2xl tracking-[-0.025em] text-foreground dark:text-[#F4F4F2]">
-            {kpis.bookingCount}
-          </span>
+          <span className="type-kpi text-foreground">{kpis.bookingCount}</span>
           <span className="truncate text-xs text-muted-foreground">{t("dash_kpi_see_stats")}</span>
         </Link>
 
@@ -365,7 +357,7 @@ function HomeKpiStrip({
               aria-hidden="true"
             />
           </span>
-          <span className="tnum font-semibold text-2xl tracking-[-0.025em] text-foreground dark:text-[#F4F4F2]">
+          <span className="type-kpi text-foreground">
             {occupancyPercent !== null ? (isTr ? `%${occupancyPercent}` : `${occupancyPercent}%`) : "—"}
           </span>
           <span className="truncate text-xs text-muted-foreground">{occupancySubText}</span>
@@ -390,9 +382,7 @@ function HomeKpiStrip({
               aria-hidden="true"
             />
           </span>
-          <span className="tnum font-semibold text-2xl tracking-[-0.025em] text-foreground dark:text-[#F4F4F2]">
-            {kpis.completedCount}
-          </span>
+          <span className="type-kpi text-foreground">{kpis.completedCount}</span>
           <span className="truncate text-xs text-muted-foreground">
             {completionRate !== null
               ? `${t("dash_bookings_count", { count: kpis.bookingCount })} · ${isTr ? `%${completionRate}` : `${completionRate}%`}`
@@ -414,7 +404,7 @@ function HomeKpiStrip({
               aria-hidden="true"
             />
           </span>
-          <span className="tnum font-semibold text-2xl tracking-[-0.025em] text-foreground dark:text-[#F4F4F2]">
+          <span className="type-kpi text-foreground">
             {kpis.noShowCount > 0 ? t("dash_kpi_people_count", { count: kpis.noShowCount }) : "0"}
           </span>
           <span className="truncate text-xs text-muted-foreground">{noShowRateText}</span>
@@ -434,7 +424,7 @@ function HomeKpiStrip({
             aria-hidden="true"
           />
         </span>
-        <span className="tnum font-semibold text-2xl tracking-[-0.025em] text-foreground dark:text-[#F4F4F2]">
+        <span className="type-kpi text-foreground">
           <CountUp
             key={`rev-${data.period}-${kpis.revenue}`}
             to={kpis.revenue}
@@ -456,7 +446,7 @@ function HomeKpiStrip({
             aria-hidden="true"
           />
         </span>
-        <span className="tnum font-semibold text-2xl tracking-[-0.025em] text-foreground dark:text-[#F4F4F2]">
+        <span className="type-kpi text-foreground">
           {occupancyPercent !== null ? (isTr ? `%${occupancyPercent}` : `${occupancyPercent}%`) : "—"}
         </span>
         <span className="truncate text-xs text-muted-foreground">{occupancySubText}</span>
@@ -481,9 +471,7 @@ function HomeKpiStrip({
             aria-hidden="true"
           />
         </span>
-        <span className="tnum font-semibold text-2xl tracking-[-0.025em] text-foreground dark:text-[#F4F4F2]">
-          {kpis.completedCount}
-        </span>
+        <span className="type-kpi text-foreground">{kpis.completedCount}</span>
         <span className="truncate text-xs text-muted-foreground">
           {completionRate !== null
             ? `${t("dash_bookings_count", { count: kpis.bookingCount })} · ${isTr ? `%${completionRate}` : `${completionRate}%`}`
@@ -505,9 +493,7 @@ function HomeKpiStrip({
             aria-hidden="true"
           />
         </span>
-        <span className="tnum font-semibold text-2xl tracking-[-0.025em] text-foreground dark:text-[#F4F4F2]">
-          {kpis.pendingCount}
-        </span>
+        <span className="type-kpi text-foreground">{kpis.pendingCount}</span>
         <span className="truncate text-xs text-muted-foreground">
           {kpis.noShowCount > 0 ? noShowRateText : t("voice_settings_title")}
         </span>
@@ -651,7 +637,7 @@ function HomeAppointmentDetail({
       )}
 
       <AnimatePresence mode="wait">
-        <motion.div
+        <m.div
           key={booking.id}
           className="grid gap-3.5"
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
@@ -978,7 +964,7 @@ function HomeAppointmentDetail({
               {t("dash_open_booking")}
             </Button>
           </div>
-        </motion.div>
+        </m.div>
       </AnimatePresence>
 
       <RescheduleDialog
@@ -1466,7 +1452,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
       {/* 6-second Undo Banner */}
       <AnimatePresence>
         {undoBanner && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
@@ -1482,7 +1468,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
               }}>
               {t("dash_action_undo")}
             </Button>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
 

@@ -21,7 +21,7 @@ import { Icon } from "@rondevu/ui/components/icon";
 import { AuthShell } from "@rondevu/web/modules/auth/components/AuthShell";
 import { LastUsed, useLastUsed } from "@rondevu/web/modules/auth/hooks/useLastUsed";
 import type { getServerSideProps } from "@server/lib/auth/login/getServerSideProps";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -265,13 +265,13 @@ export default function Login({
             )}
 
             {twoFactorRequired && (
-              <motion.div
+              <m.div
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={SPRINGS.snappy}
                 className="space-y-4">
                 {!twoFactorLostAccess ? <TwoFactor center /> : <BackupCode center />}
-              </motion.div>
+              </m.div>
             )}
 
             {errorMessage && <Alert severity="error" title={errorMessage} className="mt-4" />}

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@coss/ui/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
 export function InputOTP({
@@ -57,9 +57,9 @@ export function InputOTP({
                 active && "border-[var(--brand)] shadow-[0_0_0_1px_var(--brand)]"
               )}>
               {char ? (
-                <motion.span initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+                <m.span initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
                   {char}
-                </motion.span>
+                </m.span>
               ) : active ? (
                 <span className="h-5 w-px animate-pulse bg-foreground" />
               ) : null}

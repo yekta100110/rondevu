@@ -24,7 +24,7 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 
 type TargetMode = "personal" | "team";
@@ -144,7 +144,7 @@ export function AccountSwitchWizard({
       aria-modal="true"
       aria-labelledby="account-switch-wizard-title"
       data-testid="account-switch-wizard">
-      <motion.div
+      <m.div
         initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 8 }}
@@ -186,7 +186,7 @@ export function AccountSwitchWizard({
         <div className="p-5">
           <AnimatePresence mode="wait" initial={false}>
             {wizardStep === 1 ? (
-              <motion.div
+              <m.div
                 key="step-1"
                 initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -318,9 +318,9 @@ export function AccountSwitchWizard({
                     )}
                   </div>
                 </div>
-              </motion.div>
+              </m.div>
             ) : (
-              <motion.div
+              <m.div
                 key="step-2"
                 initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 12 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -375,7 +375,7 @@ export function AccountSwitchWizard({
                   <span className="text-muted-foreground">{t("account_switch_new_link_label")}</span>
                   <p className="mt-0.5 truncate font-medium text-foreground">{previewDestinationUrl}</p>
                 </div>
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
         </div>
@@ -421,7 +421,7 @@ export function AccountSwitchWizard({
             </Button>
           )}
         </div>
-      </motion.div>
+      </m.div>
     </div>
   );
 }

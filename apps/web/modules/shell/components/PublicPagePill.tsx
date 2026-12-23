@@ -11,7 +11,7 @@ import {
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
 function formatShortUrl(url: string) {
@@ -60,7 +60,7 @@ export function PublicPagePill({ url, collapsed }: { url: string; collapsed: boo
           )}>
           <AnimatePresence mode="wait" initial={false}>
             {copied ? (
-              <motion.span
+              <m.span
                 key="check"
                 initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
                 animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
@@ -68,9 +68,9 @@ export function PublicPagePill({ url, collapsed }: { url: string; collapsed: boo
                 transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
                 className="flex items-center justify-center text-foreground">
                 <CheckIcon className="size-4" aria-hidden="true" />
-              </motion.span>
+              </m.span>
             ) : (
-              <motion.span
+              <m.span
                 key="copy"
                 initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
                 animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
@@ -78,7 +78,7 @@ export function PublicPagePill({ url, collapsed }: { url: string; collapsed: boo
                 transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
                 className="flex items-center justify-center">
                 <CopyIcon className="size-4" aria-hidden="true" />
-              </motion.span>
+              </m.span>
             )}
           </AnimatePresence>
         </button>
@@ -104,7 +104,7 @@ export function PublicPagePill({ url, collapsed }: { url: string; collapsed: boo
           className="tactile flex size-6 shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors touch-manipulation hover:bg-foreground/[0.06] hover:text-foreground active:scale-95 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/[0.08]">
           <AnimatePresence mode="wait" initial={false}>
             {copied ? (
-              <motion.span
+              <m.span
                 key="check"
                 initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
                 animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
@@ -112,9 +112,9 @@ export function PublicPagePill({ url, collapsed }: { url: string; collapsed: boo
                 transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
                 className="flex items-center justify-center text-foreground">
                 <CheckIcon className="size-3.5" aria-hidden="true" />
-              </motion.span>
+              </m.span>
             ) : (
-              <motion.span
+              <m.span
                 key="copy"
                 initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
                 animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
@@ -122,7 +122,7 @@ export function PublicPagePill({ url, collapsed }: { url: string; collapsed: boo
                 transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
                 className="flex items-center justify-center">
                 <CopyIcon className="size-3.5" aria-hidden="true" />
-              </motion.span>
+              </m.span>
             )}
           </AnimatePresence>
         </button>

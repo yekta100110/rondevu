@@ -30,7 +30,7 @@ import {
 import { showToast } from "@rondevu/ui/components/toast";
 import { revalidateAvailabilityList } from "app/(use-page-wrapper)/(main-nav)/availability/actions";
 import { revalidateSchedulePage } from "app/(use-page-wrapper)/availability/[schedule]/actions";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { BookingLimitsCard } from "../components/BookingLimitsCard";
@@ -746,7 +746,7 @@ export const AvailabilitySettingsWebWrapper = ({ scheduleData: schedule }: PageP
       {/* Sticky SaveBar on dirty state */}
       <AnimatePresence>
         {isDirty && (
-          <motion.div
+          <m.div
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
@@ -770,7 +770,7 @@ export const AvailabilitySettingsWebWrapper = ({ scheduleData: schedule }: PageP
                 {updateMutation.isPending ? t("saving") : t("save")}
               </Button>
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

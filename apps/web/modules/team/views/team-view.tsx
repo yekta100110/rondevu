@@ -33,7 +33,7 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
-import { LayoutGroup, motion } from "framer-motion";
+import { LayoutGroup, m } from "framer-motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useState } from "react";
@@ -537,7 +537,7 @@ export function TeamView() {
           const overflowCount = Math.max(0, assignedNames.length - visibleServices.length);
 
           return (
-            <motion.div
+            <m.div
               key={person.id}
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -638,7 +638,7 @@ export function TeamView() {
                   )}
                 </div>
               </Card>
-            </motion.div>
+            </m.div>
           );
         })}
       </div>
@@ -752,12 +752,12 @@ export function TeamView() {
                                       : "border-border bg-muted/30 hover:border-foreground/40"
                                   )}>
                                   {on && (
-                                    <motion.span
+                                    <m.span
                                       initial={reducedMotion ? false : { scale: 0.4, opacity: 0 }}
                                       animate={{ scale: 1, opacity: 1 }}
                                       transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
                                       <CheckIcon className="size-3.5" />
-                                    </motion.span>
+                                    </m.span>
                                   )}
                                 </span>
                               </button>
@@ -816,7 +816,7 @@ export function TeamView() {
                           : "border-border bg-muted/15 hover:border-foreground/30"
                       )}>
                       {on && (
-                        <motion.span
+                        <m.span
                           layoutId="team-order-ring"
                           className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-foreground"
                           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
@@ -829,7 +829,7 @@ export function TeamView() {
                       <span className="flex flex-wrap items-center gap-1.5">
                         {opt.flow.map((f, i) => (
                           <Fragment key={f}>
-                            <motion.span
+                            <m.span
                               layout
                               className={cn(
                                 "type-micro rounded-md px-2 py-0.5 font-mono",
@@ -837,7 +837,7 @@ export function TeamView() {
                               )}
                               transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
                               {f}
-                            </motion.span>
+                            </m.span>
                             {i < opt.flow.length - 1 && (
                               <span className="type-micro text-muted-foreground">→</span>
                             )}

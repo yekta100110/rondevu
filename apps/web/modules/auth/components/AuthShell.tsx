@@ -2,7 +2,7 @@
 
 import { REDUCED_TRANSITION, SPRINGS, useAccessibilityPrefs } from "@rondevu/ui/components/fluid";
 import { Logo } from "@rondevu/ui/components/logo";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -32,7 +32,7 @@ export function AuthShell({
         </Link>
       </header>
       <main className="flex flex-1 items-start justify-center px-4 pt-10 pb-16 sm:items-center sm:pt-0">
-        <motion.div
+        <m.div
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.985, filter: "blur(6px)" }}
           animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
@@ -40,14 +40,14 @@ export function AuthShell({
           {(title || description) && (
             <div className="grid gap-2 text-center">
               {title && <h1 className="type-title-2 text-balance text-foreground">{title}</h1>}
-              {description && <p className="type-footnote text-muted-foreground">{description}</p>}
+              {description && (
+                <p className="type-footnote text-pretty text-muted-foreground">{description}</p>
+              )}
             </div>
           )}
-          <div className="rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-[var(--elev-md)] sm:p-8">
-            {children}
-          </div>
+          <div className="surface-elevated rounded-2xl p-6 text-card-foreground sm:p-8">{children}</div>
           {footer && <div className="type-footnote text-center text-muted-foreground">{footer}</div>}
-        </motion.div>
+        </m.div>
       </main>
     </div>
   );

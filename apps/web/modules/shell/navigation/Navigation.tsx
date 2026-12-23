@@ -194,7 +194,7 @@ const MobileNavigation = () => {
       <nav
         aria-label={t("navigation")}
         className={classNames(
-          "material-regular fixed bottom-0 left-0 z-30 pwa:-mx-2 flex w-full gap-1 border-t border-[var(--hairline)] px-2 pwa:pb-[max(0.25rem,env(safe-area-inset-bottom))] md:hidden",
+          "material-regular fixed bottom-0 left-0 z-30 flex w-full gap-1 border-t border-[var(--hairline)] px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-[inset_0_0.5px_0_var(--surface-rim)] md:hidden",
           isEmbed && "hidden"
         )}>
         {mobileNavigationBottomItems.map((item) =>
@@ -245,7 +245,7 @@ export const MobileNavigationMoreItems = ({
     : [...mobileNavigationMoreItems, ...bottomItems];
 
   return (
-    <ul className="mt-1 overflow-hidden rounded-2xl border border-[var(--hairline)] bg-card">
+    <ul className="surface-card mt-1 overflow-hidden rounded-2xl">
       {allItems.map((item) => (
         <MobileNavigationMoreItem
           key={item.name}

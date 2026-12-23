@@ -10,7 +10,7 @@ import { Button } from "@rondevu/ui/components/button";
 import { SPRINGS } from "@rondevu/ui/components/fluid";
 import { Logo } from "@rondevu/ui/components/logo";
 import { showToast } from "@rondevu/ui/components/toast";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
@@ -66,7 +66,7 @@ const PaymentFailedIcon = () => (
 
 const PaymentSuccess = () => (
   <svg viewBox="0 0 48 48" className="size-12 text-foreground" aria-hidden="true">
-    <motion.circle
+    <m.circle
       cx="24"
       cy="24"
       r="22"
@@ -78,7 +78,7 @@ const PaymentSuccess = () => (
       transition={SPRINGS.reposition}
       style={{ rotate: -90, transformOrigin: "center" }}
     />
-    <motion.path
+    <m.path
       d="M15 24.5l6 6 12-13"
       fill="none"
       stroke="currentColor"

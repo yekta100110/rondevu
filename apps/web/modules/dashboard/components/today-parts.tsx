@@ -16,7 +16,7 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { fmtClock, StatusBadge, useFormatDuration } from "./primitives";
@@ -89,7 +89,7 @@ export function DayTimeline({
         const on = b.id === selected;
         const widthPct = 100 / b.lanes;
         return (
-          <motion.button
+          <m.button
             key={b.id}
             type="button"
             onClick={() => {
@@ -126,7 +126,7 @@ export function DayTimeline({
                 {fmtClock(b.start)} – {fmtClock(b.end)}
               </span>
             )}
-          </motion.button>
+          </m.button>
         );
       })}
       {data.bookings.length === 0 && (
@@ -135,7 +135,7 @@ export function DayTimeline({
         </div>
       )}
       {inWorking && now >= start && now <= end && (
-        <motion.div
+        <m.div
           className="pointer-events-none absolute right-3 left-14 z-[2] h-0 border-foreground border-t"
           initial={false}
           animate={{ top: top(now) }}
@@ -144,7 +144,7 @@ export function DayTimeline({
           <span className="-top-2 -left-[54px] absolute bg-background px-1 font-medium font-mono text-[11px] tabular-nums">
             {fmtClock(now)}
           </span>
-        </motion.div>
+        </m.div>
       )}
     </div>
   );
@@ -184,7 +184,7 @@ export function AppointmentDetail({ booking }: { booking: DashboardBookingDto | 
 
   return (
     <AnimatePresence mode="wait">
-      <motion.div
+      <m.div
         key={booking.id}
         className="grid gap-4"
         initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(6px)" }}
@@ -275,7 +275,7 @@ export function AppointmentDetail({ booking }: { booking: DashboardBookingDto | 
           }}
           bookingUid={booking.uid}
         />
-      </motion.div>
+      </m.div>
     </AnimatePresence>
   );
 }
@@ -307,7 +307,7 @@ export function WeekChart({ data }: { data: DashboardTodayDto }) {
                   %{d.percent}
                 </span>
               )}
-              <motion.span
+              <m.span
                 className={cn("w-full max-w-8 rounded-t-[4px]", today ? "bg-foreground" : "bg-foreground/35")}
                 initial={reducedMotion ? false : { height: 0 }}
                 animate={{ height: `${pct}%` }}

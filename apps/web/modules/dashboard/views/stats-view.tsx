@@ -26,7 +26,7 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { SectionCard, Segmented } from "../components/primitives";
@@ -209,7 +209,7 @@ function DailyTrendChart({
                     )}
                     <div className="relative flex h-full w-full items-end">
                       {val > 0 ? (
-                        <motion.div
+                        <m.div
                           initial={reducedMotion ? false : { scaleY: 0 }}
                           animate={{ scaleY: 1 }}
                           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
@@ -225,7 +225,7 @@ function DailyTrendChart({
                             />
                           )}
                           <span className="w-full flex-1 bg-foreground/85" />
-                        </motion.div>
+                        </m.div>
                       ) : (
                         <div className="h-[2px] w-full rounded-full bg-border/60" />
                       )}

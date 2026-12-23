@@ -1,5 +1,5 @@
 import { Icon, type IconName } from "@rondevu/ui/components/icon";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 
 // Ring sizes - just the diameters, all centered on the icon
 const RING_SIZES = [166, 233, 345, 465];
@@ -68,7 +68,7 @@ export function PlanIcon({
     const iconHalfSize = 20.25; // Half of 40.5px
 
     return (
-      <motion.div
+      <m.div
         key={`small-icon-${ringIndex}-${angle}`}
         initial={{
           opacity: 0,
@@ -105,7 +105,7 @@ export function PlanIcon({
             opacity: 0.15,
           }}
         />
-      </motion.div>
+      </m.div>
     );
   };
 

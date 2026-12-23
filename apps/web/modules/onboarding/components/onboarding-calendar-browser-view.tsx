@@ -1,15 +1,13 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-
 import dayjs from "@rondevu/dayjs";
-import { Calendar } from "@rondevu/web/modules/calendars/weeklyview/components/Calendar";
 import type { CalendarComponentProps, Hours } from "@rondevu/features/calendars/weeklyview/types/state";
 import { weekdayDates } from "@rondevu/features/calendars/weeklyview/utils";
 import { CURRENT_TIMEZONE } from "@rondevu/lib/timezoneConstants";
-
+import { Calendar } from "@rondevu/web/modules/calendars/weeklyview/components/Calendar";
+import { AnimatePresence, m } from "framer-motion";
+import { usePathname } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { useOnboardingCalendarEvents } from "../hooks/useOnboardingCalendarEvents";
 
 // Helper function to ensure a number is a valid Hours type
@@ -87,7 +85,7 @@ export const OnboardingCalendarBrowserView = () => {
 
   return (
     <AnimatePresence mode="wait">
-      <motion.div
+      <m.div
         key={pathname}
         className="bg-default border-muted flex h-full w-full flex-col overflow-hidden rounded-xl border"
         variants={containerVariants}
@@ -115,7 +113,7 @@ export const OnboardingCalendarBrowserView = () => {
         <div className="flex h-full flex-col overflow-hidden">
           {mounted ? <Calendar {...calendarProps} /> : null}
         </div>
-      </motion.div>
+      </m.div>
     </AnimatePresence>
   );
 };

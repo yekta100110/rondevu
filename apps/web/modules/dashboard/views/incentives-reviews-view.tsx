@@ -9,7 +9,7 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { FeedbackTabView } from "@rondevu/web/modules/reviews/FeedbackTabView";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import { CouponsSection } from "../components/coupons-section";
@@ -50,7 +50,7 @@ export default function IncentivesReviewsView() {
   const unreadCount = reviewsBadgeQuery.data?.unreadCount ?? 0;
 
   return (
-    <motion.div
+    <m.div
       initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
@@ -91,6 +91,6 @@ export default function IncentivesReviewsView() {
           }}
         />
       )}
-    </motion.div>
+    </m.div>
   );
 }

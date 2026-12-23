@@ -36,7 +36,7 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
-import { LayoutGroup, motion } from "framer-motion";
+import { LayoutGroup, m } from "framer-motion";
 import { useEffect, useState } from "react";
 import { StaffPermissionsEditor } from "./staff-permissions-editor";
 import { getInitials, translateTeamError } from "./team-utils";
@@ -191,36 +191,37 @@ export function AddStaffSheet({
           <form id="add-staff-form" onSubmit={handleSubmit} className="grid gap-5" noValidate>
             <LayoutGroup id="add-staff-mode-group">
               <div className="grid gap-2" role="radiogroup" aria-label={t("team_staff_type_label")}>
-                {modes.map((m) => {
-                  const active = m.id === mode;
+                {modes.map((modeOption) => {
+                  const active = modeOption.id === mode;
+                  const ModeIcon = modeOption.Icon;
                   return (
                     <button
-                      key={m.id}
+                      key={modeOption.id}
                       type="button"
                       role="radio"
                       aria-checked={active}
                       onClick={() => {
                         if (!active) triggerHaptic("selection");
-                        setMode(m.id);
+                        setMode(modeOption.id);
                         setTried(false);
                         setFormError(null);
                       }}
                       className={cn(
-                        "tactile relative flex gap-3 rounded-lg border p-3 text-left transition-colors",
-                        active ? "border-foreground bg-accent/30" : "hover:border-foreground/30"
+                        "surface-interactive tactile relative flex gap-3 rounded-xl p-3.5 text-left",
+                        active && "border-foreground/50 bg-accent/30"
                       )}>
-                      <m.Icon className="mt-0.5 size-4 shrink-0" />
+                      <ModeIcon className="mt-0.5 size-4 shrink-0" />
                       <span className="grid gap-0.5 pr-6">
-                        <span className="font-medium text-sm">{m.title}</span>
-                        <span className="text-muted-foreground text-xs">{m.description}</span>
+                        <span className="font-medium text-sm">{modeOption.title}</span>
+                        <span className="text-muted-foreground text-xs">{modeOption.description}</span>
                       </span>
                       {active && (
-                        <motion.span
+                        <m.span
                           layoutId="add-staff-mode-check"
                           className="absolute top-3 right-3 grid size-4 place-items-center rounded-full bg-foreground text-background"
                           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
                           <CheckIcon className="size-3" />
-                        </motion.span>
+                        </m.span>
                       )}
                     </button>
                   );

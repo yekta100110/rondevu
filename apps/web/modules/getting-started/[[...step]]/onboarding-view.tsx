@@ -37,7 +37,7 @@ import {
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
 import { AvatarPicker } from "@rondevu/web/components/avatar/AvatarPicker";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useMemo, useState } from "react";
@@ -504,23 +504,20 @@ const OnboardingPage = ({ user }: PageProps) => {
               <span className="font-semibold text-[18px] tracking-[-0.03em] text-foreground">rOndevu</span>
             </div>
 
-            {/* 5-segment progress bar */}
+            {/* Continuous spring progress track */}
             <div
-              className="flex max-w-[240px] flex-1 items-center gap-1.5"
+              className="relative h-1 max-w-[240px] flex-1 overflow-hidden rounded-full bg-border/80"
               role="progressbar"
               aria-valuenow={step + 1}
               aria-valuemin={1}
               aria-valuemax={TOTAL_STEPS}
               aria-label={t("onboarding_v2_progress_label", { current: step + 1, total: TOTAL_STEPS })}>
-              {Array.from({ length: TOTAL_STEPS }, (_, idx) => (
-                <span
-                  key={idx}
-                  className={cn(
-                    "h-1 flex-1 rounded-full transition-colors duration-300",
-                    idx <= step ? "bg-foreground" : "bg-border"
-                  )}
-                />
-              ))}
+              <m.span
+                className="absolute inset-y-0 left-0 rounded-full bg-foreground"
+                initial={false}
+                animate={{ width: `${((step + 1) / TOTAL_STEPS) * 100}%` }}
+                transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+              />
             </div>
 
             <Button
@@ -537,7 +534,7 @@ const OnboardingPage = ({ user }: PageProps) => {
       </div>
 
       {/* Mobile compact live preview strip */}
-      <div className="border-b border-border/60 bg-card/50 px-4 py-3 lg:hidden">
+      <div className="border-b border-[var(--hairline)] bg-card/60 px-4 py-3 backdrop-blur-sm lg:hidden">
         <div className="mx-auto flex max-w-[540px] items-center gap-3">
           <img
             src={avatarUrl}
@@ -561,7 +558,7 @@ const OnboardingPage = ({ user }: PageProps) => {
         {/* Left column: Step Content */}
         <div className="w-full min-w-0">
           <AnimatePresence mode="wait" initial={false}>
-            <motion.section
+            <m.section
               key={step}
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: direction * 24 }}
               animate={{ opacity: 1, x: 0 }}
@@ -614,10 +611,8 @@ const OnboardingPage = ({ user }: PageProps) => {
                             setAccountType(item.id);
                           }}
                           className={cn(
-                            "tactile flex items-start gap-3 rounded-xl border p-4 text-left transition-colors",
-                            selected
-                              ? "border-foreground/50 bg-card shadow-xs"
-                              : "border-border bg-card/40 hover:border-foreground/25 hover:bg-card"
+                            "surface-interactive tactile flex items-start gap-3 rounded-xl p-4 text-left",
+                            selected && "border-foreground/50 ring-1 ring-foreground/25"
                           )}>
                           <span
                             className={cn(
@@ -1418,7 +1413,7 @@ const OnboardingPage = ({ user }: PageProps) => {
                   </div>
                 </>
               )}
-            </motion.section>
+            </m.section>
           </AnimatePresence>
         </div>
 

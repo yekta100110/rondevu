@@ -22,7 +22,7 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -279,7 +279,7 @@ export function WorkspaceSwitcher({
 
         <AnimatePresence initial={false}>
           {inlineExpanded && (
-            <motion.div
+            <m.div
               key="inline-accordion"
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
               animate={reducedMotion ? { opacity: 1 } : { opacity: 1, height: "auto" }}
@@ -381,7 +381,7 @@ export function WorkspaceSwitcher({
                   )}
                 </button>
               </div>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
 

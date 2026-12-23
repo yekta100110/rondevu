@@ -13,7 +13,7 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 interface LoyaltyRestrictionDraft {
@@ -259,7 +259,7 @@ export function LoyaltyRestrictionTab({ canManage }: { canManage: boolean }) {
 
             <AnimatePresence initial={false}>
               {draft.loyaltyEnabled && (
-                <motion.div
+                <m.div
                   initial={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   exit={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
@@ -354,7 +354,7 @@ export function LoyaltyRestrictionTab({ canManage }: { canManage: boolean }) {
                       </div>
                     </div>
                   </div>
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
           </section>
@@ -393,7 +393,7 @@ export function LoyaltyRestrictionTab({ canManage }: { canManage: boolean }) {
 
             <AnimatePresence initial={false}>
               {draft.restrictionEnabled && (
-                <motion.div
+                <m.div
                   initial={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   exit={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
@@ -487,7 +487,7 @@ export function LoyaltyRestrictionTab({ canManage }: { canManage: boolean }) {
 
                     <p className="type-caption text-muted-foreground">{t("noshow_restriction_scope_note")}</p>
                   </div>
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
           </section>
@@ -518,7 +518,7 @@ export function LoyaltyRestrictionTab({ canManage }: { canManage: boolean }) {
                   const daysLeft = getDaysRemaining(customer.restrictedUntil);
                   const untilLabel = formatShortDate(customer.restrictedUntil, i18n.language);
                   return (
-                    <motion.li
+                    <m.li
                       key={customer.id}
                       layout
                       initial={{ opacity: 0 }}
@@ -549,7 +549,7 @@ export function LoyaltyRestrictionTab({ canManage }: { canManage: boolean }) {
                           {t("noshow_lift_restriction_btn")}
                         </Button>
                       )}
-                    </motion.li>
+                    </m.li>
                   );
                 })}
               </AnimatePresence>
@@ -561,7 +561,7 @@ export function LoyaltyRestrictionTab({ canManage }: { canManage: boolean }) {
       {/* Undo Lift Banner (6s Agency pattern) */}
       <AnimatePresence>
         {undoBanner && (
-          <motion.div
+          <m.div
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
@@ -573,14 +573,14 @@ export function LoyaltyRestrictionTab({ canManage }: { canManage: boolean }) {
             <Button size="xs" variant="outline" onClick={() => handleUndoLift(undoBanner.standingId)}>
               {t("undo")}
             </Button>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
 
       {/* Floating SaveBar when dirty */}
       <AnimatePresence>
         {isDirty && canManage && (
-          <motion.div
+          <m.div
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
@@ -605,7 +605,7 @@ export function LoyaltyRestrictionTab({ canManage }: { canManage: boolean }) {
                 {updateMutation.isPending ? t("saving") : t("save")}
               </Button>
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

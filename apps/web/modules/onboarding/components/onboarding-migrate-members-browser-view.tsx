@@ -1,8 +1,5 @@
 "use client";
 
-import { useLocale } from "@rondevu/lib/hooks/useLocale";
-import { Avatar } from "@rondevu/ui/components/avatar";
-import { Badge } from "@rondevu/ui/components/badge";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -12,7 +9,10 @@ import {
   RotateCwIcon,
   UserPlusIcon,
 } from "@coss/ui/icons";
-import { AnimatePresence, motion } from "framer-motion";
+import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import { Avatar } from "@rondevu/ui/components/avatar";
+import { Badge } from "@rondevu/ui/components/badge";
+import { AnimatePresence, m } from "framer-motion";
 import { usePathname } from "next/navigation";
 
 type MigratedMember = {
@@ -79,7 +79,7 @@ export const OnboardingMigrateMembersBrowserView = ({
       {/* Content */}
       <div className="h-full bg-muted pt-11 pl-11">
         <AnimatePresence mode="wait">
-          <motion.div
+          <m.div
             key={pathname}
             className="flex h-full w-full flex-col overflow-hidden rounded-tl-xl border border-muted bg-default"
             variants={containerVariants}
@@ -184,7 +184,7 @@ export const OnboardingMigrateMembersBrowserView = ({
                 </div>
               )}
             </div>
-          </motion.div>
+          </m.div>
         </AnimatePresence>
       </div>
     </div>

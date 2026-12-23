@@ -57,22 +57,22 @@ function PlanPicker() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-subtle bg-default p-5">
+      <div className="surface-card flex flex-col justify-between gap-4 rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-semibold text-base text-emphasis">{t("plan_billing_full_title")}</p>
-            <span className="rounded-md border border-subtle px-1.5 py-0.5 font-mono text-[11px] text-subtle">
+            <p className="type-title-3 text-foreground">{t("plan_billing_full_title")}</p>
+            <span className="hairline-rim type-micro rounded-md bg-muted/40 px-2 py-0.5 text-muted-foreground">
               {t("plan_billing_full_badge")}
             </span>
           </div>
-          <p className="text-xs text-subtle">{t("plan_billing_full_description")}</p>
+          <p className="type-footnote text-muted-foreground">{t("plan_billing_full_description")}</p>
         </div>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           {options.map((option) => (
             <Button
               key={option.plan}
               color={option.primary ? "primary" : "secondary"}
-              className="w-full justify-center"
+              className="tnum w-full justify-center"
               loading={checkout.isPending && checkout.variables?.plan === option.plan}
               disabled={checkout.isPending}
               onClick={() => checkout.mutate({ plan: option.plan })}>
@@ -82,7 +82,9 @@ function PlanPicker() {
         </div>
       </div>
 
-      <a href="/plan-bilgi" className="w-fit text-sm text-subtle underline-offset-4 hover:underline">
+      <a
+        href="/plan-bilgi"
+        className="type-footnote w-fit text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
         {t("plan_billing_contact_link")}
       </a>
     </div>
@@ -145,13 +147,13 @@ function SubscriptionDetails({ status }: { status: BillingStatus }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="surface-card flex flex-col gap-6 rounded-2xl p-5 sm:p-6">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
-          <p className="font-semibold text-foreground text-lg tracking-[-0.02em]">{planLabel(status.plan)}</p>
+          <p className="type-title-3 text-foreground">{planLabel(status.plan)}</p>
           <span
             className={classNames(
-              "inline-flex h-5 items-center gap-1.5 rounded-md border border-subtle px-1.5 font-mono text-[11px]",
+              "hairline-rim type-micro inline-flex h-5 items-center gap-1.5 rounded-md bg-muted/40 px-2",
               badge.variant === "error"
                 ? "text-destructive"
                 : badge.variant === "gray"
@@ -169,10 +171,10 @@ function SubscriptionDetails({ status }: { status: BillingStatus }) {
             {badge.label}
           </span>
         </div>
-        <p className="font-mono text-foreground text-sm tabular-nums">
+        <p className="type-callout tnum font-medium text-foreground">
           {status.plan === "YEARLY" ? t("plan_billing_price_yearly") : t("plan_billing_price_monthly")}
         </p>
-        {periodLine && <p className="text-sm text-subtle">{periodLine}</p>}
+        {periodLine && <p className="type-footnote text-muted-foreground">{periodLine}</p>}
         {status.pendingPlan && status.pendingPlanAppliesAt && (
           <p className="text-sm text-subtle">
             {t("plan_billing_pending_change", {

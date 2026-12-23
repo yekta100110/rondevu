@@ -10,7 +10,7 @@ import {
   triggerHaptic,
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
-import { animate, motion, useMotionValue, useTransform } from "framer-motion";
+import { animate, m, useMotionValue, useTransform } from "framer-motion";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 
@@ -49,7 +49,7 @@ export function CountUp({
     const controls = animate(mv, to, SPRINGS.reposition);
     return () => controls.stop();
   }, [mv, reducedMotion, to]);
-  return <motion.span className={className}>{text}</motion.span>;
+  return <m.span className={className}>{text}</m.span>;
 }
 
 export function StatCard({
@@ -65,20 +65,20 @@ export function StatCard({
 }) {
   const { reducedMotion } = useAccessibilityPrefs();
   return (
-    <motion.div
+    <m.div
       initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.default, delay: index * 0.04 }}>
-      <Card className="h-full gap-1">
+      <Card className="surface-card h-full gap-1">
         <CardHeader className="p-4 pb-1">
-          <CardDescription>{label}</CardDescription>
+          <CardDescription className="type-caption">{label}</CardDescription>
         </CardHeader>
         <CardPanel className="grid gap-1 p-4 pt-0">
-          <span className="font-medium text-xl tabular-nums tracking-[-0.02em] sm:text-2xl">{value}</span>
-          {sub && <span className="text-muted-foreground text-xs">{sub}</span>}
+          <span className="type-kpi text-foreground">{value}</span>
+          {sub && <span className="type-caption text-muted-foreground">{sub}</span>}
         </CardPanel>
       </Card>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -158,7 +158,7 @@ export function Segmented<T extends string>({
       aria-label={label}
       onKeyDown={handleKeyDown}
       className={cn(
-        "inline-flex h-8 items-center gap-0.5 rounded-xl bg-foreground/[0.06] p-0.5 dark:bg-foreground/[0.08]",
+        "hairline-rim inline-flex h-8 items-center gap-0.5 rounded-xl bg-foreground/[0.05] p-0.5 dark:bg-white/[0.06]",
         className
       )}>
       {options.map((o) => {
@@ -176,13 +176,13 @@ export function Segmented<T extends string>({
               }
             }}
             className={cn(
-              "tactile relative h-full rounded-[9px] px-2.5 font-mono text-xs transition-colors duration-150",
+              "tactile type-caption relative h-full rounded-[9px] px-2.5 transition-colors duration-150",
               on ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"
             )}>
             {on && (
-              <motion.span
+              <m.span
                 layoutId={layoutId}
-                className="absolute inset-0 rounded-[9px] bg-card shadow-xs"
+                className="absolute inset-0 rounded-[9px] bg-card ring-1 ring-[var(--hairline)] shadow-[inset_0_0.5px_0_var(--surface-rim),var(--elev-xs)]"
                 transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
                 aria-hidden="true"
               />
@@ -207,7 +207,7 @@ export function Bars({ rows }: { rows: { key: string; label: string; value: numb
             <span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">{r.right}</span>
           </div>
           <span className="relative h-1.5 overflow-hidden rounded-full bg-muted">
-            <motion.span
+            <m.span
               className="absolute inset-y-0 left-0 rounded-full bg-foreground"
               initial={reducedMotion ? false : { width: 0 }}
               animate={{ width: `${(r.value / max) * 100}%` }}
@@ -236,11 +236,11 @@ export function SectionCard({
   bodyClassName?: string;
 }) {
   return (
-    <Card className={cn("min-w-0 gap-0", className)}>
-      <div className="flex min-w-0 items-start justify-between gap-3 border-b border-border/60 px-4 py-3">
+    <Card className={cn("surface-card min-w-0 gap-0", className)}>
+      <div className="flex min-w-0 items-start justify-between gap-3 border-b border-[var(--hairline)] px-4 py-3">
         <div className="grid min-w-0 gap-0.5">
-          <h2 className="font-medium text-sm tracking-[-0.008em]">{title}</h2>
-          {description && <p className="text-muted-foreground text-xs">{description}</p>}
+          <h2 className="type-callout font-semibold text-foreground">{title}</h2>
+          {description && <p className="type-caption text-muted-foreground">{description}</p>}
         </div>
         {action}
       </div>

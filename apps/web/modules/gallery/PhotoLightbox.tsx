@@ -4,7 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "@coss/ui/icons";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import type { GalleryPhoto } from "@rondevu/prisma/zod-utils";
 import { REDUCED_TRANSITION, SPRINGS, useAccessibilityPrefs } from "@rondevu/ui/components/fluid";
-import { AnimatePresence, motion, type PanInfo } from "framer-motion";
+import { AnimatePresence, m, type PanInfo } from "framer-motion";
 import { useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
 
@@ -78,7 +78,7 @@ export function PhotoLightbox({ photos, activeIndex, onChangeIndex, title }: Pho
   return createPortal(
     <AnimatePresence>
       {isOpen && currentPhoto ? (
-        <motion.div
+        <m.div
           role="dialog"
           aria-modal="true"
           aria-label={title ? `${title} — ${t("gallery_lightbox_title")}` : t("gallery_lightbox_title")}
@@ -124,7 +124,7 @@ export function PhotoLightbox({ photos, activeIndex, onChangeIndex, title }: Pho
             </>
           )}
 
-          <motion.div
+          <m.div
             key={currentPhoto.id}
             drag={!reducedMotion}
             dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
@@ -143,7 +143,7 @@ export function PhotoLightbox({ photos, activeIndex, onChangeIndex, title }: Pho
               draggable={false}
               className="max-h-[82dvh] max-w-full rounded-2xl object-contain shadow-2xl ring-1 ring-inset ring-white/15"
             />
-          </motion.div>
+          </m.div>
 
           <div
             onClick={(event) => event.stopPropagation()}
@@ -157,7 +157,7 @@ export function PhotoLightbox({ photos, activeIndex, onChangeIndex, title }: Pho
               {currentIndex + 1} / {photos.length}
             </span>
           </div>
-        </motion.div>
+        </m.div>
       ) : null}
     </AnimatePresence>,
     document.body

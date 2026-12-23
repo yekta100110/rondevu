@@ -1,15 +1,13 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { usePathname } from "next/navigation";
-
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
+import classNames from "@rondevu/ui/classNames";
 import { Avatar } from "@rondevu/ui/components/avatar";
 import { Badge } from "@rondevu/ui/components/badge";
-import classNames from "@rondevu/ui/classNames";
-
-import { useOnboardingStore, type Invite } from "../store/onboarding-store";
+import { AnimatePresence, m } from "framer-motion";
+import { usePathname } from "next/navigation";
+import { type Invite, useOnboardingStore } from "../store/onboarding-store";
 
 type OnboardingInviteBrowserViewProps = {
   teamName?: string;
@@ -164,7 +162,7 @@ export const OnboardingInviteBrowserView = ({
       {/* Content */}
       <div className="h-full px-6 pt-6">
         <AnimatePresence mode="wait">
-          <motion.div
+          <m.div
             key={pathname}
             className="flex h-full flex-col"
             variants={containerVariants}
@@ -275,7 +273,7 @@ export const OnboardingInviteBrowserView = ({
                 </div>
               ))}
             </div>
-          </motion.div>
+          </m.div>
         </AnimatePresence>
       </div>
     </div>

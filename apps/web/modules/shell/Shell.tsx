@@ -130,7 +130,8 @@ export function ShellMain(props: LayoutProps) {
         <div
           className={classNames(
             "mb-4 flex items-center md:mb-6",
-            props.disableSticky === false && "sticky top-0 z-10 bg-background/85 backdrop-blur-md md:top-14"
+            props.disableSticky === false &&
+              "material-regular sticky top-0 z-10 rounded-xl px-2 py-1 md:top-14"
           )}>
           {!!props.backPath && (
             <Button
@@ -200,7 +201,7 @@ function MainContainer({
   ...props
 }: LayoutProps) {
   return (
-    <main className="relative z-0 flex min-w-0 flex-1 flex-col bg-background focus:outline-none md:my-2 md:mr-2 md:rounded-[14px] md:ring-1 md:ring-[var(--hairline)] md:shadow-[var(--elev-sm)]">
+    <main className="relative z-0 flex min-w-0 flex-1 flex-col bg-background focus:outline-none md:my-2 md:mr-2 md:rounded-[14px] md:border md:border-[var(--hairline)] md:shadow-[inset_0_0.5px_0_var(--surface-rim),var(--elev-sm)]">
       {/* show top navigation for md and smaller (tablet and phones) */}
       {TopNavContainerProp}
       <DesktopTopBarContainer />

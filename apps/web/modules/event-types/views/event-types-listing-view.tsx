@@ -554,7 +554,7 @@ export const InfiniteEventTypeList = ({
   });
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-2xl border border-[var(--hairline)] bg-card">
+    <div className="surface-card flex flex-col overflow-hidden rounded-2xl">
       <ul ref={parent} className="static! w-full divide-y divide-[var(--hairline)]" data-testid="event-types">
         {pages.map((page, pageIdx) => {
           return page?.eventTypes?.map((type, index) => {

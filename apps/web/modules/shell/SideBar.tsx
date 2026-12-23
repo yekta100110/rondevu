@@ -13,7 +13,7 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
-import { LayoutGroup, motion } from "framer-motion";
+import { LayoutGroup, m } from "framer-motion";
 import Link from "next/link";
 import type { User as UserAuth } from "next-auth";
 import { useSession } from "next-auth/react";
@@ -128,14 +128,14 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
 
   return (
     <div className="relative hidden md:block">
-      <motion.aside
+      <m.aside
         initial={false}
         animate={{ width: collapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED }}
         transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
         style={sidebarStylingAttributes}
         data-collapsed={collapsed ? "true" : "false"}
         className={classNames(
-          "material-thick sticky left-0 flex h-screen max-h-screen shrink-0 flex-col overflow-x-hidden border-r border-border/60 text-sidebar-foreground"
+          "material-thick sticky left-0 flex h-screen max-h-screen shrink-0 flex-col overflow-x-hidden border-r border-[var(--hairline)] text-sidebar-foreground"
         )}>
         <div
           className={classNames(
@@ -188,7 +188,7 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
             <Navigation collapsed={collapsed} />
           </div>
 
-          <div className="flex shrink-0 flex-col gap-1.5 px-2.5 pt-2 pb-2.5">
+          <div className="flex shrink-0 flex-col gap-1.5 border-t border-[var(--hairline)] px-2.5 pt-2.5 pb-2.5">
             {publicPageUrl && <PublicPagePill url={publicPageUrl} collapsed={collapsed} />}
 
             <nav aria-label={t("settings")} className="flex flex-col">
@@ -200,7 +200,7 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
             </div>
           </div>
         </LayoutGroup>
-      </motion.aside>
+      </m.aside>
     </div>
   );
 }

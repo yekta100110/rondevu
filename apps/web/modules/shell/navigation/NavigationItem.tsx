@@ -12,7 +12,7 @@ import type { IconName } from "@rondevu/ui/components/icon";
 import { Icon } from "@rondevu/ui/components/icon";
 import { SkeletonText } from "@rondevu/ui/components/skeleton";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import posthog from "posthog-js";
@@ -122,7 +122,7 @@ export const NavigationItem: React.FC<{
   );
 
   const activePill = current && !item.child && (
-    <motion.span
+    <m.span
       layoutId="desktop-sidebar-active"
       className={DESKTOP_ACTIVE_PILL_CLASS}
       transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
@@ -331,12 +331,12 @@ export const MobileNavigationItem: React.FC<{
         triggerHaptic("selection");
         item.onClick?.(e);
       }}
-      className="tactile relative my-1.5 min-w-0 flex-1 rounded-xl px-1 py-1.5 text-center type-micro text-muted-foreground transition-colors hover:text-foreground focus:z-10 [&[aria-current='page']]:font-medium [&[aria-current='page']]:text-foreground"
+      className="tactile relative my-1 flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center rounded-xl px-1 py-1 text-center type-micro text-muted-foreground transition-colors hover:text-foreground focus:z-10 [&[aria-current='page']]:font-medium [&[aria-current='page']]:text-foreground"
       aria-current={current ? "page" : undefined}>
       {current && (
-        <motion.span
+        <m.span
           layoutId={reducedMotion ? undefined : "mobile-nav-active"}
-          className="absolute inset-0 rounded-xl bg-accent"
+          className="absolute inset-0 rounded-xl bg-foreground/[0.06] ring-1 ring-[var(--hairline)] dark:bg-white/[0.09] dark:shadow-[inset_0_0.5px_0_var(--surface-rim)]"
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
           aria-hidden="true"
         />
@@ -368,26 +368,43 @@ export const MobileNavigationMoreItem: React.FC<{
 
   const itemContent = (
     <>
-      <span className="flex items-center font-medium text-foreground">
+      <span className="type-callout flex items-center font-medium text-foreground">
         {item.icon && (
-          <Icon name={item.icon} className="h-5 w-5 shrink-0 ltr:mr-3 rtl:ml-3" aria-hidden="true" />
+          <Icon
+            name={item.icon}
+            className="size-[18px] shrink-0 text-muted-foreground ltr:mr-3 rtl:ml-3"
+            aria-hidden="true"
+          />
         )}
         {isLocaleReady ? t(item.name) : <SkeletonText />}
       </span>
-      {!isActionItem && <Icon name="arrow-right" className="size-4 text-muted-foreground" />}
+      {!isActionItem && (
+        <Icon
+          name="arrow-right"
+          className="size-4 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5"
+        />
+      )}
     </>
   );
 
   return (
-    <li className="border-subtle border-b transition-colors last:border-b-0" key={item.name}>
+    <li className="border-b border-[var(--hairline)] transition-colors last:border-b-0" key={item.name}>
       {hasChildren ? (
         <>
           <button
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="hover:bg-accent flex w-full items-center justify-between p-5 text-left transition">
-            <span className="flex items-center font-medium text-foreground">
+            type="button"
+            onClick={() => {
+              triggerHaptic("selection");
+              setIsExpanded(!isExpanded);
+            }}
+            className="tactile group flex min-h-12 w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-accent/70">
+            <span className="type-callout flex items-center font-medium text-foreground">
               {item.icon && (
-                <Icon name={item.icon} className="h-5 w-5 shrink-0 ltr:mr-3 rtl:ml-3" aria-hidden="true" />
+                <Icon
+                  name={item.icon}
+                  className="size-[18px] shrink-0 text-muted-foreground ltr:mr-3 rtl:ml-3"
+                  aria-hidden="true"
+                />
               )}
               {isLocaleReady ? t(item.name) : <SkeletonText />}
             </span>
@@ -403,9 +420,9 @@ export const MobileNavigationMoreItem: React.FC<{
             )}>
             <div className="overflow-hidden">
               {item.child && (
-                <ul className="bg-subtle">
+                <ul className="bg-muted/30">
                   {item.child.map((childItem) => (
-                    <li key={childItem.name} className="border-subtle border-t">
+                    <li key={childItem.name} className="border-t border-[var(--hairline)]">
                       <Link
                         href={childItem.href}
                         onClick={(e) => {
@@ -413,8 +430,8 @@ export const MobileNavigationMoreItem: React.FC<{
                           childItem.onClick?.(e);
                           item.onClick?.(e);
                         }}
-                        className="hover:bg-muted flex items-center p-4 pl-12 transition">
-                        <span className="text-default font-medium">
+                        className="tactile flex min-h-11 items-center px-4 py-3 pl-11 transition-colors hover:bg-accent/60">
+                        <span className="type-footnote font-medium text-foreground">
                           {isLocaleReady ? t(childItem.name) : <SkeletonText />}
                         </span>
                       </Link>
@@ -427,8 +444,9 @@ export const MobileNavigationMoreItem: React.FC<{
         </>
       ) : isActionItem ? (
         <button
+          type="button"
           onClick={item.onClick}
-          className="hover:bg-accent flex w-full items-center justify-between p-5 text-left transition">
+          className="tactile group flex min-h-12 w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-accent/70">
           {itemContent}
         </button>
       ) : (
@@ -439,7 +457,7 @@ export const MobileNavigationMoreItem: React.FC<{
             triggerHaptic("selection");
             item.onClick?.(e);
           }}
-          className="hover:bg-accent flex items-center justify-between p-5 transition">
+          className="tactile group flex min-h-12 items-center justify-between px-4 py-3.5 transition-colors hover:bg-accent/70">
           {itemContent}
         </Link>
       )}

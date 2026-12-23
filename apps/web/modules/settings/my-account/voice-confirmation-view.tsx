@@ -16,7 +16,7 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { useEffect, useState } from "react";
 import { SectionCard } from "~/dashboard/components/primitives";
 import { TrustedNumbersSection } from "./components/trusted-numbers-section";
@@ -230,7 +230,7 @@ export function VoiceConfirmationView() {
       {/* 6-second Undo Banner for Trusted List actions */}
       <AnimatePresence>
         {undoBanner && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
@@ -246,7 +246,7 @@ export function VoiceConfirmationView() {
               }}>
               {t("dash_action_undo")}
             </Button>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
 
@@ -424,7 +424,7 @@ export function VoiceConfirmationView() {
       {/* Sticky SaveBar */}
       <AnimatePresence>
         {isDirty && !isReadOnly && (
-          <motion.div
+          <m.div
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
@@ -444,7 +444,7 @@ export function VoiceConfirmationView() {
                 {t("save")}
               </Button>
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

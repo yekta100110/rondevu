@@ -5,7 +5,7 @@ import { Avatar } from "@rondevu/ui/components/avatar";
 import { Button } from "@rondevu/ui/components/button";
 import { Icon, type IconName } from "@rondevu/ui/components/icon";
 import classNames from "classnames";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
@@ -119,7 +119,7 @@ export const OnboardingOrganizationBrowserView = ({
       {/* Content */}
       <div className="h-full bg-muted pt-11 pl-11">
         <AnimatePresence mode="wait">
-          <motion.div
+          <m.div
             key={pathname}
             className="flex h-full w-full flex-col overflow-hidden rounded-l-xl border-muted border-y border-s bg-default"
             variants={containerVariants}
@@ -193,7 +193,7 @@ export const OnboardingOrganizationBrowserView = ({
                 </div>
               ))}
             </div>
-          </motion.div>
+          </m.div>
         </AnimatePresence>
       </div>
     </div>

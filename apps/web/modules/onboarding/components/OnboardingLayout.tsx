@@ -1,13 +1,12 @@
 "use client";
 
+import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import { Button } from "@rondevu/ui/components/button";
+import { Logo } from "@rondevu/ui/components/logo";
 import classNames from "classnames";
 import { signOut } from "next-auth/react";
 import { Children, type ReactNode } from "react";
 import { Toaster } from "sonner";
-
-import { useLocale } from "@rondevu/lib/hooks/useLocale";
-import { Button } from "@rondevu/ui/components/button";
-import { Logo } from "@rondevu/ui/components/logo";
 
 type OnboardingLayoutProps = {
   userEmail: string;
@@ -33,7 +32,7 @@ export const OnboardingLayout = ({ userEmail, currentStep, totalSteps, children 
       {/* Logo and container - centered */}
       <div className="flex w-full flex-1 flex-col items-center justify-center gap-6">
         <Logo className="mt-4 shrink-0" />
-        <div className="grid max-h-[690px] min-h-0 w-full max-w-[532px] flex-1 grid-cols-1 gap-12 overflow-auto rounded-2xl border border-border bg-card px-4 py-2 shadow-[var(--elev-md)] sm:px-12 sm:py-10 xl:h-[690px] xl:max-w-[1130px] xl:grid-cols-[40%_1fr] xl:pr-0 xl:pl-10">
+        <div className="surface-elevated grid max-h-[690px] min-h-0 w-full max-w-[532px] flex-1 grid-cols-1 gap-12 overflow-auto rounded-2xl px-4 py-2 sm:px-12 sm:py-10 xl:h-[690px] xl:max-w-[1130px] xl:grid-cols-[40%_1fr] xl:pr-0 xl:pl-10">
           {/* Column 1 - Always visible, 40% on xl+ */}
           <div className="flex h-full min-h-0 flex-col">{column1}</div>
           {/* Column 2 - Hidden on mobile, visible on xl+, 60% on xl+ */}
