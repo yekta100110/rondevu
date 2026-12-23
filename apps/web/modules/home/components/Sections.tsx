@@ -7,7 +7,7 @@ import {
   triggerHaptic,
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { ArrowRightIcon, BellIcon, CalendarCheckIcon, ClockIcon, LinkIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { HomeContent } from "../home-content";
@@ -64,12 +64,12 @@ export function Flow({ content }: { content: HomeContent["how"] }) {
             {content.title}
           </h2>
         </Reveal>
-        <motion.ol
+        <m.ol
           className="relative grid gap-8 md:grid-cols-4 md:gap-6"
           onViewportEnter={() => setSeen(true)}
           viewport={{ once: true }}>
           <div className="absolute top-5 right-[12.5%] left-[12.5%] hidden h-px bg-border md:block">
-            <motion.div
+            <m.div
               className="absolute inset-y-0 left-0 bg-foreground"
               animate={{ width: `${(active / Math.max(1, steps.length - 1)) * 100}%` }}
               transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}
@@ -82,7 +82,7 @@ export function Flow({ content }: { content: HomeContent["how"] }) {
               <li
                 key={s.title}
                 className="relative grid grid-cols-[40px_1fr] items-start gap-x-4 gap-y-1 md:grid-cols-1 md:justify-items-center md:text-center">
-                <motion.button
+                <m.button
                   type="button"
                   onClick={() => {
                     triggerHaptic("selection");
@@ -99,12 +99,12 @@ export function Flow({ content }: { content: HomeContent["how"] }) {
                   animate={{ scale: !reducedMotion && i === active ? 1.08 : 1 }}
                   transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
                   <Icon className="size-4" aria-hidden="true" />
-                </motion.button>
+                </m.button>
                 <div className="grid gap-1 md:mt-4">
                   <h3 className="type-callout font-medium text-foreground">{s.title}</h3>
                   <p className="type-footnote text-muted-foreground">{s.body}</p>
                   <AnimatePresence mode="wait">
-                    <motion.p
+                    <m.p
                       key={on ? "on" : "off"}
                       className={`type-caption font-mono ${on ? "text-foreground" : "text-muted-foreground/60"}`}
                       initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
@@ -112,13 +112,13 @@ export function Flow({ content }: { content: HomeContent["how"] }) {
                       exit={{ opacity: 0 }}
                       transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
                       {on ? s.meta : content.waiting}
-                    </motion.p>
+                    </m.p>
                   </AnimatePresence>
                 </div>
               </li>
             );
           })}
-        </motion.ol>
+        </m.ol>
       </div>
     </section>
   );
@@ -145,7 +145,7 @@ export function Faq({
           {content.title}
         </Heading>
       </Reveal>
-      <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-sm)]">
+      <div className="surface-card divide-y divide-border overflow-hidden rounded-2xl">
         {content.items.map((item, idx) => {
           const isOpen = openIndex === idx;
           return (
@@ -159,24 +159,24 @@ export function Faq({
                 }}
                 className="tactile type-callout flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-4 py-3.5 text-left font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                 <span>{item.q}</span>
-                <motion.span
+                <m.span
                   animate={{ rotate: isOpen ? 45 : 0 }}
                   transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
                   className="shrink-0 text-muted-foreground text-xl leading-none"
                   aria-hidden="true">
                   +
-                </motion.span>
+                </m.span>
               </button>
               <AnimatePresence initial={false}>
                 {isOpen && (
-                  <motion.div
+                  <m.div
                     initial={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
                     animate={reducedMotion ? { opacity: 1 } : { opacity: 1, height: "auto" }}
                     exit={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
                     transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
                     className="overflow-hidden">
-                    <p className="type-body max-w-[56ch] pb-4 text-muted-foreground">{item.a}</p>
-                  </motion.div>
+                    <p className="type-body text-pretty max-w-[56ch] pb-4 text-muted-foreground">{item.a}</p>
+                  </m.div>
                 )}
               </AnimatePresence>
             </div>
@@ -217,7 +217,7 @@ export function Closing({
             {content.secondary}
           </a>
         </Reveal>
-        <motion.div
+        <m.div
           aria-hidden="true"
           className="mt-16 select-none font-semibold text-[22vw] text-border leading-[0.8] tracking-[-0.07em] lg:text-[260px]"
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 36 }}
@@ -225,7 +225,7 @@ export function Closing({
           viewport={{ once: true }}
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}>
           rOndevu
-        </motion.div>
+        </m.div>
       </div>
     </section>
   );

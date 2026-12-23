@@ -8,7 +8,7 @@ import {
   useAccessibilityPrefs,
   WordsIn,
 } from "@rondevu/ui/components/fluid";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { m, useScroll, useTransform } from "framer-motion";
 import { ArrowRightIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { HomeContent } from "../home-content";
@@ -67,13 +67,11 @@ export function Hero({
           className="pointer-events-none absolute top-[280px] left-1/2 size-[760px] max-w-none -translate-x-1/2 -translate-y-1/2 text-foreground opacity-30 dark:opacity-25 sm:top-[290px] sm:size-[920px]"
         />
         <div className="relative mx-auto grid max-w-2xl justify-items-center gap-5 text-center">
-          <h1
-            id="hero-title"
-            className="max-w-[22ch] font-semibold text-[clamp(1.875rem,3.4vw,3rem)] text-balance leading-[1.12] tracking-[-0.028em] text-foreground">
+          <h1 id="hero-title" className="type-display max-w-[22ch] text-balance text-foreground">
             <WordsIn text={hero.title} delay={0.06} />
           </h1>
           <Reveal delay={0.24}>
-            <p className="mx-auto max-w-[48ch] text-[0.9375rem] leading-[1.58] text-muted-foreground sm:text-[1.0625rem]">
+            <p className="type-body text-pretty mx-auto max-w-[48ch] text-muted-foreground sm:text-[1.0625rem]">
               {hero.subtitle}
             </p>
           </Reveal>
@@ -96,7 +94,7 @@ export function Hero({
                 }`
               : hero.ringIdle}
           </p>
-          <motion.div
+          <m.div
             ref={frame}
             style={reducedMotion ? undefined : { scale, rotateX, transformOrigin: "50% 0%" }}
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 24, filter: "blur(6px)" }}
@@ -104,7 +102,7 @@ export function Hero({
             transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.reposition, delay: 0.38 }}
             className="relative">
             <HomePreview content={content.preview} locale={locale} />
-          </motion.div>
+          </m.div>
         </div>
       </div>
     </section>

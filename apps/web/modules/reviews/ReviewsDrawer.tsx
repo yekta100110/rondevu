@@ -199,9 +199,9 @@ export function ReviewsDrawer({
       className="sm:w-[440px]">
       <div className="grid gap-5 pb-4">
         {data && data.totalCount > 0 ? (
-          <div className="grid grid-cols-[auto_1fr] items-center gap-5 rounded-xl border border-border bg-card p-4">
+          <div className="surface-card grid grid-cols-[auto_1fr] items-center gap-5 rounded-xl p-4">
             <div className="text-center">
-              <p className="type-title-1 tnum font-semibold text-foreground">{formattedAvg}</p>
+              <p className="type-kpi tnum text-foreground">{formattedAvg}</p>
               <div className="mt-1 flex items-center justify-center gap-0.5" aria-hidden="true">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <StarIcon
@@ -292,7 +292,7 @@ export function ReviewsDrawer({
         </div>
 
         {showWriteForm ? (
-          <form onSubmit={handleSubmit} className="grid gap-3 rounded-xl border border-border bg-card p-4">
+          <form onSubmit={handleSubmit} className="surface-card grid gap-3 rounded-xl p-4">
             <div
               className="flex items-center gap-1"
               role="radiogroup"
@@ -367,7 +367,7 @@ export function ReviewsDrawer({
             <div className="h-20 animate-pulse rounded-xl bg-muted/50" />
           </div>
         ) : reviewsQuery.isError ? (
-          <div className="rounded-xl border border-border bg-card p-5 text-center">
+          <div className="surface-card rounded-xl p-5 text-center">
             <p className="type-footnote text-muted-foreground">{t("reviews_load_error")}</p>
             <Button
               type="button"
@@ -379,11 +379,11 @@ export function ReviewsDrawer({
             </Button>
           </div>
         ) : !data?.reviews || data.reviews.length === 0 ? (
-          <div className="rounded-xl border border-border bg-card p-5 text-center">
+          <div className="surface-card rounded-xl p-5 text-center">
             <p className="type-footnote text-muted-foreground">{t("reviews_drawer_empty")}</p>
           </div>
         ) : (
-          <div className="divide-y divide-border/60">
+          <div className="scroll-edge-mask-y divide-y divide-border/60">
             {data.reviews.map((review) => (
               <article key={review.id} className="grid gap-2 py-4 first:pt-1">
                 <div className="flex items-center justify-between gap-2">

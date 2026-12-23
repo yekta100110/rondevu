@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import {
   ArrowUpRightIcon,
   CalendarDaysIcon,
@@ -20,6 +20,8 @@ import {
   RefreshCwIcon,
   SearchIcon,
   SlidersHorizontalIcon,
+  StarIcon,
+  TicketPercentIcon,
   VideoIcon,
 } from "lucide-react";
 import { useState } from "react";
@@ -30,14 +32,14 @@ export type PreviewTab =
   | "today"
   | "bookings"
   | "customers"
+  | "incentives-reviews"
   | "stats"
   | "cash"
   | "event-types"
   | "availability"
   | "team";
 
-export const CARD_SURFACE =
-  "rounded-xl border border-border bg-card shadow-[inset_0_1px_0_var(--glass-specular)]";
+export const CARD_SURFACE = "surface-card rounded-xl";
 
 export const fmtMinutes = (m: number) =>
   `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -109,7 +111,7 @@ function DemoSegmented<T extends string>({
               on ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"
             }`}>
             {on && (
-              <motion.span
+              <m.span
                 layoutId={layoutId}
                 className="absolute inset-0 rounded-[7px] bg-card shadow-xs"
                 transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
@@ -167,7 +169,7 @@ function Timeline({
               ? "bg-foreground"
               : "bg-foreground/30 group-hover/ev:bg-foreground/60";
         return (
-          <motion.button
+          <m.button
             key={a.id}
             type="button"
             disabled={a.block}
@@ -196,7 +198,7 @@ function Timeline({
             <span className="type-micro tnum hidden shrink-0 font-mono text-muted-foreground sm:inline">
               {fmtMinutes(a.start)} – {fmtMinutes(a.end)}
             </span>
-          </motion.button>
+          </m.button>
         );
       })}
       <div
@@ -399,7 +401,7 @@ export function TodayPanelBody({
             {isEn ? d.occSubEn : d.occSubTr}
           </span>
           <span className="absolute inset-x-0 bottom-0 h-[2px] bg-muted">
-            <motion.span
+            <m.span
               className="block h-full bg-foreground"
               initial={false}
               animate={{ width: `${d.occupancy}%` }}
@@ -476,7 +478,7 @@ export function TodayPanelBody({
 
         <div className={`hidden p-4 lg:col-span-4 lg:block ${CARD_SURFACE}`}>
           <AnimatePresence mode="wait">
-            <motion.div
+            <m.div
               key={`${appointment.id}-${appointment.status}`}
               className="grid gap-3.5"
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(4px)" }}
@@ -524,7 +526,7 @@ export function TodayPanelBody({
                   {content.reschedule}
                 </button>
               </div>
-            </motion.div>
+            </m.div>
           </AnimatePresence>
         </div>
       </div>
@@ -1022,7 +1024,7 @@ export function CustomersPreviewBody({ locale }: { locale: "tr" | "en" }) {
 
             <div className={`hidden p-4 lg:col-span-5 lg:block ${CARD_SURFACE}`}>
               <AnimatePresence mode="wait">
-                <motion.div
+                <m.div
                   key={activeClient.id}
                   initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -1075,7 +1077,7 @@ export function CustomersPreviewBody({ locale }: { locale: "tr" | "en" }) {
                   <p className="type-micro text-muted-foreground">
                     {isEn ? "Last visit:" : "Son ziyaret:"} {activeClient.lastVisit}
                   </p>
-                </motion.div>
+                </m.div>
               </AnimatePresence>
             </div>
           </div>
@@ -1251,7 +1253,7 @@ export function StatsPreviewBody({
           </div>
           <div className="flex h-32 items-end gap-1.5">
             {data.bars.map((height, idx) => (
-              <motion.span
+              <m.span
                 key={`${range}-${idx}`}
                 initial={reducedMotion ? false : { scaleY: 0 }}
                 animate={{ scaleY: 1 }}
@@ -1280,7 +1282,7 @@ export function StatsPreviewBody({
                 </span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <motion.div
+                <m.div
                   initial={reducedMotion ? false : { width: 0 }}
                   animate={{ width: `${s.share}%` }}
                   transition={
@@ -1926,6 +1928,188 @@ export function TeamPreviewBody({ locale }: { locale: "tr" | "en" }) {
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+/** 1:1 parity with real `/indirim-yorum` (`IncentivesReviewsView`). */
+export function IncentivesReviewsPreviewBody({ locale }: { locale: "tr" | "en" }) {
+  const isEn = locale === "en";
+  const [tab, setTab] = useState<"coupons" | "loyalty" | "reviews">("reviews");
+
+  const coupons = [
+    {
+      code: "HOSGELDIN15",
+      discount: "%15",
+      usage: "18 / 50",
+      active: true,
+      note: isEn ? "First visit discount" : "İlk ziyaret indirimi",
+    },
+    {
+      code: "BAKIM250",
+      discount: "₺250",
+      usage: "9 / 25",
+      active: true,
+      note: isEn ? "Skin care sessions" : "Cilt bakımı hizmetleri",
+    },
+  ];
+
+  const reviews = [
+    {
+      name: "Selin Karaca",
+      service: isEn ? "Skin Care" : "Cilt Bakımı",
+      staff: "Duru H.",
+      rating: 5,
+      date: isEn ? "Today" : "Bugün",
+      unread: true,
+      comment: isEn
+        ? "Booking took 20 seconds and the WhatsApp reminder arrived right on time."
+        : "Randevuyu 20 saniyede aldım, WhatsApp hatırlatması tam zamanında geldi.",
+    },
+    {
+      name: "Emre Aydın",
+      service: isEn ? "Consultation" : "İlk Görüşme",
+      staff: "Ece A.",
+      rating: 5,
+      date: isEn ? "Yesterday" : "Dün",
+      unread: true,
+      comment: isEn
+        ? "Zero waiting room delay, everything started exactly on schedule."
+        : "Hiç beklemeden tam saatinde başladık, çok düzenli bir deneyim.",
+    },
+    {
+      name: "Zeynep Demir",
+      service: isEn ? "Follow-up" : "Kontrol Seansı",
+      staff: "Duru H.",
+      rating: 4,
+      date: isEn ? "3 days ago" : "3 gün önce",
+      unread: false,
+      comment: isEn
+        ? "Rescheduling from the link was effortless."
+        : "Bağlantıdan saati tek dokunuşla erteleyebilmek çok rahattı.",
+    },
+  ];
+
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="type-title-3 text-foreground">{isEn ? "Discounts & Reviews" : "İndirim & Yorum"}</h3>
+          <p className="type-caption mt-0.5 text-muted-foreground">
+            {isEn
+              ? "Manage coupons, loyalty rules and verified customer reviews."
+              : "Kuponları, sadakat kurallarını ve doğrulanmış müşteri yorumlarını yönetin."}
+          </p>
+        </div>
+        <DemoSegmented
+          value={tab}
+          onChange={setTab}
+          label={isEn ? "Incentives & reviews tabs" : "İndirim ve yorum sekmeleri"}
+          layoutId="home-preview-incentives-tab"
+          options={[
+            { value: "coupons", label: isEn ? "Coupons" : "Kuponlar" },
+            { value: "loyalty", label: isEn ? "Loyalty" : "Sadakat" },
+            { value: "reviews", label: isEn ? "Reviews (2)" : "Yorumlar (2)" },
+          ]}
+        />
+      </div>
+
+      {tab === "reviews" ? (
+        <div className="grid gap-3">
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className={`${CARD_SURFACE} p-3.5`}>
+              <span className="type-caption text-muted-foreground">
+                {isEn ? "Average rating" : "Ortalama puan"}
+              </span>
+              <div className="mt-1 flex items-baseline gap-1.5">
+                <span className="type-kpi tnum text-foreground">4,9</span>
+                <StarIcon className="size-3.5 fill-foreground text-foreground" aria-hidden="true" />
+              </div>
+            </div>
+            <div className={`${CARD_SURFACE} p-3.5`}>
+              <span className="type-caption text-muted-foreground">
+                {isEn ? "Total reviews" : "Toplam yorum"}
+              </span>
+              <p className="type-kpi tnum mt-1 text-foreground">84</p>
+            </div>
+            <div className={`${CARD_SURFACE} p-3.5`}>
+              <span className="type-caption text-muted-foreground">{isEn ? "Unread" : "Okunmamış"}</span>
+              <p className="type-kpi tnum mt-1 text-foreground">2</p>
+            </div>
+          </div>
+
+          <div className={`${CARD_SURFACE} divide-y divide-border/60 overflow-hidden`}>
+            {reviews.map((r) => (
+              <div key={r.name} className="grid gap-1.5 px-4 py-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    {r.unread && (
+                      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-emerald-500/90" />
+                    )}
+                    <span className="type-callout truncate font-medium text-foreground">{r.name}</span>
+                    <span className="type-micro truncate text-muted-foreground">
+                      · {r.service} · {r.staff}
+                    </span>
+                  </div>
+                  <span className="tnum inline-flex shrink-0 items-center gap-1 font-medium text-foreground text-xs">
+                    <StarIcon className="size-3 fill-foreground text-foreground" aria-hidden="true" />
+                    {r.rating}.0
+                  </span>
+                </div>
+                <p className="type-footnote text-pretty text-muted-foreground">{r.comment}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : tab === "coupons" ? (
+        <div className={`${CARD_SURFACE} divide-y divide-border/60 overflow-hidden`}>
+          {coupons.map((c) => (
+            <div key={c.code} className="flex items-center justify-between gap-3 px-4 py-3.5">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-foreground/[0.06] text-foreground">
+                  <TicketPercentIcon className="size-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="type-callout font-mono font-medium text-foreground">{c.code}</p>
+                  <p className="type-micro text-muted-foreground">{c.note}</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="type-callout tnum font-semibold text-foreground">{c.discount}</p>
+                <p className="type-micro tnum text-muted-foreground">{c.usage}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className={`${CARD_SURFACE} grid gap-3 p-4`}>
+          <div className="flex items-center justify-between">
+            <span className="type-callout font-medium text-foreground">
+              {isEn ? "Repeat visit reward" : "Tekrar ziyaret ödülü"}
+            </span>
+            <StatusBadge status="confirmed" label={isEn ? "Active" : "Aktif"} />
+          </div>
+          <p className="type-footnote text-muted-foreground">
+            {isEn
+              ? "Every 5th completed booking automatically unlocks a 20% discount for returning clients."
+              : "Her 5. tamamlanan randevuda düzenli müşteriye otomatik %20 indirim tanımlanır."}
+          </p>
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
+            <div className="rounded-lg border border-border/60 bg-background/60 p-3">
+              <span className="type-micro text-muted-foreground">
+                {isEn ? "Enrolled clients" : "Kayıtlı müşteri"}
+              </span>
+              <p className="type-kpi tnum mt-0.5 text-foreground">128</p>
+            </div>
+            <div className="rounded-lg border border-border/60 bg-background/60 p-3">
+              <span className="type-micro text-muted-foreground">
+                {isEn ? "Rewards redeemed" : "Kullanılan ödül"}
+              </span>
+              <p className="type-kpi tnum mt-0.5 text-foreground">34</p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

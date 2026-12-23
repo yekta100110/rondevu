@@ -8,7 +8,7 @@ import { trpc } from "@rondevu/trpc/react";
 import classNames from "@rondevu/ui/classNames";
 import { ErrorBoundary } from "@rondevu/ui/components/errorBoundary";
 import { SPRINGS, triggerHaptic } from "@rondevu/ui/components/fluid";
-import { LayoutGroup, motion } from "framer-motion";
+import { LayoutGroup, m } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -130,7 +130,7 @@ const SettingsNav = () => {
                     active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"
                   )}>
                   {active && (
-                    <motion.span
+                    <m.span
                       layoutId="settings-nav-pill"
                       aria-hidden="true"
                       className="absolute inset-0 rounded-xl bg-accent"

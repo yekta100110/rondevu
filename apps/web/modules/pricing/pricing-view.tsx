@@ -21,7 +21,7 @@ export function PricingView({ isLoggedIn = false, initialContact, initialLocale 
   const t = homeTranslations[locale];
 
   return (
-    <MotionProvider>
+    <MotionProvider strict>
       <div className="min-h-screen bg-background text-foreground">
         <MarketingHeader locale={locale} isLoggedIn={isLoggedIn} withAnchors={false} ctaHref="#planlar" />
 
@@ -35,7 +35,9 @@ export function PricingView({ isLoggedIn = false, initialContact, initialLocale 
                 <WordsIn text={c.pricing.title} delay={0.05} />
               </h1>
               <Reveal delay={0.28}>
-                <p className="type-body max-w-[46ch] text-muted-foreground sm:text-xl">{c.pricing.subtitle}</p>
+                <p className="type-body max-w-[46ch] text-muted-foreground sm:text-xl">
+                  {c.pricing.subtitle}
+                </p>
               </Reveal>
             </div>
             <Reveal delay={0.4}>

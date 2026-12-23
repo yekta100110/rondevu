@@ -1,7 +1,7 @@
 "use client";
 
 import { trpc } from "@rondevu/trpc/react";
-import { Globe, Mail, Phone } from "lucide-react";
+import { Globe, Mail, MessageCircle, Phone } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Locale } from "../i18n/home-translations";
@@ -9,6 +9,7 @@ import { Wordmark } from "./BrandLogo";
 
 const DEFAULT_SUPPORT_EMAIL = "destek@rondevu.org";
 const DEFAULT_SUPPORT_PHONE = "0552 119 19 87";
+const DEFAULT_SUPPORT_WHATSAPP = "905521191987";
 
 interface MarketingFooterContact {
   phone?: string;
@@ -49,8 +50,13 @@ export function MarketingFooter({ locale, initialContact }: MarketingFooterProps
       ? resolvedContact.phone
       : DEFAULT_SUPPORT_PHONE;
   const cleanPhone = phone.replace(/[^\d+]/g, "");
+  const whatsapp =
+    resolvedContact?.whatsapp && resolvedContact.whatsapp !== "908500000000"
+      ? resolvedContact.whatsapp
+      : DEFAULT_SUPPORT_WHATSAPP;
+  const cleanWhatsapp = whatsapp.replace(/[^\d]/g, "");
 
-  const linkClass = "transition-colors hover:text-foreground";
+  const linkClass = "tactile transition-colors hover:text-foreground";
 
   return (
     <footer className="relative z-10 border-border border-t bg-background">
@@ -69,9 +75,17 @@ export function MarketingFooter({ locale, initialContact }: MarketingFooterProps
             </a>
             <a
               href={`tel:${cleanPhone}`}
-              className={`inline-flex items-center gap-2 font-mono tabular-nums ${linkClass}`}>
+              className={`tnum inline-flex items-center gap-2 font-mono ${linkClass}`}>
               <Phone className="size-3.5" aria-hidden="true" />
               <span>{phone}</span>
+            </a>
+            <a
+              href={`https://wa.me/${cleanWhatsapp}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-flex items-center gap-2 ${linkClass}`}>
+              <MessageCircle className="size-3.5" aria-hidden="true" />
+              <span>WhatsApp</span>
             </a>
           </div>
         </div>

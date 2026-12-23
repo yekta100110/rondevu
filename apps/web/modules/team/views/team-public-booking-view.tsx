@@ -68,7 +68,7 @@ import {
   ReviewsTriggerPill,
   StaffRatingBadge,
 } from "@rondevu/web/modules/reviews/ReviewsDrawer";
-import { AnimatePresence, domMax, LayoutGroup, LazyMotion, motion } from "framer-motion";
+import { AnimatePresence, domMax, LayoutGroup, LazyMotion, m } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Toaster, toast } from "sonner";
@@ -179,7 +179,7 @@ function BrandRadioDot({ active, layoutId }: { active: boolean; layoutId: string
         active ? "border-[var(--brand)]" : "border-foreground/40"
       )}>
       {active && (
-        <motion.span
+        <m.span
           layoutId={layoutId}
           className="size-2 rounded-full bg-[var(--brand)]"
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
@@ -216,7 +216,7 @@ function Stepper({
                 isDone && "text-[var(--brand-ink)]"
               )}>
               {isCurrent && (
-                <motion.span
+                <m.span
                   layoutId="team-book-step-pill"
                   className="absolute inset-0 rounded-full bg-[var(--brand)]"
                   transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
@@ -233,7 +233,7 @@ function Stepper({
             </span>
             {idx < steps.length - 1 && (
               <span className="relative h-px w-5 overflow-hidden bg-border sm:w-8">
-                <motion.span
+                <m.span
                   className="absolute inset-0 origin-left bg-[var(--brand)]"
                   animate={{ scaleX: isDone ? 1 : 0 }}
                   transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
@@ -761,8 +761,8 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   return (
     <div className={cn("min-h-[calc(100dvh)] bg-background font-sans antialiased", BRAND_SCOPE_CLASS)}>
       <main className="mx-auto grid w-full max-w-[960px] gap-3.5 px-4 py-4 lg:py-5">
-        <motion.header
-          className="overflow-hidden rounded-xl border bg-card"
+        <m.header
+          className="surface-elevated overflow-hidden rounded-2xl"
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
@@ -779,12 +779,10 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
               </AvatarFallback>
             </Avatar>
             <div className={cn("min-w-0 flex-1 sm:pb-0.5", teamBannerUrl && "sm:pt-2.5")}>
-              <h1 className="truncate font-semibold text-lg text-foreground tracking-tight lg:text-xl">
-                {team.name}
-              </h1>
-              <p className="text-[12px] text-muted-foreground">
+              <h1 className="type-title-2 truncate text-foreground">{team.name}</h1>
+              <p className="type-caption tnum text-muted-foreground">
                 {t("team_public_subtitle", { count: team.staff.length })} ·{" "}
-                <span>rondevu.org/{team.slug}</span>
+                <span className="font-mono">rondevu.org/{team.slug}</span>
               </p>
             </div>
             {publicReviewsQuery.data?.enabled && publicReviewsQuery.data.totalCount > 0 ? (
@@ -805,14 +803,14 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
               {team.bio}
             </p>
           )}
-        </motion.header>
+        </m.header>
 
         <BusinessPhotoShowcase photos={teamGalleryPhotos} businessName={team.name} />
 
         {isEmptyCatalog ? (
-          <section className="rounded-xl border bg-card px-6 py-12 text-center">
-            <p className="font-medium text-base">{t("team_public_empty_title")}</p>
-            <p className="mt-1 text-muted-foreground text-sm">{t("team_public_empty_desc")}</p>
+          <section className="surface-card rounded-2xl px-6 py-12 text-center">
+            <p className="type-title-3 text-foreground">{t("team_public_empty_title")}</p>
+            <p className="type-footnote mt-1.5 text-muted-foreground">{t("team_public_empty_desc")}</p>
           </section>
         ) : (
           <>
@@ -827,7 +825,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
               <div className="overflow-hidden rounded-xl border bg-card">
                 <AnimatePresence mode="wait" initial={false}>
                   {currentStep === "staff" ? (
-                    <motion.div key="step-staff" {...paneMotion} className="grid gap-2 p-4 sm:p-6">
+                    <m.div key="step-staff" {...paneMotion} className="grid gap-2 p-4 sm:p-6">
                       <LayoutGroup id="public-staff-choices">
                         {allowAnyStaff && (
                           <button
@@ -931,9 +929,9 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                         onBack={goBack}
                         onNext={goNext}
                       />
-                    </motion.div>
+                    </m.div>
                   ) : currentStep === "service" ? (
-                    <motion.div key="step-service" {...paneMotion} className="grid gap-2 p-4 sm:p-6">
+                    <m.div key="step-service" {...paneMotion} className="grid gap-2 p-4 sm:p-6">
                       {order === "staff" && selectedStaff && selectedStaff !== "any" && (
                         <p className="pb-1 text-muted-foreground text-sm">
                           {t("team_services_for_staff", { name: selectedStaff.name })}
@@ -1006,9 +1004,9 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                         onBack={goBack}
                         onNext={goNext}
                       />
-                    </motion.div>
+                    </m.div>
                   ) : currentStep === "time" ? (
-                    <motion.div
+                    <m.div
                       key="step-time"
                       {...paneMotion}
                       className="grid md:grid-cols-[296px_minmax(0,1fr)]">
@@ -1058,7 +1056,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                 {daySlots.map((slot, idx) => {
                                   const active = selectedSlotIso === slot.time;
                                   return (
-                                    <motion.button
+                                    <m.button
                                       key={slot.time}
                                       type="button"
                                       initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
@@ -1080,7 +1078,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                           : "hover:border-[var(--brand)]/60"
                                       )}>
                                       {active && (
-                                        <motion.span
+                                        <m.span
                                           layoutId="team-slot-pill"
                                           className="absolute inset-0 rounded-[5px] bg-[var(--brand)]"
                                           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
@@ -1089,7 +1087,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                       <span className="relative">
                                         {formatSlotTime(slot.time, locale, timeZone)}
                                       </span>
-                                    </motion.button>
+                                    </m.button>
                                   );
                                 })}
                               </div>
@@ -1112,9 +1110,9 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                           onNext={goNext}
                         />
                       </div>
-                    </motion.div>
+                    </m.div>
                   ) : (
-                    <motion.form
+                    <m.form
                       key="step-details"
                       {...paneMotion}
                       onSubmit={handleDetailsSubmit}
@@ -1187,7 +1185,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
 
                       <AnimatePresence initial={false}>
                         {requiresVerification && codeSent ? (
-                          <motion.div
+                          <m.div
                             key="otp-box"
                             initial={{ height: 0, opacity: 0 }}
                             animate={{ height: "auto", opacity: 1 }}
@@ -1250,9 +1248,9 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                 </button>
                               </div>
                             </div>
-                          </motion.div>
+                          </m.div>
                         ) : (
-                          <motion.div key="extra-fields" className="grid gap-4">
+                          <m.div key="extra-fields" className="grid gap-4">
                             {isPhoneConfirmation ? (
                               <Field invalid={Boolean(triedDetails && emailInvalid)}>
                                 <FieldLabel htmlFor="book-email">
@@ -1323,7 +1321,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                 onChange={(e) => setNotes(e.target.value)}
                               />
                             </Field>
-                          </motion.div>
+                          </m.div>
                         )}
                       </AnimatePresence>
 
@@ -1361,7 +1359,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                           </BrandButton>
                         )}
                       </div>
-                    </motion.form>
+                    </m.form>
                   )}
                 </AnimatePresence>
               </div>
@@ -1423,7 +1421,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                     </span>
                     <AnimatePresence mode="popLayout">
                       {selectedService?.price ? (
-                        <motion.span
+                        <m.span
                           key={selectedService.id}
                           className="grid justify-items-end gap-1.5"
                           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
@@ -1440,7 +1438,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                               <DiscountChip price={selectedService.price} brand />
                             </>
                           )}
-                        </motion.span>
+                        </m.span>
                       ) : (
                         <span className="text-muted-foreground text-sm">—</span>
                       )}
@@ -1559,7 +1557,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
 export function TeamPublicBookingView({ team }: { team: PublicTeamDto }) {
   return (
     <BookerStoreProvider>
-      <LazyMotion features={domMax}>
+      <LazyMotion strict features={domMax}>
         <TeamPublicBookingInner team={team} />
       </LazyMotion>
     </BookerStoreProvider>

@@ -92,7 +92,7 @@ export function UserPage(props: PageProps) {
             "grid max-w-3xl gap-6 px-4 py-10 sm:py-12"
           )}>
           <Reveal className="min-w-0">
-            <header className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--elev-sm)]">
+            <header className="surface-elevated min-w-0 overflow-hidden rounded-2xl">
               <BookingCoverBanner bannerUrl={resolvedBannerUrl} alt={profile.name || "Banner"} />
               <div className="relative z-10 flex min-w-0 flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6">
                 <UserAvatar
@@ -150,7 +150,7 @@ export function UserPage(props: PageProps) {
           {!isEventListEmpty && (
             <Reveal delay={0.06} className="min-w-0">
               <section
-                className="grid min-w-0 gap-2.5 rounded-2xl border border-border bg-card p-4 shadow-[var(--elev-sm)] sm:p-6"
+                className="surface-card grid min-w-0 gap-2.5 rounded-2xl p-4 sm:p-6"
                 data-testid="event-types">
                 <h2 className="type-callout pb-1 font-medium text-foreground">{t("book_pick_service")}</h2>
                 {eventTypes.map((type) => {
@@ -176,7 +176,7 @@ export function UserPage(props: PageProps) {
                           eventType: type,
                         });
                       }}
-                      className="tactile group relative flex w-full items-center gap-4 rounded-xl border border-border px-4 py-4 text-left transition-[border-color,background-color,box-shadow] duration-200 hover:border-[var(--brand)] hover:bg-[color-mix(in_oklab,var(--brand)_6%,transparent)] hover:shadow-[0_0_0_1px_var(--brand)]"
+                      className="tactile surface-interactive group relative flex w-full items-center gap-4 rounded-xl border border-border px-4 py-4 text-left transition-[border-color,background-color,box-shadow] duration-200 hover:border-[var(--brand)] hover:bg-[color-mix(in_oklab,var(--brand)_6%,transparent)] hover:shadow-[0_0_0_1px_var(--brand)]"
                       data-testid="event-type-link">
                       <ServiceCoverThumbnail
                         photos={type.metadata?.galleryPhotos}

@@ -26,7 +26,7 @@ export function HomeView({ isLoggedIn = false, initialContact, initialLocale }: 
   const planPickerHref = "#fiyat";
 
   return (
-    <MotionProvider>
+    <MotionProvider strict>
       <div className="min-h-screen overflow-x-clip bg-background text-foreground">
         <MarketingHeader locale={locale} isLoggedIn={isLoggedIn} ctaHref={planPickerHref} />
 

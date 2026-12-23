@@ -2,7 +2,7 @@
 
 import type { DisplayPrice } from "@rondevu/lib/displayPrice";
 import { finalAmount, formatLira, isDiscountActive } from "@rondevu/lib/displayPrice";
-import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { AnimatePresence, LayoutGroup, m } from "framer-motion";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -143,7 +143,7 @@ function Stepper({ steps, step }: { steps: string[]; step: number }) {
                   : "border-border text-muted-foreground"
             }`}>
             {i === step && (
-              <motion.span
+              <m.span
                 layoutId="demo-step"
                 transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
                 className="absolute inset-0 rounded-full bg-[var(--brand)]"
@@ -157,7 +157,7 @@ function Stepper({ steps, step }: { steps: string[]; step: number }) {
           </span>
           {i < steps.length - 1 && (
             <span className="relative h-px w-5 overflow-hidden bg-border sm:w-8">
-              <motion.span
+              <m.span
                 className="absolute inset-0 origin-left bg-[var(--brand)]"
                 animate={{ scaleX: i < step ? 1 : 0 }}
                 transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}
@@ -248,9 +248,9 @@ function DemoOtp({
                 active ? "border-[var(--brand)] shadow-[0_0_0_1px_var(--brand)]" : "border-border"
               }`}>
               {value[i] ? (
-                <motion.span initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+                <m.span initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
                   {value[i]}
-                </motion.span>
+                </m.span>
               ) : active ? (
                 <span className="h-5 w-px animate-pulse bg-[var(--brand)]" />
               ) : null}
@@ -415,14 +415,14 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
       <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[inset_0_0.5px_0_oklch(1_0_0/9%)]">
         <AnimatePresence mode="wait" initial={false}>
           {done ? (
-            <motion.div
+            <m.div
               key="done"
               className="grid justify-items-start gap-5 p-6 sm:p-8"
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98, filter: "blur(6px)" }}
               animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, filter: "blur(0px)" }}
               transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
               <svg viewBox="0 0 48 48" className="size-12 text-emerald-500" aria-hidden="true">
-                <motion.circle
+                <m.circle
                   cx="24"
                   cy="24"
                   r="22"
@@ -434,7 +434,7 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
                   transition={SPRINGS.reposition}
                   style={{ rotate: -90, transformOrigin: "center" }}
                 />
-                <motion.path
+                <m.path
                   d="M15 24.5l6 6 12-13"
                   fill="none"
                   stroke="currentColor"
@@ -475,9 +475,9 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
               <button type="button" onClick={reset} className={outlineButtonClass}>
                 {content.again}
               </button>
-            </motion.div>
+            </m.div>
           ) : step === 0 ? (
-            <motion.div key="s0" {...paneMotion} className="grid gap-2.5 p-4 sm:p-6">
+            <m.div key="s0" {...paneMotion} className="grid gap-2.5 p-4 sm:p-6">
               <LayoutGroup>
                 {content.services.map((s) => {
                   const on = s.id === serviceId;
@@ -503,7 +503,7 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
                           on ? "border-[var(--brand)]" : "border-muted-foreground/40"
                         }`}>
                         {on && (
-                          <motion.span
+                          <m.span
                             layoutId="demo-svc"
                             className="size-2 rounded-full bg-[var(--brand)]"
                             transition={reducedMotion ? REDUCED_TRANSITION : pill}
@@ -539,9 +539,9 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
                   <ArrowRightIcon className="size-4 transition-transform duration-150 group-hover:translate-x-0.5" />
                 </button>
               </div>
-            </motion.div>
+            </m.div>
           ) : step === 1 ? (
-            <motion.div key="s1" {...paneMotion} className="grid md:grid-cols-[auto_minmax(0,1fr)]">
+            <m.div key="s1" {...paneMotion} className="grid md:grid-cols-[auto_minmax(0,1fr)]">
               <div className="border-border border-b p-4 sm:p-5 md:border-r md:border-b-0">
                 <div className="mb-3 flex items-center justify-between px-1">
                   <p className="type-callout font-semibold text-foreground">{monthHeading}</p>
@@ -579,7 +579,7 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
                                 : "border-transparent bg-muted/50 font-medium text-foreground hover:bg-accent"
                           }`}>
                           {on && (
-                            <motion.span
+                            <m.span
                               layoutId="demo-day"
                               className="absolute inset-0 rounded-[7px] bg-[var(--brand)]"
                               transition={reducedMotion ? REDUCED_TRANSITION : pill}
@@ -614,9 +614,9 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
                 <LayoutGroup>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     <AnimatePresence mode="popLayout">
-                      {slots.map((m, j) => (
-                        <motion.button
-                          key={`${day?.toDateString()}-${m}`}
+                      {slots.map((slotMinute, j) => (
+                        <m.button
+                          key={`${day?.toDateString()}-${slotMinute}`}
                           type="button"
                           initial={{ opacity: 0, y: 6 }}
                           animate={{ opacity: 1, y: 0 }}
@@ -624,23 +624,23 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
                           transition={{ ...SPRINGS.snappy, delay: j * 0.015 }}
                           onClick={() => {
                             triggerHaptic("selection");
-                            setTime(m);
+                            setTime(slotMinute);
                           }}
-                          aria-pressed={time === m}
+                          aria-pressed={time === slotMinute}
                           className={`tactile relative h-10 rounded-xl border font-sans text-sm tabular-nums transition-colors duration-150 ${
-                            time === m
+                            time === slotMinute
                               ? "border-[var(--brand)] font-semibold text-[var(--brand-fg)]"
                               : "border-border bg-background/70 font-medium text-foreground hover:border-foreground/30"
                           }`}>
-                          {time === m && (
-                            <motion.span
+                          {time === slotMinute && (
+                            <m.span
                               layoutId="demo-slot"
                               className="absolute inset-0 rounded-[11px] bg-[var(--brand)]"
                               transition={reducedMotion ? REDUCED_TRANSITION : pill}
                             />
                           )}
-                          <span className="relative">{fmtMinutes(m)}</span>
-                        </motion.button>
+                          <span className="relative">{fmtMinutes(slotMinute)}</span>
+                        </m.button>
                       ))}
                     </AnimatePresence>
                   </div>
@@ -663,14 +663,9 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
                   </button>
                 </div>
               </div>
-            </motion.div>
+            </m.div>
           ) : (
-            <motion.form
-              key="s2"
-              {...paneMotion}
-              className="grid gap-6 p-4 sm:p-6"
-              noValidate
-              onSubmit={submit}>
+            <m.form key="s2" {...paneMotion} className="grid gap-6 p-4 sm:p-6" noValidate onSubmit={submit}>
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background/70 px-4 py-3 text-sm">
                 <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5 text-foreground">
                   <span className="font-medium">{service.name}</span>
@@ -736,7 +731,7 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
               </div>
               <AnimatePresence initial={false}>
                 {codeSent && (
-                  <motion.div
+                  <m.div
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
@@ -759,7 +754,7 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
                         {copy.changeNumber}
                       </button>
                     </div>
-                  </motion.div>
+                  </m.div>
                 )}
               </AnimatePresence>
               <div className="flex justify-between">
@@ -771,7 +766,7 @@ export function BookingDemo({ content, locale }: { content: HomeContent["booking
                   {codeSent ? content.confirm : copy.sendCode}
                 </button>
               </div>
-            </motion.form>
+            </m.form>
           )}
         </AnimatePresence>
       </div>

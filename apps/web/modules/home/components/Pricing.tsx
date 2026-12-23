@@ -7,7 +7,7 @@ import {
   triggerHaptic,
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { ArrowRightIcon, CheckIcon } from "lucide-react";
 import { useState } from "react";
 import type { HomeContent } from "../home-content";
@@ -66,25 +66,21 @@ export function PricingPlans({
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
-        <motion.div
+        <m.div
           layout={!reducedMotion}
           transition={SPRINGS.default}
-          className="surface-card flex flex-col justify-between gap-8 rounded-[1.5rem] border border-border bg-card p-7 shadow-[var(--elev-md)] sm:p-9">
+          className="surface-elevated flex flex-col justify-between gap-8 rounded-[1.5rem] p-7 sm:p-9">
           <div className="grid gap-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="type-title-2">{tier.name}</h3>
-                <p className="type-footnote mt-1 text-muted-foreground">{tier.description}</p>
-              </div>
-              <span className="type-caption rounded-full bg-foreground/[0.07] px-3 py-1 font-medium font-mono">
-                {tier.badge}
-              </span>
+            <div className="grid gap-1.5">
+              <span className="type-overline text-muted-foreground">{tier.badge}</span>
+              <h3 className="type-title-2">{tier.name}</h3>
+              <p className="type-footnote text-pretty text-muted-foreground">{tier.description}</p>
             </div>
 
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
               <span className="relative inline-flex overflow-hidden font-semibold text-[2.75rem] leading-none tracking-[-0.035em] sm:text-[3.25rem]">
                 <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.span
+                  <m.span
                     key={period}
                     className="tnum"
                     initial={reducedMotion ? { opacity: 0 } : { y: "75%", opacity: 0 }}
@@ -92,7 +88,7 @@ export function PricingPlans({
                     exit={reducedMotion ? { opacity: 0 } : { y: "-75%", opacity: 0 }}
                     transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
                     {info.price}
-                  </motion.span>
+                  </m.span>
                 </AnimatePresence>
               </span>
               <span className="type-callout text-muted-foreground">{info.period}</span>
@@ -103,7 +99,7 @@ export function PricingPlans({
               )}
             </div>
 
-            <p className="type-footnote text-muted-foreground">{info.trial}</p>
+            <p className="type-footnote text-pretty text-muted-foreground">{info.trial}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -121,9 +117,9 @@ export function PricingPlans({
               {content.founderCta}
             </a>
           </div>
-        </motion.div>
+        </m.div>
 
-        <div className="surface-card flex flex-col justify-between gap-6 rounded-[1.5rem] border border-border bg-card p-7 shadow-[var(--elev-sm)] sm:p-9">
+        <div className="surface-card flex flex-col justify-between gap-6 rounded-[1.5rem] p-7 sm:p-9">
           <div className="grid gap-4">
             <h3 className="type-title-3">{content.includedTitle}</h3>
             <ul className="grid gap-3">

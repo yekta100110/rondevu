@@ -8,7 +8,7 @@ import {
   triggerHaptic,
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useEffect } from "react";
 
 export default function DryRunSuccessful() {
@@ -21,10 +21,10 @@ export default function DryRunSuccessful() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12 text-foreground">
-      <Reveal className="w-full max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-[var(--elev-md)] sm:p-10">
+      <Reveal className="surface-elevated w-full max-w-md rounded-2xl p-8 text-center sm:p-10">
         <div className="mb-5 flex justify-center">
           <svg viewBox="0 0 48 48" className="size-12 text-foreground" aria-hidden="true">
-            <motion.circle
+            <m.circle
               cx="24"
               cy="24"
               r="20"
@@ -36,7 +36,7 @@ export default function DryRunSuccessful() {
               transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}
               style={{ rotate: -90, transformOrigin: "center" }}
             />
-            <motion.path
+            <m.path
               d="M15.5 24.5 L21.5 30.5 L33 18.5"
               fill="none"
               stroke="currentColor"

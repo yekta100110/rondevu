@@ -9,7 +9,7 @@ import {
   triggerHaptic,
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useEffect } from "react";
 
 export interface BookingSuccessCardProps {
@@ -49,13 +49,16 @@ export function BookingSuccessCard({
       <main className="mx-auto w-full max-w-xl">
         <Reveal>
           <div
-            className="overflow-hidden rounded-2xl border border-border bg-card px-6 py-7 text-left shadow-[var(--elev-md)] sm:px-8 sm:py-8"
+            className="surface-elevated overflow-hidden rounded-2xl px-6 py-7 text-left sm:px-8 sm:py-8"
             role="dialog"
             aria-modal="true"
             aria-labelledby="modal-headline">
             <div className="flex justify-center">
-              <svg viewBox="0 0 48 48" className="size-12 text-[var(--brand-ink,var(--foreground))]" aria-hidden="true">
-                <motion.circle
+              <svg
+                viewBox="0 0 48 48"
+                className="size-12 text-[var(--brand-ink,var(--foreground))]"
+                aria-hidden="true">
+                <m.circle
                   cx="24"
                   cy="24"
                   r="20"
@@ -67,7 +70,7 @@ export function BookingSuccessCard({
                   transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}
                   style={{ rotate: -90, transformOrigin: "center" }}
                 />
-                <motion.path
+                <m.path
                   d="M15.5 24.5 L21.5 30.5 L33 18.5"
                   fill="none"
                   stroke="currentColor"
@@ -85,7 +88,9 @@ export function BookingSuccessCard({
                 {t("meeting_is_scheduled")}
               </h1>
 
-              <p className="type-body mt-2 text-muted-foreground">{t("emailed_you_and_any_other_attendees")}</p>
+              <p className="type-body mt-2 text-muted-foreground">
+                {t("emailed_you_and_any_other_attendees")}
+              </p>
 
               <dl className="type-callout mt-7 grid grid-cols-3 gap-x-4 gap-y-4 border-border border-t pt-6 text-left rtl:text-right">
                 <dt className="font-medium text-muted-foreground">{t("what")}</dt>
@@ -126,7 +131,9 @@ export function BookingSuccessCard({
                   {attendeeName && (
                     <div>
                       <p className="font-medium">{attendeeName}</p>
-                      {attendeeEmail && <p className="type-footnote text-muted-foreground">{attendeeEmail}</p>}
+                      {attendeeEmail && (
+                        <p className="type-footnote text-muted-foreground">{attendeeEmail}</p>
+                      )}
                     </div>
                   )}
                 </dd>

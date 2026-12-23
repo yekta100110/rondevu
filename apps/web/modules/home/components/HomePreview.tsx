@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { AnimatePresence, LayoutGroup, m } from "framer-motion";
 import {
   ArrowUpRightIcon,
   BellIcon,
@@ -11,6 +11,7 @@ import {
   ClockIcon,
   CopyIcon,
   CreditCardIcon,
+  GiftIcon,
   LayersIcon,
   LayoutDashboardIcon,
   MessageCircleIcon,
@@ -31,6 +32,7 @@ import {
   CustomersPreviewBody,
   EventTypesPreviewBody,
   fmtMinutes,
+  IncentivesReviewsPreviewBody,
   type PreviewTab,
   StatsPreviewBody,
   StatusBadge,
@@ -61,8 +63,15 @@ const NAV_ITEMS: NavItemDef[] = [
   { id: "today", labelTr: "Ana Sayfa", labelEn: "Home", icon: LayoutDashboardIcon },
   { id: "bookings", labelTr: "Rezervasyonlar", labelEn: "Bookings", icon: CalendarIcon },
   { id: "customers", labelTr: "Müşteriler", labelEn: "Customers", icon: UserCheckIcon },
-  { id: "stats", labelTr: "İstatistik", labelEn: "Insights", icon: ChartNoAxesColumnIcon },
-  { id: "cash", labelTr: "Kasa", labelEn: "Cash", icon: CreditCardIcon },
+  {
+    id: "incentives-reviews",
+    labelTr: "İndirim & Yorum",
+    labelEn: "Discounts & Reviews",
+    icon: GiftIcon,
+    badge: "2",
+  },
+  { id: "stats", labelTr: "İstatistik", labelEn: "Statistics", icon: ChartNoAxesColumnIcon },
+  { id: "cash", labelTr: "Kasa", labelEn: "Cash & Ledger", icon: CreditCardIcon },
   { id: "event-types", labelTr: "Hizmetler", labelEn: "Services", icon: LayersIcon },
   { id: "availability", labelTr: "Müsaitlik", labelEn: "Availability", icon: ClockIcon },
   { id: "team", labelTr: "Ekip", labelEn: "Team", icon: UsersIcon, badge: "3" },
@@ -83,7 +92,7 @@ function Notifications({ items, now }: { items: HomeContent["preview"]["notifica
       className="pointer-events-none absolute -right-2 -bottom-6 z-10 w-[280px] sm:-right-6 sm:bottom-10"
       aria-live="polite">
       <AnimatePresence mode="popLayout">
-        <motion.div
+        <m.div
           key={i}
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.94, filter: "blur(6px)" }}
           animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
@@ -98,7 +107,7 @@ function Notifications({ items, now }: { items: HomeContent["preview"]["notifica
             <span className="type-caption tnum block truncate text-muted-foreground">{note.body}</span>
           </span>
           <span className="type-micro ml-auto self-start text-muted-foreground">{now}</span>
-        </motion.div>
+        </m.div>
       </AnimatePresence>
     </div>
   );
@@ -184,7 +193,7 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
 
         <div className="flex h-[560px] md:h-[620px]">
           {/* Real SideBar: .material-thick, collapsible 248px / 64px, flat nav list */}
-          <motion.aside
+          <m.aside
             initial={false}
             animate={{ width: collapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED }}
             transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
@@ -203,7 +212,7 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
                 aria-label="rOndevu"
                 className="tactile flex h-9 items-center justify-center rounded-[9px] px-1">
                 {collapsed ? (
-                  <span className="font-semibold text-base text-foreground tracking-[-0.04em]">rO</span>
+                  <Wordmark variant="mark" className="h-5 w-auto text-foreground" />
                 ) : (
                   <Wordmark className="h-[21px] w-auto text-foreground" />
                 )}
@@ -272,7 +281,7 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
                           : "text-foreground/65 hover:bg-foreground/[0.045] hover:text-foreground dark:text-foreground/70 dark:hover:bg-white/[0.05]"
                       }`}>
                       {active && (
-                        <motion.span
+                        <m.span
                           layoutId="home-preview-sidebar-active"
                           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
                           className={DESKTOP_ACTIVE_PILL_CLASS}
@@ -329,7 +338,7 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
                       className="tactile flex size-6 shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground active:scale-95 dark:hover:bg-white/[0.08]">
                       <AnimatePresence mode="wait" initial={false}>
                         {copied ? (
-                          <motion.span
+                          <m.span
                             key="check"
                             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
                             animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
@@ -337,9 +346,9 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
                             transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
                             className="flex items-center justify-center text-[var(--signal-ok)]">
                             <CheckIcon className="size-3.5" />
-                          </motion.span>
+                          </m.span>
                         ) : (
-                          <motion.span
+                          <m.span
                             key="copy"
                             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
                             animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
@@ -347,7 +356,7 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
                             transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
                             className="flex items-center justify-center">
                             <CopyIcon className="size-3.5" />
-                          </motion.span>
+                          </m.span>
                         )}
                       </AnimatePresence>
                     </button>
@@ -394,12 +403,12 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
                 </div>
               </div>
             </LayoutGroup>
-          </motion.aside>
+          </m.aside>
 
           {/* Floating rounded main workspace canvas matching Shell.tsx */}
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background md:my-2 md:mr-2 md:rounded-[14px] md:ring-1 md:ring-[var(--hairline)] md:shadow-[var(--elev-sm)]">
             {/* DesktopTopBarContainer parity */}
-            <header className="material-regular hidden h-14 shrink-0 items-center justify-between gap-3 border-border/60 border-b px-5 md:flex lg:px-6">
+            <header className="material-regular hidden h-14 shrink-0 items-center justify-between gap-3 border-border/50 border-b px-5 md:flex lg:px-6">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="type-footnote truncate font-medium text-muted-foreground">
                   {activeTitle}
@@ -435,7 +444,7 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
             {/* Scrollable View Body */}
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-5 lg:p-6">
               <AnimatePresence mode="wait" initial={false}>
-                <motion.div
+                <m.div
                   key={activeTab}
                   initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(3px)" }}
                   animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" }}
@@ -454,6 +463,8 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
                     <BookingsPreviewBody locale={locale} />
                   ) : activeTab === "customers" ? (
                     <CustomersPreviewBody locale={locale} />
+                  ) : activeTab === "incentives-reviews" ? (
+                    <IncentivesReviewsPreviewBody locale={locale} />
                   ) : activeTab === "stats" ? (
                     <StatsPreviewBody locale={locale} onNavigate={setActiveTab} />
                   ) : activeTab === "cash" ? (
@@ -465,7 +476,7 @@ export function HomePreview({ content, locale }: { content: HomeContent["preview
                   ) : (
                     <TeamPreviewBody locale={locale} />
                   )}
-                </motion.div>
+                </m.div>
               </AnimatePresence>
             </div>
           </div>

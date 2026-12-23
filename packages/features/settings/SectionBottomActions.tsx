@@ -1,13 +1,17 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
-
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import classNames from "@rondevu/ui/classNames";
 import { Button } from "@rondevu/ui/components/button";
-import { REDUCED_TRANSITION, SPRINGS, triggerHaptic, useAccessibilityPrefs } from "@rondevu/ui/components/fluid";
-import { motion } from "framer-motion";
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
+import { m } from "framer-motion";
+import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // The form's own submit button decides the bar's state: while it is disabled there is nothing to save,
 // so the translucent save bar retreats with a critically damped spring and rises when dirty (docs/design-system.md §12, §18.4).
@@ -42,7 +46,7 @@ const SectionBottomActions = ({
   }, [children]);
 
   return (
-    <motion.div
+    <m.div
       ref={barRef}
       initial={false}
       animate={
@@ -80,7 +84,7 @@ const SectionBottomActions = ({
         </>
       )}
       {children}
-    </motion.div>
+    </m.div>
   );
 };
 

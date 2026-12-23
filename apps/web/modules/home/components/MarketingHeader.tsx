@@ -9,7 +9,7 @@ import {
   triggerHaptic,
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
-import { motion, useMotionValueEvent, useScroll } from "framer-motion";
+import { m, useMotionValueEvent, useScroll } from "framer-motion";
 import { ArrowRightIcon, MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -27,9 +27,9 @@ export interface MarketingHeaderProps {
 }
 
 export const primaryButtonClass =
-  "tactile group inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 type-callout font-medium text-primary-foreground shadow-[var(--elev-sm)] transition-[transform,background-color,box-shadow] duration-150 hover:bg-primary/90 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "tactile group inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 type-callout font-medium text-primary-foreground shadow-[inset_0_0.5px_0_oklch(1_0_0/22%),var(--elev-sm)] transition-[transform,background-color,box-shadow] duration-150 hover:bg-primary/92 hover:shadow-[inset_0_0.5px_0_oklch(1_0_0/26%),var(--elev-md)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const outlineButtonClass =
-  "tactile inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border bg-card/80 px-4 type-callout font-medium text-foreground backdrop-blur-md transition-[transform,background-color,border-color] duration-150 hover:bg-accent active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "tactile surface-interactive inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border bg-card/85 px-4 type-callout font-medium text-foreground backdrop-blur-md transition-[transform,background-color,border-color,box-shadow] duration-150 hover:bg-accent active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export function MarketingHeader({
   locale,
@@ -60,7 +60,7 @@ export function MarketingHeader({
 
   return (
     <>
-      <motion.div
+      <m.div
         initial={reducedMotion ? { opacity: 0 } : { y: -12, opacity: 0 }}
         animate={reducedMotion ? { opacity: 1 } : { y: 0, opacity: 1 }}
         transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
@@ -113,7 +113,7 @@ export function MarketingHeader({
             </div>
           </div>
         </ScrollEdgeBar>
-      </motion.div>
+      </m.div>
 
       <FluidSheet
         open={menuOpen}

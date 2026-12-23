@@ -7,7 +7,7 @@ import {
   triggerHaptic,
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import {
   CheckIcon,
   ClockIcon,
@@ -42,12 +42,12 @@ function FeatureCard({
   const { reducedMotion } = useAccessibilityPrefs();
   const cappedDelay = Math.min(delay, 0.16);
   return (
-    <motion.article
+    <m.article
       initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
       whileInView={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-24px", amount: "some" }}
       transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.reposition, delay: cappedDelay }}
-      className={`group relative flex flex-col justify-between overflow-hidden rounded-[1.5rem] border border-border bg-card p-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:border-foreground/15 [@media(hover:hover)]:hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 sm:p-7 [box-shadow:inset_0_0.5px_0_oklch(1_0_0/11%),var(--elev-sm)] hover:[box-shadow:inset_0_0.5px_0_oklch(1_0_0/20%),var(--elev-md)] ${className}`}>
+      className={`surface-card group relative flex flex-col justify-between overflow-hidden rounded-[1.5rem] p-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:border-foreground/15 [@media(hover:hover)]:hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 sm:p-7 hover:[box-shadow:inset_0_0.5px_0_oklch(1_0_0/20%),var(--elev-md)] ${className}`}>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-foreground/[0.035] opacity-0 blur-3xl transition-opacity duration-300 group-hover:opacity-100"
@@ -56,16 +56,13 @@ function FeatureCard({
       <div className="relative mb-6">{children}</div>
 
       <div className="relative grid gap-1.5">
-        {badge ? (
-          <span className="mb-0.5 inline-flex w-fit items-center gap-1.5 font-sans text-[12px] font-medium text-muted-foreground antialiased">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-foreground/50" />
-            {badge}
-          </span>
-        ) : null}
+        {badge ? <span className="type-overline mb-0.5 text-muted-foreground">{badge}</span> : null}
         <h3 className="type-title-3 text-[1.0625rem]">{title}</h3>
-        <p className="type-footnote max-w-[44ch] leading-relaxed text-muted-foreground">{description}</p>
+        <p className="type-footnote text-pretty max-w-[44ch] leading-relaxed text-muted-foreground">
+          {description}
+        </p>
       </div>
-    </motion.article>
+    </m.article>
   );
 }
 
@@ -220,7 +217,7 @@ function TeamRosterStage({ locale }: { locale: Locale }) {
                 active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
               }`}>
               {active && (
-                <motion.span
+                <m.span
                   layoutId="feature-team-active"
                   transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
                   className="absolute inset-0 rounded-xl border border-foreground/15 bg-card shadow-[var(--elev-sm)]"
@@ -376,7 +373,7 @@ function GroupRecurringStage({ locale }: { locale: Locale }) {
                     active ? "font-medium text-background" : "text-muted-foreground hover:text-foreground"
                   }`}>
                   {active && (
-                    <motion.span
+                    <m.span
                       layoutId="feature-recurring-cadence"
                       transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
                       className="absolute inset-0 rounded-md bg-foreground"
