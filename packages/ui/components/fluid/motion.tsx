@@ -9,9 +9,15 @@ import { REDUCED_TRANSITION, SPRINGS, useAccessibilityPrefs } from "../../lib/fl
  * Provides LazyMotion features (domMax for layoutId springs) for `m.*` fluid components,
  * enforces critically damped default springs, and honors OS reduced-motion preference.
  */
-export function MotionProvider({ children }: { children: React.ReactNode }) {
+export function MotionProvider({
+  children,
+  strict = false,
+}: {
+  children: React.ReactNode;
+  strict?: boolean;
+}) {
   return (
-    <LazyMotion features={domMax}>
+    <LazyMotion features={domMax} strict={strict}>
       <MotionConfig reducedMotion="user" transition={SPRINGS.default}>
         {children}
       </MotionConfig>

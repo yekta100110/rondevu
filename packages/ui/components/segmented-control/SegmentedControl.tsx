@@ -1,7 +1,7 @@
 "use client";
 
 import classNames from "@rondevu/ui/classNames";
-import { LayoutGroup, motion } from "framer-motion";
+import { LayoutGroup, m } from "framer-motion";
 import * as React from "react";
 import { REDUCED_TRANSITION, SPRINGS, triggerHaptic, useAccessibilityPrefs } from "../../lib/fluid-motion";
 
@@ -58,11 +58,11 @@ const SegmentedControl = <T extends string>({
                   disabled ? "pointer-events-none opacity-40" : "cursor-pointer"
                 )}>
                 {isActive && (
-                  <motion.span
+                  <m.span
                     layoutId={`seg-pill-${groupId}`}
                     aria-hidden="true"
                     transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
-                    className="bg-default ring-default/70 absolute inset-0 -z-10 rounded-[0.52rem] shadow-[var(--elev-sm)] ring-1"
+                    className="bg-default ring-default/70 absolute inset-0 -z-10 rounded-[0.52rem] shadow-[inset_0_0.5px_0_var(--surface-rim),var(--elev-sm)] ring-1"
                   />
                 )}
                 <input

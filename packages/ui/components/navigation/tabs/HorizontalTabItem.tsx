@@ -3,7 +3,7 @@
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { useUrlMatchesCurrentUrl } from "@rondevu/lib/hooks/useUrlMatchesCurrentUrl";
 import classNames from "@rondevu/ui/classNames";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import Link from "next/link";
 import { REDUCED_TRANSITION, SPRINGS, triggerHaptic, useAccessibilityPrefs } from "../../../lib/fluid-motion";
 import { Avatar } from "../../avatar";
@@ -65,10 +65,10 @@ const HorizontalTabItem = ({
       data-testid={`horizontal-tab-${props["data-testid"]}`}
       aria-current={isCurrent ? "page" : undefined}>
       {isCurrent && (
-        <motion.span
+        <m.span
           layoutId="horizontal-tab-pill"
           aria-hidden="true"
-          className="bg-default ring-default/70 absolute inset-0 rounded-[0.52rem] shadow-[var(--elev-sm)] ring-1"
+          className="bg-default ring-default/70 absolute inset-0 rounded-[0.52rem] shadow-[inset_0_0.5px_0_var(--surface-rim),var(--elev-sm)] ring-1"
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
         />
       )}

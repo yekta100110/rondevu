@@ -42,7 +42,7 @@ function TabsList({
           "-translate-y-(--active-tab-bottom) absolute bottom-0 left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) transition-[width,height,translate] duration-240 ease-[var(--ease-tactile,cubic-bezier(0.2,0,0,1))]",
           variant === "underline"
             ? "data-[orientation=vertical]:-translate-x-px z-10 bg-primary data-[orientation=horizontal]:h-0.5 data-[orientation=vertical]:w-0.5 data-[orientation=horizontal]:translate-y-px"
-            : "-z-1 rounded-[0.52rem] bg-card shadow-[var(--elev-sm)] ring-1 ring-border/70"
+            : "-z-1 rounded-[0.52rem] bg-card shadow-[inset_0_0.5px_0_var(--surface-rim),var(--elev-sm)] ring-1 ring-border/70"
         )}
         data-slot="tab-indicator"
       />

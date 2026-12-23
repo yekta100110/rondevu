@@ -394,7 +394,7 @@ export function FluidSheet({
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
         className={classNames(
-          "pointer-events-auto relative z-10 flex flex-col border-default bg-popover shadow-[var(--elev-xl)]",
+          "material-thick pointer-events-auto relative z-10 flex flex-col border-default",
           isBottom
             ? "max-h-[90svh] w-full max-w-xl rounded-t-[1.75rem] border-x border-t"
             : isLeft
@@ -453,11 +453,24 @@ export function FluidSheet({
           </div>
         )}
 
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6">
+        <div
+          ref={scrollRef}
+          className={classNames(
+            "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6",
+            isBottom && !footer ? "pb-[max(1.25rem,env(safe-area-inset-bottom))]" : "pb-5"
+          )}>
           {children}
         </div>
 
-        {footer && <div className="border-default shrink-0 border-t px-5 py-4 sm:px-6">{footer}</div>}
+        {footer && (
+          <div
+            className={classNames(
+              "border-default shrink-0 border-t px-5 py-4 sm:px-6",
+              isBottom && "pb-[max(1rem,env(safe-area-inset-bottom))]"
+            )}>
+            {footer}
+          </div>
+        )}
       </m.div>
     </div>,
     document.body

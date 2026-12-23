@@ -315,5 +315,32 @@ describe("Apple Design Fluid Motion & Gesture Core", () => {
       expect(bar.getAttribute("data-scrolled")).toBe("true");
       expect(bar.className).toContain("material-regular");
     });
+
+    it("renders fluid controls cleanly inside <MotionProvider strict>", () => {
+      const onChange = vi.fn();
+      render(
+        <MotionProvider strict>
+          <FluidSegmentedControl
+            value="monthly"
+            onChange={onChange}
+            options={[
+              { value: "monthly", label: "Aylık" },
+              { value: "yearly", label: "Yıllık" },
+            ]}
+          />
+          <SegmentedControl
+            value="7d"
+            onChange={onChange}
+            data={[
+              { value: "7d", label: "7 gün" },
+              { value: "30d", label: "30 gün" },
+            ]}
+          />
+        </MotionProvider>
+      );
+
+      expect(screen.getByRole("tablist")).toBeTruthy();
+      expect(screen.getByRole("radiogroup")).toBeTruthy();
+    });
   });
 });

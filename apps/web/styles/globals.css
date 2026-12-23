@@ -519,7 +519,11 @@ html.light [data-framer-root] {
   input,
   select,
   textarea,
-  .bg-card {
+  .bg-card,
+  .surface-card,
+  .surface-elevated,
+  .surface-interactive,
+  .hairline-rim {
     border-color: var(--border-strong, var(--foreground));
   }
   :is(a, button, input, select, textarea, [tabindex]):focus-visible {

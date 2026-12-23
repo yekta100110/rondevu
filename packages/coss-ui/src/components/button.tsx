@@ -31,7 +31,7 @@ const buttonVariants = cva(
       },
       variant: {
         default:
-          "border-transparent bg-primary text-primary-foreground shadow-[var(--elev-sm)] [:hover,[data-pressed]]:bg-primary/88",
+          "border-transparent bg-primary text-primary-foreground shadow-[inset_0_0.5px_0_var(--surface-rim),var(--elev-sm)] [:hover,[data-pressed]]:bg-primary/88",
         destructive:
           "border-transparent bg-destructive/12 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 [:hover,[data-pressed]]:bg-destructive/22",
         "destructive-outline":
@@ -40,7 +40,7 @@ const buttonVariants = cva(
           "border-transparent text-foreground data-pressed:bg-accent/80 [:hover,[data-pressed]]:bg-accent/80",
         link: "border-transparent underline-offset-4 [:hover,[data-pressed]]:underline",
         outline:
-          "border-border bg-card/80 bg-clip-padding text-foreground dark:border-input dark:bg-input/30 [:hover,[data-pressed]]:bg-accent/80",
+          "border-border bg-card/80 bg-clip-padding text-foreground shadow-[inset_0_0.5px_0_var(--surface-rim)] dark:border-input dark:bg-input/30 [:hover,[data-pressed]]:bg-accent/80",
         secondary:
           "border-transparent bg-secondary text-secondary-foreground [:hover,[data-pressed]]:bg-accent",
       },

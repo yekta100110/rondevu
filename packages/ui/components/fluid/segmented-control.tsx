@@ -107,7 +107,7 @@ export function FluidSegmentedControl<T extends string>({
               <m.span
                 layoutId={pillId}
                 transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
-                className="bg-default ring-default/70 absolute inset-0 -z-10 rounded-[0.52rem] shadow-[var(--elev-sm)] ring-1"
+                className="bg-default ring-default/70 absolute inset-0 -z-10 rounded-[0.52rem] shadow-[inset_0_0.5px_0_var(--surface-rim),var(--elev-sm)] ring-1"
               />
             )}
             <span>{opt.label}</span>

@@ -62,13 +62,14 @@ export const buttonClasses = cva(
         primary: [
           "bg-brand-default",
           "text-brand",
-          "shadow-[var(--elev-sm)]",
+          "shadow-[inset_0_0.5px_0_var(--surface-rim),var(--elev-sm)]",
           "not-disabled:hover:bg-brand-default/88",
         ],
         secondary: [
           "bg-default",
           "text-emphasis",
           "border-default",
+          "shadow-[inset_0_0.5px_0_var(--surface-rim)]",
           "not-disabled:hover:bg-subtle",
           "aria-expanded:bg-subtle",
           "dark:bg-subtle/40",

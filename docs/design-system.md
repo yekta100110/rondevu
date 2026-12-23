@@ -1,7 +1,7 @@
 # rOndevu Apple Design Sistemi — Tek Kaynak Spesifikasyon
 
-> **Durum:** Kesinleşmiş Mimari Spesifikasyon (YEK-20 / YEK-21 / YEK-22 — Faz 1 & Faz 2A)
-> **Birincil Anayasa:** `/home/yekta/brain/skills/apple-design/SKILL.md` (§1–§17)
+> **Durum:** Kesinleşmiş Mimari Spesifikasyon (YEK-20 / YEK-21 / YEK-22 + **YEK-260 Tasarım Zirvesi Faz 1**)
+> **Birincil Anayasa:** `/home/yekta/brain/skill-library/design/apple-design/SKILL.md` (§1–§17)
 > **Marka & Ürün Çerçevesi:** `/home/yekta/brain/brand.md` ve `/home/yekta/brain/projects/rondevu.md` (§3–§4)
 > **Referans İnteraktif Prototip:** `/home/yekta/atolye/rondevu-design`
 > **Kapsam:** rOndevu'nun tüm yüzeyleri (Pazarlama, Fiyatlandırma, Yasal, Kimlik/Onboarding/Faturalama, Panel/Shell, Ayarlar/Admin/Apps/Video, Herkese Açık Bireysel & Ekip Randevu, Erteleme ve Embed).
@@ -466,3 +466,99 @@ Mimar Faz 2'de her ekranı taşırken şu kapıdan geçirir:
 - [ ] `prefers-reduced-motion`, `prefers-reduced-transparency` ve `prefers-contrast: more` test edildi.
 - [ ] Pazarlama/fiyat/iletişim metinleri `projects/rondevu.md` §4 ile %100 tutarlı (`990 TL/ay`, `9.900 TL/yıl`, `0552 119 19 87`, `destek@rondevu.org`, API/white-label ve yasaklı terim yok).
 - [ ] Açık ve koyu temada masaüstü (`1440px`) + mobil (`390px`) görsel kalite kontrolü geçti.
+
+---
+
+## 20. YEK-260 Tasarım Zirvesi — Bütünsel Mimari & Uygulama Reçeteleri (Faz 1 → Faz 2 & Faz 3)
+
+> **Kapsam Notu:** Yekta'nın YEK-260 talebi doğrultusunda (yalnızca bu görev kapsamında) tasarım kapsam sınırı kaldırılmıştır. Hedef, rOndevu'nun **5 ana yüzey grubunun tamamını** Linear / Apple / Stripe seviyesinde mimari, tipografik ve fiziksel kusursuzluğa taşımaktır.
+> Bu bölüm Faz 1 çekirdek yükseltmesini belgeler ve **Faz 2 (Panel, Onboarding, Mobil)** ile **Faz 3 (Pazarlama, Fiyatlandırma, Yasal, Herkese Açık Randevu/Ekip/Yorum)** için dosya ve bileşen bazlı uygulanabilir uygulama reçetelerini tanımlar.
+
+### 20.1 Zirve Mimari Katmanları (Çekirdek Sözleşme)
+
+1. **Heykelsi Koyu-Öncelikli Yüzey Merdiveni (Sculptural Surface Ladder):**
+   - Zemin ve kartlar birbirine yapışık düz gri bloklar değil, ince ışık yakalayan optik katmanlardır:
+     - **Seviye 0 — Zemin (`--surface-canvas` / `--background`):** Koyu `oklch(0.115 0.004 260)` (`~#111214`), açık `oklch(0.988 0.002 260)`.
+     - **Seviye 1 — Yapısal Ray (`--surface-subtle` / `--sidebar`):** Koyu `oklch(0.132 0.004 260)`, açık `oklch(0.962 0.003 260)`.
+     - **Seviye 2 — Çalışma Kartı (`--card` / `.surface-card`):** Koyu `oklch(0.165 0.005 260)`, açık `oklch(1 0 0)` + `1px solid var(--border)` + üst kenar specular ışık çizgisi (`inset 0 0.5px 0 var(--surface-rim)`).
+     - **Seviye 3 — Yükseltilmiş Yüzey (`--surface-elevated` / `.surface-elevated`):** Koyu `oklch(0.195 0.006 260)`, açık `oklch(0.998 0.001 260)` + `inset 0 0.5px 0 var(--surface-rim-strong)` + `--elev-md`.
+     - **Seviye 4 — Translucent Krom & Katmanlar (`.material-thick`, `.material-regular`, `.material-thin`):** İki açık cam katman asla üst üste binmez.
+   - **Etkileşimli Yüzeyler (`.surface-interactive`):** Hover'da kenar kontrastı artar (`--border-strong`), `pointerdown` anında `scale(0.97)` ile anında dokunsal karşılık verir.
+2. **Optik Tipografi & Sayısal Disiplin:**
+   - Çekirdek ölçeğe ek olarak **`.type-kpi`** (`clamp(1.375rem, 2.2vw, 1.875rem)`, `leading 1.08`, `tracking -0.032em`, `weight 620`, `tabular-nums`) ve **`.type-overline`** (`0.6875rem`, `tracking +0.06em`, `weight 550`, üst başlık ayrımı — hap/pill rozet yerine yalın tipografi) zorunlu standarttır.
+   - Gövde paragraflarında `text-wrap: pretty` (`.text-pretty`), başlıklarda `text-wrap: balance` (`.text-balance`), tüm rakam/saat/tutar/sayaç alanlarında `.tnum` kullanılır.
+   - 4px / 8px yapısal boşluk ritmi: sayfa kabuğu `gap-6` (`24px`), bölüm içi `gap-4` (`16px`), kart içi başlık-içerik `gap-3` (`12px`), kontrol içi `gap-2` (`8px`).
+3. **`<LazyMotion strict>` & `m.*` Sıfır-İhlal Kuralı:**
+   - `@rondevu/ui` içindeki tüm animasyonlu bileşenler (`FluidSheet`, `OriginPopover`, `CommandPalette`, `FluidSegmentedControl`, `SegmentedControl`, `HorizontalTabItem`, `StageProvider`, `Reveal`, `WordsIn`) `%100` `m.*` kullanır ve `<LazyMotion strict features={domMax}>` içinde hatasız çalışır.
+   - **Faz 2 & Faz 3 Zorunlu Göç:** `apps/web/modules/*` altında kalan tüm `import { motion } from "framer-motion"` kullanımları `import { m } from "framer-motion"` (`<m.div>`, `<m.span>`, `<m.circle>`, `<m.path>` vb.) olarak dönüştürülecek; dönüşüm tamamlandığında `MotionProvider` üzerinde `strict` etkinleştirilecektir.
+4. **Sıfır AI Slop & Değişmez Ürün Korumaları:**
+   - Jenerik kart yığını, abartılı pazarlama rozetleri, hap (pill) rozet spam'i, `01 / 02` numara kutuları, "10 ay fiyatına 12 ay" veya her butonda "7 gün ücretsiz başla" tekrarı **kesinlikle yasaktır**.
+   - **Marka İzolasyonu:** Yönetim paneli `%100` rafine monokrom kalır; işletme marka rengi (`--brand`) yalnızca `.brand-scope` taşıyan herkese açık randevu yüzeylerinde uygulanır.
+   - **Doğal Türkçe:** Kullanıcıya dönük metinlerde `Katılmadı` (Gelmedi yerine), `Alacak` (Veresiye yerine), `Randevu / Hizmet`, `Ofis Dışı / İzinlerim` kullanılır; dahili teknik izler (`@sms.rondevu.*`, enum kodları) ve `AGENTS.md` yasaklı kelimesi asla gösterilmez.
+
+---
+
+### 20.2 Yüzey Grubu 1 — Pazarlama, Fiyatlandırma & Yasal (Faz 3 Reçetesi)
+
+| Dosya / Bileşen | Zirve Tasarım Reçetesi (Somut Uygulama) |
+| :--- | :--- |
+| `apps/web/modules/home/components/MarketingHeader.tsx` | Sabit üst çizgi yerine `ScrollEdge` + `.material-regular`; `scroll=0` iken tamamen şeffaf, kaydırınca specular üst kenarlı cam şerit. Yalın `rOndevu` wordmark, en fazla 3–4 doğrudan bağlantı, tek birincil CTA (spam yok). `motion.div` → `m.div`. |
+| `apps/web/modules/home/components/Hero.tsx` & `DayRing.tsx` | Başlık `.type-display` (maks 22ch, dengeli kırılım), alt metin `.type-body` (`48ch`, `.text-pretty`), başlık üstü eyebrow pill **yok**. `DayRing` arkada düşük kontrastlı dingin atmosfer katmanı (reduced-motion'da sabit). Panel çerçevesi `.surface-elevated` + hairline rim + scroll perspektifi (`m.div`). |
+| `apps/web/modules/home/components/HomePreview.tsx` & `HomePreviewPages.tsx` | **1:1 Landing ↔ Gerçek Panel Paritesi (Zorunlu):** Sidebar genişliği (`248px`/`64px`), aktif hap stili (specular rim + koyu cam dolgu), menü adları (*Bugün, Randevular, Müşteriler, İstatistik, Kasa, Hizmetler, Müsaitlik, Ekip, İndirim & Yorum*), 4'lü `.type-kpi` + `.tnum` kartları, zaman çizelgesi ve koyu tema yüzey merdiveni gerçek `SideBar.tsx` + `home-view.tsx` ile birebir aynı olmalıdır. Tüm `motion.*` → `m.*`. |
+| `apps/web/modules/home/components/FeatureTour.tsx` & `Sections.tsx` | `01 / 02` numara kutuları ve boş metin kartları yasak; 6 çekirdek yetenek etkileşimli görsel önizleme + kısa doğal Türkçe açıklama ile sunulur. API/Webhook veya White-label vaadi kesinlikle yok. `motion.*` → `m.*`. |
+| `apps/web/modules/home/components/BookingDemo.tsx` | Gerçek herkese açık randevu akışıyla (`Booker.tsx`) görsel ve etkileşim paritesi: simetrik yönlü adım geçişi (`m.div`), anlık saat seçimi, telefon OTP önizlemesi, onayda çizilen SVG halka. |
+| `apps/web/modules/home/components/Pricing.tsx`, `apps/web/modules/pricing/pricing-view.tsx`, `apps/web/modules/plan-bilgi/plan-bilgi-view.tsx` | `FluidSegmentedControl` ile **Aylık `990 TL / ay`** vs **Yıllık `9.900 TL / yıl`** (**2 ay ücretsiz**, aylık karşılığı `825 TL` — "10 ay fiyatına 12 ay" klişesi yasak). Tek tam paket, tüm özellikler (Özel Alan Adı/CNAME dahil) birebir eşit; 7 günlük kartlı ücretsiz deneme tek ve sakin bir not olarak belirtilir. |
+| `apps/web/modules/legal/privacy-view.tsx`, `tos-view.tsx`, `MarketingFooter.tsx` | `62ch` okuma kolonu, `.type-title-1` / `.type-title-3` / `.type-body` editoryal hiyerarşi, `.surface-card` içinde doğrulanmış iletişim künyesi (`0552 119 19 87`, `destek@rondevu.org`, WhatsApp); sahte adres veya şirket unvanı yok. |
+
+---
+
+### 20.3 Yüzey Grubu 2 — Herkese Açık Randevu, Ekip & Müşteri Yorum Sayfaları (Faz 3 Reçetesi)
+
+| Dosya / Bileşen | Zirve Tasarım Reçetesi (Somut Uygulama) |
+| :--- | :--- |
+| `apps/web/modules/bookings/components/Booker.tsx`, `BookerStepper.tsx`, `AvailableTimes.tsx`, `EventMeta.tsx` | Kök `.brand-scope` izolasyonu (`--brand`, `--brand-ink`, `--brand-fg`). `Booker` içindeki `<LazyMotion strict>` korunur; tüm alt bileşenler `%100` `m.*` kullanır. Hizmet/saat kartları `.surface-interactive` + `.tnum` saat ızgarası; seçili saatte katı `--brand` dolgu + `selection` haptik. Masaüstünde sağ özet kartı `items-stretch` eşit boy + `.surface-elevated`; mobilde altta `.material-regular` yapışkan özet çubuğu (dokununca `FluidSheet`). |
+| `apps/web/modules/team/views/team-public-booking-view.tsx` | İşletme ayarlı akış sırası (`Personel ↔ Hizmet → Zaman → Bilgiler`), "Fark etmez" seçeneği ilk sırada dingin kart olarak. Personel avatarları + süre/fiyat `.tnum` hizalı. Adım geçişleri yönle simetrik (`±x`, `SPRINGS.default`). |
+| `apps/web/modules/users/views/users-public-view.tsx`, `users-type-public-view.tsx` | İşletme profil başlığı: kapak şeridinde kontrollü `--brand` tonu, net çalışma/konum/puan özeti, hizmet listesinde fiyat ve indirim (`displayPrice`) yüksek kontrastlı ama abartısız `.tnum` gösterimi. |
+| `apps/web/modules/bookings/components/BookingSuccessCard.tsx`, `apps/web/app/reschedule/[uid]/page.tsx` | Onayda çizilen SVG halka (`m.circle` / `m.path`) + `success` haptik; takvime ekle ve WhatsApp/SMS bilgilendirme özeti net tek kartta. Ertelemede eski saat üstü çizili, yeni saat vurgulu karşılaştırmalı özet. |
+| `apps/web/modules/reviews/ReviewsDrawer.tsx` | `FluidSheet` (`side="responsive"`) içinde ortalama puan `.type-kpi` + `.tnum`, yıldız dağılım çubukları ve yalın müşteri yorum kartları; kaydırılabilir alanda `.scroll-edge-mask-y`. |
+
+---
+
+### 20.4 Yüzey Grubu 3 — Bireysel & Ekip Onboarding, Kimlik & Faturalama (Faz 2 Reçetesi)
+
+| Dosya / Bileşen | Zirve Tasarım Reçetesi (Somut Uygulama) |
+| :--- | :--- |
+| `apps/web/modules/onboarding/getting-started/onboarding-view.tsx`, `apps/web/modules/getting-started/[[...step]]/onboarding-view.tsx` | Odaklı tek kolon `.surface-elevated` kabuk (maks `32rem`–`38rem`), üstte ince kesintisiz ilerleme çizgisi (kaba numaralı adım kutuları yerine). İleri/geri adımlar simetrik `m.section` geçişi (`SPRINGS.default`). Tüm alanlarda anlık inline doğrulama. |
+| `apps/web/modules/onboarding/team/team-onboarding-view.tsx`, `apps/web/modules/onboarding/components/AccountSwitchWizard.tsx`, `OnboardingCard.tsx` | Bireysel ↔ Ekip modu seçiminde net 2'li `.surface-interactive` kart (ikon + tek cümle fark, pazarlama jargonu yok). Personel ekleme/slug önizlemesi `.tnum` ve anlık uygunluk geri bildirimi. Tüm `motion.*` → `m.*`. |
+| `apps/web/modules/auth/components/AuthShell.tsx`, `login-view.tsx`, `forgot-password-view.tsx`, `verify-view.tsx`, `apps/web/modules/signup-view.tsx` | Koyu-öncelikli dingin tuval ortasında hairline rim'li `.surface-elevated` kart, üstte yalın `rOndevu` wordmark. Demo sahiplenme (`/auth/forgot-password`) akışında sakin bağlam notu. 6 haneli OTP girişinde otomatik odak + doğrulama anında `m.circle`/`m.path` onay halkası + haptik. |
+| `apps/web/modules/billing/billing-success-view.tsx`, `apps/web/modules/upgrade/upgrade-view.tsx` | `990 TL / ay` ve `9.900 TL / yıl` tek gerçek fiyat özeti, 7 gün ücretsiz deneme açıklaması, başarıda sade onay halkası (`m.*`) ve doğrudan panele dönüş CTA'sı. |
+
+---
+
+### 20.5 Yüzey Grubu 4 — Yönetim Paneli (Faz 2 Reçetesi)
+
+> **Değişmez Panel Kuralı:** Panelin tamamı rafine monokromdur. Renk yalnızca durum noktalarında (onaylı, bekliyor, iptal/hata) ve yıkıcı eylemde kontrollü kullanılır; işletme marka rengi panele asla sızmaz.
+
+| Modül / Dosya | Zirve Tasarım Reçetesi (Somut Uygulama) |
+| :--- | :--- |
+| **Shell & Navigasyon:** `apps/web/modules/shell/{Shell,SideBar,TopNav,Kbar}.tsx`, `components/{PublicPagePill,WorkspaceSwitcher,Wordmark}.tsx` | `SideBar`: `.material-thick` yapısal cam, üstte ortalı `rOndevu` wordmark (daraltınca kutusuz `r`), aktif öğede specular rim'li `m.span` (`layoutId`) hap. `TopNav`: `ScrollEdge` + `.material-regular` (sert `border-b` yok), `⌘K` `CommandPalette` tetikleyicisi, tek tıkla herkese açık sayfa bağlantısı (`PublicPagePill`). `StageProvider` ana çalışma alanını sararak modal çekmecelerde `scale(0.972)` derinlik hissi verir. |
+| **Bugün (`/bugun`):** `apps/web/modules/dashboard/views/home-view.tsx`, `components/{primitives,today-parts,no-scroll-timeline,team-day-schedule,manual-booking-sheet}.tsx` | Üstte 4'lü kompakt KPI şeridi (`.surface-card`, `.type-kpi`, `.tnum`, gereksiz ikon çerçevesi yok). Orta alanda `no-scroll-timeline` / `team-day-schedule` saat çizgisi + mevcut saat göstergesi; masaüstünde sağda **scrim'siz paralel detay paneli**, mobilde 1:1 sürüklenebilir `FluidSheet`. Yeni randevu `manual-booking-sheet` `FluidSheet` ile. Durum etiketleri doğal Türkçe (`Katılmadı`, `Onaylandı`, `Bekliyor`). |
+| **Randevular (`/bookings/[status]`):** `apps/web/modules/bookings/views/{bookings-view,bookings-single-view}.tsx` | Üstte `FluidSegmentedControl` durum sekmeleri; satırlarda optik 3-katmanlı hiyerarşi (saat `.tnum` → müşteri + hizmet → durum noktası + `OriginPopover` satır menüsü). İptal/katılmadı aksiyonlarında onay penceresi yerine anında uygulama + Undo toast. |
+| **Hizmetler (`/event-types`):** `apps/web/modules/event-types/views/event-types-listing-view.tsx`, `components/tabs/**` | Liste satırları `.surface-interactive` + anlık switch (Undo destekli) + süre/fiyat `.tnum` gösterimi. Detay sayfasında `FluidSegmentedControl` sekmeleri + sağda paralel canlı randevu kartı önizlemesi; `EventPriceTab` içindeki `motion.div` → `m.div`. |
+| **Müşteriler (`/musteriler`):** `apps/web/modules/dashboard/views/customers-view.tsx` | Arama + filtre tek satırda; müşteri satırlarında toplam randevu, son ziyaret, **`Alacak`** (Veresiye yerine) ve **`Katılmadı`** sayacı `.tnum` ile hizalı. Satır tıklandığında sağdan/alttan açılan `FluidSheet` müşteri dosyası (geçmiş randevular, notlar, alacak hareketleri). |
+| **Sadakat / İndirim / Yorum (`/indirim-yorum`):** `apps/web/modules/dashboard/views/incentives-reviews-view.tsx`, `components/{coupons-section,loyalty-restriction-tab}.tsx`, `apps/web/modules/reviews/FeedbackTabView.tsx` | Üstte 3'lü `FluidSegmentedControl` (`Kuponlar`, `Sadakat`, `Yorumlar` + okunmamış sayaç). Kupon ve sadakat kuralları yalın `.surface-card` bloklarında; `motion.div` → `m.div`. |
+| **Kasa (`/kasa`):** `apps/web/modules/dashboard/views/cash-view.tsx`, `components/{cash-ledger-section,recurring-expenses-section}.tsx` | Gelir / Gider / Net / Alacak 4'lü `.type-kpi` + `.tnum` özeti; defter satırlarında net tutar hizalaması (`text-right tnum`), yeni işlem girişi `FluidSheet` içinde. |
+| **İstatistik (`/istatistik`):** `apps/web/modules/dashboard/views/stats-view.tsx` | `FluidSegmentedControl` dönem seçici (`7 gün`, `30 gün`, `90 gün`, `12 ay`), monokrom yüksek kontrastlı alan/çubuk grafikleri (`--chart-1..5`), yoğunluk haritası ve tahmini ciro notu ("Hizmet fiyatlarından hesaplanır; tahsilat değildir"). `motion.*` → `m.*`. |
+| **Ekip (`/ekip`):** `apps/web/modules/team/views/team-view.tsx` | Personel kartları + `FluidSheet` ile personel ekleme; personel × hizmet matrisinde `tactile` + haptikli hücre butonları; randevu sırası seçimi `FluidSegmentedControl` ile. |
+| **Müsaitlik & Ayarlar:** `apps/web/modules/availability/**`, `apps/web/modules/settings/**` | Gün bazlı yaylı aç/kapa satırları, tarih istisnaları (`Ofis Dışı / İzinlerim`) için `FluidSheet`. Ayar sayfalarında URL senkronlu sekme, değişiklik olduğunda alttan `SPRINGS.reposition` ile beliren `.material-regular` yüzen `SaveBar`. |
+
+---
+
+### 20.6 Yüzey Grubu 5 — Mobil & Mikro-Etkileşim / Motion (Faz 2 & Faz 3 Ortak Reçetesi)
+
+| Alan / Bileşen | Zirve Tasarım Reçetesi (Somut Uygulama) |
+| :--- | :--- |
+| **Mobil Alt Navigasyon:** `apps/web/modules/shell/useBottomNavItems.ts`, `navigation/Navigation.tsx` | `.material-regular` yüzen alt bar, üst specular kenar, `pb-[env(safe-area-inset-bottom)]`, her öğe `min-h-11 min-w-11` (`44px`), aktif öğede `m.span` gösterge + `selection` haptik. |
+| **Mobil Çekmeceler & Popoverlar:** `packages/ui/components/fluid/{fluid-sheet,origin-popover,command-palette}.tsx`, `packages/coss-ui/src/components/{sheet,dialog,popover,menu}.tsx` | Alt çekmecelerde 1:1 `setPointerCapture` sürükleme, `projectMomentum(v, 0.998)`, `rubberband(..., 0.55)`, safe-area alt boşluğu, `.material-thick` + hairline rim ve kapatma `X` düğmesi `>=44px` dokunma alanı. |
+| **Dokunsal Mikro-Etkileşimler:** `Button`, `TactileButton`, `FluidSegmentedControl`, `SegmentedControl`, `HorizontalTabItem`, `Tabs` | `pointerdown` anında `scale(0.97)` + `10px` hysteresis, `touch-action: manipulation`, ok ikonlarında hover yönelimi (`±2px`), tüm geçişlerde `SPRINGS.default` / `SPRINGS.snappy` (salt tıklamada `bounce = 0`). |
+| **Erişilebilirlik Üçlüsü:** `apps/web/styles/globals.css`, `packages/coss-ui/src/styles/globals.css`, `packages/config/theme/tokens.css` | `prefers-reduced-motion: reduce` (160ms opaklık cross-fade, sıfır transform), `prefers-reduced-transparency: reduce` (tam opak yüzey + `backdrop-filter: none`), `prefers-contrast: more` (`1.5px solid var(--border-strong)` + `2px` odak halkası). |
