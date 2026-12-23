@@ -22,22 +22,7 @@ import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
 import { showToast } from "@rondevu/ui/components/toast";
 import { useEffect, useState } from "react";
-import { translateTeamError } from "./team-utils";
-
-function sanitizeSlugDraft(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/ı/g, "i")
-    .replace(/ğ/g, "g")
-    .replace(/ü/g, "u")
-    .replace(/ş/g, "s")
-    .replace(/ö/g, "o")
-    .replace(/ç/g, "c")
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/-{2,}/g, "-")
-    .replace(/^-+/, "")
-    .slice(0, 48);
-}
+import { getTeamPublicUrlPrefix, sanitizeTeamSlugDraft, translateTeamError } from "./team-utils";
 
 export function TeamEditSheet({ team }: { team: TeamOverviewDto["team"] }) {
   const { t } = useLocale();
@@ -47,6 +32,7 @@ export function TeamEditSheet({ team }: { team: TeamOverviewDto["team"] }) {
   const [slug, setSlug] = useState(team.slug);
   const [bio, setBio] = useState(team.bio ?? "");
   const [tried, setTried] = useState(false);
+  const [slugBlurred, setSlugBlurred] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -55,6 +41,7 @@ export function TeamEditSheet({ team }: { team: TeamOverviewDto["team"] }) {
       setSlug(team.slug);
       setBio(team.bio ?? "");
       setTried(false);
+      setSlugBlurred(false);
       setFormError(null);
     }
   }, [open, team.name, team.slug, team.bio]);
@@ -122,7 +109,7 @@ export function TeamEditSheet({ team }: { team: TeamOverviewDto["team"] }) {
               <FieldLabel htmlFor="team-edit-slug">{t("team_slug_label")}</FieldLabel>
               <div className="flex min-w-0 w-full items-center overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
                 <span className="shrink-0 select-none border-e bg-muted/60 px-2.5 py-1.5 font-mono text-muted-foreground text-xs">
-                  rondevu.org/
+                  {getTeamPublicUrlPrefix()}
                 </span>
                 <Input
                   id="team-edit-slug"
@@ -131,16 +118,17 @@ export function TeamEditSheet({ team }: { team: TeamOverviewDto["team"] }) {
                   className="min-w-0 flex-1 font-mono text-sm"
                   value={slug}
                   onChange={(e) => {
-                    setSlug(sanitizeSlugDraft(e.target.value));
+                    setSlug(sanitizeTeamSlugDraft(e.target.value));
                     setFormError(null);
                   }}
                   onBlur={() => {
+                    setSlugBlurred(true);
                     if (slug) setSlug(toTeamSlug(slug));
                   }}
-                  aria-invalid={(tried && slugInvalid) || Boolean(formError) || undefined}
+                  aria-invalid={((tried || slugBlurred) && slugInvalid) || Boolean(formError) || undefined}
                 />
               </div>
-              {tried && slugInvalid ? (
+              {(tried || slugBlurred) && slugInvalid ? (
                 <FieldError>{t("team_error_slug_invalid")}</FieldError>
               ) : formError ? (
                 <FieldError>{formError}</FieldError>

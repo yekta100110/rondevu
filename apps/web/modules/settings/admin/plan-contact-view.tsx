@@ -1,7 +1,9 @@
 "use client";
 
+import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
 import { Button } from "@rondevu/ui/components/button";
+import { ConfirmationDialogContent, Dialog } from "@rondevu/ui/components/dialog";
 import { TextField } from "@rondevu/ui/components/form";
 import { showToast } from "@rondevu/ui/components/toast";
 import { Mail, MessageCircle, Phone, ShieldCheck } from "lucide-react";
@@ -14,10 +16,12 @@ const DEFAULT_CONFIG = {
 };
 
 export default function PlanContactAdminView() {
+  const { t } = useLocale();
   const utils = trpc.useContext();
   const [phone, setPhone] = useState(DEFAULT_CONFIG.phone);
   const [email, setEmail] = useState(DEFAULT_CONFIG.email);
   const [whatsapp, setWhatsapp] = useState(DEFAULT_CONFIG.whatsapp);
+  const [resetDialogOpen, setResetDialogOpen] = useState(false);
 
   const { data: config, isLoading } = trpc.viewer.admin.getPlanContact.useQuery();
 
@@ -56,16 +60,15 @@ export default function PlanContactAdminView() {
   };
 
   const handleResetToDefault = () => {
-    if (
-      window.confirm(
-        "İletişim bilgilerini varsayılan rOndevu değerlerine sıfırlamak istediğinize emin misiniz?"
-      )
-    ) {
-      setPhone(DEFAULT_CONFIG.phone);
-      setEmail(DEFAULT_CONFIG.email);
-      setWhatsapp(DEFAULT_CONFIG.whatsapp);
-      updateMutation.mutate(DEFAULT_CONFIG);
-    }
+    setResetDialogOpen(true);
+  };
+
+  const confirmResetToDefault = () => {
+    setPhone(DEFAULT_CONFIG.phone);
+    setEmail(DEFAULT_CONFIG.email);
+    setWhatsapp(DEFAULT_CONFIG.whatsapp);
+    updateMutation.mutate(DEFAULT_CONFIG);
+    setResetDialogOpen(false);
   };
 
   const cleanPhone = phone.replace(/[^\d+]/g, "");
@@ -216,6 +219,18 @@ export default function PlanContactAdminView() {
           </div>
         </div>
       </div>
+
+      <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
+        <ConfirmationDialogContent
+          variety="warning"
+          title={t("plan_contact_reset_confirm_title")}
+          confirmBtnText={t("reset_to_default")}
+          cancelBtnText={t("cancel")}
+          isPending={updateMutation.isPending}
+          onConfirm={confirmResetToDefault}>
+          {t("plan_contact_reset_confirm_desc")}
+        </ConfirmationDialogContent>
+      </Dialog>
     </div>
   );
 }

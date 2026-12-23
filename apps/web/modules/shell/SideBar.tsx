@@ -18,6 +18,7 @@ import Link from "next/link";
 import type { User as UserAuth } from "next-auth";
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useState } from "react";
+import { getTeamPublicUrl } from "~/team/components/team-utils";
 import { PublicPagePill } from "./components/PublicPagePill";
 import { Wordmark } from "./components/Wordmark";
 import { Navigation } from "./navigation/Navigation";
@@ -109,13 +110,14 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
   }, [toggleCollapsed]);
 
   const isTeamMode = me?.accountMode === "team" && Boolean(me?.teamSummary?.slug);
-  const publicPageUrl = isTeamMode
-    ? `${WEBAPP_URL}/${me?.teamSummary?.slug}`
-    : user?.orgAwareUsername
-      ? `${WEBAPP_URL}/${user.orgAwareUsername}`
-      : me?.username
-        ? `${WEBAPP_URL}/${me.username}`
-        : "";
+  const publicPageUrl =
+    isTeamMode && me?.teamSummary?.slug
+      ? getTeamPublicUrl(me.teamSummary.slug)
+      : user?.orgAwareUsername
+        ? `${WEBAPP_URL}/${user.orgAwareUsername}`
+        : me?.username
+          ? `${WEBAPP_URL}/${me.username}`
+          : "";
 
   const sidebarStylingAttributes = {
     maxHeight: `calc(100vh - ${bannersHeight}px)`,

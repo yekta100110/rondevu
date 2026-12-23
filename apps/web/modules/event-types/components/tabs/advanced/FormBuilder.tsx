@@ -350,7 +350,7 @@ export const FormBuilder = function FormBuilder({
                       )}
                       {Object.entries(groupedBySourceLabel).map(([sourceLabel, sources], key) => (
                         // We don't know how to pluralize `sourceLabel` because it can be anything
-                        <Badge key={key} variant="blue">
+                        <Badge key={key} variant="gray">
                           {sources.length} {sources.length === 1 ? sourceLabel : `${sourceLabel}s`}
                         </Badge>
                       ))}

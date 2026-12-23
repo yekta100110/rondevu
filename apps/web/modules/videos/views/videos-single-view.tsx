@@ -1,5 +1,10 @@
 "use client";
 
+import { CalendarDaysIcon, ChevronRightIcon } from "@coss/ui/icons";
+import type { DailyCall } from "@daily-co/daily-js";
+import DailyIframe from "@daily-co/daily-js";
+import { DailyProvider, useDailyEvent } from "@daily-co/daily-react";
+import type { getServerSideProps } from "@lib/video/[uid]/getServerSideProps";
 import dayjs from "@rondevu/dayjs";
 import {
   RECORDING_DEFAULT_ICON,
@@ -10,6 +15,7 @@ import {
 import { formatToLocalizedDate, formatToLocalizedTime } from "@rondevu/lib/dayjs";
 import { emailRegex } from "@rondevu/lib/emailSchema";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import { markdownToSafeHTML } from "@rondevu/lib/markdownToSafeHTML";
 import type { inferSSRProps } from "@rondevu/types/inferSSRProps";
 import classNames from "@rondevu/ui/classNames";
@@ -17,11 +23,6 @@ import { Badge } from "@rondevu/ui/components/badge";
 import { Button } from "@rondevu/ui/components/button";
 import { Dialog, DialogContent } from "@rondevu/ui/components/dialog";
 import { Input } from "@rondevu/ui/components/form";
-import { CalendarDaysIcon, ChevronRightIcon } from "@coss/ui/icons";
-import type { DailyCall } from "@daily-co/daily-js";
-import DailyIframe from "@daily-co/daily-js";
-import { DailyProvider, useDailyEvent } from "@daily-co/daily-react";
-import type { getServerSideProps } from "@lib/video/[uid]/getServerSideProps";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalVideoPremiumFeatures } from "../rondevu-video-premium-features";
 
@@ -571,11 +572,23 @@ export function VideoMeetingInfo(props: VideoMeetingInfo) {
         </p>
 
         {booking.attendees.length
-          ? booking.attendees.map((attendee) => (
-              <p key={attendee.id}>
-                {attendee.name} – <a href={`mailto:${attendee.email}`}>{attendee.email}</a>
-              </p>
-            ))
+          ? booking.attendees.map((attendee) => {
+              const displayEmail = attendee.email && !isSmsCalEmail(attendee.email) ? attendee.email : null;
+              const phone = attendee.phoneNumber ?? null;
+              const label = attendee.name || phone || displayEmail || "";
+              return (
+                <p key={attendee.id}>
+                  {label}
+                  {phone && phone !== label ? ` – ${phone}` : null}
+                  {displayEmail && displayEmail !== label ? (
+                    <>
+                      {" – "}
+                      <a href={`mailto:${displayEmail}`}>{displayEmail}</a>
+                    </>
+                  ) : null}
+                </p>
+              );
+            })
           : null}
 
         {booking.description && (

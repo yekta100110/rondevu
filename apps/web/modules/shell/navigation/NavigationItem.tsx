@@ -316,6 +316,7 @@ export const MobileNavigationItem: React.FC<{
   const { item, isChild } = props;
   const pathname = usePathname();
   const { t, isLocaleReady } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const isCurrent: NavigationItemType["isCurrent"] = item.isCurrent || defaultIsCurrent;
   const current = isCurrent({ isChild: !!isChild, item, pathname });
   const shouldDisplayNavigationItem = useShouldDisplayNavigationItem(props.item);
@@ -334,9 +335,9 @@ export const MobileNavigationItem: React.FC<{
       aria-current={current ? "page" : undefined}>
       {current && (
         <motion.span
-          layoutId="mobile-nav-active"
+          layoutId={reducedMotion ? undefined : "mobile-nav-active"}
           className="absolute inset-0 rounded-xl bg-accent"
-          transition={SPRINGS.default}
+          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
           aria-hidden="true"
         />
       )}

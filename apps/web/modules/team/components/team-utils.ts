@@ -1,3 +1,39 @@
+import { WEBAPP_URL } from "@rondevu/lib/constants";
+
+const DISPLAY_HOST = WEBAPP_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
+export function getTeamPublicPath(slug: string): string {
+  const cleanSlug = slug.replace(/^\/+/, "");
+  return `/team/${cleanSlug}`;
+}
+
+export function getTeamPublicUrl(slug: string): string {
+  return `${WEBAPP_URL.replace(/\/$/, "")}${getTeamPublicPath(slug)}`;
+}
+
+export function getTeamPublicUrlPrefix(): string {
+  return `${DISPLAY_HOST}/team/`;
+}
+
+export function getTeamPublicDisplayUrl(slug: string): string {
+  return `${getTeamPublicUrlPrefix()}${slug.replace(/^\/+/, "")}`;
+}
+
+export function sanitizeTeamSlugDraft(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/ı/g, "i")
+    .replace(/ğ/g, "g")
+    .replace(/ü/g, "u")
+    .replace(/ş/g, "s")
+    .replace(/ö/g, "o")
+    .replace(/ç/g, "c")
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-+/, "")
+    .slice(0, 48);
+}
+
 export function getInitials(name: string): string {
   const cleaned = name.trim();
   if (!cleaned) return "R";

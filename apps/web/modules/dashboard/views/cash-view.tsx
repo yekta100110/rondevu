@@ -166,6 +166,8 @@ export function CashView() {
     [i18n.language]
   );
 
+  if (isMePending) return <TodaySkeleton />;
+
   if (!canViewFinance || error?.data?.code === "FORBIDDEN") {
     return (
       <PanelEmptyState

@@ -41,7 +41,15 @@ import { ServiceSheet, type ServiceSheetState } from "../components/service-shee
 import { AddStaffSheet, EditStaffSheet, type TeamStaffWithRbacDto } from "../components/staff-sheets";
 import { TeamEditSheet } from "../components/team-edit-sheet";
 import { TeamSkeleton } from "../components/team-skeleton";
-import { getInitials, translateTeamError } from "../components/team-utils";
+import {
+  getInitials,
+  getTeamPublicDisplayUrl,
+  getTeamPublicPath,
+  getTeamPublicUrl,
+  getTeamPublicUrlPrefix,
+  sanitizeTeamSlugDraft,
+  translateTeamError,
+} from "../components/team-utils";
 
 function PendingInvitesList({ invites }: { invites: PendingInviteDto[] }) {
   const { t } = useLocale();
@@ -96,6 +104,7 @@ function CreateTeamEmptyState() {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
+  const [slugBlurred, setSlugBlurred] = useState(false);
   const [bookingOrder, setBookingOrder] = useState<BookingOrder>("service");
   const [tried, setTried] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -164,7 +173,7 @@ function CreateTeamEmptyState() {
             <FieldLabel htmlFor="empty-team-slug">{t("team_slug_label")}</FieldLabel>
             <div className="flex min-w-0 w-full items-center overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
               <span className="shrink-0 select-none border-e bg-muted/60 px-2.5 py-1.5 font-mono text-muted-foreground text-xs">
-                rondevu.org/
+                {getTeamPublicUrlPrefix()}
               </span>
               <Input
                 id="empty-team-slug"
@@ -174,22 +183,18 @@ function CreateTeamEmptyState() {
                 value={slug}
                 onChange={(e) => {
                   setSlugTouched(true);
-                  setSlug(
-                    e.target.value
-                      .toLowerCase()
-                      .replace(/[^a-z0-9-]+/g, "-")
-                      .slice(0, 48)
-                  );
+                  setSlug(sanitizeTeamSlugDraft(e.target.value));
                   setErrorMsg(null);
                 }}
                 onBlur={() => {
+                  setSlugBlurred(true);
                   if (slug) setSlug(toTeamSlug(slug));
                 }}
                 placeholder="isletme-adi"
-                aria-invalid={(tried && slugInvalid) || Boolean(errorMsg) || undefined}
+                aria-invalid={((tried || slugBlurred) && slugInvalid) || Boolean(errorMsg) || undefined}
               />
             </div>
-            {tried && slugInvalid ? (
+            {(tried || slugBlurred) && slugInvalid ? (
               <FieldError>{t("team_error_slug_invalid")}</FieldError>
             ) : errorMsg ? (
               <FieldError>{errorMsg}</FieldError>
@@ -322,7 +327,7 @@ export function TeamView() {
 
   if (!overview) {
     if (me?.hasTeam && me.teamSummary) {
-      const memberTeamUrl = me.teamSummary.slug ? `${WEBAPP_URL}/${me.teamSummary.slug}` : null;
+      const memberTeamUrl = me.teamSummary.slug ? getTeamPublicUrl(me.teamSummary.slug) : null;
       return (
         <div className="mx-auto grid min-w-0 grid-cols-1 w-full max-w-6xl gap-4">
           <div className="min-w-0">
@@ -405,9 +410,9 @@ export function TeamView() {
 
   const { team, viewerRole, staff, services } = overview;
   const activeStaff = staff.filter((person) => !person.pending);
-  const shortPublicPath = team.slug ? `/${team.slug}` : team.publicPath.replace(/^\/team\//, "/");
-  const publicUrl = `${WEBAPP_URL}${shortPublicPath}`;
-  const previewHref = `${shortPublicPath}?sira=${team.bookingOrder === "staff" ? "personel" : "hizmet"}`;
+  const publicPath = team.slug ? getTeamPublicPath(team.slug) : team.publicPath;
+  const publicUrl = team.slug ? getTeamPublicUrl(team.slug) : `${WEBAPP_URL}${team.publicPath}`;
+  const previewHref = `${publicPath}?sira=${team.bookingOrder === "staff" ? "personel" : "hizmet"}`;
 
   const toggleMatrixCell = (person: TeamStaffDto, serviceId: number) => {
     const key = `${person.id}:${serviceId}`;
@@ -478,7 +483,7 @@ export function TeamView() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex h-9 items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2.5">
             <span className="type-caption max-w-[180px] truncate font-mono text-muted-foreground">
-              rondevu.org/{team.slug}
+              {getTeamPublicDisplayUrl(team.slug)}
             </span>
             <button
               type="button"

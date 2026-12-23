@@ -110,20 +110,20 @@ function MergedContactsBadge({
                   target="_blank"
                   rel="noreferrer"
                   aria-label="WhatsApp"
-                  className="tactile rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                  className="tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
                   <MessageCircleIcon className="size-3.5" />
                 </a>
                 <a
                   href={`tel:${p.value}`}
                   aria-label={t("dash_crm_call")}
-                  className="tactile rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                  className="tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
                   <PhoneIcon className="size-3.5" />
                 </a>
                 <button
                   type="button"
                   onClick={() => onCopy(p.value)}
                   aria-label={t("copy")}
-                  className="tactile rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                  className="tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
                   <CopyIcon className="size-3.5" />
                 </button>
               </div>
@@ -146,7 +146,7 @@ function MergedContactsBadge({
                   type="button"
                   onClick={() => onCopy(em.value)}
                   aria-label={t("copy")}
-                  className="tactile shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                  className="tactile inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
                   <CopyIcon className="size-3.5" />
                 </button>
               </div>

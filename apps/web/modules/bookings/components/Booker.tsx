@@ -429,7 +429,12 @@ const BookerComponent = ({
           setUserBannerUrl(data.bannerUrl);
         }
       })
-      .catch(() => {});
+      .catch((error) => {
+        // Non-critical public gallery banner fetch; fall back to default header silently in production.
+        if (process.env.NODE_ENV !== "production") {
+          console.debug("[Booker] Failed to load public gallery banner:", error);
+        }
+      });
     return () => {
       cancelled = true;
     };

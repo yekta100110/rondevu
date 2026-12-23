@@ -1,14 +1,11 @@
 "use client";
 
-import { InfoIcon, ShieldCheckIcon, StarIcon } from "@coss/ui/icons";
+import { InfoIcon, ShieldCheckIcon } from "@coss/ui/icons";
 import { Analytics as DubAnalytics } from "@dub/analytics/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { getServerSideProps } from "@lib/signup/getServerSideProps";
-import getStripe from "@rondevu/app-store/stripepayment/lib/client";
-import { getPremiumPlanPriceValue } from "@rondevu/app-store/stripepayment/lib/utils";
 import {
   fetchSignup,
-  hasCheckoutSession,
   isAccountUnderReview,
   isUserAlreadyExistsError,
 } from "@rondevu/features/auth/signup/lib/fetchSignup";
@@ -78,8 +75,6 @@ function truncateDomain(domain: string) {
 
 function UsernameField({
   username,
-  setPremium,
-  premium,
   setUsernameTaken,
   orgSlug,
   usernameTaken,
@@ -87,8 +82,6 @@ function UsernameField({
   ...props
 }: React.ComponentProps<typeof TextField> & {
   username: string;
-  setPremium: (value: boolean) => void;
-  premium: boolean;
   usernameTaken: boolean;
   orgSlug?: string;
   setUsernameTaken: (value: boolean) => void;
@@ -104,12 +97,10 @@ function UsernameField({
       // If the username can't be changed, there is no point in doing the username availability check
       if (disabled) return;
       if (!debouncedUsername) {
-        setPremium(false);
         setUsernameTaken(false);
         return;
       }
       fetchUsername(debouncedUsername, orgSlug ?? null).then(({ data }) => {
-        setPremium(data.premium);
         setUsernameTaken(!data.available);
       });
     }
@@ -121,7 +112,6 @@ function UsernameField({
     orgSlug,
     formState.isSubmitting,
     formState.isSubmitSuccessful,
-    setPremium,
     setUsernameTaken,
   ]);
 
@@ -140,16 +130,6 @@ function UsernameField({
               <div className="flex items-center text-error">
                 <InfoIcon className="mr-1 inline-block h-4 w-4" />
                 <p>{t("already_in_use_error")}</p>
-              </div>
-            ) : premium ? (
-              <div data-testid="premium-username-warning" className="flex items-center">
-                <StarIcon className="mr-1 inline-block h-4 w-4" />
-                <p>
-                  {t("premium_username", {
-                    price: getPremiumPlanPriceValue(),
-                    interpolation: { escapeValue: false },
-                  })}
-                </p>
               </div>
             ) : null}
           </div>
@@ -191,7 +171,6 @@ export default function Signup({
   onboardingV3Enabled,
 }: SignupProps) {
   const isOrgInviteByLink = orgSlug && !prepopulateFormValues?.username;
-  const [premiumUsername, setPremiumUsername] = useState(false);
   const [usernameTaken, setUsernameTaken] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isMicrosoftLoading, setIsMicrosoftLoading] = useState(false);
@@ -242,7 +221,6 @@ export default function Signup({
       has_token: !!token,
       is_org_invite: isOrgInviteByLink,
       org_slug: orgSlug,
-      is_premium_username: premiumUsername,
       username_taken: usernameTaken,
     });
 
@@ -267,17 +245,6 @@ export default function Signup({
           setTimeout(() => {
             router.push(`/auth/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
           }, 3000);
-          return;
-        }
-
-        if (hasCheckoutSession(result)) {
-          const stripe = await getStripe();
-          if (stripe) {
-            const { error } = await stripe.redirectToCheckout({
-              sessionId: result.error.checkoutSessionId,
-            });
-            if (error) console.warn(error.message);
-          }
           return;
         }
 
@@ -332,7 +299,6 @@ export default function Signup({
         has_token: !!token,
         is_org_invite: isOrgInviteByLink,
         org_slug: orgSlug,
-        is_premium_username: premiumUsername,
         error_message: errorMessage,
       });
       formMethods.setError("apiError", { message: errorMessage });
@@ -494,12 +460,10 @@ export default function Signup({
                       orgSlug={orgSlug}
                       label={t("username")}
                       username={watch("username") || ""}
-                      premium={premiumUsername}
                       usernameTaken={usernameTaken}
                       disabled={!!orgSlug}
                       setUsernameTaken={(value) => setUsernameTaken(value)}
                       data-testid="signup-usernamefield"
-                      setPremium={(value) => setPremiumUsername(value)}
                       addOnLeading={
                         orgSlug
                           ? truncateDomain(`${WEBAPP_URL.replace(URL_PROTOCOL_REGEX, "")}/`)
@@ -572,9 +536,7 @@ export default function Signup({
                       isSubmitting ||
                       usernameTaken
                     }>
-                    {premiumUsername && !usernameTaken
-                      ? `${t("get_started")} (${getPremiumPlanPriceValue()})`
-                      : t("get_started")}
+                    {t("get_started")}
                   </Button>
                 </Form>
               </div>
@@ -592,10 +554,7 @@ export default function Signup({
                         <>
                           {/* eslint-disable @next/next/no-img-element */}
                           <img
-                            className={classNames(
-                              "mr-2 h-4 w-4 text-subtle",
-                              premiumUsername && "opacity-50"
-                            )}
+                            className="mr-2 h-4 w-4 text-subtle"
                             src="/google-icon-colored.svg"
                             alt="Continue with Google Icon"
                           />
@@ -643,10 +602,7 @@ export default function Signup({
                         <>
                           {/* eslint-disable @next/next/no-img-element */}
                           <img
-                            className={classNames(
-                              "text-subtle mr-2 h-4 w-4",
-                              premiumUsername && "opacity-50"
-                            )}
+                            className="text-subtle mr-2 h-4 w-4"
                             src="/microsoft-logo.svg"
                             alt="Continue with Microsoft Icon"
                           />

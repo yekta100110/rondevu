@@ -1,5 +1,7 @@
 "use client";
 
+import { ExternalLinkIcon, RepeatIcon } from "@coss/ui/icons";
+import assignmentReasonBadgeTitleMap from "@lib/booking/assignmentReasonBadgeTitleMap";
 import dayjs from "@rondevu/dayjs";
 import { useBookingLocation } from "@rondevu/features/bookings/hooks";
 import { shouldShowFieldInCustomResponses } from "@rondevu/lib/bookings/SystemField";
@@ -8,6 +10,7 @@ import { formatToLocalizedTimezone } from "@rondevu/lib/dayjs";
 import { getPlaceholderAvatar } from "@rondevu/lib/defaultAvatarImage";
 import { getUserAvatarUrl } from "@rondevu/lib/getAvatarUrl";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import { getEveryFreqFor } from "@rondevu/lib/recurringStrings";
 import { BookingStatus } from "@rondevu/prisma/enums";
 import {
@@ -30,8 +33,6 @@ import {
   SheetTitle,
 } from "@rondevu/ui/components/sheet";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
-import { ExternalLinkIcon, RepeatIcon } from "@coss/ui/icons";
-import assignmentReasonBadgeTitleMap from "@lib/booking/assignmentReasonBadgeTitleMap";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { z } from "zod";
@@ -347,10 +348,7 @@ function BookingDetailsSheetInner({
 
             <AdditionalNotesSection booking={booking} />
 
-            <CustomQuestionsSection
-              responses={responses}
-              bookingFields={booking.eventType?.bookingFields}
-            />
+            <CustomQuestionsSection responses={responses} bookingFields={booking.eventType?.bookingFields} />
 
             <TrackingSection tracking={bookingDetails?.tracking} />
           </div>
@@ -503,7 +501,7 @@ function WhoSection({ booking }: { booking: BookingOutput }) {
                     ? booking.user.name || t("organizer")
                     : booking.user.name || booking.user.email}
                 </p>
-                <Badge variant="purple" size="sm" className="capitalize">
+                <Badge variant="gray" size="sm" className="capitalize">
                   {t("host")}
                 </Badge>
               </div>
@@ -515,7 +513,11 @@ function WhoSection({ booking }: { booking: BookingOutput }) {
         )}
 
         {booking.attendees.map((attendee, idx) => {
-          const name = attendee.user?.name || attendee.name || attendee.user?.email || attendee.email;
+          const displayEmail = attendee.email && !isSmsCalEmail(attendee.email) ? attendee.email : null;
+          const userEmail =
+            attendee.user?.email && !isSmsCalEmail(attendee.user.email) ? attendee.user.email : null;
+          const name =
+            attendee.user?.name || attendee.name || attendee.phoneNumber || userEmail || displayEmail || "";
           const count = attendee.historicalNoShowCount ?? 0;
           return (
             <div key={idx} className="flex items-center gap-4">
@@ -549,7 +551,9 @@ function WhoSection({ booking }: { booking: BookingOutput }) {
                 {attendee.phoneNumber && (
                   <p className="text-default truncate text-sm leading-[1.2]">{attendee.phoneNumber}</p>
                 )}
-                <p className="text-default truncate text-sm leading-[1.2]">{attendee.email}</p>
+                {displayEmail && (
+                  <p className="text-default truncate text-sm leading-[1.2]">{displayEmail}</p>
+                )}
               </div>
             </div>
           );

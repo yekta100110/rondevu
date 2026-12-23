@@ -52,6 +52,7 @@ type DialogContentProps = React.ComponentProps<(typeof DialogPrimitive)["Content
   actionDisabled?: boolean;
   Icon?: IconName;
   enableOverflow?: boolean;
+  hideCloseButton?: boolean;
   forceOverlayWhenNoModal?: boolean;
   preventCloseOnOutsideClick?: boolean;
 } & VariantProps<typeof dialogClasses>;
@@ -62,7 +63,8 @@ export const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps
       children,
       title,
       Icon: icon,
-      enableOverflow,
+      enableOverflow = true,
+      hideCloseButton = false,
       forceOverlayWhenNoModal,
       type = "creation",
       preventCloseOnOutsideClick,
@@ -70,6 +72,7 @@ export const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps
     },
     forwardedRef
   ) => {
+    const { t } = useLocale();
     return (
       <DialogPrimitive.Portal>
         {forceOverlayWhenNoModal ? (
@@ -92,6 +95,13 @@ export const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps
             `${props.className || ""}`
           )}
           ref={forwardedRef}>
+          {!hideCloseButton && (
+            <DialogPrimitive.Close
+              aria-label={t("close")}
+              className="tactile text-subtle hover:bg-subtle hover:text-emphasis focus-visible:ring-ring absolute top-3 right-3 z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2">
+              <Icon name="x" className="size-4" aria-hidden="true" />
+            </DialogPrimitive.Close>
+          )}
           {type === "creation" && (
             <div>
               <DialogHeader title={title} subtitle={props.description} />
@@ -125,7 +135,7 @@ export function DialogHeader(props: DialogHeaderProps) {
   if (!props.title) return null;
 
   return (
-    <div className="mb-4">
+    <div className="mb-4 pe-10">
       <div className={classNames("flex gap-3", props.subtitle ? "items-start" : "items-center")}>
         {props.icon && (
           <div className="bg-subtle flex h-9 w-9 shrink-0 items-center justify-center rounded-full">

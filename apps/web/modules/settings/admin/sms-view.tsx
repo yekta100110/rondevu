@@ -224,7 +224,7 @@ export default function SMSAdminView() {
               <span className="text-sm font-semibold text-emphasis">
                 {smsConfig?.activeProvider === "webhook" ? "Özel Webhook" : "Simülasyon Modu"}
               </span>
-              <Badge variant="blue">Geliştirici</Badge>
+              <Badge variant="gray">Geliştirici</Badge>
             </div>
             <p className="mt-2 text-xs text-subtle">
               {smsConfig?.activeProvider === "webhook"

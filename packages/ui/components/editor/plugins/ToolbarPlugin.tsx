@@ -27,9 +27,10 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { ChevronDownIcon, ChevronUpIcon } from "@coss/ui/icons";
+import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { Button } from "../../button";
 import { Dropdown, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../dropdown";
-import { ChevronDownIcon, ChevronUpIcon } from "@coss/ui/icons";
 import type { TextEditorProps } from "../types";
 import { AddVariablesDropdown } from "./AddVariablesDropdown";
 
@@ -241,6 +242,7 @@ function getSelectedNode(selection: RangeSelection) {
 }
 
 export default function ToolbarPlugin(props: TextEditorProps) {
+  const { t } = useLocale();
   const [editor] = useLexicalComposerContext();
   const toolbarRef = useRef(null);
   const [blockType, setBlockType] = useState("paragraph");
@@ -501,7 +503,7 @@ export default function ToolbarPlugin(props: TextEditorProps) {
         <div className="flex gap-1">
           {!props.excludedToolbarItems?.includes("bold") && (
             <Button
-              aria-label="Bold"
+              aria-label={t("editor_bold")}
               color="minimal"
               variant="icon"
               type="button"
@@ -514,7 +516,7 @@ export default function ToolbarPlugin(props: TextEditorProps) {
           )}
           {!props.excludedToolbarItems?.includes("italic") && (
             <Button
-              aria-label="Italic"
+              aria-label={t("editor_italic")}
               color="minimal"
               variant="icon"
               type="button"
@@ -528,7 +530,7 @@ export default function ToolbarPlugin(props: TextEditorProps) {
           {!props.excludedToolbarItems?.includes("link") && (
             <>
               <Button
-                aria-label="Link"
+                aria-label={t("link")}
                 color="minimal"
                 variant="icon"
                 type="button"

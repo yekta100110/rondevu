@@ -141,7 +141,7 @@ const Option = ({ ...props }: OptionProps<AvailabilityOption>) => {
     <components.Option {...props}>
       <span>{label}</span>
       {isDefault && (
-        <Badge variant="blue" className="ml-2">
+        <Badge variant="gray" className="ml-2">
           {t("default")}
         </Badge>
       )}
@@ -161,7 +161,7 @@ const SingleValue = ({ ...props }: SingleValueProps<AvailabilityOption>) => {
     <components.SingleValue {...props}>
       <span>{label}</span>
       {isDefault && (
-        <Badge variant="blue" className="ml-2">
+        <Badge variant="gray" className="ml-2">
           {t("default")}
         </Badge>
       )}

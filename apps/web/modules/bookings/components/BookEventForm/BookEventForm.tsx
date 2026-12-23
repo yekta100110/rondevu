@@ -141,7 +141,7 @@ export const BookEventForm = ({
             <Alert
               ref={errorRef}
               className="my-2"
-              severity="info"
+              severity="error"
               title={rescheduleUid ? t("reschedule_fail") : t("booking_fail")}
               message={getError({
                 globalError: errors.formErrors,
@@ -169,7 +169,7 @@ export const BookEventForm = ({
                       type="button"
                       className="underline"
                       onClick={onCancel}>
-                      Please select a new time
+                      {t("please_select_a_new_time")}
                     </button>,
                   ]}
                 />

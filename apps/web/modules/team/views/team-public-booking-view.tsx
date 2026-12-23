@@ -1479,7 +1479,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                     <span>
                       {appliedCoupon
                         ? formatLira(appliedCoupon.netAmount)
-                        : (mobilePriceText ?? `${selectedService.length} dk`)}
+                        : (mobilePriceText ?? `${selectedService.length} ${t("minute_timeUnit")}`)}
                     </span>
                     <ChevronUpIcon className="size-4 text-muted-foreground" aria-hidden="true" />
                   </span>

@@ -1,6 +1,5 @@
-import { AnimatePresence, motion } from "framer-motion";
-
 import { Icon, type IconName } from "@rondevu/ui/components/icon";
+import { AnimatePresence, motion } from "framer-motion";
 
 // Ring sizes - just the diameters, all centered on the icon
 const RING_SIZES = [166, 233, 345, 465];
@@ -31,7 +30,8 @@ export function PlanIcon({
       <div
         className="bg-default absolute left-1/2 top-1/2 flex h-[80px] w-[80px] -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-clip rounded-full"
         style={{
-          background: "linear-gradient(to bottom, var(--rondevu-bg, #ffffff), var(--rondevu-bg-muted, #f7f7f7))",
+          background:
+            "linear-gradient(to bottom, var(--rondevu-bg, #ffffff), var(--rondevu-bg-muted, #f7f7f7))",
           boxShadow:
             "0px 2.818px 5.635px 0px var(--rondevu-border-subtle), 0px 0px 0px 0.704px var(--rondevu-border), 0px 0.704px 3.522px -2.818px rgba(0, 0, 0, 0.3)",
         }}>
@@ -92,7 +92,8 @@ export function PlanIcon({
           x: x - iconHalfSize,
           left: "50%",
           top: "50%",
-          background: "linear-gradient(to bottom, var(--rondevu-bg, #ffffff), var(--rondevu-bg-muted, #f7f7f7))",
+          background:
+            "linear-gradient(to bottom, var(--rondevu-bg, #ffffff), var(--rondevu-bg-muted, #f7f7f7))",
         }}>
         <div className="flex items-center justify-center opacity-70">
           <Icon name="user" size={24} strokeWidth={1.75} className="text-emphasis" />
@@ -109,7 +110,7 @@ export function PlanIcon({
   };
 
   return (
-    <div className="relative mx-auto h-[465px] w-[465px] shrink-0 overflow-visible">
+    <div className="relative mx-auto aspect-square w-[465px] max-w-full shrink-0 overflow-visible">
       {/* Generate concentric rings centered on icon */}
       {RING_SIZES.map((size, index) => {
         const opacity = [0.6, 0.5, 0.4, 0.35][index] || 0.3;

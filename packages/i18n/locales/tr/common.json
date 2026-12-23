@@ -6145,5 +6145,15 @@
   "saving": "Kaydediliyor...",
   "copied_to_clipboard": "Panoya kopyalandı",
   "dash_cash_kind_credit": "Alacak",
-  "navigation": "Gezinme menüsü"
+  "navigation": "Gezinme menüsü",
+  "please_select_a_new_time": "Lütfen yeni bir saat seçin",
+  "edit_custom_name": "Özel adı düzenle",
+  "previous_week": "Önceki hafta",
+  "next_week": "Sonraki hafta",
+  "pick_colors": "Renk seç",
+  "reset_to_default": "Varsayılana sıfırla",
+  "editor_bold": "Kalın",
+  "editor_italic": "İtalik",
+  "plan_contact_reset_confirm_title": "Varsayılan bilgilere sıfırlansın mı?",
+  "plan_contact_reset_confirm_desc": "İletişim bilgileri varsayılan rOndevu değerlerine döndürülür ve tüm sayfalarda anında güncellenir."
 }

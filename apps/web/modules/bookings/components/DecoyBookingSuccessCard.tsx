@@ -1,6 +1,6 @@
+import { CheckIcon } from "@coss/ui/icons";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { Badge } from "@rondevu/ui/components/badge";
-import { CheckIcon } from "@coss/ui/icons";
 
 export interface DecoyBookingSuccessCardProps {
   title: string;
@@ -83,7 +83,7 @@ export function DecoyBookingSuccessCard({
                         <div className="mb-3">
                           <div>
                             <span className="mr-2">{hostName}</span>
-                            <Badge variant="blue">{t("Host")}</Badge>
+                            <Badge variant="gray">{t("Host")}</Badge>
                           </div>
                           {hostEmail && <p className="text-default">{hostEmail}</p>}
                         </div>

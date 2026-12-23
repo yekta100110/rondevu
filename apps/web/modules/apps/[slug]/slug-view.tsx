@@ -1,16 +1,13 @@
 "use client";
 
-import Link from "next/link";
-
+import App from "@components/apps/App";
+import type { AppDataProps } from "@lib/apps/[slug]/getStaticProps";
+import useRouterQuery from "@lib/hooks/useRouterQuery";
 import { IS_PRODUCTION } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { markdownToSafeHTML } from "@rondevu/lib/markdownToSafeHTML";
 import { showToast } from "@rondevu/ui/components/toast";
-
-import type { AppDataProps } from "@lib/apps/[slug]/getStaticProps";
-import useRouterQuery from "@lib/hooks/useRouterQuery";
-
-import App from "@components/apps/App";
+import Link from "next/link";
 
 function SingleAppPage(props: AppDataProps) {
   const { error, setQuery: setError } = useRouterQuery("error");
@@ -26,7 +23,7 @@ function SingleAppPage(props: AppDataProps) {
       return (
         <div className="p-2">
           This App seems to be disabled. If you are an admin, you can enable this app from{" "}
-          <Link href="/settings/admin/apps" className="cursor-pointer text-subtle underline">
+          <Link href="/settings/admin/apps/calendar" className="cursor-pointer text-subtle underline">
             here
           </Link>
         </div>

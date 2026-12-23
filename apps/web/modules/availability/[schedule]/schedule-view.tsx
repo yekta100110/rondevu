@@ -105,7 +105,7 @@ function CopyDayPopover({
           title={t("avail_copy_to_other_days")}
           aria-label={t("avail_copy_to_other_days")}
           data-testid={`copy-day-${sourceDay}`}
-          className="tactile inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+          className="tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
           <CopyIcon className="size-3.5" aria-hidden="true" />
         </button>
       }>
@@ -597,7 +597,7 @@ export const AvailabilitySettingsWebWrapper = ({ scheduleData: schedule }: PageP
                         onClick={() => addRangeToDay(dayIdx)}
                         title={t("avail_add_interval")}
                         aria-label={t("avail_add_interval")}
-                        className="tactile inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                        className="tactile inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                         <PlusIcon className="size-3.5" aria-hidden="true" />
                       </button>
                       <CopyDayPopover
@@ -751,7 +751,7 @@ export const AvailabilitySettingsWebWrapper = ({ scheduleData: schedule }: PageP
             animate={{ opacity: 1, y: 0 }}
             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
             transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
-            className="fixed inset-x-0 bottom-4 z-30 mx-auto flex w-[calc(100%-2rem)] max-w-[540px] items-center justify-between gap-3 rounded-2xl border border-border bg-card/95 px-4 py-3 shadow-xl backdrop-blur-md">
+            className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 mx-auto flex w-[calc(100%-2rem)] max-w-[540px] items-center justify-between gap-3 rounded-2xl border border-border bg-card/95 px-4 py-3 shadow-xl backdrop-blur-md">
             <span className="inline-flex items-center gap-2 font-medium text-[13px] text-foreground">
               <span className="size-2 rounded-full bg-amber-400" aria-hidden="true" />
               {t("avail_unsaved_changes")}

@@ -45,6 +45,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { getTeamPublicUrl } from "~/team/components/team-utils";
 import type { ConfirmationActionHandlers } from "../components/confirmation-actions";
 import { deriveConfirmationStatus } from "../components/confirmation-badge";
 import { ManualBookingSheet } from "../components/manual-booking-sheet";
@@ -120,7 +121,7 @@ function EmptyState({
   onOpenManualBooking: () => void;
 }) {
   const { t } = useLocale();
-  const url = teamSlug ? `${WEBAPP_URL}/team/${teamSlug}` : publicPageUrl(username);
+  const url = teamSlug ? getTeamPublicUrl(teamSlug) : publicPageUrl(username);
   return (
     <PanelEmptyState
       variant="first-use"
@@ -1625,7 +1626,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
                     dayBookings={selectedDateKey ? dayBookings : undefined}
                     shareUrl={
                       data.workspaceMode === "team" && me?.teamSummary?.slug
-                        ? `${WEBAPP_URL}/team/${me.teamSummary.slug}`
+                        ? getTeamPublicUrl(me.teamSummary.slug)
                         : publicPageUrl(data.username)
                     }
                     onOpenManualBooking={() => setManualBookingOpen(true)}

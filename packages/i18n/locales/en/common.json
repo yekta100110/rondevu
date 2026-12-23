@@ -6145,5 +6145,15 @@
   "saving": "Saving...",
   "copied_to_clipboard": "Copied to clipboard",
   "dash_cash_kind_credit": "Receivables",
-  "navigation": "Navigation"
+  "navigation": "Navigation",
+  "please_select_a_new_time": "Please select a new time",
+  "edit_custom_name": "Edit custom name",
+  "previous_week": "Previous week",
+  "next_week": "Next week",
+  "pick_colors": "Pick colors",
+  "reset_to_default": "Reset to default",
+  "editor_bold": "Bold",
+  "editor_italic": "Italic",
+  "plan_contact_reset_confirm_title": "Reset to default contact details?",
+  "plan_contact_reset_confirm_desc": "Contact details will be restored to default rOndevu values and updated immediately across the site."
 }

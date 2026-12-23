@@ -122,7 +122,7 @@ export default function Shell(props: LayoutProps) {
 
 export function ShellMain(props: LayoutProps) {
   const router = useRouter();
-  const { isLocaleReady } = useLocale();
+  const { t, isLocaleReady } = useLocale();
 
   return (
     <>
@@ -141,7 +141,7 @@ export function ShellMain(props: LayoutProps) {
                 typeof props.backPath === "string" ? router.push(props.backPath as string) : router.back()
               }
               StartIcon="arrow-left"
-              aria-label="Go Back"
+              aria-label={t("go_back")}
               className="tactile rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground ltr:mr-2 rtl:ml-2"
               data-testid="go-back-button"
             />

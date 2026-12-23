@@ -373,7 +373,7 @@ export function FluidSheet({
         <m.div
           aria-hidden="true"
           data-testid="fluid-sheet-scrim"
-          style={{ opacity: scrimOpacity, willChange: "opacity" }}
+          style={{ opacity: scrimOpacity, willChange: dragging ? "opacity" : undefined }}
           onClick={() => onOpenChange(false)}
           className="fixed inset-0 bg-[var(--scrim)]"
         />
@@ -386,8 +386,8 @@ export function FluidSheet({
           reducedMotion
             ? { opacity }
             : isBottom
-              ? { y: offset, willChange: "transform", contain: "layout style" }
-              : { x: signedX, willChange: "transform", contain: "layout style" }
+              ? { y: offset, willChange: dragging ? "transform" : undefined, contain: "layout style" }
+              : { x: signedX, willChange: dragging ? "transform" : undefined, contain: "layout style" }
         }
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -446,7 +446,7 @@ export function FluidSheet({
                   e.stopPropagation();
                   onOpenChange(false);
                 }}
-                className="tactile text-emphasis -mr-1.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] hover:bg-foreground/[0.11] focus-visible:ring-2 focus-visible:ring-ring">
+                className="tactile text-emphasis -mr-1.5 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] hover:bg-foreground/[0.11] focus-visible:ring-2 focus-visible:ring-ring">
                 <XIcon className="size-4" />
               </button>
             )}

@@ -152,7 +152,7 @@ export const OnboardingView = ({ userEmail }: OnboardingViewProps) => {
                 color="primary"
                 className="rounded-[10px]"
                 onClick={handleContinue}
-                disabled={isPending}>
+                disabled={isPending || !selectedPlan}>
                 {isPending ? t("loading") : t("continue")}
               </Button>
             </div>
