@@ -92,7 +92,6 @@ vi.mock("@rondevu/features/webhooks/lib/WebhookService", () => ({
   },
 }));
 
-
 vi.mock("@rondevu/lib/getOrgIdFromMemberOrTeamId", () => ({
   default: vi.fn().mockResolvedValue(null),
 }));
@@ -169,15 +168,17 @@ type DBAttendee = {
 const createMockBooking = (overrides: {
   uid: string;
   userId?: number;
+  status?: string;
   noShowHost?: boolean | null;
   startTime?: Date;
   endTime?: Date;
   hasEventType?: boolean;
 }) => {
-  const booking: DBBooking = {
+  const booking: DBBooking & { status: string } = {
     uid: overrides.uid,
     id: 1,
     userId: overrides.userId ?? 123,
+    status: overrides.status ?? "ACCEPTED",
     noShowHost: overrides.noShowHost ?? null,
     startTime: overrides.startTime ?? new Date(Date.now() - 3600000),
     endTime: overrides.endTime ?? new Date(Date.now() + 3600000),
@@ -266,7 +267,6 @@ const expectBookingNoShowHostState = (bookingUid: string, expectedNoShowHost: bo
   expect(booking).toBeDefined();
   expect(booking?.noShowHost).toBe(expectedNoShowHost);
 };
-
 
 describe("handleMarkNoShow", () => {
   beforeEach(() => {

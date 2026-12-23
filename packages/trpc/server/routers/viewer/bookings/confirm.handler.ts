@@ -3,7 +3,6 @@ import type { LocationObject } from "@rondevu/app-store/locations";
 import { getLocationValueForDB } from "@rondevu/app-store/locations";
 import { sendDeclinedEmailsAndSMS } from "@rondevu/emails/email-manager";
 import { getAllCredentialsIncludeServiceAccountKey } from "@rondevu/features/bookings/lib/getAllCredentialsForUsersOnEvent/getAllCredentials";
-import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { getAssignmentReasonCategory } from "@rondevu/features/bookings/lib/getAssignmentReasonCategory";
 import { getCalEventResponses } from "@rondevu/features/bookings/lib/getCalEventResponses";
 import { handleConfirmation } from "@rondevu/features/bookings/lib/handleConfirmation";
@@ -16,11 +15,12 @@ import {
 } from "@rondevu/features/eventtypes/di/EventTypeService.container";
 import type { GetSubscriberOptions } from "@rondevu/features/webhooks/lib/getWebhooks";
 import type { EventPayloadType, EventTypeInfo } from "@rondevu/features/webhooks/lib/sendPayload";
+import { getTranslation } from "@rondevu/i18n/server";
+import { WEBAPP_URL } from "@rondevu/lib/constants";
 import getOrgIdFromMemberOrTeamId from "@rondevu/lib/getOrgIdFromMemberOrTeamId";
 import { getTeamIdFromEventType } from "@rondevu/lib/getTeamIdFromEventType";
 import { isPrismaObjOrUndefined } from "@rondevu/lib/isPrismaObj";
 import { parseRecurringEvent } from "@rondevu/lib/isRecurringEvent";
-import { getTranslation } from "@rondevu/i18n/server";
 import logger from "@rondevu/lib/logger";
 import { safeStringify } from "@rondevu/lib/safeStringify";
 import { getTimeFormatStringFromUserTimeFormat } from "@rondevu/lib/timeFormat";
@@ -180,6 +180,13 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
   // This is done to avoid exposing extra information to the requester.
   if (booking.status === BookingStatus.ACCEPTED) {
     throw new TRPCError({ code: "BAD_REQUEST", message: "Booking already confirmed" });
+  }
+
+  if (booking.status === BookingStatus.CANCELLED || booking.status === BookingStatus.REJECTED) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Cancelled or rejected bookings cannot be confirmed",
+    });
   }
 
   // If booking requires payment and is not paid, we don't allow confirmation
@@ -471,7 +478,6 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
       smsReminderNumber: booking.smsReminderNumber || undefined,
     };
     await handleWebhookTrigger({ subscriberOptions, eventTrigger, webhookData, traceContext });
-
   }
 
   const message = confirmed ? "Booking confirmed" : "Booking rejected";

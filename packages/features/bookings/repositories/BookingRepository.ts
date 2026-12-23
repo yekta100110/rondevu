@@ -382,6 +382,7 @@ export class BookingRepository implements IBookingRepository {
       where: { uid: bookingUid },
       select: {
         id: true,
+        status: true,
         startTime: true,
         endTime: true,
         title: true,

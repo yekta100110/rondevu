@@ -11,5 +11,5 @@ export function isWithinMinimumRescheduleNotice(
   const timeUntilBooking = bookingStart.getTime() - now.getTime();
   const minimumRescheduleNoticeMs = minimumRescheduleNotice * 60 * 1000;
 
-  return timeUntilBooking > 0 && timeUntilBooking < minimumRescheduleNoticeMs;
+  return timeUntilBooking < minimumRescheduleNoticeMs;
 }

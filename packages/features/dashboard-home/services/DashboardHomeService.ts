@@ -33,7 +33,7 @@ import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
 import type { WorkspacePreference } from "@rondevu/lib/workspace";
 import type { Prisma } from "@rondevu/prisma/client";
-import { PeriodType } from "@rondevu/prisma/enums";
+import { BookingStatus, PeriodType } from "@rondevu/prisma/enums";
 import {
   type CustomerLoyaltySettings,
   type CustomerNoteEntry,
@@ -505,6 +505,18 @@ export class DashboardHomeService {
     if (!booking) {
       throw new ErrorWithCode(ErrorCode.BookingNotFound, "Randevu bulunamadı.");
     }
+    if (booking.status !== BookingStatus.ACCEPTED) {
+      throw new ErrorWithCode(
+        ErrorCode.BadRequest,
+        "Yalnızca onaylanmış randevular katılmadı olarak işaretlenebilir."
+      );
+    }
+    if (booking.startTime.getTime() > Date.now()) {
+      throw new ErrorWithCode(
+        ErrorCode.BadRequest,
+        "Henüz başlamamış randevular katılmadı olarak işaretlenemez."
+      );
+    }
 
     const attendeeId = booking.attendees[0]?.id ?? null;
     await this.repo.updateBookingNoShow({
@@ -543,6 +555,18 @@ export class DashboardHomeService {
     const booking = await this.repo.findBookingInScopeById(ctx.scope, input.bookingId);
     if (!booking) {
       throw new ErrorWithCode(ErrorCode.BookingNotFound, "Randevu bulunamadı.");
+    }
+    if (booking.status !== BookingStatus.ACCEPTED) {
+      throw new ErrorWithCode(
+        ErrorCode.BadRequest,
+        "Yalnızca onaylanmış randevular için alacak kaydı oluşturulabilir."
+      );
+    }
+    if (booking.startTime.getTime() > Date.now()) {
+      throw new ErrorWithCode(
+        ErrorCode.BadRequest,
+        "Henüz başlamamış randevular için alacak kaydı oluşturulamaz."
+      );
     }
 
     const now = new Date();
@@ -1528,6 +1552,12 @@ export class DashboardHomeService {
     updatedServiceCount: number;
   }> {
     const ctx = await this.resolveContext(viewer);
+    if (ctx.workspaceMode === "team" && !ctx.permissions.canManageTeam) {
+      throw new ErrorWithCode(
+        ErrorCode.Forbidden,
+        "Randevu kurallarını yalnızca işletme yöneticileri güncelleyebilir."
+      );
+    }
     const prisma = this.repo.getPrismaClient();
 
     const hours = Math.max(0, Math.min(720, Math.round(input.minimumBookingNoticeHours)));
@@ -1705,6 +1735,13 @@ export class DashboardHomeService {
     }
   ): Promise<{ customerKey: string; note: string; updatedAt: string }> {
     const ctx = await this.resolveContext(viewer);
+    if (
+      ctx.workspaceMode === "team" &&
+      !ctx.permissions.canManageAllBookings &&
+      !ctx.permissions.canManageTeam
+    ) {
+      throw new ErrorWithCode(ErrorCode.Forbidden, "Müşteri notlarını güncelleme yetkiniz yok.");
+    }
     const key = input.customerKey.trim().slice(0, 200);
     if (!key) {
       throw new ErrorWithCode(ErrorCode.BadRequest, "Geçersiz müşteri anahtarı.");

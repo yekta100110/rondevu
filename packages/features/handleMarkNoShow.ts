@@ -188,11 +188,24 @@ const handleMarkNoShow = async ({
       throw new HttpError({ statusCode: 404, message: "Booking not found" });
     }
 
+    if (booking.status !== "ACCEPTED") {
+      throw new HttpError({
+        statusCode: 400,
+        message: "Only accepted bookings can be marked as no-show",
+      });
+    }
+
+    if (booking.startTime.getTime() > Date.now()) {
+      throw new HttpError({
+        statusCode: 403,
+        message: "Cannot mark a future booking as no-show",
+      });
+    }
+
     const emailToAttendeeMap = await getBookingAttendeesFromEmails(bookingUid, attendeeEmails);
 
     if (attendees && attendeeEmails.length > 0) {
       await assertCanAccessBooking(bookingUid, userId);
-
       const payload = await buildResultPayload({
         attendees,
         t,

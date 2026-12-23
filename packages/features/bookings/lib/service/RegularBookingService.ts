@@ -451,7 +451,11 @@ async function validateRescheduleRestrictions({
 }: {
   rescheduleUid: string | null | undefined;
   userId: number | null;
-  eventType: { seatsPerTimeSlot: number | null; minimumRescheduleNotice: number | null } | null;
+  eventType: {
+    seatsPerTimeSlot: number | null;
+    minimumRescheduleNotice: number | null;
+    disableRescheduling?: boolean | null;
+  } | null;
 }): Promise<void> {
   if (!rescheduleUid || !eventType) {
     return; // Not a reschedule, skip validation
@@ -474,6 +478,25 @@ async function validateRescheduleRestrictions({
     const isUserOrganizer =
       userId && originalRescheduledBooking.userId && userId === originalRescheduledBooking.userId;
 
+    // Block rescheduling when explicitly disabled on the event type (non-organizers)
+    if (!isUserOrganizer && eventType.disableRescheduling) {
+      throw new HttpError({
+        statusCode: 403,
+        message: "Rescheduling is disabled for this event type",
+      });
+    }
+
+    // Block rescheduling past bookings (endTime < now)
+    if (
+      originalRescheduledBooking.endTime &&
+      new Date(originalRescheduledBooking.endTime).getTime() < Date.now()
+    ) {
+      throw new HttpError({
+        statusCode: 400,
+        message: "Past bookings cannot be rescheduled",
+      });
+    }
+
     // Check minimum reschedule notice (only for non-organizers)
     const { minimumRescheduleNotice } = originalRescheduledBooking.eventType || {};
     if (
@@ -486,7 +509,7 @@ async function validateRescheduleRestrictions({
       });
     }
   } catch (error) {
-    // Re-throw HttpError (including our 403 validation error)
+    // Re-throw HttpError (including our 400/403 validation errors)
     if (error instanceof HttpError) {
       throw error;
     }
@@ -545,6 +568,7 @@ async function handler(
       ? {
           seatsPerTimeSlot: eventType.seatsPerTimeSlot,
           minimumRescheduleNotice: eventType.minimumRescheduleNotice ?? null,
+          disableRescheduling: eventType.disableRescheduling ?? false,
         }
       : null,
   });
@@ -1217,7 +1241,7 @@ async function handler(
 
   // Without paid access the public page takes no new bookings; reschedules of existing ones still work.
   // For team event types (including managed/invited staff), the team owner's active access covers bookings.
-  if (deps.billingAccess && !rawBookingData.rescheduleUid && organizerUser) {
+  if (deps.billingAccess && !originalRescheduledBooking && organizerUser) {
     const hasPersonalAccess = await deps.billingAccess.hasAccess(organizerUser.id);
     const billingTeamId = eventType.teamId ?? eventType.parent?.teamId ?? null;
     const hasTeamCoverage =

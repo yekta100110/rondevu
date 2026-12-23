@@ -119,20 +119,20 @@ export function computeVoiceCallScheduledFor(params: {
   hoursBefore: number;
   fixedTimeHHMM: string;
 }): Date {
+  const hours = Math.max(1, Math.min(24, params.hoursBefore));
   if (params.scheduleMode === VoiceConfirmScheduleMode.FIXED_TIME_ON_DAY) {
     const match = HHMM_REGEX.exec(params.fixedTimeHHMM);
     const hour = match ? Number(match[1]) : 9;
     const minute = match ? Number(match[2]) : 0;
-    const localDay = dayjs(params.bookingStart)
-      .tz(params.timeZone)
-      .hour(hour)
-      .minute(minute)
-      .second(0)
-      .millisecond(0);
-    return localDay.toDate();
+    const dateKey = dayjs(params.bookingStart).tz(params.timeZone).format("YYYY-MM-DD");
+    const hh = String(hour).padStart(2, "0");
+    const mm = String(minute).padStart(2, "0");
+    const localDay = dayjs.tz(`${dateKey} ${hh}:${mm}`, "YYYY-MM-DD HH:mm", params.timeZone);
+    if (localDay.isValid() && localDay.valueOf() < params.bookingStart.getTime()) {
+      return localDay.toDate();
+    }
   }
 
-  const hours = Math.max(1, Math.min(24, params.hoursBefore));
   return new Date(params.bookingStart.getTime() - hours * 60 * 60 * 1000);
 }
 
@@ -425,6 +425,13 @@ export class VoiceConfirmationService {
     const now = new Date();
 
     if (digit === "1") {
+      if (call.booking.status === BookingStatus.CANCELLED || call.booking.status === BookingStatus.REJECTED) {
+        return {
+          twiml: buildGatherResponseTwiml({ digit: "2", businessName }),
+          promptText: buildGatherResponsePromptText({ digit: "2", businessName }),
+          status: VoiceConfirmationStatus.CANCELLED,
+        };
+      }
       await this.deps.repository.updateVoiceCall(call.id, {
         status: VoiceConfirmationStatus.CONFIRMED,
         digitPressed: "1",
@@ -442,12 +449,16 @@ export class VoiceConfirmationService {
     }
 
     if (digit === "2") {
-      await this.deps.repository.updateVoiceCall(call.id, {
-        status: VoiceConfirmationStatus.CANCELLED,
-        digitPressed: "2",
-        respondedAt: now,
-        lastError: null,
-      });
+      if (
+        call.status === VoiceConfirmationStatus.CANCELLED &&
+        (call.booking.status === BookingStatus.CANCELLED || call.booking.status === BookingStatus.REJECTED)
+      ) {
+        return {
+          twiml: buildGatherResponseTwiml({ digit: "2", businessName }),
+          promptText: buildGatherResponsePromptText({ digit: "2", businessName }),
+          status: VoiceConfirmationStatus.CANCELLED,
+        };
+      }
       if (call.booking.status !== BookingStatus.CANCELLED && call.booking.status !== BookingStatus.REJECTED) {
         await this.cancelBooking({
           bookingId: call.booking.id,
@@ -456,6 +467,12 @@ export class VoiceConfirmationService {
           reason: "Sesli teyit aramasında müşteri tarafından iptal edildi (2 tuşlandı).",
         });
       }
+      await this.deps.repository.updateVoiceCall(call.id, {
+        status: VoiceConfirmationStatus.CANCELLED,
+        digitPressed: "2",
+        respondedAt: now,
+        lastError: null,
+      });
       return {
         twiml: buildGatherResponseTwiml({ digit: "2", businessName }),
         promptText: buildGatherResponsePromptText({ digit: "2", businessName }),
@@ -535,6 +552,7 @@ export class VoiceConfirmationService {
 
     const lookaheadEnd = new Date(now.getTime() + 26 * 60 * 60 * 1000);
     const cleanBaseUrl = appBaseUrl.replace(/\/$/, "");
+    const processedBookingIds = new Set<number>();
 
     for (const setting of enabledSettings) {
       const isTeam = Boolean(setting.teamId && setting.team);
@@ -563,98 +581,111 @@ export class VoiceConfirmationService {
       ]);
 
       for (const booking of bookings) {
+        if (processedBookingIds.has(booking.id)) {
+          continue;
+        }
+        processedBookingIds.add(booking.id);
         summary.bookingsEvaluated += 1;
 
-        const rawPhone = booking.attendees[0]?.phoneNumber || booking.smsReminderNumber;
-        if (!rawPhone) continue;
-        const normalizedPhone = normalizePhoneNumber(rawPhone, "general");
-        if (!normalizedPhone || normalizedPhone.length < 8) continue;
+        try {
+          const rawPhone = booking.attendees[0]?.phoneNumber || booking.smsReminderNumber;
+          if (!rawPhone) continue;
+          const normalizedPhone = normalizePhoneNumber(rawPhone, "general");
+          if (!normalizedPhone || normalizedPhone.length < 8) continue;
 
-        const latestCall = booking.voiceConfirmationCalls[0] ?? null;
-        if (latestCall && TERMINAL_OR_ACTIVE_STATUSES.has(latestCall.status)) {
-          continue;
-        }
-
-        const scheduledFor = computeVoiceCallScheduledFor({
-          bookingStart: booking.startTime,
-          timeZone,
-          scheduleMode: setting.scheduleMode,
-          hoursBefore: setting.hoursBefore,
-          fixedTimeHHMM: setting.fixedTimeHHMM,
-        });
-
-        // Not due yet
-        if (scheduledFor.getTime() > now.getTime()) {
-          continue;
-        }
-
-        // Trusted phone check
-        if (setting.skipTrustedPhones && trustedPhones.has(normalizedPhone)) {
-          if (latestCall) {
-            await this.deps.repository.updateVoiceCall(latestCall.id, {
-              status: VoiceConfirmationStatus.SKIPPED_TRUSTED,
-              respondedAt: now,
-            });
-          } else {
-            await this.deps.repository.createVoiceCall({
-              bookingId: booking.id,
-              phone: normalizedPhone,
-              status: VoiceConfirmationStatus.SKIPPED_TRUSTED,
-              attempts: 0,
-              scheduledFor,
-              respondedAt: now,
-            });
+          const latestCall = booking.voiceConfirmationCalls[0] ?? null;
+          if (latestCall && TERMINAL_OR_ACTIVE_STATUSES.has(latestCall.status)) {
+            continue;
           }
-          summary.skippedTrusted += 1;
-          continue;
-        }
 
-        // Retry cap check (1 initial attempt + maxRetries)
-        const maxAttempts = 1 + Math.max(0, setting.maxRetries);
-        const currentAttempts = latestCall?.attempts ?? 0;
-        if (currentAttempts >= maxAttempts) {
-          continue;
-        }
-
-        const callRecord = latestCall
-          ? await this.deps.repository.updateVoiceCall(latestCall.id, {
-              status: VoiceConfirmationStatus.CALLING,
-              attempts: currentAttempts + 1,
-              calledAt: now,
-              lastError: null,
-            })
-          : await this.deps.repository.createVoiceCall({
-              bookingId: booking.id,
-              phone: normalizedPhone,
-              status: VoiceConfirmationStatus.CALLING,
-              attempts: 1,
-              scheduledFor,
-              calledAt: now,
-            });
-
-        const businessName =
-          (isTeam ? setting.team?.name : setting.ownerUser?.name || setting.ownerUser?.username) || "rOndevu";
-        const customerName = booking.attendees[0]?.name ?? null;
-        const timeLabel = formatTurkishTimeLabel(booking.startTime, timeZone);
-
-        const result = await this.dispatchVoiceCall({
-          to: normalizedPhone,
-          callId: callRecord.id,
-          appBaseUrl: cleanBaseUrl,
-          businessName,
-          customerName,
-          timeLabel,
-        });
-
-        if (result.success) {
-          await this.deps.repository.updateVoiceCall(callRecord.id, {
-            twilioCallSid: result.callSid ?? null,
+          const scheduledFor = computeVoiceCallScheduledFor({
+            bookingStart: booking.startTime,
+            timeZone,
+            scheduleMode: setting.scheduleMode,
+            hoursBefore: setting.hoursBefore,
+            fixedTimeHHMM: setting.fixedTimeHHMM,
           });
-          summary.callsTriggered += 1;
-        } else {
-          await this.deps.repository.updateVoiceCall(callRecord.id, {
-            status: VoiceConfirmationStatus.FAILED,
-            lastError: result.error ?? "Sesli arama başlatılamadı.",
+
+          // Not due yet
+          if (scheduledFor.getTime() > now.getTime()) {
+            continue;
+          }
+
+          // Trusted phone check
+          if (setting.skipTrustedPhones && trustedPhones.has(normalizedPhone)) {
+            if (latestCall) {
+              await this.deps.repository.updateVoiceCall(latestCall.id, {
+                status: VoiceConfirmationStatus.SKIPPED_TRUSTED,
+                respondedAt: now,
+              });
+            } else {
+              await this.deps.repository.createVoiceCall({
+                bookingId: booking.id,
+                phone: normalizedPhone,
+                status: VoiceConfirmationStatus.SKIPPED_TRUSTED,
+                attempts: 0,
+                scheduledFor,
+                respondedAt: now,
+              });
+            }
+            summary.skippedTrusted += 1;
+            continue;
+          }
+
+          // Retry cap check (1 initial attempt + maxRetries)
+          const maxAttempts = 1 + Math.max(0, setting.maxRetries);
+          const currentAttempts = latestCall?.attempts ?? 0;
+          if (currentAttempts >= maxAttempts) {
+            continue;
+          }
+
+          const callRecord = latestCall
+            ? await this.deps.repository.updateVoiceCall(latestCall.id, {
+                status: VoiceConfirmationStatus.CALLING,
+                attempts: currentAttempts + 1,
+                calledAt: now,
+                lastError: null,
+              })
+            : await this.deps.repository.createVoiceCall({
+                bookingId: booking.id,
+                phone: normalizedPhone,
+                status: VoiceConfirmationStatus.CALLING,
+                attempts: 1,
+                scheduledFor,
+                calledAt: now,
+              });
+
+          const businessName =
+            (isTeam ? setting.team?.name : setting.ownerUser?.name || setting.ownerUser?.username) ||
+            "rOndevu";
+          const customerName = booking.attendees[0]?.name ?? null;
+          const timeLabel = formatTurkishTimeLabel(booking.startTime, timeZone);
+
+          const result = await this.dispatchVoiceCall({
+            to: normalizedPhone,
+            callId: callRecord.id,
+            appBaseUrl: cleanBaseUrl,
+            businessName,
+            customerName,
+            timeLabel,
+          });
+
+          if (result.success) {
+            await this.deps.repository.updateVoiceCall(callRecord.id, {
+              twilioCallSid: result.callSid ?? null,
+            });
+            summary.callsTriggered += 1;
+          } else {
+            await this.deps.repository.updateVoiceCall(callRecord.id, {
+              status: VoiceConfirmationStatus.FAILED,
+              lastError: result.error ?? "Sesli arama başlatılamadı.",
+            });
+            summary.failedCalls += 1;
+          }
+        } catch (err) {
+          console.error("[voice-confirmation] Failed processing booking in cron batch", {
+            bookingId: booking.id,
+            error: err instanceof Error ? err.message : String(err),
           });
           summary.failedCalls += 1;
         }
@@ -694,6 +725,12 @@ export class VoiceConfirmationService {
     appBaseUrl: string;
   }): Promise<VoiceConfirmationCallDto> {
     const booking = await this.assertBookingAccess(params.userId, params.bookingId);
+    if (booking.status === BookingStatus.CANCELLED || booking.status === BookingStatus.REJECTED) {
+      throw new ErrorWithCode(
+        ErrorCode.BadRequest,
+        "İptal edilmiş veya reddedilmiş randevular için sesli arama başlatılamaz."
+      );
+    }
     const rawPhone = booking.attendees[0]?.phoneNumber || booking.smsReminderNumber;
     if (!rawPhone) {
       throw new ErrorWithCode(ErrorCode.BadRequest, "Müşteriye ait telefon numarası bulunamadı.");
@@ -760,12 +797,32 @@ export class VoiceConfirmationService {
     reason?: string;
   }): Promise<VoiceConfirmationCallDto> {
     const booking = await this.assertBookingAccess(params.userId, params.bookingId);
+    if (
+      params.action === "confirm" &&
+      (booking.status === BookingStatus.CANCELLED || booking.status === BookingStatus.REJECTED)
+    ) {
+      throw new ErrorWithCode(ErrorCode.BadRequest, "İptal edilmiş veya reddedilmiş randevular onaylanamaz.");
+    }
+
     const rawPhone = booking.attendees[0]?.phoneNumber || booking.smsReminderNumber || "";
     const normalizedPhone = rawPhone ? normalizePhoneNumber(rawPhone, "general") : "";
     const now = new Date();
     const latestCall = booking.voiceConfirmationCalls[0] ?? null;
     const nextStatus =
       params.action === "confirm" ? VoiceConfirmationStatus.CONFIRMED : VoiceConfirmationStatus.CANCELLED;
+
+    if (params.action === "confirm") {
+      if (booking.status === BookingStatus.PENDING) {
+        await this.deps.repository.markBookingAccepted(booking.id);
+      }
+    } else if (booking.status !== BookingStatus.CANCELLED && booking.status !== BookingStatus.REJECTED) {
+      await this.cancelBooking({
+        bookingId: booking.id,
+        bookingUid: booking.uid,
+        userId: params.userId,
+        reason: params.reason?.trim() || "Ekip panelinden manuel olarak iptal edildi.",
+      });
+    }
 
     const callRecord = latestCall
       ? await this.deps.repository.updateVoiceCall(latestCall.id, {
@@ -781,19 +838,6 @@ export class VoiceConfirmationService {
           scheduledFor: now,
           respondedAt: now,
         });
-
-    if (params.action === "confirm") {
-      if (booking.status === BookingStatus.PENDING) {
-        await this.deps.repository.markBookingAccepted(booking.id);
-      }
-    } else if (booking.status !== BookingStatus.CANCELLED && booking.status !== BookingStatus.REJECTED) {
-      await this.cancelBooking({
-        bookingId: booking.id,
-        bookingUid: booking.uid,
-        userId: params.userId,
-        reason: params.reason?.trim() || "Ekip panelinden manuel olarak iptal edildi.",
-      });
-    }
 
     return toVoiceCallDto(callRecord);
   }
