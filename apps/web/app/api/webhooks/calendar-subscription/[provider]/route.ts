@@ -82,8 +82,7 @@ async function postHandler(request: NextRequest, ctx: { params: Promise<Params> 
     return NextResponse.json({ message: "Webhook processed" }, { status: 200 });
   } catch (error) {
     log.error("Error processing webhook", { error });
-    const message = error instanceof Error ? error.message : "Unknown error";
-    return NextResponse.json({ message }, { status: 500 });
+    return NextResponse.json({ message: "Internal server error" }, { status: 500 });
   }
 }
 

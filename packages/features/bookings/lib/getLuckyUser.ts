@@ -55,35 +55,45 @@ interface GetLuckyUserParams<T extends PartialUser> {
 }
 
 // === Utility Functions kept outside of the class ===
-const startOfMonth = (date: Date = new Date()) =>
-  new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+const startOfMonth = (date: Date = new Date(), timeZone?: string) =>
+  timeZone
+    ? dayjs(date).tz(timeZone).startOf("month").toDate()
+    : new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 
-const startOfDay = (date: Date = new Date()) =>
-  new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+const startOfDay = (date: Date = new Date(), timeZone?: string) =>
+  timeZone
+    ? dayjs(date).tz(timeZone).startOf("day").toDate()
+    : new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
 
-const endOfDay = (date: Date) =>
-  new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 23, 59, 59, 999));
+const endOfDay = (date: Date, timeZone?: string) =>
+  timeZone
+    ? dayjs(date).tz(timeZone).endOf("day").toDate()
+    : new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 23, 59, 59, 999));
 
-const endOfMonth = (date: Date) =>
-  new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0, 23, 59, 59, 999));
+const endOfMonth = (date: Date, timeZone?: string) =>
+  timeZone
+    ? dayjs(date).tz(timeZone).endOf("month").toDate()
+    : new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0, 23, 59, 59, 999));
 
 export const getIntervalEndDate = ({
   interval,
   rrTimestampBasis,
   meetingStartTime,
+  timeZone,
 }: {
   interval: RRResetInterval;
   rrTimestampBasis: RRTimestampBasis;
   meetingStartTime?: Date;
+  timeZone?: string;
 }) => {
   if (rrTimestampBasis === RRTimestampBasis.START_TIME) {
     if (!meetingStartTime) {
       throw new Error("Meeting start time is required");
     }
     if (interval === RRResetInterval.DAY) {
-      return endOfDay(meetingStartTime);
+      return endOfDay(meetingStartTime, timeZone);
     }
-    return endOfMonth(meetingStartTime);
+    return endOfMonth(meetingStartTime, timeZone);
   }
 
   return new Date();
@@ -93,25 +103,27 @@ export const getIntervalStartDate = ({
   interval,
   rrTimestampBasis,
   meetingStartTime,
+  timeZone,
 }: {
   interval: RRResetInterval;
   rrTimestampBasis: RRTimestampBasis;
   meetingStartTime?: Date;
+  timeZone?: string;
 }) => {
   if (rrTimestampBasis === RRTimestampBasis.START_TIME) {
     if (!meetingStartTime) {
       throw new Error("Meeting start time is required");
     }
     if (interval === RRResetInterval.DAY) {
-      return startOfDay(meetingStartTime);
+      return startOfDay(meetingStartTime, timeZone);
     }
-    return startOfMonth(meetingStartTime);
+    return startOfMonth(meetingStartTime, timeZone);
   }
 
   if (interval === RRResetInterval.DAY) {
-    return startOfDay();
+    return startOfDay(new Date(), timeZone);
   }
-  return startOfMonth();
+  return startOfMonth(new Date(), timeZone);
 };
 
 const isNonEmptyArray = <T>(arr: T[]): arr is [T, ...T[]] => arr.length > 0;

@@ -4498,6 +4498,7 @@
   "location_applied_to_hosts_other": "Konum {{count}} ev sahibine uygulandı",
   "booking_audit_action": {
     "created": "{{host}} ile rezerve edildi",
+    "created_awaiting_host": "Randevu alındı (onay bekleniyor)",
     "created_with_seat": "{{host}} ile koltuk rezerve edildi",
     "cancelled": "İptal edildi",
     "rescheduled": "Yeniden planlandı {{oldDate}} -> <0>{{newDate}}</0>",
@@ -4715,8 +4716,8 @@
   "routing_that_grows_with_you": "Sizinle birlikte büyüyen yönlendirme",
   "busy_time": {
     "busy": "Meşgul",
-    "event_booking_limit": "Etkinlik Rezervasyon Limiti",
-    "event_duration_limit": "Etkinlik Süresi Limiti",
+    "event_booking_limit": "Randevu Rezervasyon Limiti",
+    "event_duration_limit": "Randevu Süresi Limiti",
     "team_booking_limit": "Ekip Rezervasyon Limiti",
     "buffer_time": "Ara Süre",
     "calendar": "Takvim"

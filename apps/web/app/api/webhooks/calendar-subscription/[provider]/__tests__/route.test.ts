@@ -1,7 +1,6 @@
-import { NextRequest } from "next/server";
-import { describe, test, expect, vi, beforeEach } from "vitest";
-
 import { CalendarSubscriptionService } from "@rondevu/features/calendar-subscription/lib/CalendarSubscriptionService";
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("next/server", () => ({
   NextRequest: class MockNextRequest {
@@ -235,7 +234,7 @@ describe("/api/webhooks/calendar-subscription/[provider]", () => {
 
       expect(response.status).toBe(500);
       const body = await response.json();
-      expect(body.message).toBe("Webhook validation failed");
+      expect(body.message).toBe("Internal server error");
     });
 
     test("should handle non-Error exceptions", async () => {
@@ -258,7 +257,7 @@ describe("/api/webhooks/calendar-subscription/[provider]", () => {
 
       expect(response.status).toBe(500);
       const body = await response.json();
-      expect(body.message).toBe("Unknown error");
+      expect(body.message).toBe("Internal server error");
     });
 
     test("should handle feature flag check errors", async () => {
@@ -280,7 +279,7 @@ describe("/api/webhooks/calendar-subscription/[provider]", () => {
 
       expect(response.status).toBe(500);
       const body = await response.json();
-      expect(body.message).toBe("Feature flag service unavailable");
+      expect(body.message).toBe("Internal server error");
     });
   });
 

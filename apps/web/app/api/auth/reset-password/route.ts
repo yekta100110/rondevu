@@ -1,10 +1,4 @@
-import { defaultResponderForAppDir } from "app/api/defaultResponderForAppDir";
-import { parseRequestData } from "app/api/parseRequestData";
-import { cookies } from "next/headers";
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
-import { z } from "zod";
-
+import { timingSafeEqual } from "node:crypto";
 import { validPassword } from "@rondevu/features/auth/lib/validPassword";
 import { hashPassword } from "@rondevu/lib/auth/hashPassword";
 import { checkRateLimitAndThrowError } from "@rondevu/lib/checkRateLimitAndThrowError";
@@ -12,6 +6,12 @@ import getIP from "@rondevu/lib/getIP";
 import { piiHasher } from "@rondevu/lib/server/PiiHasher";
 import prisma from "@rondevu/prisma";
 import { IdentityProvider } from "@rondevu/prisma/enums";
+import { defaultResponderForAppDir } from "app/api/defaultResponderForAppDir";
+import { parseRequestData } from "app/api/parseRequestData";
+import { cookies } from "next/headers";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { z } from "zod";
 
 const passwordResetRequestSchema = z.object({
   csrfToken: z.string(),
@@ -32,7 +32,9 @@ async function handler(req: NextRequest) {
 
   const cookieToken = cookieStore.get("rondevu.csrf_token")?.value;
 
-  if (submittedToken !== cookieToken) {
+  const submittedBuf = Buffer.from(submittedToken, "utf8");
+  const cookieBuf = cookieToken ? Buffer.from(cookieToken, "utf8") : null;
+  if (!cookieBuf || submittedBuf.length !== cookieBuf.length || !timingSafeEqual(submittedBuf, cookieBuf)) {
     return NextResponse.json({ error: "Invalid CSRF token" }, { status: 403 });
   }
 

@@ -4,6 +4,7 @@ import { getTeamPermissionService } from "@rondevu/features/team-rbac/di/TeamPer
 import { readTeamRbacMetadata, resolveTeamPermissions } from "@rondevu/features/team-rbac/lib/permissions";
 import { UserRepository } from "@rondevu/features/users/repositories/UserRepository";
 import { getUserAvatarUrl } from "@rondevu/lib/getAvatarUrl";
+import logger from "@rondevu/lib/logger";
 import { parseWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
 import prisma from "@rondevu/prisma";
 import { IdentityProvider } from "@rondevu/prisma/enums";
@@ -136,15 +137,27 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
         },
         orderBy: { id: "asc" },
       }),
-      billingService.hasAccess(user.id).catch(() => false),
-      billingService.getTeamCreationEntitlement(user.id).catch(() => ({
-        planTier: "none" as const,
-        maxOwnedTeams: 0,
-        ownedTeamCount: 0,
-        canCreateTeam: false,
-        reason: "no_active_plan" as const,
-      })),
-      teamPermissionService.resolveActiveWorkspaceAccess(user.id, workspacePref).catch(() => null),
+      billingService.hasAccess(user.id).catch((err) => {
+        logger.error("[viewer.me] billingService.hasAccess failed", { userId: user.id, error: err });
+        return false;
+      }),
+      billingService.getTeamCreationEntitlement(user.id).catch((err) => {
+        logger.error("[viewer.me] billingService.getTeamCreationEntitlement failed", {
+          userId: user.id,
+          error: err,
+        });
+        return {
+          planTier: "none" as const,
+          maxOwnedTeams: 0,
+          ownedTeamCount: 0,
+          canCreateTeam: false,
+          reason: "no_active_plan" as const,
+        };
+      }),
+      teamPermissionService.resolveActiveWorkspaceAccess(user.id, workspacePref).catch((err) => {
+        logger.error("[viewer.me] resolveActiveWorkspaceAccess failed", { userId: user.id, error: err });
+        return null;
+      }),
       prisma.user.findUnique({
         where: { id: user.id },
         select: {

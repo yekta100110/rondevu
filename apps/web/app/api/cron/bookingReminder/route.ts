@@ -91,7 +91,10 @@ async function postHandler(request: NextRequest) {
       },
     });
 
-    for (const booking of bookingsToRemind.filter((b) => !reminders.some((r) => r.referenceId == b.id))) {
+    const remindedIds = new Set(reminders.map((r) => r.referenceId));
+
+    for (const booking of bookingsToRemind) {
+      if (remindedIds.has(booking.id)) continue;
       const { user } = booking;
       const name = user?.name || user?.username;
       if (!user || !name || !user.timeZone) {
@@ -140,17 +143,25 @@ async function postHandler(request: NextRequest) {
         destinationCalendar: selectedDestinationCalendar ? [selectedDestinationCalendar] : [],
       };
 
-      await sendOrganizerRequestReminderEmail(evt, booking?.eventType?.metadata as EventTypeMetadata);
-      await notifyBookingWhatsAppSafe(booking.uid, "BOOKING_REMINDER");
-
-      await prisma.reminderMail.create({
+      // Claim reminder record before dispatching notifications to avoid duplicate sends on concurrent runs.
+      const reminderRecord = await prisma.reminderMail.create({
         data: {
           referenceId: booking.id,
           reminderType: ReminderType.PENDING_BOOKING_CONFIRMATION,
           elapsedMinutes: interval,
         },
+        select: { id: true },
       });
-      notificationsSent++;
+
+      try {
+        await sendOrganizerRequestReminderEmail(evt, booking?.eventType?.metadata as EventTypeMetadata);
+        await notifyBookingWhatsAppSafe(booking.uid, "BOOKING_REMINDER");
+        remindedIds.add(booking.id);
+        notificationsSent++;
+      } catch (err) {
+        await prisma.reminderMail.delete({ where: { id: reminderRecord.id } }).catch(() => undefined);
+        console.error(`Failed to send booking reminder for booking ${booking.id}`, err);
+      }
     }
   }
 

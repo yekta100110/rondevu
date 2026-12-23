@@ -144,6 +144,7 @@ export const bookingsProcedure = authedProcedure
             members: {
               some: {
                 userId: loggedInUser.id,
+                accepted: true,
                 role: {
                   in: [MembershipRole.ADMIN, MembershipRole.OWNER],
                 },

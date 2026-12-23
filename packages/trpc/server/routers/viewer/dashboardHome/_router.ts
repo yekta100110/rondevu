@@ -1,4 +1,5 @@
 import { getDashboardHomeService } from "@rondevu/features/dashboard-home/di/DashboardHomeService.container";
+import { getTeamPermissionService } from "@rondevu/features/team-rbac/di/TeamPermissionService.container";
 import { ErrorCode } from "@rondevu/lib/errorCodes";
 import { ErrorWithCode } from "@rondevu/lib/errors";
 import { parseWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
@@ -615,7 +616,22 @@ export const dashboardHomeRouter = router({
           : null;
 
       const teamId = membership?.teamId ?? null;
-      const whereScope = teamId ? { teamId } : { ownerUserId: ctx.user.id };
+      let canViewAllTeamReviews = true;
+      if (teamId) {
+        const teamAccess = await getTeamPermissionService().resolveTeamAccessForUser(ctx.user.id, teamId);
+        canViewAllTeamReviews = Boolean(
+          teamAccess &&
+            (teamAccess.permissions.canViewAllBookings ||
+              teamAccess.permissions.canViewTeamStats ||
+              teamAccess.permissions.canManageTeam)
+        );
+      }
+
+      const whereScope = teamId
+        ? canViewAllTeamReviews
+          ? { teamId }
+          : { teamId, staffUserId: ctx.user.id }
+        : { ownerUserId: ctx.user.id };
 
       const allRows = await prisma.businessReview.findMany({
         where: whereScope,
@@ -731,10 +747,25 @@ export const dashboardHomeRouter = router({
             })
           : null;
 
+      let canManageAllTeamReviews = true;
+      if (membership?.teamId) {
+        const teamAccess = await getTeamPermissionService().resolveTeamAccessForUser(
+          ctx.user.id,
+          membership.teamId
+        );
+        canManageAllTeamReviews = Boolean(
+          teamAccess && (teamAccess.permissions.canManageAllBookings || teamAccess.permissions.canManageTeam)
+        );
+      }
+
       const existing = await prisma.businessReview.findFirst({
         where: {
           id: input.reviewId,
-          ...(membership?.teamId ? { teamId: membership.teamId } : { ownerUserId: ctx.user.id }),
+          ...(membership?.teamId
+            ? canManageAllTeamReviews
+              ? { teamId: membership.teamId }
+              : { teamId: membership.teamId, staffUserId: ctx.user.id }
+            : { ownerUserId: ctx.user.id }),
         },
         select: { id: true },
       });

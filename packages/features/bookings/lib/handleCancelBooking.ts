@@ -132,10 +132,13 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
    * in which case we simply update the existing calendar event and meeting.
    * We want to avoid deleting them by a subsequent cancellation attempt.
    */
-  if (bookingToDelete.status === BookingStatus.CANCELLED) {
+  if (
+    bookingToDelete.status === BookingStatus.CANCELLED ||
+    bookingToDelete.status === BookingStatus.REJECTED
+  ) {
     throw new HttpError({
       statusCode: 400,
-      message: "This booking has already been cancelled.",
+      message: "This booking has already been cancelled or rejected.",
     });
   }
 
