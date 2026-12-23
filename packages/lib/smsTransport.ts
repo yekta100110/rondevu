@@ -57,14 +57,17 @@ export class TwilioSmsProvider implements ISmsProvider {
           "Content-Type": "application/x-www-form-urlencoded",
         },
         body: params.toString(),
+        signal: AbortSignal.timeout(15_000),
       });
 
       const data = await res.json();
       if (!res.ok) {
+        const error = data.message || `Twilio HTTP Error ${res.status}`;
+        console.error("[sms-transport:twilio] SMS send failed", { status: res.status, error });
         return {
           success: false,
           provider: "twilio",
-          error: data.message || `Twilio HTTP Error ${res.status}`,
+          error,
         };
       }
 
@@ -74,10 +77,12 @@ export class TwilioSmsProvider implements ISmsProvider {
         messageId: data.sid,
       };
     } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+      console.error("[sms-transport:twilio] SMS send threw", { error });
       return {
         success: false,
         provider: "twilio",
-        error: err instanceof Error ? err.message : String(err),
+        error,
       };
     }
   }
@@ -117,7 +122,10 @@ export class NetgsmSmsProvider implements ISmsProvider {
       url.searchParams.append("msgheader", header);
       url.searchParams.append("dil", "TR");
 
-      const res = await fetch(url.toString(), { method: "GET" });
+      const res = await fetch(url.toString(), {
+        method: "GET",
+        signal: AbortSignal.timeout(15_000),
+      });
       const responseText = (await res.text()).trim();
 
       if (responseText.startsWith("00") || responseText.startsWith("01") || responseText.startsWith("02")) {
@@ -139,16 +147,20 @@ export class NetgsmSmsProvider implements ISmsProvider {
         "80": "Gönderim sınır aşımı veya hız limiti.",
       };
 
+      const error = errorMap[responseText] || `Netgsm Hata Kodu: ${responseText}`;
+      console.error("[sms-transport:netgsm] SMS send failed", { responseText, error });
       return {
         success: false,
         provider: "netgsm",
-        error: errorMap[responseText] || `Netgsm Hata Kodu: ${responseText}`,
+        error,
       };
     } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+      console.error("[sms-transport:netgsm] SMS send threw", { error });
       return {
         success: false,
         provider: "netgsm",
-        error: err instanceof Error ? err.message : String(err),
+        error,
       };
     }
   }
@@ -188,13 +200,16 @@ export class WebhookSmsProvider implements ISmsProvider {
           body,
           timestamp: new Date().toISOString(),
         }),
+        signal: AbortSignal.timeout(15_000),
       });
 
       if (!res.ok) {
+        const error = `Webhook HTTP ${res.status}: ${await res.text()}`;
+        console.error("[sms-transport:webhook] SMS send failed", { status: res.status });
         return {
           success: false,
           provider: "webhook",
-          error: `Webhook HTTP ${res.status}: ${await res.text()}`,
+          error,
         };
       }
 
@@ -204,17 +219,19 @@ export class WebhookSmsProvider implements ISmsProvider {
         messageId: `webhook-${Date.now()}`,
       };
     } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+      console.error("[sms-transport:webhook] SMS send threw", { error });
       return {
         success: false,
         provider: "webhook",
-        error: err instanceof Error ? err.message : String(err),
+        error,
       };
     }
   }
 }
 
 /**
- * Simulation Provider (Fallback for local dev or unconfigured environments)
+ * Simulation Provider (Fallback for local dev/test only — fails closed in production)
  */
 export class SimulationSmsProvider implements ISmsProvider {
   readonly name = "simulation" as const;
@@ -224,6 +241,15 @@ export class SimulationSmsProvider implements ISmsProvider {
   }
 
   async send({ to, body }: SMSPayload): Promise<SMSResponse> {
+    if (process.env.NODE_ENV === "production") {
+      const error = "SMS provider is not configured in production.";
+      console.error(`[sms-transport:simulation] ${error}`);
+      return {
+        success: false,
+        provider: "simulation",
+        error,
+      };
+    }
     console.info(`[rOndevu SMS Simülasyonu] Alıcı: ${to} | Mesaj: ${body}`);
     return {
       success: true,

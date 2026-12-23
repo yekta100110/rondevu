@@ -2,8 +2,7 @@ import { buildNonDelegationCredential } from "@rondevu/lib/delegationCredential"
 import logger from "@rondevu/lib/logger";
 import { prisma } from "@rondevu/prisma";
 import type { Prisma, PrismaClient } from "@rondevu/prisma/client";
-import { safeCredentialSelect } from "@rondevu/prisma/selects/credential";
-import { credentialForCalendarServiceSelect } from "@rondevu/prisma/selects/credential";
+import { credentialForCalendarServiceSelect, safeCredentialSelect } from "@rondevu/prisma/selects/credential";
 
 const log = logger.getSubLogger({ prefix: ["CredentialRepository"] });
 
@@ -180,7 +179,9 @@ export class CredentialRepository {
         delegationCredentialId: { not: null },
         type,
       },
-      include: {
+      select: {
+        ...safeCredentialSelect,
+        delegationCredentialId: true,
         user: {
           select: {
             email: true,
@@ -282,8 +283,21 @@ export class CredentialRepository {
         teamId,
         appId,
       },
-      include: {
-        app: true,
+      select: {
+        id: true,
+        type: true,
+        key: true,
+        userId: true,
+        teamId: true,
+        appId: true,
+        invalid: true,
+        app: {
+          select: {
+            slug: true,
+            dirName: true,
+            categories: true,
+          },
+        },
       },
     });
   }
@@ -300,8 +314,21 @@ export class CredentialRepository {
         userId,
         appId,
       },
-      include: {
-        app: true,
+      select: {
+        id: true,
+        type: true,
+        key: true,
+        userId: true,
+        teamId: true,
+        appId: true,
+        invalid: true,
+        app: {
+          select: {
+            slug: true,
+            dirName: true,
+            categories: true,
+          },
+        },
       },
     });
   }
@@ -321,8 +348,21 @@ export class CredentialRepository {
         ...idToSearchObject,
         appId,
       },
-      include: {
-        app: true,
+      select: {
+        id: true,
+        type: true,
+        key: true,
+        userId: true,
+        teamId: true,
+        appId: true,
+        invalid: true,
+        app: {
+          select: {
+            slug: true,
+            dirName: true,
+            categories: true,
+          },
+        },
       },
     });
   }

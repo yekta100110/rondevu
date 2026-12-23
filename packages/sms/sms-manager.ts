@@ -1,9 +1,9 @@
 import dayjs from "@rondevu/dayjs";
+import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { piiHasher } from "@rondevu/lib/server/PiiHasher";
 import { checkSMSRateLimit } from "@rondevu/lib/smsLockState";
 import { TimeFormat } from "@rondevu/lib/timeFormat";
 import type { CalendarEvent, Person } from "@rondevu/types/Calendar";
-import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { getSMSConfig, sendSMS } from "./sms-transport";
 
 export { sendSMS, getSMSConfig };
@@ -25,7 +25,15 @@ const handleSendingSMS = async ({
   });
 
   if (message) {
-    await sendSMS({ to: reminderPhone, body: message });
+    const res = await sendSMS({ to: reminderPhone, body: message });
+    if (!res.success) {
+      console.error("[sms-manager] Failed to send SMS", {
+        provider: res.provider,
+        error: res.error,
+      });
+      throw new Error(res.error || "SMS dispatch failed");
+    }
+    return res;
   }
 };
 
@@ -110,6 +118,16 @@ export default abstract class SMSManager {
       smsToSend.push(this.sendSMSToAttendee(attendee));
     }
 
-    await Promise.all(smsToSend);
+    const results = await Promise.allSettled(smsToSend);
+    const failures = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+    if (failures.length > 0) {
+      const errors = failures.map((f) => (f.reason instanceof Error ? f.reason.message : String(f.reason)));
+      console.error("[sms-manager] Attendee SMS dispatch failed", {
+        bookingUid: this.calEvent.uid,
+        failureCount: failures.length,
+        errors,
+      });
+      throw new Error(`SMS dispatch failed for ${failures.length} attendee(s): ${errors[0]}`);
+    }
   }
 }

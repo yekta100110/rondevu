@@ -444,10 +444,12 @@ export async function sendPhoneVerification(
           "Content-Type": "application/x-www-form-urlencoded",
         },
         body: params.toString(),
+        signal: AbortSignal.timeout(15_000),
       });
 
       const data = await res.json();
       if (!res.ok) {
+        log.error("Twilio Verify send failed", { status: res.status, message: data.message });
         rollbackOtpSendRateLimit(normalizedPhone);
         return {
           success: false,
@@ -462,6 +464,9 @@ export async function sendPhoneVerification(
       }
       return { success: true, channel: "sms" };
     } catch (err) {
+      log.error("Twilio Verify send threw", {
+        error: err instanceof Error ? err.message : String(err),
+      });
       rollbackOtpSendRateLimit(normalizedPhone);
       return {
         success: false,
@@ -485,6 +490,7 @@ export async function sendPhoneVerification(
     });
 
     if (!res.success) {
+      log.error("Local TOTP SMS dispatch failed", { provider: res.provider, error: res.error });
       rollbackOtpSendRateLimit(normalizedPhone);
       return {
         success: false,
@@ -498,6 +504,9 @@ export async function sendPhoneVerification(
     }
     return { success: true, channel: "sms" };
   } catch (err) {
+    log.error("Local TOTP SMS dispatch threw", {
+      error: err instanceof Error ? err.message : String(err),
+    });
     rollbackOtpSendRateLimit(normalizedPhone);
     return {
       success: false,
@@ -623,10 +632,12 @@ export async function checkPhoneVerification(
           "Content-Type": "application/x-www-form-urlencoded",
         },
         body: params.toString(),
+        signal: AbortSignal.timeout(15_000),
       });
 
       const data = await res.json();
       if (!res.ok) {
+        log.error("Twilio Verify check failed", { status: res.status, message: data.message });
         return {
           success: false,
           channel: "sms",

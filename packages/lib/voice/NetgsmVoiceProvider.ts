@@ -53,6 +53,7 @@ export function isNetgsmVoiceConfigured(config: NetgsmVoiceConfig = getNetgsmVoi
 
 export function isNetgsmVoiceSimulationMode(config: NetgsmVoiceConfig = getNetgsmVoiceConfig()): boolean {
   if (process.env.NODE_ENV === "test") return true;
+  if (process.env.NODE_ENV === "production") return false;
   if (readEnv("VOICE_SIMULATION") === "true" || readEnv("NETGSM_VOICE_SIMULATION") === "true") return true;
   return !isNetgsmVoiceConfigured(config);
 }
@@ -255,6 +256,7 @@ export class NetgsmVoiceProvider implements VoiceProvider {
           "Content-Type": "application/x-www-form-urlencoded",
         },
         body: formBody.toString(),
+        signal: AbortSignal.timeout(15_000),
       });
 
       const rawText = (await res.text()).trim();
@@ -347,6 +349,19 @@ export class NetgsmVoiceProvider implements VoiceProvider {
       };
     }
 
+    if (!isNetgsmVoiceConfigured(config)) {
+      const error = "NetGSM Voice credentials are not configured.";
+      console.error(`[netgsm-voice] ${error}`);
+      return {
+        success: false,
+        provider: this.id,
+        mode: "live",
+        legacyMode: "netgsm",
+        normalizedTo: `+90${digitsOnly.slice(-10)}`,
+        error,
+      };
+    }
+
     const promptText =
       input.promptText?.trim() ||
       buildVoiceConfirmationPromptText({
@@ -373,17 +388,20 @@ export class NetgsmVoiceProvider implements VoiceProvider {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15_000),
       });
 
       const rawText = (await res.text()).trim();
       if (!res.ok) {
+        const error = `NetGSM Voice HTTP Error ${res.status}`;
+        console.error("[netgsm-voice] Outbound call failed", { status: res.status });
         return {
           success: false,
           provider: this.id,
           mode: "live",
           legacyMode: "netgsm",
           normalizedTo: `+90${digitsOnly.slice(-10)}`,
-          error: `NetGSM Voice HTTP Error ${res.status}`,
+          error,
         };
       }
 

@@ -1,23 +1,24 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-
-import { DEFAULT_WEBHOOK_VERSION } from "./interface/IWebhookRepository";
-import { handleWebhookScheduledTriggers } from "./handleWebhookScheduledTriggers";
 import type { PrismaClient } from "@rondevu/prisma";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { handleWebhookScheduledTriggers } from "./handleWebhookScheduledTriggers";
+import { DEFAULT_WEBHOOK_VERSION } from "./interface/IWebhookRepository";
+
+const { mockPostWebhookSafely } = vi.hoisted(() => ({
+  mockPostWebhookSafely: vi.fn(),
+}));
+
+vi.mock("./postWebhookSafely", () => ({
+  postWebhookSafely: mockPostWebhookSafely,
+}));
 
 describe("handleWebhookScheduledTriggers - X-Rondevu-Webhook-Version header", () => {
-  const mockFetch = vi.fn();
   const now = new Date();
 
   beforeEach(() => {
-    vi.stubGlobal("fetch", mockFetch);
-    mockFetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-    });
+    mockPostWebhookSafely.mockResolvedValue(200);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     vi.resetAllMocks();
   });
 
@@ -48,12 +49,13 @@ describe("handleWebhookScheduledTriggers - X-Rondevu-Webhook-Version header", ()
 
     await handleWebhookScheduledTriggers(mockPrisma as unknown as PrismaClient);
 
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-    const [url, options] = mockFetch.mock.calls[0];
+    expect(mockPostWebhookSafely).toHaveBeenCalledTimes(1);
+    const [callArg] = mockPostWebhookSafely.mock.calls[0];
 
-    expect(url).toBe("https://example.com/webhook");
-    expect(options.headers).toHaveProperty("X-Rondevu-Webhook-Version", webhookVersion);
-    expect(options.headers).toHaveProperty("X-Rondevu-Signature-256");
+    expect(callArg.url).toBe("https://example.com/webhook");
+    expect(callArg.headers).toHaveProperty("X-Rondevu-Webhook-Version", webhookVersion);
+    expect(callArg.headers).toHaveProperty("X-Rondevu-Signature-256");
+    expect(mockPrisma.webhookScheduledTriggers.delete).toHaveBeenCalledWith({ where: { id: 1 } });
   });
 
   it("should use DEFAULT_WEBHOOK_VERSION when webhook has no version", async () => {
@@ -82,10 +84,10 @@ describe("handleWebhookScheduledTriggers - X-Rondevu-Webhook-Version header", ()
 
     await handleWebhookScheduledTriggers(mockPrisma as unknown as PrismaClient);
 
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-    const [, options] = mockFetch.mock.calls[0];
+    expect(mockPostWebhookSafely).toHaveBeenCalledTimes(1);
+    const [callArg] = mockPostWebhookSafely.mock.calls[0];
 
-    expect(options.headers).toHaveProperty("X-Rondevu-Webhook-Version", DEFAULT_WEBHOOK_VERSION);
+    expect(callArg.headers).toHaveProperty("X-Rondevu-Webhook-Version", DEFAULT_WEBHOOK_VERSION);
   });
 
   it("should use DEFAULT_WEBHOOK_VERSION when webhook relationship is null", async () => {
@@ -111,10 +113,10 @@ describe("handleWebhookScheduledTriggers - X-Rondevu-Webhook-Version header", ()
 
     await handleWebhookScheduledTriggers(mockPrisma as unknown as PrismaClient);
 
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-    const [, options] = mockFetch.mock.calls[0];
+    expect(mockPostWebhookSafely).toHaveBeenCalledTimes(1);
+    const [callArg] = mockPostWebhookSafely.mock.calls[0];
 
-    expect(options.headers).toHaveProperty("X-Rondevu-Webhook-Version", DEFAULT_WEBHOOK_VERSION);
+    expect(callArg.headers).toHaveProperty("X-Rondevu-Webhook-Version", DEFAULT_WEBHOOK_VERSION);
   });
 
   it("should fetch webhook version from database for legacy jobs using jobName", async () => {
@@ -149,9 +151,9 @@ describe("handleWebhookScheduledTriggers - X-Rondevu-Webhook-Version header", ()
       select: { secret: true, version: true },
     });
 
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-    const [, options] = mockFetch.mock.calls[0];
+    expect(mockPostWebhookSafely).toHaveBeenCalledTimes(1);
+    const [callArg] = mockPostWebhookSafely.mock.calls[0];
 
-    expect(options.headers).toHaveProperty("X-Rondevu-Webhook-Version", webhookVersion);
+    expect(callArg.headers).toHaveProperty("X-Rondevu-Webhook-Version", webhookVersion);
   });
 });

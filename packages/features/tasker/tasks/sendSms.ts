@@ -129,7 +129,14 @@ export const sendSms = async (payload: string, taskId?: string): Promise<void> =
     };
 
     const reminderSMS = new EventReminderSMS(calEvent);
-    await reminderSMS.sendSMSToAttendees();
-    log.info(`Reminder SMS dispatched for booking ${booking.uid}`);
+    try {
+      await reminderSMS.sendSMSToAttendees();
+      log.info(`Reminder SMS dispatched for booking ${booking.uid}`);
+    } catch (err) {
+      log.error(`Failed to dispatch reminder SMS for booking ${booking.uid}`, {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      throw err;
+    }
   }
 };

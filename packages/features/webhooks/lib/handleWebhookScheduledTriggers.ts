@@ -1,8 +1,8 @@
 import dayjs from "@rondevu/dayjs";
 import logger from "@rondevu/lib/logger";
 import type { PrismaClient } from "@rondevu/prisma";
-
 import { DEFAULT_WEBHOOK_VERSION } from "./interface/IWebhookRepository";
+import { postWebhookSafely } from "./postWebhookSafely";
 import { createWebhookSignature, jsonParse } from "./sendPayload";
 
 export async function handleWebhookScheduledTriggers(prisma: PrismaClient) {
@@ -34,7 +34,7 @@ export async function handleWebhookScheduledTriggers(prisma: PrismaClient) {
     },
   });
 
-  const fetchPromises: Promise<Response | void>[] = [];
+  const fetchPromises: Promise<void>[] = [];
 
   // run jobs
   for (const job of jobsToRun) {
@@ -61,27 +61,40 @@ export async function handleWebhookScheduledTriggers(prisma: PrismaClient) {
     };
 
     if (webhook) {
-      headers["X-Rondevu-Signature-256"] = createWebhookSignature({ secret: webhook.secret, body: job.payload });
+      headers["X-Rondevu-Signature-256"] = createWebhookSignature({
+        secret: webhook.secret,
+        body: job.payload,
+      });
     }
     fetchPromises.push(
-      fetch(job.subscriberUrl, {
-        method: "POST",
-        body: job.payload,
-        headers,
-        // Avoid following redirect
-        redirect: "manual",
-      }).catch((error) => {
-        console.error(`Webhook trigger for subscriber url ${job.subscriberUrl} failed with error: ${error}`);
-      })
+      (async () => {
+        try {
+          const status = await postWebhookSafely({
+            url: job.subscriberUrl,
+            body: job.payload,
+            headers,
+          });
+          if (status >= 200 && status < 300) {
+            await prisma.webhookScheduledTriggers.delete({
+              where: {
+                id: job.id,
+              },
+            });
+          } else {
+            logger.error(
+              `Webhook trigger for subscriber url ${job.subscriberUrl} returned non-2xx status: ${status}`
+            );
+          }
+        } catch (error) {
+          logger.error(
+            `Webhook trigger for subscriber url ${job.subscriberUrl} failed with error: ${
+              error instanceof Error ? error.message : String(error)
+            }`
+          );
+        }
+      })()
     );
-
-    // clean finished job
-    await prisma.webhookScheduledTriggers.delete({
-      where: {
-        id: job.id,
-      },
-    });
   }
 
-  Promise.allSettled(fetchPromises);
+  await Promise.allSettled(fetchPromises);
 }
