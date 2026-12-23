@@ -5,7 +5,6 @@ import type { TrpcSessionUser } from "@rondevu/trpc/server/types";
 import { TRPCError } from "@trpc/server";
 import type { TUpdateWrongAssignmentReportStatusInputSchema } from "./updateWrongAssignmentReportStatus.schema";
 
-
 type UpdateWrongAssignmentReportStatusOptions = {
   ctx: {
     user: NonNullable<TrpcSessionUser>;
@@ -31,6 +30,29 @@ export const updateWrongAssignmentReportStatusHandler = async ({
     });
   }
 
+  if (!report.teamId) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Unauthorized to update this report",
+    });
+  }
+
+  const membership = await prisma.membership.findFirst({
+    where: {
+      userId: user.id,
+      teamId: report.teamId,
+      accepted: true,
+      role: { in: [MembershipRole.OWNER, MembershipRole.ADMIN] },
+    },
+    select: { id: true },
+  });
+
+  if (!membership) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Unauthorized to update this report",
+    });
+  }
 
   const updatedReport = await repo.updateStatus({
     id: reportId,

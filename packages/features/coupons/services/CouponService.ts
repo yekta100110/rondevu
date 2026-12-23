@@ -4,7 +4,7 @@ import { ErrorCode } from "@rondevu/lib/errorCodes";
 import { ErrorWithCode } from "@rondevu/lib/errors";
 import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import type { PrismaClient } from "@rondevu/prisma";
-import type { Prisma } from "@rondevu/prisma/client";
+import { Prisma } from "@rondevu/prisma/client";
 import { BookingStatus, MembershipRole } from "@rondevu/prisma/enums";
 import { type DiscountCoupon, discountCouponSchema, displayPriceSchema } from "@rondevu/prisma/zod-utils";
 import { z } from "zod";
@@ -67,6 +67,25 @@ function todayDateKeyInTz(timeZone: string): string {
 }
 
 export class CouponService {
+  private static readonly couponLocks = new Map<string, Promise<unknown>>();
+
+  /**
+   * Serializes concurrent coupon validation + booking creation for the same coupon key
+   * to prevent maxTotalUses / per-customer race conditions.
+   */
+  static async withCouponLock<T>(lockKey: string, task: () => Promise<T>): Promise<T> {
+    const previous = CouponService.couponLocks.get(lockKey) ?? Promise.resolve();
+    const current = previous.catch(() => undefined).then(task);
+    CouponService.couponLocks.set(lockKey, current);
+    try {
+      return await current;
+    } finally {
+      if (CouponService.couponLocks.get(lockKey) === current) {
+        CouponService.couponLocks.delete(lockKey);
+      }
+    }
+  }
+
   constructor(private readonly prismaClient: PrismaClient) {}
 
   private async resolveOwnerEventTypeIds(ownerUserId: number): Promise<number[]> {
@@ -94,12 +113,14 @@ export class CouponService {
     const bookings = await this.prismaClient.booking.findMany({
       where: {
         status: { notIn: [BookingStatus.CANCELLED, BookingStatus.REJECTED] },
+        metadata: { path: ["appliedCoupon"], not: Prisma.AnyNull },
         OR: [
           { userId: ownerUserId },
           ...(eventTypeIds.length > 0 ? [{ eventTypeId: { in: eventTypeIds } }] : []),
         ],
       },
       select: { metadata: true },
+      take: 5000,
     });
 
     const usageMap = new Map<string, number>();
@@ -312,23 +333,16 @@ export class CouponService {
     const originalAmount = resolveDisplayPriceAmount(eventType.metadata);
     const todayDateKey = todayDateKeyInTz(owner.timeZone || "Europe/Istanbul");
 
-    const ownerEventTypeIds = await this.resolveOwnerEventTypeIds(owner.id);
-    const bookings = await this.prismaClient.booking.findMany({
-      where: {
-        status: { notIn: [BookingStatus.CANCELLED, BookingStatus.REJECTED] },
-        OR: [
-          { userId: owner.id },
-          ...(ownerEventTypeIds.length > 0 ? [{ eventTypeId: { in: ownerEventTypeIds } }] : []),
-        ],
-      },
-      select: {
-        metadata: true,
-        attendees: {
-          select: { email: true, phoneNumber: true },
-          take: 2,
-        },
-      },
-    });
+    // Fast-fail static checks before querying booking usage.
+    if (!coupon.active) {
+      return { valid: false, reason: "inactive" };
+    }
+    if (coupon.expiresAt && todayDateKey > coupon.expiresAt) {
+      return { valid: false, reason: "expired" };
+    }
+    if (originalAmount == null || !Number.isFinite(originalAmount) || originalAmount <= 0) {
+      return { valid: false, reason: "no_price" };
+    }
 
     const targetEmail = normalizeEmail(params.attendeeEmail);
     const targetPhone =
@@ -337,26 +351,52 @@ export class CouponService {
         ? normalizePhone10(params.attendeeEmail.split("@")[0])
         : null);
 
+    const needsUsageQuery =
+      coupon.maxTotalUses != null ||
+      (!coupon.allowRepeatPerCustomer && (targetEmail !== null || targetPhone !== null));
+
     let totalUsedCount = 0;
     let customerUsedCount = 0;
 
-    for (const booking of bookings) {
-      const applied = parseAppliedCouponFromMetadata(booking.metadata);
-      if (!applied || applied.couponId !== coupon.id) continue;
-      totalUsedCount += 1;
+    if (needsUsageQuery) {
+      const ownerEventTypeIds = await this.resolveOwnerEventTypeIds(owner.id);
+      const bookings = await this.prismaClient.booking.findMany({
+        where: {
+          status: { notIn: [BookingStatus.CANCELLED, BookingStatus.REJECTED] },
+          metadata: { path: ["appliedCoupon"], not: Prisma.AnyNull },
+          OR: [
+            { userId: owner.id },
+            ...(ownerEventTypeIds.length > 0 ? [{ eventTypeId: { in: ownerEventTypeIds } }] : []),
+          ],
+        },
+        select: {
+          metadata: true,
+          attendees: {
+            select: { email: true, phoneNumber: true },
+            take: 2,
+          },
+        },
+        take: 5000,
+      });
 
-      if (targetEmail || targetPhone) {
-        const matchesCustomer = booking.attendees.some((att) => {
-          const attEmail = normalizeEmail(att.email);
-          const attPhone =
-            normalizePhone10(att.phoneNumber) ??
-            (att.email && isSmsCalEmail(att.email) ? normalizePhone10(att.email.split("@")[0]) : null);
-          return (
-            (targetEmail !== null && attEmail === targetEmail) ||
-            (targetPhone !== null && attPhone === targetPhone)
-          );
-        });
-        if (matchesCustomer) customerUsedCount += 1;
+      for (const booking of bookings) {
+        const applied = parseAppliedCouponFromMetadata(booking.metadata);
+        if (!applied || applied.couponId !== coupon.id) continue;
+        totalUsedCount += 1;
+
+        if (!coupon.allowRepeatPerCustomer && (targetEmail || targetPhone)) {
+          const matchesCustomer = booking.attendees.some((att) => {
+            const attEmail = normalizeEmail(att.email);
+            const attPhone =
+              normalizePhone10(att.phoneNumber) ??
+              (att.email && isSmsCalEmail(att.email) ? normalizePhone10(att.email.split("@")[0]) : null);
+            return (
+              (targetEmail !== null && attEmail === targetEmail) ||
+              (targetPhone !== null && attPhone === targetPhone)
+            );
+          });
+          if (matchesCustomer) customerUsedCount += 1;
+        }
       }
     }
 

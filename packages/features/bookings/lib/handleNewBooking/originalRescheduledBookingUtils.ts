@@ -13,7 +13,22 @@ export async function getOriginalRescheduledBooking(uid: string, seatsEventType?
     throw new HttpError({ statusCode: 404, message: "Could not find original booking" });
   }
 
-  if (originalBooking.status === BookingStatus.CANCELLED && !originalBooking.rescheduled) {
+  if (
+    originalBooking.status === BookingStatus.CANCELLED ||
+    originalBooking.status === BookingStatus.REJECTED
+  ) {
+    throw new HttpError({ statusCode: 400, message: ErrorCode.CancelledBookingsCannotBeRescheduled });
+  }
+
+  if (originalBooking.rescheduled) {
+    throw new HttpError({ statusCode: 400, message: ErrorCode.CancelledBookingsCannotBeRescheduled });
+  }
+
+  const existingRescheduledBooking = await prisma.booking.findFirst({
+    where: { fromReschedule: originalBooking.uid },
+    select: { id: true },
+  });
+  if (existingRescheduledBooking) {
     throw new HttpError({ statusCode: 400, message: ErrorCode.CancelledBookingsCannotBeRescheduled });
   }
 

@@ -77,71 +77,76 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
         ? req.body.smsReminderNumber
         : null;
 
+  const createBookingRequest = async () => {
+    /* To mimic API behavior and comply with types */
+    req.body = {
+      ...req.body,
+      metadata: rawMetadata,
+      creationSource: CreationSource.WEBAPP,
+    };
+
+    const regularBookingService = getRegularBookingService();
+    return regularBookingService.createBooking({
+      bookingData: req.body,
+      bookingMeta: {
+        userId: session?.user?.id || -1,
+        hostname: req.headers.host || "",
+        forcedSlug: req.headers["x-rondevu-force-slug"] as string | undefined,
+        traceContext: req.traceContext,
+      },
+    });
+  };
+
   if (typeof req.body?.eventTypeId === "number") {
     if (rawCouponCode) {
-      const couponService = new CouponService(prisma);
-      const validation = await couponService.validateCouponForEventType({
+      const lockKey = `${req.body.eventTypeId}:${rawCouponCode.trim().toUpperCase()}`;
+      return CouponService.withCouponLock(lockKey, async () => {
+        const couponService = new CouponService(prisma);
+        const validation = await couponService.validateCouponForEventType({
+          eventTypeId: req.body.eventTypeId,
+          code: rawCouponCode,
+          attendeeEmail,
+          attendeePhone,
+        });
+
+        if (!validation.valid) {
+          throw new HttpError({ statusCode: 400, message: `coupon_invalid_${validation.reason}` });
+        }
+        rawMetadata.appliedCoupon = serializeAppliedCoupon(validation.appliedCoupon);
+        return createBookingRequest();
+      });
+    }
+    let appliedNoShowLoyalty = null;
+    try {
+      appliedNoShowLoyalty = await getNoShowPolicyService().resolveLoyaltyDiscountForBooking({
         eventTypeId: req.body.eventTypeId,
-        code: rawCouponCode,
         attendeeEmail,
         attendeePhone,
       });
+    } catch {
+      appliedNoShowLoyalty = null;
+    }
 
-      if (!validation.valid) {
-        throw new HttpError({ statusCode: 400, message: `coupon_invalid_${validation.reason}` });
-      }
-      rawMetadata.appliedCoupon = serializeAppliedCoupon(validation.appliedCoupon);
+    if (appliedNoShowLoyalty) {
+      rawMetadata.appliedNoShowLoyalty = serializeAppliedNoShowLoyalty(appliedNoShowLoyalty);
     } else {
-      let appliedNoShowLoyalty = null;
+      let appliedLoyalty = null;
       try {
-        appliedNoShowLoyalty = await getNoShowPolicyService().resolveLoyaltyDiscountForBooking({
+        appliedLoyalty = await getDashboardHomeService().resolveLoyaltyDiscountForEventType({
           eventTypeId: req.body.eventTypeId,
           attendeeEmail,
           attendeePhone,
         });
       } catch {
-        appliedNoShowLoyalty = null;
+        appliedLoyalty = null;
       }
-
-      if (appliedNoShowLoyalty) {
-        rawMetadata.appliedNoShowLoyalty = serializeAppliedNoShowLoyalty(appliedNoShowLoyalty);
-      } else {
-        let appliedLoyalty = null;
-        try {
-          appliedLoyalty = await getDashboardHomeService().resolveLoyaltyDiscountForEventType({
-            eventTypeId: req.body.eventTypeId,
-            attendeeEmail,
-            attendeePhone,
-          });
-        } catch {
-          appliedLoyalty = null;
-        }
-        if (appliedLoyalty) {
-          rawMetadata.appliedLoyalty = JSON.stringify(serializeAppliedLoyalty(appliedLoyalty));
-        }
+      if (appliedLoyalty) {
+        rawMetadata.appliedLoyalty = JSON.stringify(serializeAppliedLoyalty(appliedLoyalty));
       }
     }
   }
 
-  /* To mimic API behavior and comply with types */
-  req.body = {
-    ...req.body,
-    metadata: rawMetadata,
-    creationSource: CreationSource.WEBAPP,
-  };
-
-  const regularBookingService = getRegularBookingService();
-  const booking = await regularBookingService.createBooking({
-    bookingData: req.body,
-    bookingMeta: {
-      userId: session?.user?.id || -1,
-      hostname: req.headers.host || "",
-      forcedSlug: req.headers["x-rondevu-force-slug"] as string | undefined,
-      traceContext: req.traceContext,
-    },
-  });
-
-  return booking;
+  return createBookingRequest();
 }
 
 export default defaultResponder(handler, "/api/book/event");

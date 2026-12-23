@@ -1,8 +1,4 @@
-import {
-  getTwilioVoiceConfig,
-  isTwilioVoiceSimulationMode,
-  validateTwilioSignature,
-} from "@rondevu/lib/twilioVoice";
+import { getTwilioVoiceConfig, validateTwilioSignature } from "@rondevu/lib/twilioVoice";
 import type { NextRequest } from "next/server";
 
 export async function parseTwilioFormParams(request: NextRequest): Promise<Record<string, string>> {
@@ -142,15 +138,24 @@ export function verifyTwilioWebhookRequest(request: NextRequest, params: Record<
     return false;
   };
 
-  // In live mode, Twilio signature validation is strictly mandatory.
-  if (!isTwilioVoiceSimulationMode(config)) {
-    return validateAgainstCandidates();
+  // Simulation exemption is strictly restricted to automated test runs.
+  if (process.env.NODE_ENV === "test") {
+    if (config.authToken && signature) {
+      return validateAgainstCandidates();
+    }
+    return true;
   }
 
-  // In simulation mode, validate if both authToken and signature are provided; otherwise allow simulated calls.
-  if (config.authToken && signature) {
-    return validateAgainstCandidates();
+  // Fail-closed outside test: both authToken and Twilio signature header are mandatory.
+  if (!config.authToken || !signature) {
+    const reqUrl = new URL(request.url);
+    console.warn("[twilio-voice] Rejected Twilio webhook request (fail-closed)", {
+      pathname: reqUrl.pathname,
+      hasAuthToken: Boolean(config.authToken),
+      hasSignature: Boolean(signature),
+    });
+    return false;
   }
 
-  return true;
+  return validateAgainstCandidates();
 }

@@ -6,6 +6,7 @@ type AccessChecker = {
   hasTeamAccess?: (userId: number, teamId: number) => Promise<boolean>;
   findFirstCoveredTeamId?: (userId: number) => Promise<number | null>;
   isBookingInTeam?: (bookingRef: { id?: number; uid?: string }, teamId: number) => Promise<boolean>;
+  isUserInTeam?: (userId: number, teamId: number) => Promise<boolean>;
 };
 
 const loadAccessChecker = async (): Promise<AccessChecker> => {
@@ -20,21 +21,23 @@ const loadAccessChecker = async (): Promise<AccessChecker> => {
       const booking = await prisma.booking.findFirst({
         where: bookingRef.uid ? { uid: bookingRef.uid } : { id: bookingRef.id },
         select: {
-          eventType: { select: { teamId: true } },
-          user: {
+          eventType: {
             select: {
-              teams: {
-                where: { teamId, accepted: true },
-                select: { id: true },
-                take: 1,
-              },
+              teamId: true,
+              parent: { select: { teamId: true } },
             },
           },
         },
       });
       if (!booking) return false;
-      if (booking.eventType?.teamId === teamId) return true;
-      return Boolean(booking.user?.teams.length);
+      return booking.eventType?.teamId === teamId || booking.eventType?.parent?.teamId === teamId;
+    },
+    isUserInTeam: async (userId, teamId) => {
+      const membership = await prisma.membership.findFirst({
+        where: { userId, teamId, accepted: true },
+        select: { id: true },
+      });
+      return Boolean(membership);
     },
   };
 };
@@ -82,9 +85,27 @@ async function assertTargetMatchesTeamScope(params: {
     }
   }
 
-  // Team router mutations sometimes pass the target team as `id`.
-  if (params.path?.startsWith("viewer.teams.") && typeof inputObj.id === "number") {
-    if (inputObj.id !== params.workspaceTeamId) {
+  // Team router mutations must explicitly target the active covered team.
+  if (params.path?.startsWith("viewer.teams.")) {
+    const targetTeamId =
+      typeof inputObj.teamId === "number"
+        ? inputObj.teamId
+        : typeof inputObj.id === "number"
+          ? inputObj.id
+          : undefined;
+    if (targetTeamId === undefined || targetTeamId !== params.workspaceTeamId) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "billing_access_required" });
+    }
+  }
+
+  // OOO mutations redirecting to another user must target a member of the active covered team.
+  if (
+    params.path?.startsWith("viewer.ooo.") &&
+    typeof inputObj.toTeamUserId === "number" &&
+    params.checker.isUserInTeam
+  ) {
+    const inTeam = await params.checker.isUserInTeam(inputObj.toTeamUserId, params.workspaceTeamId);
+    if (!inTeam) {
       throw new TRPCError({ code: "FORBIDDEN", message: "billing_access_required" });
     }
   }

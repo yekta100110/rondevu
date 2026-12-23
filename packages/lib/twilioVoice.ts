@@ -91,6 +91,7 @@ export function isTwilioVoiceConfigured(config: TwilioVoiceConfig = getTwilioVoi
 
 export function isTwilioVoiceSimulationMode(config: TwilioVoiceConfig = getTwilioVoiceConfig()): boolean {
   if (process.env.NODE_ENV === "test") return true;
+  if (process.env.NODE_ENV === "production") return false;
   if (readEnv("TWILIO_VOICE_SIMULATION") === "true") return true;
   return !isTwilioVoiceConfigured(config);
 }
@@ -142,9 +143,17 @@ export async function verifyTwilioVoiceAccount(
 
   try {
     const [accRes, incomingRes, callerIdRes] = await Promise.all([
-      fetchImpl(`${baseUrl}.json`, { method: "GET", headers }),
-      fetchImpl(`${baseUrl}/IncomingPhoneNumbers.json`, { method: "GET", headers }),
-      fetchImpl(`${baseUrl}/OutgoingCallerIds.json`, { method: "GET", headers }),
+      fetchImpl(`${baseUrl}.json`, { method: "GET", headers, signal: AbortSignal.timeout(15_000) }),
+      fetchImpl(`${baseUrl}/IncomingPhoneNumbers.json`, {
+        method: "GET",
+        headers,
+        signal: AbortSignal.timeout(15_000),
+      }),
+      fetchImpl(`${baseUrl}/OutgoingCallerIds.json`, {
+        method: "GET",
+        headers,
+        signal: AbortSignal.timeout(15_000),
+      }),
     ]);
 
     const accData = (await accRes.json().catch(() => ({}))) as {
@@ -370,6 +379,17 @@ export async function placeTwilioVoiceCall(input: PlaceVoiceCallInput): Promise<
     };
   }
 
+  if (!isTwilioVoiceConfigured(config)) {
+    const error = "Twilio Voice credentials are not configured.";
+    console.error(`[twilio-voice] ${error}`);
+    return {
+      success: false,
+      mode: "twilio",
+      normalizedTo,
+      error,
+    };
+  }
+
   const accountSid = config.accountSid as string;
   const authToken = config.authToken as string;
   const fromNumber = config.fromNumber as string;
@@ -401,15 +421,18 @@ export async function placeTwilioVoiceCall(input: PlaceVoiceCallInput): Promise<
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: params.toString(),
+      signal: AbortSignal.timeout(15_000),
     });
 
     const data = (await res.json()) as { sid?: string; message?: string };
     if (!res.ok) {
+      const error = data.message || `Twilio Voice HTTP Error ${res.status}`;
+      console.error("[twilio-voice] Outbound call failed", { status: res.status, error });
       return {
         success: false,
         mode: "twilio",
         normalizedTo,
-        error: data.message || `Twilio Voice HTTP Error ${res.status}`,
+        error,
       };
     }
 
@@ -420,11 +443,13 @@ export async function placeTwilioVoiceCall(input: PlaceVoiceCallInput): Promise<
       normalizedTo,
     };
   } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    console.error("[twilio-voice] Outbound call request threw", { error });
     return {
       success: false,
       mode: "twilio",
       normalizedTo,
-      error: err instanceof Error ? err.message : String(err),
+      error,
     };
   }
 }

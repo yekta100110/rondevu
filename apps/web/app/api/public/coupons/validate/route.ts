@@ -47,7 +47,13 @@ export async function POST(request: NextRequest) {
     attendeePhone: parsed.data.attendeePhone,
   });
 
-  return NextResponse.json(result, {
+  // Genericize customer-history reason on the unauthenticated public endpoint to prevent email/phone oracle probing.
+  const safeResult =
+    !result.valid && result.reason === "customer_already_used"
+      ? { valid: false as const, reason: "usage_limit_reached" as const }
+      : result;
+
+  return NextResponse.json(safeResult, {
     status: 200,
     headers: { "Cache-Control": "no-store" },
   });
