@@ -5,12 +5,12 @@ import { Button } from "@coss/ui/components/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@coss/ui/components/field";
 import { Input } from "@coss/ui/components/input";
 import { cn } from "@coss/ui/lib/utils";
-import type { BookingOrder } from "@rondevu/features/teams/lib/teamSettings";
 import { toTeamSlug } from "@rondevu/features/teams/lib/slug";
+import type { BookingOrder } from "@rondevu/features/teams/lib/teamSettings";
 import { FULL_NAME_LENGTH_MAX_LIMIT } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
-import { LayoutGroup, motion } from "framer-motion";
+import { LayoutGroup, m } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -163,7 +163,11 @@ export const TeamOnboardingView = ({ userEmail, userName = "" }: TeamOnboardingV
             </Button>
           </div>
         }>
-        <form id="team-onboarding-form" onSubmit={handleSubmit} className="grid min-w-0 grid-cols-1 gap-5 px-1" noValidate>
+        <form
+          id="team-onboarding-form"
+          onSubmit={handleSubmit}
+          className="grid min-w-0 grid-cols-1 gap-5 px-1"
+          noValidate>
           <Field className="min-w-0">
             <FieldLabel htmlFor="onboard-your-name">{t("your_name")}</FieldLabel>
             <Input
@@ -246,7 +250,7 @@ export const TeamOnboardingView = ({ userEmail, userName = "" }: TeamOnboardingV
                         active ? "border-foreground bg-accent/30" : "hover:border-foreground/30"
                       )}>
                       {active && (
-                        <motion.span
+                        <m.span
                           layoutId="onboard-order-ring"
                           className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-foreground"
                           transition={{ type: "spring", stiffness: 500, damping: 40 }}
