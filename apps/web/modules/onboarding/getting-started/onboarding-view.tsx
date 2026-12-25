@@ -8,6 +8,7 @@ import { toTeamSlug } from "@rondevu/features/teams/lib/slug";
 import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { serializeWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
+import type { RouterOutputs } from "@rondevu/trpc/react";
 import { trpc } from "@rondevu/trpc/react";
 import {
   FluidSegmentedControl,
@@ -25,6 +26,7 @@ import { OnboardingLayout } from "../components/OnboardingLayout";
 
 type OnboardingViewProps = {
   userEmail: string;
+  initialUser?: RouterOutputs["viewer"]["me"]["get"];
 };
 
 type AccountMode = "personal" | "team";
@@ -62,25 +64,34 @@ function buildScheduleMatrix(activeDays: number[], startTime: string, endTime: s
   return Array.from({ length: 7 }, (_, dayIdx) => (activeDays.includes(dayIdx) ? [{ start, end }] : []));
 }
 
-export const OnboardingView = ({ userEmail }: OnboardingViewProps) => {
+export const OnboardingView = ({ userEmail, initialUser }: OnboardingViewProps) => {
   const router = useRouter();
   const { t, i18n } = useLocale();
   const { reducedMotion } = useAccessibilityPrefs();
   const isTr = i18n.language.startsWith("tr");
   const utils = trpc.useUtils();
 
-  const { data: user } = trpc.viewer.me.get.useQuery();
+  const { data: fetchedUser } = trpc.viewer.me.get.useQuery();
+  const user = fetchedUser ?? initialUser;
   const updateProfile = trpc.viewer.me.updateProfile.useMutation();
   const createTeam = trpc.viewer.teams.create.useMutation();
+  const updateTeam = trpc.viewer.teams.update.useMutation();
   const createEventType = trpc.viewer.eventTypesHeavy.create.useMutation();
   const updateSchedule = trpc.viewer.availability.schedule.update.useMutation();
   const createSchedule = trpc.viewer.availability.schedule.create.useMutation();
 
+  const initialMeta = (initialUser?.metadata ?? {}) as Record<string, unknown>;
+  const initialMode: AccountMode =
+    initialUser?.accountMode === "team" || initialMeta.accountType === "team" ? "team" : "personal";
+
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [mode, setMode] = useState<AccountMode>("personal");
-  const [businessName, setBusinessName] = useState("");
-  const [slug, setSlug] = useState("");
-  const [slugTouched, setSlugTouched] = useState(false);
+  const [mode, setMode] = useState<AccountMode>(initialMode);
+  const [businessName, setBusinessName] = useState(initialUser?.name ?? "");
+  const [slug, setSlug] = useState(initialUser?.username ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(initialUser?.username));
+  const [createdTeamId, setCreatedTeamId] = useState<number | null>(
+    initialUser?.teamSummary?.id ?? initialUser?.teams?.[0]?.id ?? null
+  );
 
   // Step 2: First service & working hours
   const [serviceTitle, setServiceTitle] = useState("");
@@ -136,13 +147,25 @@ export const OnboardingView = ({ userEmail }: OnboardingViewProps) => {
       });
 
       if (mode === "team") {
-        const created = await createTeam.mutateAsync({
-          name: trimmedName,
-          slug: cleanSlug,
-          bookingOrder: "service",
-        });
-        if (typeof document !== "undefined" && created?.id) {
-          document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "team", teamId: created.id })}; path=/; max-age=31536000; samesite=lax`;
+        let teamId = createdTeamId ?? user?.teamSummary?.id ?? user?.teams?.[0]?.id ?? null;
+        if (!teamId) {
+          const created = await createTeam.mutateAsync({
+            name: trimmedName,
+            slug: cleanSlug,
+            bookingOrder: "service",
+          });
+          teamId = created?.id ?? null;
+          if (teamId) setCreatedTeamId(teamId);
+        } else {
+          await updateTeam.mutateAsync({
+            teamId,
+            name: trimmedName,
+            slug: cleanSlug,
+            bookingOrder: "service",
+          });
+        }
+        if (typeof document !== "undefined" && teamId) {
+          document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "team", teamId })}; path=/; max-age=31536000; samesite=lax`;
         }
       } else if (typeof document !== "undefined") {
         document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "personal" })}; path=/; max-age=31536000; samesite=lax`;

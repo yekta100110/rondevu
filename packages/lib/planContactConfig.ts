@@ -20,10 +20,46 @@ export const ZPlanContactConfigSchema = z.object({
 
 export type PlanContactConfig = z.infer<typeof ZPlanContactConfigSchema>;
 
+const LEGACY_PLACEHOLDER_EMAILS = new Set(["info@rondevu.org"]);
+const LEGACY_PLACEHOLDER_PHONES = new Set(["0850 000 00 00"]);
+const LEGACY_PLACEHOLDER_WHATSAPPS = new Set(["908500000000"]);
+
+function normalizeSupportEmail(email?: string | null): string {
+  const trimmed = email?.trim() ?? "";
+  if (!trimmed || LEGACY_PLACEHOLDER_EMAILS.has(trimmed.toLowerCase())) {
+    return "destek@rondevu.org";
+  }
+  return trimmed;
+}
+
+function normalizeSupportPhone(phone?: string | null): string {
+  const trimmed = phone?.trim() ?? "";
+  if (!trimmed || LEGACY_PLACEHOLDER_PHONES.has(trimmed)) {
+    return "0552 119 19 87";
+  }
+  return trimmed;
+}
+
+function normalizeSupportWhatsapp(whatsapp?: string | null): string {
+  const trimmed = whatsapp?.trim() ?? "";
+  if (!trimmed || LEGACY_PLACEHOLDER_WHATSAPPS.has(trimmed)) {
+    return "905521191987";
+  }
+  return trimmed;
+}
+
+export function normalizePlanContactConfig(config: PlanContactConfig): PlanContactConfig {
+  return {
+    phone: normalizeSupportPhone(config.phone),
+    email: normalizeSupportEmail(config.email),
+    whatsapp: normalizeSupportWhatsapp(config.whatsapp),
+  };
+}
+
 export const DEFAULT_PLAN_CONTACT_CONFIG: PlanContactConfig = {
-  phone: process.env.NEXT_PUBLIC_SUPPORT_PHONE || "0850 000 00 00",
-  email: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "destek@rondevu.org",
-  whatsapp: process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "908500000000",
+  phone: normalizeSupportPhone(process.env.NEXT_PUBLIC_SUPPORT_PHONE),
+  email: normalizeSupportEmail(process.env.NEXT_PUBLIC_SUPPORT_EMAIL),
+  whatsapp: normalizeSupportWhatsapp(process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP),
 };
 
 /**
@@ -61,7 +97,7 @@ export async function getPlanContactConfig(): Promise<PlanContactConfig> {
     if (theme?.planContact) {
       const parsed = ZPlanContactConfigSchema.safeParse(theme.planContact);
       if (parsed.success) {
-        return parsed.data;
+        return normalizePlanContactConfig(parsed.data);
       }
     }
   } catch (err) {
@@ -75,7 +111,7 @@ export async function getPlanContactConfig(): Promise<PlanContactConfig> {
         const content = fs.readFileSync(filePath, "utf8");
         const parsed = ZPlanContactConfigSchema.safeParse(JSON.parse(content));
         if (parsed.success) {
-          return parsed.data;
+          return normalizePlanContactConfig(parsed.data);
         }
       }
     } catch (err) {

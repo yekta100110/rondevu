@@ -463,8 +463,10 @@ export function LiveProductStage({
 
             {/* 44px Telemetry Strip (HomeKpiStrip 1:1 parity) */}
             <div className="mb-3 grid grid-cols-2 divide-x divide-y divide-white/[0.07] overflow-hidden rounded-xl border border-white/[0.08] bg-[#161618] sm:grid-cols-4 sm:divide-y-0">
-              <div className="flex min-h-[40px] items-center justify-between gap-2 px-3 py-1.5">
-                <span className="truncate text-[11px] text-white/50">{content.panel.kpis.bookings}</span>
+              <div className="flex flex-col justify-center gap-0.5 px-3 py-2">
+                <span className="whitespace-nowrap text-[10px] text-white/50">
+                  {content.panel.kpis.bookings}
+                </span>
                 <span className="font-semibold text-[#F4F4F2] text-xs tabular-nums">{kpis.count}</span>
               </div>
               <button
@@ -474,23 +476,29 @@ export function LiveProductStage({
                   setPendingFilterOnly((v) => !v);
                 }}
                 className={cn(
-                  "tactile flex min-h-[40px] items-center justify-between gap-2 px-3 py-1.5 text-left transition-colors hover:bg-white/[0.03]",
+                  "tactile flex flex-col justify-center gap-0.5 px-3 py-2 text-left transition-colors hover:bg-white/[0.03]",
                   pendingFilterOnly && "bg-white/[0.06]"
                 )}>
-                <span className="inline-flex min-w-0 items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5">
                   {kpis.pending > 0 && (
                     <span className="size-1.5 shrink-0 rounded-full bg-[#F59E0B]" aria-hidden="true" />
                   )}
-                  <span className="truncate text-[11px] text-white/50">{content.panel.kpis.pending}</span>
+                  <span className="whitespace-nowrap text-[10px] text-white/50">
+                    {content.panel.kpis.pending}
+                  </span>
                 </span>
                 <span className="font-semibold text-[#F4F4F2] text-xs tabular-nums">{kpis.pending}</span>
               </button>
-              <div className="flex min-h-[40px] items-center justify-between gap-2 px-3 py-1.5">
-                <span className="truncate text-[11px] text-white/50">{content.panel.kpis.revenue}</span>
+              <div className="flex flex-col justify-center gap-0.5 px-3 py-2">
+                <span className="whitespace-nowrap text-[10px] text-white/50">
+                  {content.panel.kpis.revenue}
+                </span>
                 <span className="font-semibold text-[#F4F4F2] text-xs tabular-nums">{kpis.revenue}</span>
               </div>
-              <div className="flex min-h-[40px] items-center justify-between gap-2 px-3 py-1.5">
-                <span className="truncate text-[11px] text-white/50">{content.panel.kpis.freeHours}</span>
+              <div className="flex flex-col justify-center gap-0.5 px-3 py-2">
+                <span className="whitespace-nowrap text-[10px] text-white/50">
+                  {content.panel.kpis.freeHours}
+                </span>
                 <span className="font-semibold text-[#F4F4F2] text-xs tabular-nums">{kpis.freeHours}</span>
               </div>
             </div>
@@ -519,7 +527,7 @@ export function LiveProductStage({
             </AnimatePresence>
 
             {/* 8+4 Command Grid: NoScrollDayTimeline + Action Inspector */}
-            <div className="grid flex-1 gap-3 md:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)]">
+            <div className="grid flex-1 gap-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.95fr)]">
               {/* Timeline (#131315) */}
               <div className="relative overflow-hidden rounded-xl border border-white/[0.07] bg-[#131315]">
                 <div className="flex items-center justify-between border-white/[0.06] border-b px-3 py-1.5">
@@ -610,22 +618,23 @@ export function LiveProductStage({
                       exit={{ opacity: 0 }}
                       transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
                       className="grid gap-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-[#F4F4F2] text-xs">
-                            {selectedBooking.client}
-                          </p>
-                          <p className="mt-0.5 font-mono text-[11px] text-white/50 tabular-nums">
-                            {selectedBooking.phone}
-                          </p>
-                        </div>
-                        <span className="inline-flex shrink-0 items-center gap-1.5 text-[10px] text-white/70">
+                      <div className="grid gap-1">
+                        <span className="inline-flex items-center gap-1.5 text-[10px] text-white/70">
                           <span
-                            className={cn("size-1.5 rounded-full", statusBarClass(selectedBooking.status))}
+                            className={cn(
+                              "size-1.5 shrink-0 rounded-full",
+                              statusBarClass(selectedBooking.status)
+                            )}
                             aria-hidden="true"
                           />
                           {content.panel.statusLabels[selectedBooking.status]}
                         </span>
+                        <p className="font-semibold text-[#F4F4F2] text-xs leading-snug">
+                          {selectedBooking.client}
+                        </p>
+                        <p className="font-mono text-[11px] text-white/50 tabular-nums">
+                          {selectedBooking.phone}
+                        </p>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 rounded-lg border border-white/[0.06] bg-[#111214] p-2.5 text-[11px]">

@@ -14,11 +14,17 @@ interface ReviewsTriggerPillProps {
   averageRating: number;
   totalCount: number;
   onClick: () => void;
+  showWhenEmpty?: boolean;
 }
 
-export function ReviewsTriggerPill({ averageRating, totalCount, onClick }: ReviewsTriggerPillProps) {
+export function ReviewsTriggerPill({
+  averageRating,
+  totalCount,
+  onClick,
+  showWhenEmpty = false,
+}: ReviewsTriggerPillProps) {
   const { t, i18n } = useLocale();
-  if (totalCount <= 0) return null;
+  if (totalCount <= 0 && !showWhenEmpty) return null;
 
   const formattedRating = averageRating.toLocaleString(i18n.language === "en" ? "en-US" : "tr-TR", {
     minimumFractionDigits: 1,
@@ -28,17 +34,26 @@ export function ReviewsTriggerPill({ averageRating, totalCount, onClick }: Revie
   return (
     <button
       type="button"
+      data-testid="reviews-trigger-pill"
       onClick={() => {
         triggerHaptic("selection");
         onClick();
       }}
-      className="tactile inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm transition-colors hover:bg-muted/60">
-      <StarIcon className="size-3.5 fill-foreground text-foreground" aria-hidden="true" />
-      <span className="tnum font-semibold text-foreground">{formattedRating}</span>
-      <span className="text-muted-foreground" aria-hidden="true">
-        ·
-      </span>
-      <span className="tnum text-muted-foreground">{t("reviews_count_label", { count: totalCount })}</span>
+      className="tactile inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border/60 bg-card/60 px-2.5 text-sm transition-colors hover:bg-muted/60">
+      <StarIcon className="size-3.5 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
+      {totalCount > 0 ? (
+        <>
+          <span className="tnum font-semibold text-foreground">{formattedRating}</span>
+          <span className="text-muted-foreground" aria-hidden="true">
+            ·
+          </span>
+          <span className="tnum text-muted-foreground">
+            {t("reviews_count_label", { count: totalCount })}
+          </span>
+        </>
+      ) : (
+        <span className="text-muted-foreground text-xs font-medium">{t("reviews_list_heading")}</span>
+      )}
     </button>
   );
 }

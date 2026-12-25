@@ -1,19 +1,20 @@
 import * as RadioGroup from "@radix-ui/react-radio-group";
-import Link from "next/link";
-import { useCallback, useState } from "react";
-import { Controller, useFormContext } from "react-hook-form";
-
+import SectionBottomActions from "@rondevu/features/settings/SectionBottomActions";
 import ServerTrans from "@rondevu/lib/components/ServerTrans";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
-import { BookerLayouts, defaultBookerLayoutSettings } from "@rondevu/prisma/zod-utils";
-import { bookerLayoutOptions, type BookerLayoutSettings } from "@rondevu/prisma/zod-utils";
+import {
+  type BookerLayoutSettings,
+  BookerLayouts,
+  bookerLayoutOptions,
+  defaultBookerLayoutSettings,
+} from "@rondevu/prisma/zod-utils";
 import type { RouterOutputs } from "@rondevu/trpc/react";
 import classNames from "@rondevu/ui/classNames";
 import { Button } from "@rondevu/ui/components/button";
-import { Label } from "@rondevu/ui/components/form";
-import { CheckboxField } from "@rondevu/ui/components/form";
-
-import SectionBottomActions from "@rondevu/features/settings/SectionBottomActions";
+import { CheckboxField, Label } from "@rondevu/ui/components/form";
+import Link from "next/link";
+import { useCallback, useState } from "react";
+import { Controller, useFormContext } from "react-hook-form";
 
 type BookerLayoutSelectorProps = {
   title?: string;
@@ -61,7 +62,12 @@ export const BookerLayoutSelector = ({
 
   return (
     <div className={classNames(isOuterBorder && "border-subtle rounded-lg border p-6")}>
-      <div className={classNames(isOuterBorder ? "pb-5" : "mt-8 rounded-t-xl border border-subtle border-b-0 bg-default px-4 pt-6 pb-2 sm:px-6")}>
+      <div
+        className={classNames(
+          isOuterBorder
+            ? "pb-5"
+            : "mt-8 rounded-t-xl border border-subtle border-b-0 bg-default px-4 pt-6 pb-2 sm:px-6"
+        )}>
         <Label className={classNames("mb-1 font-semibold", isOuterBorder ? "text-sm" : "text-base")}>
           {title ? title : t("layout")}
         </Label>
@@ -87,7 +93,7 @@ export const BookerLayoutSelector = ({
               isUserLoading={isUserLoading}
             />
             {!isOuterBorder && (
-              <SectionBottomActions align="end">
+              <SectionBottomActions align="end" sticky={false}>
                 <Button loading={isLoading} type="submit" disabled={isDisabled} color="primary">
                   {t("update")}
                 </Button>
@@ -176,7 +182,11 @@ const BookerLayoutFields = ({
     if (user?.defaultBookerLayouts) onChange(user.defaultBookerLayouts);
   };
   return (
-    <div className={classNames("stack-y-5", !isOuterBorder && "rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:px-6")}>
+    <div
+      className={classNames(
+        "stack-y-5",
+        !isOuterBorder && "rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:px-6"
+      )}>
       <div
         className={classNames(
           "flex flex-col gap-5 transition-opacity sm:flex-row sm:gap-3",

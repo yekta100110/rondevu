@@ -6,10 +6,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@coss/ui/compon
 import { Input } from "@coss/ui/components/input";
 import { Textarea } from "@coss/ui/components/textarea";
 import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
   CalendarIcon,
-  CheckIcon,
   ChevronUpIcon,
   ClockIcon,
   MailIcon,
@@ -71,13 +68,12 @@ import {
 } from "@rondevu/web/modules/reviews/ReviewsDrawer";
 import { AnimatePresence, domMax, LayoutGroup, LazyMotion, m } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { resolveOtpErrorMessage } from "../../bookings/lib/resolveOtpErrorMessage";
 import { InputOTP } from "../components/input-otp";
 import { getInitials } from "../components/team-utils";
 
-type StepKey = "staff" | "service" | "time" | "details";
 type StaffSelection = "any" | PublicTeamStaffDto;
 
 type LocationItemLike = {
@@ -87,23 +83,6 @@ type LocationItemLike = {
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function buildPaneMotion(direction: 1 | -1, reducedMotion: boolean) {
-  if (reducedMotion) {
-    return {
-      initial: { opacity: 0 },
-      animate: { opacity: 1 },
-      exit: { opacity: 0 },
-      transition: REDUCED_TRANSITION,
-    };
-  }
-  return {
-    initial: { opacity: 0, x: direction * 18, filter: "blur(5px)" },
-    animate: { opacity: 1, x: 0, filter: "blur(0px)" },
-    exit: { opacity: 0, x: -direction * 18, filter: "blur(5px)" },
-    transition: SPRINGS.default,
-  };
-}
 
 function extractLocations(locations: unknown): LocationItemLike[] {
   if (!Array.isArray(locations)) return [];
@@ -190,95 +169,6 @@ function BrandRadioDot({ active, layoutId }: { active: boolean; layoutId: string
   );
 }
 
-function Stepper({
-  steps,
-  activeIndex,
-  labels,
-  ariaLabel,
-}: {
-  steps: StepKey[];
-  activeIndex: number;
-  labels: Record<StepKey, string>;
-  ariaLabel: string;
-}) {
-  const { reducedMotion } = useAccessibilityPrefs();
-  return (
-    <ol className="flex items-center gap-2 text-sm" aria-label={ariaLabel}>
-      {steps.map((step, idx) => {
-        const isCurrent = idx === activeIndex;
-        const isDone = idx < activeIndex;
-        return (
-          <li key={step} className="flex items-center gap-2" aria-current={isCurrent ? "step" : undefined}>
-            <span
-              className={cn(
-                "relative grid size-6 place-items-center rounded-full border font-mono text-[11px] transition-colors duration-200",
-                idx <= activeIndex ? "border-[var(--brand)]" : "text-muted-foreground",
-                isCurrent && "text-[var(--brand-fg)]",
-                isDone && "text-[var(--brand-ink)]"
-              )}>
-              {isCurrent && (
-                <m.span
-                  layoutId="team-book-step-pill"
-                  className="absolute inset-0 rounded-full bg-[var(--brand)]"
-                  transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
-                />
-              )}
-              <span className="relative">{isDone ? <CheckIcon className="size-3" /> : idx + 1}</span>
-            </span>
-            <span
-              className={cn(
-                "hidden sm:inline",
-                isCurrent ? "font-medium text-foreground" : "text-muted-foreground"
-              )}>
-              {labels[step]}
-            </span>
-            {idx < steps.length - 1 && (
-              <span className="relative h-px w-5 overflow-hidden bg-border sm:w-8">
-                <m.span
-                  className="absolute inset-0 origin-left bg-[var(--brand)]"
-                  animate={{ scaleX: isDone ? 1 : 0 }}
-                  transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
-                />
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function StepNav({
-  stepIndex,
-  canNext,
-  backLabel,
-  nextLabel,
-  onBack,
-  onNext,
-}: {
-  stepIndex: number;
-  canNext: boolean;
-  backLabel: string;
-  nextLabel: string;
-  onBack: () => void;
-  onNext: () => void;
-}) {
-  return (
-    <div className={cn("flex pt-3", stepIndex === 0 ? "justify-end" : "justify-between")}>
-      {stepIndex > 0 && (
-        <Button variant="ghost" onClick={onBack}>
-          <ArrowLeftIcon />
-          {backLabel}
-        </Button>
-      )}
-      <BrandButton disabled={!canNext} className="group" onClick={onNext}>
-        {nextLabel}
-        <ArrowRightIcon className="transition-transform group-hover:translate-x-0.5" />
-      </BrandButton>
-    </div>
-  );
-}
-
 function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -302,16 +192,11 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const rescheduleUidParam = searchParams?.get("rescheduleUid")?.trim() || null;
   const rescheduledByParam = searchParams?.get("rescheduledBy")?.trim() || undefined;
   const serviceSlugParam = searchParams?.get("service")?.trim() || null;
+  const urlReviewUid = searchParams?.get("review")?.trim() || "";
   const staffIdParamRaw = searchParams?.get("staffId");
   const staffIdParam = staffIdParamRaw ? Number(staffIdParamRaw) : null;
   const order: BookingOrder =
     siraParam === "personel" ? "staff" : siraParam === "hizmet" ? "service" : team.bookingOrder;
-
-  const steps: StepKey[] = useMemo(
-    () =>
-      order === "staff" ? ["staff", "service", "time", "details"] : ["service", "staff", "time", "details"],
-    [order]
-  );
 
   const bookableServices = useMemo(
     () => team.services.filter((svc) => team.staff.some((person) => person.serviceIds.includes(svc.id))),
@@ -327,22 +212,16 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
     return team.staff.find((person) => person.id === staffIdParam) ?? null;
   }, [staffIdParam, team.staff]);
 
-  const shouldStartAtTimeStep = Boolean(initialMatchedService && (rescheduleUidParam || initialMatchedStaff));
+  const detailsSectionRef = useRef<HTMLFormElement | null>(null);
+  const timeSectionRef = useRef<HTMLElement | null>(null);
 
-  const [stepIndex, setStepIndex] = useState(() => (shouldStartAtTimeStep ? steps.indexOf("time") : 0));
-  const [stepDirection, setStepDirection] = useState<1 | -1>(1);
-  const paneMotion = useMemo(
-    () => buildPaneMotion(stepDirection, reducedMotion),
-    [stepDirection, reducedMotion]
-  );
   const [selectedStaff, setSelectedStaff] = useState<StaffSelection | null>(() => {
     if (initialMatchedStaff) return initialMatchedStaff;
-    if (rescheduleUidParam && initialMatchedService) return "any";
-    return order === "staff" ? "any" : null;
+    return allowAnyStaff ? "any" : (team.staff[0] ?? null);
   });
   const [selectedService, setSelectedService] = useState<PublicTeamServiceDto | null>(() => {
     if (initialMatchedService) return initialMatchedService;
-    return order === "service" ? (bookableServices[0] ?? null) : null;
+    return bookableServices[0] ?? null;
   });
 
   const [timeZone, setTimeZone] = useState("Europe/Istanbul");
@@ -369,32 +248,18 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   }, []);
 
   useEffect(() => {
-    if (shouldStartAtTimeStep && initialMatchedService) {
+    setSelectedSlotIso(null);
+    if (initialMatchedService) {
       setSelectedService(initialMatchedService);
       setSelectedStaff(initialMatchedStaff ?? (allowAnyStaff ? "any" : (team.staff[0] ?? null)));
-      setStepIndex(steps.indexOf("time"));
-      setSelectedSlotIso(null);
       return;
     }
-    setStepIndex(0);
-    setSelectedSlotIso(null);
-    if (order === "staff") {
-      setSelectedStaff(allowAnyStaff ? "any" : (team.staff[0] ?? null));
-      setSelectedService(null);
-    } else {
-      setSelectedService(bookableServices[0] ?? null);
-      setSelectedStaff(null);
-    }
-  }, [
-    order,
-    bookableServices,
-    team.staff,
-    allowAnyStaff,
-    shouldStartAtTimeStep,
-    initialMatchedService,
-    initialMatchedStaff,
-    steps,
-  ]);
+    setSelectedService((prev) => prev ?? bookableServices[0] ?? null);
+    setSelectedStaff((prev) => {
+      if (prev && (prev !== "any" || allowAnyStaff)) return prev;
+      return allowAnyStaff ? "any" : (team.staff[0] ?? null);
+    });
+  }, [order, bookableServices, team.staff, allowAnyStaff, initialMatchedService, initialMatchedStaff]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -414,9 +279,15 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   });
   const isCustomerRestricted = Boolean(customerNoShowStatus?.restricted);
   const [teamBannerUrl, setTeamBannerUrl] = useState<string | null>(null);
-  const [reviewsOpen, setReviewsOpen] = useState(false);
+  const [reviewsOpen, setReviewsOpen] = useState(Boolean(urlReviewUid));
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
   const [reviewsStaffId, setReviewsStaffId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (urlReviewUid) {
+      setReviewsOpen(true);
+    }
+  }, [urlReviewUid]);
 
   const publicReviewsQuery = trpc.viewer.public.getPublicReviews.useQuery(
     { teamSlug: team.slug },
@@ -465,8 +336,6 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
     };
   }, [team.id]);
 
-  const currentStep = steps[stepIndex] ?? steps[0];
-
   const availableServices = useMemo(() => {
     if (order === "staff" && selectedStaff && selectedStaff !== "any") {
       return bookableServices.filter((svc) => selectedStaff.serviceIds.includes(svc.id));
@@ -486,10 +355,19 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
       setSelectedStaff(availableStaff[0] ?? null);
       return;
     }
-    if (currentStep === "staff" && selectedStaff === null) {
+    if (selectedStaff === null) {
       setSelectedStaff(allowAnyStaff ? "any" : (availableStaff[0] ?? null));
     }
-  }, [allowAnyStaff, availableStaff, currentStep, selectedStaff]);
+  }, [allowAnyStaff, availableStaff, selectedStaff]);
+
+  useEffect(() => {
+    if (
+      availableServices.length > 0 &&
+      (!selectedService || !availableServices.some((s) => s.id === selectedService.id))
+    ) {
+      setSelectedService(availableServices[0] ?? null);
+    }
+  }, [availableServices, selectedService]);
 
   useEffect(() => {
     setCodeSent(false);
@@ -622,39 +500,6 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const verificationTarget = isPhoneConfirmation ? smsVerificationEmail : trimmedEmail;
   const effectiveEmail = isPhoneConfirmation ? trimmedEmail || smsVerificationEmail : trimmedEmail;
 
-  const stepLabels: Record<StepKey, string> = {
-    staff: t("team_step_staff"),
-    service: t("team_step_service"),
-    time: t("team_step_time"),
-    details: t("team_step_details"),
-  };
-
-  const canAdvance =
-    currentStep === "staff"
-      ? selectedStaff !== null
-      : currentStep === "service"
-        ? selectedService !== null
-        : currentStep === "time"
-          ? selectedSlotIso !== null
-          : true;
-
-  const goNext = () => {
-    triggerHaptic("selection");
-    setStepDirection(1);
-    setStepIndex((prev) => Math.min(prev + 1, steps.length - 1));
-  };
-  const goBack = () => {
-    triggerHaptic("selection");
-    if (currentStep === "details" && codeSent) {
-      setCodeSent(false);
-      setCode("");
-      setOtpError(null);
-      return;
-    }
-    setStepDirection(-1);
-    setStepIndex((prev) => Math.max(prev - 1, 0));
-  };
-
   const dispatchOtpCode = async () => {
     if (!selectedService || !verificationTarget) return;
     setOtpError(null);
@@ -781,6 +626,162 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
 
   const isEmptyCatalog = bookableServices.length === 0 || team.staff.length === 0;
 
+  const renderStaffPicker = () => (
+    <div className="grid min-w-0 gap-2">
+      <p className="type-caption font-medium text-muted-foreground">{t("team_step_staff")}</p>
+      <LayoutGroup id="public-staff-choices">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {allowAnyStaff && (
+            <button
+              type="button"
+              aria-pressed={selectedStaff === "any"}
+              onClick={() => {
+                triggerHaptic("selection");
+                setSelectedStaff("any");
+                setSelectedSlotIso(null);
+              }}
+              className={cn(
+                "tactile relative flex w-full min-w-0 items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-[border-color,background-color,box-shadow] duration-200",
+                selectedStaff === "any"
+                  ? BRAND_CHOICE_ON_CLASS
+                  : "hover:border-foreground/30 hover:bg-accent/40"
+              )}>
+              <BrandRadioDot active={selectedStaff === "any"} layoutId="staff-radio" />
+              <Avatar className="size-9 shrink-0">
+                <AvatarFallback className="bg-muted text-foreground">
+                  <ShuffleIcon className="size-4" />
+                </AvatarFallback>
+              </Avatar>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium text-sm">{t("team_any_staff")}</span>
+                <span className="block truncate text-muted-foreground text-xs">
+                  {t("team_any_staff_desc")}
+                </span>
+              </span>
+            </button>
+          )}
+
+          {availableStaff.map((person) => {
+            const isSelected =
+              selectedStaff !== null && selectedStaff !== "any" && selectedStaff.id === person.id;
+            return (
+              <button
+                key={person.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => {
+                  triggerHaptic("selection");
+                  setSelectedStaff(person);
+                  setSelectedSlotIso(null);
+                  if (
+                    order === "staff" &&
+                    selectedService &&
+                    !person.serviceIds.includes(selectedService.id)
+                  ) {
+                    setSelectedService(null);
+                  }
+                }}
+                className={cn(
+                  "tactile relative flex w-full min-w-0 items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-[border-color,background-color,box-shadow] duration-200",
+                  isSelected ? BRAND_CHOICE_ON_CLASS : "hover:border-foreground/30 hover:bg-accent/40"
+                )}>
+                <BrandRadioDot active={isSelected} layoutId="staff-radio" />
+                <Avatar className="size-9 shrink-0">
+                  {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt={person.name} />}
+                  <AvatarFallback className="bg-[color-mix(in_oklab,var(--brand)_14%,transparent)] text-[var(--brand-ink)] text-xs">
+                    {getInitials(person.name)}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="min-w-0 flex-1">
+                  <span className="inline-flex max-w-full flex-wrap items-center gap-1.5">
+                    <span className="truncate font-medium text-sm">{person.name}</span>
+                    {publicReviewsQuery.data?.enabled &&
+                    publicReviewsQuery.data.scope !== "BUSINESS" &&
+                    staffRatingByUserId.has(person.id) ? (
+                      <StaffRatingBadge
+                        averageRating={staffRatingByUserId.get(person.id)?.averageRating ?? 0}
+                        count={staffRatingByUserId.get(person.id)?.count ?? 0}
+                        onClick={() => {
+                          setReviewsStaffId(person.id);
+                          setReviewsOpen(true);
+                        }}
+                      />
+                    ) : null}
+                  </span>
+                  {person.title && (
+                    <span className="block truncate text-muted-foreground text-xs">{person.title}</span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </LayoutGroup>
+    </div>
+  );
+
+  const renderServicePicker = () => (
+    <div className="grid min-w-0 gap-2">
+      <p className="type-caption font-medium text-muted-foreground">{t("team_step_service")}</p>
+      <LayoutGroup id="public-service-choices">
+        <div className="grid grid-cols-1 gap-2">
+          {availableServices.map((svc) => {
+            const isSelected = selectedService?.id === svc.id;
+            const addressText = getReadableAddress(svc.locations);
+            return (
+              <button
+                key={svc.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => {
+                  triggerHaptic("selection");
+                  setSelectedService(svc);
+                  setSelectedSlotIso(null);
+                  if (
+                    order === "service" &&
+                    selectedStaff &&
+                    selectedStaff !== "any" &&
+                    !selectedStaff.serviceIds.includes(svc.id)
+                  ) {
+                    setSelectedStaff(allowAnyStaff ? "any" : null);
+                  }
+                }}
+                className={cn(
+                  "tactile relative flex w-full min-w-0 items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-[border-color,background-color,box-shadow] duration-200 sm:gap-4 sm:px-4",
+                  isSelected ? BRAND_CHOICE_ON_CLASS : "hover:border-foreground/30 hover:bg-accent/40"
+                )}>
+                <BrandRadioDot active={isSelected} layoutId="service-radio" />
+                <ServiceCoverThumbnail photos={servicePhotosById[svc.id]} serviceTitle={svc.title} />
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words font-medium text-sm">{svc.title}</span>
+                  {svc.description && (
+                    <span className="mt-0.5 line-clamp-2 block break-words text-muted-foreground text-xs">
+                      {svc.description}
+                    </span>
+                  )}
+                  <span className="mt-1 flex min-w-0 flex-wrap gap-x-4 text-muted-foreground text-xs">
+                    <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
+                      <ClockIcon className="size-3.5" />
+                      {svc.length} {t("minute_timeUnit")}
+                    </span>
+                    {addressText && (
+                      <span className="inline-flex max-w-full min-w-0 items-center gap-1">
+                        <MapPinIcon className="size-3.5 shrink-0" />
+                        <span className="truncate">{addressText}</span>
+                      </span>
+                    )}
+                  </span>
+                  <DiscountChip price={svc.price} brand className="mt-1.5" />
+                </span>
+                <PriceTag price={svc.price} className="shrink-0" />
+              </button>
+            );
+          })}
+        </div>
+      </LayoutGroup>
+    </div>
+  );
+
   return (
     <div className={cn("min-h-[calc(100dvh)] bg-background font-sans antialiased", BRAND_SCOPE_CLASS)}>
       <main className="mx-auto grid w-full max-w-[960px] grid-cols-1 gap-3.5 px-4 py-4 lg:py-5">
@@ -808,11 +809,12 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                 <span className="font-mono">rondevu.org/{team.slug}</span>
               </p>
             </div>
-            {publicReviewsQuery.data?.enabled && publicReviewsQuery.data.totalCount > 0 ? (
+            {publicReviewsQuery.data?.enabled !== false ? (
               <div className="sm:ml-auto">
                 <ReviewsTriggerPill
-                  averageRating={publicReviewsQuery.data.averageRating}
-                  totalCount={publicReviewsQuery.data.totalCount}
+                  averageRating={publicReviewsQuery.data?.averageRating ?? 0}
+                  totalCount={publicReviewsQuery.data?.totalCount ?? 0}
+                  showWhenEmpty
                   onClick={() => {
                     setReviewsStaffId(null);
                     setReviewsOpen(true);
@@ -837,208 +839,27 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
           </section>
         ) : (
           <>
-            <Stepper
-              steps={steps}
-              activeIndex={stepIndex}
-              labels={stepLabels}
-              ariaLabel={t("team_steps_aria")}
-            />
+            <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+              <div className="grid min-w-0 gap-4">
+                {/* 1. Service & Staff (Single-flow selection) */}
+                <section className="grid min-w-0 gap-5 rounded-xl border bg-card p-4 sm:p-5">
+                  {order === "staff" ? (
+                    <>
+                      {renderStaffPicker()}
+                      {renderServicePicker()}
+                    </>
+                  ) : (
+                    <>
+                      {renderServicePicker()}
+                      {renderStaffPicker()}
+                    </>
+                  )}
+                </section>
 
-            <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-              <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
-                <AnimatePresence mode="wait" initial={false}>
-                  {currentStep === "staff" ? (
-                    <m.div
-                      key="step-staff"
-                      {...paneMotion}
-                      className="grid min-w-0 grid-cols-1 gap-2 p-4 sm:p-6">
-                      <LayoutGroup id="public-staff-choices">
-                        {allowAnyStaff && (
-                          <button
-                            type="button"
-                            aria-pressed={selectedStaff === "any"}
-                            onClick={() => {
-                              setSelectedStaff("any");
-                              setSelectedSlotIso(null);
-                            }}
-                            className={cn(
-                              "relative flex w-full min-w-0 items-center gap-3 rounded-lg border px-3.5 py-3.5 text-left transition-[border-color,background-color,box-shadow] duration-200 sm:gap-4 sm:px-4 sm:py-4",
-                              selectedStaff === "any"
-                                ? BRAND_CHOICE_ON_CLASS
-                                : "hover:border-foreground/30 hover:bg-accent/40"
-                            )}>
-                            <BrandRadioDot active={selectedStaff === "any"} layoutId="staff-radio" />
-                            <Avatar className="size-10">
-                              <AvatarFallback className="bg-muted text-foreground">
-                                <ShuffleIcon className="size-4" />
-                              </AvatarFallback>
-                            </Avatar>
-                            <span className="min-w-0 flex-1">
-                              <span className="block font-medium">{t("team_any_staff")}</span>
-                              <span className="block text-muted-foreground text-sm">
-                                {t("team_any_staff_desc")}
-                              </span>
-                            </span>
-                          </button>
-                        )}
-
-                        {availableStaff.map((person) => {
-                          const isSelected =
-                            selectedStaff !== null &&
-                            selectedStaff !== "any" &&
-                            selectedStaff.id === person.id;
-                          const countForPerson = person.serviceIds.length;
-                          return (
-                            <button
-                              key={person.id}
-                              type="button"
-                              aria-pressed={isSelected}
-                              onClick={() => {
-                                setSelectedStaff(person);
-                                setSelectedSlotIso(null);
-                                if (
-                                  order === "staff" &&
-                                  selectedService &&
-                                  !person.serviceIds.includes(selectedService.id)
-                                ) {
-                                  setSelectedService(null);
-                                }
-                              }}
-                              className={cn(
-                                "relative flex w-full min-w-0 items-center gap-3 rounded-lg border px-3.5 py-3.5 text-left transition-[border-color,background-color,box-shadow] duration-200 sm:gap-4 sm:px-4 sm:py-4",
-                                isSelected
-                                  ? BRAND_CHOICE_ON_CLASS
-                                  : "hover:border-foreground/30 hover:bg-accent/40"
-                              )}>
-                              <BrandRadioDot active={isSelected} layoutId="staff-radio" />
-                              <Avatar className="size-10">
-                                {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt={person.name} />}
-                                <AvatarFallback className="bg-[color-mix(in_oklab,var(--brand)_14%,transparent)] text-[var(--brand-ink)] text-xs">
-                                  {getInitials(person.name)}
-                                </AvatarFallback>
-                              </Avatar>
-                              <span className="min-w-0 flex-1">
-                                <span className="inline-flex max-w-full flex-wrap items-center gap-1.5">
-                                  <span className="truncate font-medium">{person.name}</span>
-                                  {publicReviewsQuery.data?.enabled &&
-                                  publicReviewsQuery.data.scope !== "BUSINESS" &&
-                                  staffRatingByUserId.has(person.id) ? (
-                                    <StaffRatingBadge
-                                      averageRating={staffRatingByUserId.get(person.id)?.averageRating ?? 0}
-                                      count={staffRatingByUserId.get(person.id)?.count ?? 0}
-                                      onClick={() => {
-                                        setReviewsStaffId(person.id);
-                                        setReviewsOpen(true);
-                                      }}
-                                    />
-                                  ) : null}
-                                </span>
-                                {person.title && (
-                                  <span className="block truncate text-muted-foreground text-sm">
-                                    {person.title}
-                                  </span>
-                                )}
-                              </span>
-                              <span className="hidden font-mono text-muted-foreground text-xs tabular-nums sm:inline">
-                                {t("team_staff_service_count", { count: countForPerson })}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </LayoutGroup>
-
-                      <StepNav
-                        stepIndex={stepIndex}
-                        canNext={canAdvance}
-                        backLabel={t("back")}
-                        nextLabel={t("continue")}
-                        onBack={goBack}
-                        onNext={goNext}
-                      />
-                    </m.div>
-                  ) : currentStep === "service" ? (
-                    <m.div
-                      key="step-service"
-                      {...paneMotion}
-                      className="grid min-w-0 grid-cols-1 gap-2 p-4 sm:p-6">
-                      {order === "staff" && selectedStaff && selectedStaff !== "any" && (
-                        <p className="pb-1 text-muted-foreground text-sm">
-                          {t("team_services_for_staff", { name: selectedStaff.name })}
-                        </p>
-                      )}
-                      <LayoutGroup id="public-service-choices">
-                        {availableServices.map((svc) => {
-                          const isSelected = selectedService?.id === svc.id;
-                          const addressText = getReadableAddress(svc.locations);
-                          return (
-                            <button
-                              key={svc.id}
-                              type="button"
-                              aria-pressed={isSelected}
-                              onClick={() => {
-                                setSelectedService(svc);
-                                setSelectedSlotIso(null);
-                                if (
-                                  order === "service" &&
-                                  selectedStaff &&
-                                  selectedStaff !== "any" &&
-                                  !selectedStaff.serviceIds.includes(svc.id)
-                                ) {
-                                  setSelectedStaff(allowAnyStaff ? "any" : null);
-                                }
-                              }}
-                              className={cn(
-                                "relative flex w-full min-w-0 items-center gap-3 rounded-lg border px-3.5 py-3.5 text-left transition-[border-color,background-color,box-shadow] duration-200 sm:gap-4 sm:px-4 sm:py-4",
-                                isSelected
-                                  ? BRAND_CHOICE_ON_CLASS
-                                  : "hover:border-foreground/30 hover:bg-accent/40"
-                              )}>
-                              <BrandRadioDot active={isSelected} layoutId="service-radio" />
-                              <ServiceCoverThumbnail
-                                photos={servicePhotosById[svc.id]}
-                                serviceTitle={svc.title}
-                              />
-                              <span className="min-w-0 flex-1">
-                                <span className="block break-words font-medium">{svc.title}</span>
-                                {svc.description && (
-                                  <span className="mt-0.5 line-clamp-2 block break-words text-muted-foreground text-xs">
-                                    {svc.description}
-                                  </span>
-                                )}
-                                <span className="mt-1 flex min-w-0 flex-wrap gap-x-4 text-muted-foreground text-sm">
-                                  <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
-                                    <ClockIcon className="size-3.5" />
-                                    {svc.length} {t("minute_timeUnit")}
-                                  </span>
-                                  {addressText && (
-                                    <span className="inline-flex max-w-full min-w-0 items-center gap-1">
-                                      <MapPinIcon className="size-3.5 shrink-0" />
-                                      <span className="truncate">{addressText}</span>
-                                    </span>
-                                  )}
-                                </span>
-                                <DiscountChip price={svc.price} brand className="mt-2" />
-                              </span>
-                              <PriceTag price={svc.price} className="shrink-0" />
-                            </button>
-                          );
-                        })}
-                      </LayoutGroup>
-
-                      <StepNav
-                        stepIndex={stepIndex}
-                        canNext={canAdvance}
-                        backLabel={t("back")}
-                        nextLabel={t("continue")}
-                        onBack={goBack}
-                        onNext={goNext}
-                      />
-                    </m.div>
-                  ) : currentStep === "time" ? (
-                    <m.div
-                      key="step-time"
-                      {...paneMotion}
-                      className="grid md:grid-cols-[296px_minmax(0,1fr)]">
+                {/* 2. Date & Time (Immediately interactive once service is selected) */}
+                {selectedService && (
+                  <section ref={timeSectionRef} className="overflow-hidden rounded-xl border bg-card">
+                    <div className="grid md:grid-cols-[296px_minmax(0,1fr)]">
                       {/* Mobile 7-day horizontal thumb date strip + optional month calendar */}
                       <div className="border-b p-3.5 md:hidden">
                         <div className="mb-2 flex items-center justify-between gap-2">
@@ -1156,11 +977,10 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                         />
                       </div>
 
-                      <div className="flex flex-col justify-between gap-4 p-4 sm:p-6">
+                      <div className="flex flex-col justify-between gap-4 p-4 sm:p-5">
                         <div className="grid content-start gap-3">
                           <div className="hidden items-baseline justify-between gap-2 md:flex">
                             <p className="font-medium text-sm">{selectedDateHeading}</p>
-                            <span className="font-mono text-[11px] text-muted-foreground">{timeZone}</span>
                           </div>
 
                           {scheduleQuery.isPending ? (
@@ -1195,6 +1015,12 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                             onClick={() => {
                                               triggerHaptic("selection");
                                               setSelectedSlotIso(slot.time);
+                                              requestAnimationFrame(() => {
+                                                detailsSectionRef.current?.scrollIntoView({
+                                                  behavior: "smooth",
+                                                  block: "nearest",
+                                                });
+                                              });
                                             }}
                                             className={cn(
                                               "tactile relative min-h-[44px] rounded-lg border font-mono text-sm tabular-nums transition-colors",
@@ -1230,271 +1056,270 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                             </p>
                           )}
                         </div>
-
-                        <StepNav
-                          stepIndex={stepIndex}
-                          canNext={canAdvance}
-                          backLabel={t("back")}
-                          nextLabel={t("continue")}
-                          onBack={goBack}
-                          onNext={goNext}
-                        />
                       </div>
-                    </m.div>
-                  ) : (
-                    <m.form
-                      key="step-details"
-                      {...paneMotion}
-                      onSubmit={handleDetailsSubmit}
-                      className="grid gap-5 p-4 sm:p-6"
-                      noValidate>
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <Field invalid={Boolean(triedDetails && nameInvalid)}>
-                          <FieldLabel htmlFor="book-name">{t("team_book_name_label")}</FieldLabel>
-                          <Input
-                            id="book-name"
-                            autoComplete="name"
-                            value={name}
-                            disabled={codeSent || isSubmittingDetails}
-                            onChange={(e) => setName(e.target.value)}
-                            aria-invalid={(triedDetails && nameInvalid) || undefined}
-                          />
-                          {triedDetails && nameInvalid && (
-                            <FieldError match={true}>{t("team_error_book_name")}</FieldError>
+                    </div>
+                  </section>
+                )}
+
+                {/* 3. Details & 6-Digit SMS Verification (Revealed as soon as a time slot is chosen) */}
+                {selectedService && selectedSlotIso && (
+                  <m.form
+                    ref={detailsSectionRef}
+                    initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                    onSubmit={handleDetailsSubmit}
+                    className="grid gap-5 rounded-xl border bg-card p-4 sm:p-5"
+                    noValidate>
+                    <p className="type-caption font-medium text-muted-foreground">{t("team_step_details")}</p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field invalid={Boolean(triedDetails && nameInvalid)}>
+                        <FieldLabel htmlFor="book-name">{t("team_book_name_label")}</FieldLabel>
+                        <Input
+                          id="book-name"
+                          autoComplete="name"
+                          value={name}
+                          disabled={codeSent || isSubmittingDetails}
+                          onChange={(e) => setName(e.target.value)}
+                          aria-invalid={(triedDetails && nameInvalid) || undefined}
+                        />
+                        {triedDetails && nameInvalid && (
+                          <FieldError match={true}>{t("team_error_book_name")}</FieldError>
+                        )}
+                      </Field>
+
+                      {isPhoneConfirmation ? (
+                        <Field invalid={Boolean(triedDetails && phoneInvalid)}>
+                          <FieldLabel htmlFor="book-phone">{t("team_book_phone_label")}</FieldLabel>
+                          <div className="relative flex w-full items-center">
+                            <span className="pointer-events-none absolute inset-y-0 left-3 z-10 grid place-items-center font-mono text-muted-foreground text-sm">
+                              +90
+                            </span>
+                            <Input
+                              id="book-phone"
+                              type="tel"
+                              inputMode="numeric"
+                              autoComplete="tel-national"
+                              placeholder="5xx xxx xx xx"
+                              value={phoneInput}
+                              disabled={codeSent || isSubmittingDetails}
+                              onChange={(e) => setPhoneInput(formatNationalTrPhone(e.target.value))}
+                              className="[&_input]:pl-11 font-mono tabular-nums"
+                              aria-invalid={(triedDetails && phoneInvalid) || undefined}
+                            />
+                          </div>
+                          {triedDetails && phoneInvalid ? (
+                            <FieldError match={true}>{t("team_error_book_phone")}</FieldError>
+                          ) : (
+                            <FieldDescription>{t("team_book_phone_hint")}</FieldDescription>
                           )}
                         </Field>
+                      ) : (
+                        <Field invalid={Boolean(triedDetails && emailInvalid)}>
+                          <FieldLabel htmlFor="book-email">{t("team_book_email_label")}</FieldLabel>
+                          <Input
+                            id="book-email"
+                            type="text"
+                            inputMode="email"
+                            autoComplete="email"
+                            placeholder="ad@ornek.com"
+                            value={emailInput}
+                            disabled={codeSent || isSubmittingDetails}
+                            onChange={(e) => setEmailInput(e.target.value)}
+                            aria-invalid={(triedDetails && emailInvalid) || undefined}
+                          />
+                          {triedDetails && emailInvalid ? (
+                            <FieldError match={true}>{t("team_error_email_invalid")}</FieldError>
+                          ) : (
+                            <FieldDescription>{t("team_book_email_hint")}</FieldDescription>
+                          )}
+                        </Field>
+                      )}
+                    </div>
 
-                        {isPhoneConfirmation ? (
-                          <Field invalid={Boolean(triedDetails && phoneInvalid)}>
-                            <FieldLabel htmlFor="book-phone">{t("team_book_phone_label")}</FieldLabel>
-                            <div className="relative flex w-full items-center">
-                              <span className="pointer-events-none absolute inset-y-0 left-3 z-10 grid place-items-center font-mono text-muted-foreground text-sm">
-                                +90
+                    <AnimatePresence initial={false}>
+                      {requiresVerification && codeSent ? (
+                        <m.div
+                          key="otp-box"
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                          className="overflow-hidden">
+                          <div className="grid gap-3 rounded-lg border border-[var(--brand)]/40 bg-[color-mix(in_oklab,var(--brand)_5%,transparent)] p-4">
+                            <p className="flex items-center gap-2 text-sm">
+                              {isPhoneConfirmation ? (
+                                <SmartphoneIcon className="size-4 shrink-0 text-[var(--brand-ink)]" />
+                              ) : (
+                                <MailIcon className="size-4 shrink-0 text-[var(--brand-ink)]" />
+                              )}
+                              <span>
+                                {isPhoneConfirmation
+                                  ? t(
+                                      otpChannel === "whatsapp"
+                                        ? "team_otp_sent_to_whatsapp"
+                                        : "team_otp_sent_to",
+                                      {
+                                        phone: `0${phoneDigits}`,
+                                      }
+                                    )
+                                  : t("team_otp_sent_to_email", {
+                                      email: trimmedEmail,
+                                    })}
                               </span>
-                              <Input
-                                id="book-phone"
-                                type="tel"
-                                inputMode="numeric"
-                                autoComplete="tel-national"
-                                placeholder="5xx xxx xx xx"
-                                value={phoneInput}
-                                disabled={codeSent || isSubmittingDetails}
-                                onChange={(e) => setPhoneInput(formatNationalTrPhone(e.target.value))}
-                                className="[&_input]:pl-11 font-mono tabular-nums"
-                                aria-invalid={(triedDetails && phoneInvalid) || undefined}
-                              />
-                            </div>
-                            {triedDetails && phoneInvalid ? (
-                              <FieldError match={true}>{t("team_error_book_phone")}</FieldError>
-                            ) : (
-                              <FieldDescription>{t("team_book_phone_hint")}</FieldDescription>
-                            )}
-                          </Field>
-                        ) : (
-                          <Field invalid={Boolean(triedDetails && emailInvalid)}>
-                            <FieldLabel htmlFor="book-email">{t("team_book_email_label")}</FieldLabel>
-                            <Input
-                              id="book-email"
-                              type="text"
-                              inputMode="email"
-                              autoComplete="email"
-                              placeholder="ad@ornek.com"
-                              value={emailInput}
-                              disabled={codeSent || isSubmittingDetails}
-                              onChange={(e) => setEmailInput(e.target.value)}
-                              aria-invalid={(triedDetails && emailInvalid) || undefined}
+                            </p>
+                            <InputOTP
+                              value={code}
+                              onChange={(val) => {
+                                setCode(val);
+                                setOtpError(null);
+                                if (val.length === 6 && !isSubmittingDetails) {
+                                  requestAnimationFrame(() => {
+                                    detailsSectionRef.current?.requestSubmit();
+                                  });
+                                }
+                              }}
+                              disabled={isSubmittingDetails}
+                              autoFocus
+                              ariaLabel={t("team_otp_aria_label")}
                             />
-                            {triedDetails && emailInvalid ? (
-                              <FieldError match={true}>{t("team_error_email_invalid")}</FieldError>
-                            ) : (
-                              <FieldDescription>{t("team_book_email_hint")}</FieldDescription>
-                            )}
-                          </Field>
-                        )}
-                      </div>
-
-                      <AnimatePresence initial={false}>
-                        {requiresVerification && codeSent ? (
-                          <m.div
-                            key="otp-box"
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
-                            className="overflow-hidden">
-                            <div className="grid gap-3 rounded-lg border border-[var(--brand)]/40 bg-[color-mix(in_oklab,var(--brand)_5%,transparent)] p-4">
-                              <p className="flex items-center gap-2 text-sm">
-                                {isPhoneConfirmation ? (
-                                  <SmartphoneIcon className="size-4 shrink-0 text-[var(--brand-ink)]" />
-                                ) : (
-                                  <MailIcon className="size-4 shrink-0 text-[var(--brand-ink)]" />
-                                )}
-                                <span>
-                                  {isPhoneConfirmation
-                                    ? t(
-                                        otpChannel === "whatsapp"
-                                          ? "team_otp_sent_to_whatsapp"
-                                          : "team_otp_sent_to",
-                                        {
-                                          phone: `0${phoneDigits}`,
-                                        }
-                                      )
-                                    : t("team_otp_sent_to_email", {
-                                        email: trimmedEmail,
-                                      })}
-                                </span>
-                              </p>
-                              <InputOTP
-                                value={code}
-                                onChange={(val) => {
-                                  setCode(val);
+                            {otpError && <p className="text-destructive-foreground text-xs">{otpError}</p>}
+                            <div className="flex flex-wrap items-center gap-4 text-xs">
+                              <button
+                                type="button"
+                                disabled={cooldown > 0 || isSubmittingDetails}
+                                onClick={dispatchOtpCode}
+                                className="font-medium text-foreground underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline">
+                                {cooldown > 0
+                                  ? t("book_verify_resend_countdown", { seconds: cooldown })
+                                  : t("book_verify_resend")}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isSubmittingDetails}
+                                onClick={() => {
+                                  setCodeSent(false);
+                                  setCode("");
                                   setOtpError(null);
                                 }}
-                                disabled={isSubmittingDetails}
-                                autoFocus
-                                ariaLabel={t("team_otp_aria_label")}
-                              />
-                              {otpError && <p className="text-destructive-foreground text-xs">{otpError}</p>}
-                              <div className="flex flex-wrap items-center gap-4 text-xs">
-                                <button
-                                  type="button"
-                                  disabled={cooldown > 0 || isSubmittingDetails}
-                                  onClick={dispatchOtpCode}
-                                  className="font-medium text-foreground underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline">
-                                  {cooldown > 0
-                                    ? t("book_verify_resend_countdown", { seconds: cooldown })
-                                    : t("book_verify_resend")}
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isSubmittingDetails}
-                                  onClick={() => {
-                                    setCodeSent(false);
-                                    setCode("");
-                                    setOtpError(null);
-                                  }}
-                                  className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-                                  {isPhoneConfirmation ? t("team_change_phone") : t("team_change_email")}
-                                </button>
-                              </div>
+                                className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+                                {isPhoneConfirmation ? t("team_change_phone") : t("team_change_email")}
+                              </button>
                             </div>
-                          </m.div>
-                        ) : (
-                          <m.div key="extra-fields" className="grid gap-4">
-                            {isPhoneConfirmation ? (
-                              <Field invalid={Boolean(triedDetails && emailInvalid)}>
-                                <FieldLabel htmlFor="book-email">
-                                  {t("team_book_email_label")}
-                                  <span className="font-normal text-muted-foreground text-xs">
-                                    ({t("team_optional")})
-                                  </span>
-                                </FieldLabel>
-                                <Input
-                                  id="book-email"
-                                  type="text"
-                                  inputMode="email"
-                                  autoComplete="email"
-                                  placeholder="ad@ornek.com"
-                                  value={emailInput}
-                                  disabled={isSubmittingDetails}
-                                  onChange={(e) => setEmailInput(e.target.value)}
-                                  aria-invalid={(triedDetails && emailInvalid) || undefined}
-                                />
-                                {triedDetails && emailInvalid && (
-                                  <FieldError match={true}>{t("team_error_email_invalid")}</FieldError>
-                                )}
-                              </Field>
-                            ) : (
-                              <Field invalid={Boolean(triedDetails && phoneInvalid)}>
-                                <FieldLabel htmlFor="book-phone">
-                                  {t("team_book_phone_label")}
-                                  <span className="font-normal text-muted-foreground text-xs">
-                                    ({t("team_optional")})
-                                  </span>
-                                </FieldLabel>
-                                <div className="relative flex w-full items-center">
-                                  <span className="pointer-events-none absolute inset-y-0 left-3 z-10 grid place-items-center font-mono text-muted-foreground text-sm">
-                                    +90
-                                  </span>
-                                  <Input
-                                    id="book-phone"
-                                    type="tel"
-                                    inputMode="numeric"
-                                    autoComplete="tel-national"
-                                    placeholder="5xx xxx xx xx"
-                                    value={phoneInput}
-                                    disabled={isSubmittingDetails}
-                                    onChange={(e) => setPhoneInput(formatNationalTrPhone(e.target.value))}
-                                    className="[&_input]:pl-11 font-mono tabular-nums"
-                                    aria-invalid={(triedDetails && phoneInvalid) || undefined}
-                                  />
-                                </div>
-                                {triedDetails && phoneInvalid && (
-                                  <FieldError match={true}>{t("team_error_book_phone")}</FieldError>
-                                )}
-                              </Field>
-                            )}
-
-                            <Field>
-                              <FieldLabel htmlFor="book-notes">
-                                {t("team_book_notes_label")}
+                          </div>
+                        </m.div>
+                      ) : (
+                        <m.div key="extra-fields" className="grid gap-4">
+                          {isPhoneConfirmation ? (
+                            <Field invalid={Boolean(triedDetails && emailInvalid)}>
+                              <FieldLabel htmlFor="book-email">
+                                {t("team_book_email_label")}
                                 <span className="font-normal text-muted-foreground text-xs">
                                   ({t("team_optional")})
                                 </span>
                               </FieldLabel>
-                              <Textarea
-                                id="book-notes"
-                                rows={2}
-                                maxLength={500}
-                                value={notes}
+                              <Input
+                                id="book-email"
+                                type="text"
+                                inputMode="email"
+                                autoComplete="email"
+                                placeholder="ad@ornek.com"
+                                value={emailInput}
                                 disabled={isSubmittingDetails}
-                                onChange={(e) => setNotes(e.target.value)}
+                                onChange={(e) => setEmailInput(e.target.value)}
+                                aria-invalid={(triedDetails && emailInvalid) || undefined}
                               />
+                              {triedDetails && emailInvalid && (
+                                <FieldError match={true}>{t("team_error_email_invalid")}</FieldError>
+                              )}
                             </Field>
-                          </m.div>
-                        )}
-                      </AnimatePresence>
+                          ) : (
+                            <Field invalid={Boolean(triedDetails && phoneInvalid)}>
+                              <FieldLabel htmlFor="book-phone">
+                                {t("team_book_phone_label")}
+                                <span className="font-normal text-muted-foreground text-xs">
+                                  ({t("team_optional")})
+                                </span>
+                              </FieldLabel>
+                              <div className="relative flex w-full items-center">
+                                <span className="pointer-events-none absolute inset-y-0 left-3 z-10 grid place-items-center font-mono text-muted-foreground text-sm">
+                                  +90
+                                </span>
+                                <Input
+                                  id="book-phone"
+                                  type="tel"
+                                  inputMode="numeric"
+                                  autoComplete="tel-national"
+                                  placeholder="5xx xxx xx xx"
+                                  value={phoneInput}
+                                  disabled={isSubmittingDetails}
+                                  onChange={(e) => setPhoneInput(formatNationalTrPhone(e.target.value))}
+                                  className="[&_input]:pl-11 font-mono tabular-nums"
+                                  aria-invalid={(triedDetails && phoneInvalid) || undefined}
+                                />
+                              </div>
+                              {triedDetails && phoneInvalid && (
+                                <FieldError match={true}>{t("team_error_book_phone")}</FieldError>
+                              )}
+                            </Field>
+                          )}
 
-                      {selectedService?.price && (
-                        <div className="lg:hidden">
-                          <CouponCodeInput
-                            eventTypeId={selectedService.id}
-                            hasPrice={Boolean(selectedService.price)}
-                            attendeeEmail={emailInput}
-                            attendeePhone={phoneInput}
-                            appliedCoupon={appliedCoupon}
-                            onApply={setAppliedCoupon}
-                          />
-                        </div>
+                          <Field>
+                            <FieldLabel htmlFor="book-notes">
+                              {t("team_book_notes_label")}
+                              <span className="font-normal text-muted-foreground text-xs">
+                                ({t("team_optional")})
+                              </span>
+                            </FieldLabel>
+                            <Textarea
+                              id="book-notes"
+                              rows={2}
+                              maxLength={500}
+                              value={notes}
+                              disabled={isSubmittingDetails}
+                              onChange={(e) => setNotes(e.target.value)}
+                            />
+                          </Field>
+                        </m.div>
                       )}
+                    </AnimatePresence>
 
-                      {isCustomerRestricted && <CustomerRestrictionCard status={customerNoShowStatus} />}
-
-                      <div className="flex items-center justify-between gap-3 pt-1">
-                        <Button variant="ghost" disabled={isSubmittingDetails} onClick={goBack}>
-                          <ArrowLeftIcon />
-                          {t("back")}
-                        </Button>
-                        {!isCustomerRestricted && (
-                          <BrandButton
-                            type="submit"
-                            disabled={
-                              isSubmittingDetails || (requiresVerification && codeSent && code.length < 6)
-                            }>
-                            {isSubmittingDetails
-                              ? t("loading")
-                              : !requiresVerification || codeSent
-                                ? t("team_confirm_booking_btn")
-                                : t("team_send_code_btn")}
-                          </BrandButton>
-                        )}
+                    {selectedService?.price && (
+                      <div className="lg:hidden">
+                        <CouponCodeInput
+                          eventTypeId={selectedService.id}
+                          hasPrice={Boolean(selectedService.price)}
+                          attendeeEmail={emailInput}
+                          attendeePhone={phoneInput}
+                          appliedCoupon={appliedCoupon}
+                          onApply={setAppliedCoupon}
+                        />
                       </div>
-                    </m.form>
-                  )}
-                </AnimatePresence>
+                    )}
+
+                    {isCustomerRestricted && <CustomerRestrictionCard status={customerNoShowStatus} />}
+
+                    {!isCustomerRestricted && (
+                      <div className="flex justify-end pt-1">
+                        <BrandButton
+                          type="submit"
+                          className="w-full sm:w-auto"
+                          disabled={
+                            isSubmittingDetails || (requiresVerification && codeSent && code.length < 6)
+                          }>
+                          {isSubmittingDetails
+                            ? t("loading")
+                            : !requiresVerification || codeSent
+                              ? t("team_confirm_booking_btn")
+                              : t("team_send_code_btn")}
+                        </BrandButton>
+                      </div>
+                    )}
+                  </m.form>
+                )}
               </div>
 
-              <aside className="hidden flex-col overflow-hidden rounded-xl border bg-card lg:flex">
+              <aside className="hidden flex-col overflow-hidden rounded-xl border bg-card lg:sticky lg:top-5 lg:flex">
                 <div className="grid gap-4 p-5">
                   <p className="font-medium text-sm">{t("book_summary")}</p>
                   {selectedService && (
@@ -1528,9 +1353,6 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
 
                     <dt className="text-muted-foreground">{t("team_step_time")}</dt>
                     <dd className="tabular-nums">{summaryTimeText ?? "—"}</dd>
-
-                    <dt className="text-muted-foreground">{t("team_summary_timezone")}</dt>
-                    <dd className="truncate font-mono text-xs">{timeZone}</dd>
                   </dl>
                 </div>
 
@@ -1631,8 +1453,6 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                     <dd className="truncate font-medium text-foreground">{serviceSummaryLabel}</dd>
                     <dt className="text-muted-foreground">{t("team_step_time")}</dt>
                     <dd className="tnum text-foreground">{summaryTimeText ?? "—"}</dd>
-                    <dt className="text-muted-foreground">{t("team_summary_timezone")}</dt>
-                    <dd className="type-caption truncate font-mono text-muted-foreground">{timeZone}</dd>
                   </dl>
                   {selectedService.price && (
                     <div className="mt-4 grid gap-3 rounded-xl border border-border bg-[color-mix(in_oklab,var(--brand)_6%,transparent)] p-4">

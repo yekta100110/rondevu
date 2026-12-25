@@ -325,9 +325,9 @@ function PublicBookingChapter({ content }: { content: HomeContent["chapters"]["p
           {/* Public Page + 6-Digit SMS OTP */}
           <div className="flex flex-col justify-between rounded-2xl border border-white/[0.09] bg-[#141416] p-5 text-[#F4F4F2] shadow-[var(--elev-md)]">
             <div>
-              <div className="flex items-center justify-between gap-2 border-white/[0.07] border-b pb-3">
-                <span className="truncate font-semibold text-xs">{content.businessName}</span>
-                <span className="font-mono text-[10px] text-white/45">{content.url}</span>
+              <div className="border-white/[0.07] border-b pb-3">
+                <p className="truncate font-semibold text-xs">{content.businessName}</p>
+                <p className="mt-0.5 whitespace-nowrap font-mono text-[10px] text-white/45">{content.url}</p>
               </div>
 
               <div className="mt-3.5 rounded-xl border border-white/[0.08] bg-[#111214] p-3">

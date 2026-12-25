@@ -44,7 +44,8 @@ export function MarketingFooter({ locale, initialContact }: MarketingFooterProps
   });
 
   const resolvedContact = contactConfig ?? initialContact;
-  const email = resolvedContact?.email || DEFAULT_SUPPORT_EMAIL;
+  const rawEmail = resolvedContact?.email?.trim();
+  const email = rawEmail && rawEmail.toLowerCase() !== "info@rondevu.org" ? rawEmail : DEFAULT_SUPPORT_EMAIL;
   const phone =
     resolvedContact?.phone && resolvedContact.phone !== "0850 000 00 00"
       ? resolvedContact.phone

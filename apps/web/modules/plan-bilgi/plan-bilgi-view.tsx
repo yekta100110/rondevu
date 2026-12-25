@@ -75,7 +75,8 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
   const resolvedContact = contactConfig ?? initialContact;
   const rawPhone = resolvedContact?.phone;
   const phone = rawPhone && rawPhone !== "0850 000 00 00" ? rawPhone : "0552 119 19 87";
-  const email = resolvedContact?.email || "destek@rondevu.org";
+  const rawEmail = resolvedContact?.email?.trim();
+  const email = rawEmail && rawEmail.toLowerCase() !== "info@rondevu.org" ? rawEmail : "destek@rondevu.org";
   const rawWhatsapp = resolvedContact?.whatsapp;
   const whatsapp = rawWhatsapp && rawWhatsapp !== "908500000000" ? rawWhatsapp : "905521191987";
 

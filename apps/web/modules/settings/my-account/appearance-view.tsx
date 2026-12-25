@@ -216,7 +216,7 @@ const AppearanceView = ({
                   </div>
                   <BrandColorPreview brandColor={watchedBrandColor} darkBrandColor={watchedDarkBrandColor} />
                 </div>
-                <SectionBottomActions align="end" onReset={() => resetBrandColorsThemeReset()}>
+                <SectionBottomActions align="end" sticky={false} onReset={() => resetBrandColorsThemeReset()}>
                   <Button
                     loading={mutation.isPending}
                     disabled={isBrandColorsFormSubmitting || !isBrandColorsFormDirty}

@@ -20,11 +20,13 @@ const SectionBottomActions = ({
   children,
   className,
   onReset,
+  sticky = true,
 }: {
   align?: "start" | "end";
   children: ReactNode;
   className?: string;
   onReset?: () => void;
+  sticky?: boolean;
 }) => {
   const { t } = useLocale();
   const { reducedMotion } = useAccessibilityPrefs();
@@ -60,7 +62,8 @@ const SectionBottomActions = ({
       }
       transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}
       className={classNames(
-        "material-regular sticky bottom-4 z-10 mt-4 flex items-center gap-2 rounded-2xl border border-[var(--hairline)] px-4 py-3 shadow-[var(--elev-md)]",
+        "material-regular mt-4 flex items-center gap-2 rounded-2xl border border-[var(--hairline)] px-4 py-3 shadow-[var(--elev-md)]",
+        sticky && "sticky bottom-4 z-10",
         align === "end" && "justify-end",
         className
       )}>

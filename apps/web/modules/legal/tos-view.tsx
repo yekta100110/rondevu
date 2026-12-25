@@ -34,7 +34,8 @@ export function TosView({ initialContact }: TosViewProps = {}) {
   });
 
   const resolvedContact = contactConfig ?? initialContact;
-  const email = resolvedContact?.email || DEFAULT_SUPPORT_EMAIL;
+  const rawEmail = resolvedContact?.email?.trim();
+  const email = rawEmail && rawEmail.toLowerCase() !== "info@rondevu.org" ? rawEmail : DEFAULT_SUPPORT_EMAIL;
   const rawPhone = resolvedContact?.phone;
   const phone = rawPhone && rawPhone !== "0850 000 00 00" ? rawPhone : DEFAULT_SUPPORT_PHONE;
   const cleanPhone = phone.replace(/[^\d+]/g, "");
