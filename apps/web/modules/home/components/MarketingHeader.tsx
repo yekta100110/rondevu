@@ -47,11 +47,10 @@ export function MarketingHeader({
   const [menuOpen, setMenuOpen] = useState(false);
   const { reducedMotion } = useAccessibilityPrefs();
 
-  useMotionValueEvent(scrollY, "change", (v) => setScrolled(v > 14));
+  useMotionValueEvent(scrollY, "change", (v) => setScrolled(v > 12));
 
   const links = [
     { href: `${base}#urun`, label: c.nav.product },
-    { href: `${base}#nasil`, label: c.nav.how },
     { href: pricingHref, label: c.nav.pricing },
     { href: `${base}#sss`, label: c.nav.faq },
   ];
@@ -61,12 +60,12 @@ export function MarketingHeader({
   return (
     <>
       <m.div
-        initial={reducedMotion ? { opacity: 0 } : { y: -12, opacity: 0 }}
+        initial={reducedMotion ? { opacity: 0 } : { y: -10, opacity: 0 }}
         animate={reducedMotion ? { opacity: 1 } : { y: 0, opacity: 1 }}
         transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
         className="fixed inset-x-0 top-0 z-40">
         <ScrollEdgeBar as="header" scrolled={scrolled}>
-          <div className="mx-auto flex h-16 max-w-6xl items-center gap-7 px-4 sm:px-6">
+          <div className="mx-auto flex h-14 max-w-6xl items-center gap-7 px-4 sm:px-6">
             <Link
               href={homeHref}
               aria-label="rOndevu"
@@ -134,7 +133,7 @@ export function MarketingHeader({
                 triggerHaptic("selection");
                 setMenuOpen(false);
               }}
-              className="tactile type-callout flex items-center justify-between rounded-xl px-3.5 py-3 font-medium text-foreground transition-colors hover:bg-foreground/[0.06]">
+              className="tactile type-callout flex min-h-[44px] items-center justify-between rounded-xl px-3.5 py-2.5 font-medium text-foreground transition-colors hover:bg-foreground/[0.06]">
               <span>{link.label}</span>
               <ArrowRightIcon className="size-4 text-muted-foreground" aria-hidden="true" />
             </Link>

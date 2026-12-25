@@ -1,9 +1,8 @@
 "use client";
 
-import { APP_NAME } from "@rondevu/lib/constants";
 import { trpc } from "@rondevu/trpc/react";
-import { Button } from "@rondevu/ui/components/button";
 import {
+  FluidSegmentedControl,
   MotionProvider,
   REDUCED_TRANSITION,
   ScrollEdgeBar,
@@ -11,11 +10,21 @@ import {
   triggerHaptic,
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
-import { Logo } from "@rondevu/ui/components/logo";
 import { m } from "framer-motion";
-import { ArrowLeft, Check, Globe, Mail, MessageCircle, Phone } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  GlobeIcon,
+  MailIcon,
+  MessageCircleIcon,
+  PhoneIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { Wordmark } from "../home/components/BrandLogo";
+import { MarketingFooter } from "../home/components/MarketingFooter";
+import { outlineButtonClass, primaryButtonClass } from "../home/components/MarketingHeader";
 import type { Locale } from "../home/i18n/home-translations";
 
 interface PlanBilgiViewProps {
@@ -29,15 +38,22 @@ export interface PlanContactInfo {
   whatsapp: string;
 }
 
+type PlanPeriod = "monthly" | "yearly";
+
 export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilgiViewProps = {}) {
   const searchParams = useSearchParams();
-  const plan = searchParams?.get("plan");
+  const planParam = searchParams?.get("plan");
   const upgradeReason = searchParams?.get("upgrade");
   const limitReason = searchParams?.get("reason");
   const langParam = searchParams?.get("lang");
   const locale: Locale = langParam === "en" ? "en" : langParam === "tr" ? "tr" : initialLocale;
   const isEn = locale === "en";
-  const isYearly = plan === "yearly" || plan === "pro-yearly";
+
+  const initialPeriod: PlanPeriod =
+    planParam === "monthly" || planParam === "pro-monthly" ? "monthly" : "yearly";
+  const [period, setPeriod] = useState<PlanPeriod>(initialPeriod);
+
+  const isYearly = period === "yearly";
   const isTeamUpgradePaywall = upgradeReason === "team";
   const isTeamLimitPaywall = limitReason === "team-limit";
   const { reducedMotion } = useAccessibilityPrefs();
@@ -46,9 +62,7 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
   const pricingHref = isEn ? "/en/pricing" : "/pricing";
   const switchLocaleHref = (() => {
     const params = new URLSearchParams();
-    if (plan === "monthly" || plan === "yearly" || plan === "pro-monthly" || plan === "pro-yearly") {
-      params.set("plan", plan);
-    }
+    if (planParam) params.set("plan", planParam);
     const basePath = isEn ? "/plan-bilgi" : "/en/plan-bilgi";
     const qs = params.toString();
     return qs ? `${basePath}?${qs}` : basePath;
@@ -76,9 +90,17 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
       ? "rOndevu Tam Paket (Yıllık)"
       : "rOndevu Tam Paket (Aylık)";
 
+  const priceDisplay = isEn
+    ? isYearly
+      ? "₺9,900 / yr"
+      : "₺990 / mo"
+    : isYearly
+      ? "₺9.900 / yıl"
+      : "₺990 / ay";
+
   const whatsappMessage = isEn
-    ? `Hello, I am reaching out to activate my rOndevu ${planTitle} account.`
-    : `Merhaba, rOndevu ${planTitle} hesap aktivasyonu için yazıyorum.`;
+    ? `Hello, I am reaching out regarding ${planTitle}.`
+    : `Merhaba, ${planTitle} hakkında yazıyorum.`;
 
   const emailSubject = isEn
     ? `rOndevu Account Activation (${planTitle})`
@@ -86,83 +108,80 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
 
   return (
     <MotionProvider strict>
-      <div className="relative min-h-screen overflow-x-clip bg-background text-foreground">
-        {/* Header / Navbar */}
+      <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
         <div className="sticky top-0 z-20">
           <ScrollEdgeBar as="header">
-            <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
               <Link
                 href={homeHref}
                 aria-label={isEn ? "rOndevu Home" : "rOndevu Ana Sayfa"}
-                className="tactile flex shrink-0 items-center gap-2 transition-opacity hover:opacity-85">
-                <Logo />
+                className="tactile rounded-lg py-1">
+                <Wordmark />
               </Link>
 
               <nav
                 aria-label={isEn ? "Page Menu" : "Sayfa Menüsü"}
-                className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+                className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 <Link
                   href={switchLocaleHref}
                   hrefLang={isEn ? "tr" : "en"}
                   lang={isEn ? "tr" : "en"}
                   onClick={() => triggerHaptic("selection")}
-                  className="tactile type-callout inline-flex items-center gap-1 whitespace-nowrap rounded-xl px-2 py-2 font-medium text-subtle transition-colors hover:bg-foreground/[0.06] hover:text-emphasis sm:px-2.5">
-                  <Globe className="size-3.5 shrink-0" aria-hidden="true" />
+                  className="tactile type-callout inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground">
+                  <GlobeIcon className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>{isEn ? "Türkçe" : "English"}</span>
                 </Link>
-                <Button
-                  href={homeHref}
-                  color="minimal"
-                  className="hidden whitespace-nowrap rounded-xl px-2.5 py-2 font-medium text-xs text-subtle hover:text-emphasis sm:inline-flex sm:px-3.5 sm:text-sm">
-                  <ArrowLeft className="mr-1.5 size-4" aria-hidden="true" />
-                  {isEn ? "Home" : "Ana Sayfa"}
-                </Button>
-                <Button
-                  href="/auth/login"
-                  color="primary"
-                  className="whitespace-nowrap rounded-xl px-3 py-2 font-medium text-xs shadow-[var(--elev-sm)] sm:px-4 sm:text-sm">
+                <Link
+                  href={pricingHref}
+                  className="tactile type-callout hidden h-9 items-center gap-1.5 rounded-xl px-2.5 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground sm:inline-flex">
+                  <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
+                  <span>{isEn ? "Pricing" : "Fiyatlandırma"}</span>
+                </Link>
+                <Link href="/auth/login" className={`${primaryButtonClass} h-9 px-3.5 text-xs`}>
                   {isEn ? "Sign In" : "Giriş Yap"}
-                </Button>
+                </Link>
               </nav>
             </div>
           </ScrollEdgeBar>
         </div>
 
-        {/* Main Content */}
-        <main className="relative z-10 mx-auto max-w-2xl px-4 pt-12 pb-24 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-12 pb-20 sm:px-6 sm:pt-16">
           <m.div
-            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 14, filter: "blur(6px)" }}
-            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
-            <article className="rounded-2xl border border-border bg-card p-7 shadow-[var(--elev-sm)] sm:p-10">
-              {/* Paywall Context Banner */}
+            <article className="overflow-hidden rounded-2xl border border-[var(--hairline)] bg-card shadow-[var(--elev-sm)]">
+              {/* Paywall / Team Limit Context Notice (Monochrome surface + semantic dot) */}
               {(isTeamUpgradePaywall || isTeamLimitPaywall) && (
                 <div
                   data-testid={isTeamLimitPaywall ? "plan-team-limit-banner" : "plan-team-upgrade-banner"}
-                  className="mb-6 rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-4 text-sm">
-                  <p className="font-semibold text-foreground">
-                    {isTeamLimitPaywall
-                      ? isEn
-                        ? "Team limit reached (1/1)"
-                        : "Ekip sınırına ulaştınız (1/1)"
-                      : isEn
-                        ? "Active plan required to create a team"
-                        : "Ekip oluşturmak için plan seçin"}
-                  </p>
+                  className="border-[var(--hairline)] border-b bg-foreground/[0.03] px-6 py-4 sm:px-8">
+                  <div className="flex items-center gap-2">
+                    <span className="size-1.5 shrink-0 rounded-full bg-[#F59E0B]" aria-hidden="true" />
+                    <p className="font-semibold text-foreground text-sm">
+                      {isTeamLimitPaywall
+                        ? isEn
+                          ? "Team limit reached (1/1)"
+                          : "Ekip sınırına ulaştınız (1/1)"
+                        : isEn
+                          ? "Active plan required to create a team"
+                          : "Ekip oluşturmak için aktif plan gerekir"}
+                    </p>
+                  </div>
                   <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
                     {isTeamLimitPaywall
                       ? isEn
-                        ? "Your plan includes 1 team workspace. If you run multiple branches or need additional teams, reach out via the channels below."
-                        : "Planınızda 1 ekip oluşturabilirsiniz. Birden fazla şubeniz varsa veya ek ekip gerekiyorsa aşağıdaki kanallardan bize yazın."
+                        ? "Your plan includes 1 team workspace. If you run multiple branches, reach out directly below."
+                        : "Planınızda 1 ekip çalışma alanı yer alır. Birden fazla şubeniz varsa aşağıdan doğrudan bize ulaşın."
                       : isEn
-                        ? "Start your 7-day free trial to create a team workspace, invite staff, and manage shared bookings."
-                        : "Ekip kurmak, personel davet etmek ve ortak randevuları yönetmek için 7 günlük ücretsiz denemenizi başlatın."}
+                        ? "Continue below to start your 7-day free trial and invite staff to your shared calendar."
+                        : "Ortak ekip takvimi açmak ve personel davet etmek için aşağıdan 7 günlük ücretsiz denemenizi başlatın."}
                   </p>
                 </div>
               )}
 
-              {/* Header */}
-              <div className="mb-6">
+              {/* Focused Plan Summary & Checkout CTA */}
+              <div className="p-6 sm:p-8">
                 <h1 className="type-title-1 text-foreground">
                   {isTeamLimitPaywall
                     ? isEn
@@ -172,238 +191,104 @@ export function PlanBilgiView({ initialContact, initialLocale = "tr" }: PlanBilg
                       ? "Account Activation"
                       : "Hesap Aktivasyonu"}
                 </h1>
-                <p className="type-body mt-3 text-muted-foreground">
+                <p className="type-footnote mt-2 text-muted-foreground">
                   {isEn
-                    ? "Choose monthly or yearly to start your 7-day free trial. Every feature is unlocked in one plan."
-                    : "Aylık veya yıllık planı seçerek 7 günlük ücretsiz denemenizi başlatın. Tek planda tüm özellikler açık."}
+                    ? "Every feature is unlocked in one plan. Start online or reach us directly."
+                    : "Tek planda tüm özellikler açık. Hemen çevrimiçi başlayabilir ya da doğrudan bize ulaşabilirsiniz."}
                 </p>
-              </div>
 
-              {/* Plan Summary */}
-              <div className="mb-8 rounded-xl border border-border bg-background p-5">
-                <div className="mb-3 flex items-baseline justify-between gap-3 border-border border-b pb-3">
-                  <span className="font-medium text-foreground text-sm">{planTitle}</span>
-                  <span className="font-mono font-semibold text-base text-foreground tabular-nums">
-                    {isEn
-                      ? isYearly
-                        ? "₺9,900 / yr"
-                        : "₺990 / mo"
-                      : isYearly
-                        ? "₺9.900 / yıl"
-                        : "₺990 / ay"}
-                  </span>
-                </div>
-                <ul className="space-y-2 text-muted-foreground text-xs">
-                  <li className="flex items-center gap-2">
-                    <Check className="size-3.5 shrink-0 text-foreground" />
-                    <span className="font-medium text-foreground">
-                      {isEn
-                        ? "Unrestricted access to all scheduling features"
-                        : "Tüm özelliklere kısıtlamasız erişim"}
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span>
-                      {isEn
-                        ? "Google Calendar, Apple Calendar, Outlook & Google Meet, Zoom, Teams, rOndevu Video sync"
-                        : "Google Takvim, Apple Calendar, Outlook ve Google Meet, Zoom, Teams, rOndevu Video entegrasyonu"}
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span>
-                      {isEn
-                        ? "SMS and email notifications with 6-digit SMS OTP verification"
-                        : "SMS ve e-posta bildirimleri, SMS koduyla numara doğrulama"}
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span>
-                      {isEn
-                        ? "Personal & team booking pages, group and recurring bookings"
-                        : "Bireysel ve ekip randevu sayfası, grup ve tekrarlanan randevular"}
-                    </span>
-                  </li>
-                </ul>
-              </div>
-
-              <div className="mb-8 flex flex-col gap-2">
-                <Button
-                  href={`/billing/checkout?plan=${isYearly ? "yearly" : "monthly"}`}
-                  color="primary"
-                  className="w-full justify-center rounded-[8px] py-2.5 font-medium text-sm">
-                  {isEn ? "Continue" : "Devam Et"}
-                </Button>
-                <p className="text-center text-muted-foreground text-xs">
-                  {isEn
-                    ? "A card is required; cancel before the 7-day trial ends and you pay nothing. Prefer to talk first? Use the channels below."
-                    : "Kart bilgisi gerekir; 7 gün bitmeden iptal ederseniz ücret alınmaz. Önce konuşmak isterseniz aşağıdaki kanallardan ulaşın."}
-                </p>
-              </div>
-
-              {/* Direct Contact Channels */}
-              <section aria-labelledby="contact-heading" className="space-y-4">
-                <h2 id="contact-heading" className="font-semibold text-emphasis text-sm">
-                  {isEn ? "Direct Contact Channels" : "Doğrudan İletişim Kanalları"}
-                </h2>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {/* Phone & WhatsApp */}
-                  <div className="flex flex-col justify-between rounded-xl border border-subtle bg-default p-5 transition hover:border-subtle/90">
-                    <div>
-                      <div className="mb-3 flex size-9 items-center justify-center rounded-lg bg-muted/50 text-emphasis">
-                        <Phone className="size-4" />
-                      </div>
-                      <div className="font-semibold text-emphasis text-sm">
-                        {isEn ? "Phone & WhatsApp" : "Telefon & WhatsApp"}
-                      </div>
-                      <p className="mt-0.5 text-xs text-subtle">
-                        {isEn ? "Quick call or WhatsApp message" : "Hızlı arama veya WhatsApp mesajı"}
-                      </p>
-                      <div className="mt-3 font-mono font-medium text-base text-emphasis">{phone}</div>
+                {!isTeamLimitPaywall && (
+                  <div className="mt-6 grid gap-5 rounded-xl border border-[var(--hairline)] bg-background p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <FluidSegmentedControl<PlanPeriod>
+                        id="plan-bilgi-period"
+                        ariaLabel={isEn ? "Billing period" : "Ödeme dönemi"}
+                        value={period}
+                        onChange={setPeriod}
+                        options={[
+                          { value: "monthly", label: isEn ? "Monthly" : "Aylık" },
+                          { value: "yearly", label: isEn ? "Yearly" : "Yıllık" },
+                        ]}
+                      />
+                      <span className="font-mono font-semibold text-foreground text-lg tabular-nums">
+                        {priceDisplay}
+                      </span>
                     </div>
 
-                    <div className="mt-4 flex items-center gap-2 pt-1">
-                      <a
-                        href={`tel:${cleanPhone}`}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-emphasis px-3 py-2 font-medium text-default text-xs transition hover:opacity-90 shadow-sm">
-                        <Phone className="size-3.5" />
-                        <span>{isEn ? "Call" : "Ara"}</span>
-                      </a>
-                      <a
-                        href={`https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(whatsappMessage)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-subtle bg-default px-3 py-2 font-medium text-emphasis text-xs transition hover:bg-muted/40">
-                        <MessageCircle className="size-3.5" />
-                        <span>WhatsApp</span>
-                      </a>
+                    {isYearly && (
+                      <p className="text-muted-foreground text-xs">
+                        {isEn
+                          ? "2 months free on yearly billing · Unlimited bookings, WhatsApp/SMS & team calendar included."
+                          : "Yıllık ödemede 2 ay ücretsiz · Sınırsız randevu, WhatsApp/SMS bildirimleri ve ekip takvimi dahil."}
+                      </p>
+                    )}
+
+                    <div className="grid gap-2">
+                      <Link
+                        href={`/billing/checkout?plan=${period}`}
+                        onClick={() => triggerHaptic("selection")}
+                        className={`${primaryButtonClass} h-11 w-full`}>
+                        <span>{isEn ? "Continue" : "Devam Et"}</span>
+                        <ArrowRightIcon className="size-4" aria-hidden="true" />
+                      </Link>
+                      <p className="text-center text-muted-foreground text-[11px]">
+                        {isEn
+                          ? "First 7 days free. Card required; cancel before trial ends and pay nothing."
+                          : "İlk 7 gün ücretsiz. Kart bilgisi gerekir; deneme bitmeden iptal ederseniz ücret alınmaz."}
+                      </p>
                     </div>
                   </div>
+                )}
 
-                  {/* Email */}
-                  <div className="flex flex-col justify-between rounded-xl border border-subtle bg-default p-5 transition hover:border-subtle/90">
-                    <div>
-                      <div className="mb-3 flex size-9 items-center justify-center rounded-lg bg-muted/50 text-emphasis">
-                        <Mail className="size-4" />
+                {/* Direct Contact Channels */}
+                <section aria-labelledby="contact-heading" className="mt-6">
+                  <h2 id="contact-heading" className="font-semibold text-foreground text-xs">
+                    {isEn ? "Direct contact" : "Doğrudan iletişim"}
+                  </h2>
+                  <div className="mt-3 divide-y divide-[var(--hairline)] overflow-hidden rounded-xl border border-[var(--hairline)] bg-background">
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                      <div>
+                        <p className="text-muted-foreground text-[11px]">
+                          {isEn ? "Phone & WhatsApp" : "Telefon & WhatsApp"}
+                        </p>
+                        <p className="font-mono font-medium text-foreground text-sm tabular-nums">{phone}</p>
                       </div>
-                      <div className="font-semibold text-emphasis text-sm">{isEn ? "Email" : "E-posta"}</div>
-                      <p className="mt-0.5 text-xs text-subtle">
-                        {isEn ? "Send an activation request" : "Aktivasyon talebi iletmek için"}
-                      </p>
-                      <div className="mt-3 font-mono font-medium text-base text-emphasis break-all">
-                        {email}
+                      <div className="flex items-center gap-2">
+                        <a href={`tel:${cleanPhone}`} className={`${outlineButtonClass} h-9 px-3 text-xs`}>
+                          <PhoneIcon className="size-3.5" aria-hidden="true" />
+                          <span>{isEn ? "Call" : "Ara"}</span>
+                        </a>
+                        <a
+                          href={`https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(whatsappMessage)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`${outlineButtonClass} h-9 px-3 text-xs`}>
+                          <MessageCircleIcon className="size-3.5" aria-hidden="true" />
+                          <span>WhatsApp</span>
+                        </a>
                       </div>
                     </div>
 
-                    <div className="mt-4 pt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                      <div className="min-w-0">
+                        <p className="text-muted-foreground text-[11px]">{isEn ? "Email" : "E-posta"}</p>
+                        <p className="truncate font-mono font-medium text-foreground text-sm">{email}</p>
+                      </div>
                       <a
                         href={`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(emailSubject)}`}
-                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-[8px] border border-subtle bg-default px-3 py-2 font-medium text-emphasis text-xs transition hover:bg-muted/40">
-                        <Mail className="size-3.5" />
-                        <span>{isEn ? "Send Email" : "E-posta Gönder"}</span>
+                        className={`${outlineButtonClass} h-9 px-3 text-xs`}>
+                        <MailIcon className="size-3.5" aria-hidden="true" />
+                        <span>{isEn ? "Send Email" : "E-posta"}</span>
                       </a>
                     </div>
                   </div>
-                </div>
-              </section>
-
-              {/* How It Works & Quick FAQ */}
-              <section
-                aria-labelledby="how-it-works-heading"
-                className="mt-8 space-y-5 border-subtle/80 border-t pt-6">
-                <div>
-                  <h2 id="how-it-works-heading" className="font-semibold text-emphasis text-sm">
-                    {isEn ? "How It Works" : "Nasıl Çalışır?"}
-                  </h2>
-                  <ol className="mt-2.5 space-y-1.5 text-xs text-subtle leading-relaxed">
-                    <li>
-                      <span className="font-medium text-emphasis">
-                        {isEn ? "1. Contact & Plan Selection:" : "1. İletişim ve Plan Seçimi:"}
-                      </span>{" "}
-                      {isEn
-                        ? "Share your preference for the monthly or yearly plan via phone, WhatsApp, or email."
-                        : "Telefon, WhatsApp veya e-posta üzerinden aylık ya da yıllık plan tercihinizi iletin."}
-                    </li>
-                    <li>
-                      <span className="font-medium text-foreground">
-                        {isEn ? "2. Fast Setup:" : "2. Hızlı Kurulum:"}
-                      </span>{" "}
-                      {isEn
-                        ? "Set your services and working hours; your booking page and calendar sync are ready in minutes."
-                        : "Hizmetlerinizi ve çalışma saatlerinizi girersiniz; randevu sayfanız ve takvim bağlantınız birkaç dakikada hazır olur."}
-                    </li>
-                    <li>
-                      <span className="font-medium text-foreground">
-                        {isEn ? "3. Commission-Free Scheduling:" : "3. Komisyonsuz Kullanım:"}
-                      </span>{" "}
-                      {isEn
-                        ? "Clients book with SMS verification while SMS and email reminders go out automatically."
-                        : "Danışanlarınız SMS doğrulaması ile randevu alır; SMS ve e-posta hatırlatmaları kendiliğinden gider."}
-                    </li>
-                  </ol>
-                </div>
-
-                <div>
-                  <h2 className="font-semibold text-foreground text-sm">
-                    {isEn ? "Quick FAQ" : "Kısa Sıkça Sorulan Sorular"}
-                  </h2>
-                  <dl className="mt-2.5 space-y-3 text-xs">
-                    <div>
-                      <dt className="font-medium text-foreground">
-                        {isEn
-                          ? "Is there any feature difference between monthly and yearly plans?"
-                          : "Aylık ve yıllık paket arasında özellik farkı var mı?"}
-                      </dt>
-                      <dd className="mt-0.5 text-muted-foreground leading-relaxed">
-                        {isEn
-                          ? "No. Every feature is identical in both monthly and yearly plans."
-                          : "Hayır. Aylık ve yıllık planda tüm özellikler birebir aynıdır."}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium text-emphasis">
-                        {isEn
-                          ? "Are there any per-booking commissions?"
-                          : "Randevu başına komisyon alınıyor mu?"}
-                      </dt>
-                      <dd className="mt-0.5 text-subtle leading-relaxed">
-                        {isEn
-                          ? "No. Beyond the flat plan (₺990/mo or ₺9,900/yr), there are zero per-booking fees or commissions."
-                          : "Hayır. Sabit paket (aylık ₺990 veya yıllık ₺9.900) dışında randevu başına komisyon alınmaz."}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-              </section>
-
-              {/* Bottom Note */}
-              <div className="mt-8 flex items-center justify-between border-subtle/80 border-t pt-5 text-xs text-subtle">
-                <span>{isEn ? "We respond promptly." : "Talebiniz hızla yanıtlanır."}</span>
-                <Link href={pricingHref} className="font-medium text-emphasis hover:underline">
-                  {isEn ? "← Back to pricing" : "← Planlara geri dön"}
-                </Link>
+                </section>
               </div>
             </article>
           </m.div>
         </main>
 
-        {/* Footer */}
-        <footer className="relative z-10 border-subtle/80 border-t bg-default/60 py-8">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 text-xs text-subtle sm:px-6 lg:px-8">
-            <div className="flex items-center gap-2">
-              <Logo small />
-              <span>
-                © {new Date().getFullYear()} {APP_NAME}
-              </span>
-            </div>
-            <Link href={homeHref} className="transition hover:text-emphasis">
-              {isEn ? "Home" : "Ana Sayfa"}
-            </Link>
-          </div>
-        </footer>
+        <MarketingFooter locale={locale} initialContact={resolvedContact} />
       </div>
     </MotionProvider>
   );

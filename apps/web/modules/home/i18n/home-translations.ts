@@ -4,12 +4,11 @@ export interface PlanPeriodPrice {
   price: string;
   period: string;
   trial: string;
-  monthlyEquivalent?: string;
+  savingsNote?: string;
 }
 
 export interface PlanTierPricing {
   name: string;
-  badge: string;
   description: string;
   monthly: PlanPeriodPrice;
   yearly: PlanPeriodPrice;
@@ -34,20 +33,17 @@ export const homeTranslations: Record<Locale, Translations> = {
     pricing: {
       full: {
         name: "rOndevu Tam Paket",
-        badge: "7 gün ücretsiz deneme",
         description: "Bireysel uzmanlar ve ekipler için tek, eksiksiz abonelik.",
         monthly: {
           price: "₺990",
           period: "/ ay",
-          trial:
-            "Kartlı 7 günlük deneme sonunda aylık dönem başlar. İstediğiniz zaman tek tıkla iptal edebilirsiniz.",
+          trial: "İlk 7 gün ücretsiz. Kart bilgisi gerekir; deneme bitmeden iptal ederseniz ücret alınmaz.",
         },
         yearly: {
           price: "₺9.900",
           period: "/ yıl",
-          monthlyEquivalent: "(ayda ₺825 · 2 ay ücretsiz)",
-          trial:
-            "Kartlı 7 günlük deneme sonunda yıllık dönem başlar. İstediğiniz zaman tek tıkla iptal edebilirsiniz.",
+          savingsNote: "Yıllık ödemede 2 ay ücretsiz",
+          trial: "İlk 7 gün ücretsiz. Kart bilgisi gerekir; deneme bitmeden iptal ederseniz ücret alınmaz.",
         },
       },
     },
@@ -55,23 +51,22 @@ export const homeTranslations: Record<Locale, Translations> = {
   en: {
     nav: {
       login: "Sign In",
-      dashboard: "Go to Dashboard",
+      dashboard: "Dashboard",
     },
     pricing: {
       full: {
         name: "rOndevu Full Plan",
-        badge: "7-day free trial",
         description: "One complete subscription for solo professionals and teams alike.",
         monthly: {
           price: "₺990",
           period: "/ mo",
-          trial: "Your monthly plan starts after the 7-day card trial. Cancel anytime in one click.",
+          trial: "First 7 days free. A card is required; cancel before the trial ends and you pay nothing.",
         },
         yearly: {
           price: "₺9,900",
           period: "/ yr",
-          monthlyEquivalent: "(₺825/mo · 2 months free)",
-          trial: "Your yearly plan starts after the 7-day card trial. Cancel anytime in one click.",
+          savingsNote: "2 months free on yearly billing",
+          trial: "First 7 days free. A card is required; cancel before the trial ends and you pay nothing.",
         },
       },
     },
