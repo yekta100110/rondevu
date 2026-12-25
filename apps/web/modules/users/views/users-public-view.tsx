@@ -28,7 +28,8 @@ import type { getServerSideProps } from "@server/lib/[user]/getServerSideProps";
 import classNames from "classnames";
 import type { InferGetServerSidePropsType } from "next";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 
 export type PageProps = InferGetServerSidePropsType<typeof getServerSideProps>;
@@ -56,6 +57,20 @@ export function UserPage(props: PageProps) {
     redirect: _redirect,
     ...query
   } = useRouterQuery();
+  const searchParams = useSearchParams();
+  const urlReviewUid = searchParams?.get("review")?.trim() || "";
+  const [reviewsOpen, setReviewsOpen] = useState(Boolean(urlReviewUid));
+
+  useEffect(() => {
+    if (urlReviewUid) {
+      setReviewsOpen(true);
+    }
+  }, [urlReviewUid]);
+
+  const publicReviewsQuery = trpc.viewer.public.getPublicReviews.useQuery(
+    { username: profile.username ?? "" },
+    { enabled: Boolean(profile.username) && !entity.considerUnpublished }
+  );
 
   if (entity.considerUnpublished) {
     return (
@@ -70,12 +85,6 @@ export function UserPage(props: PageProps) {
   const resolvedBannerUrl =
     (isOrg ? user.profile.organization?.bannerUrl : null) ?? profile.bannerUrl ?? null;
   const hasBanner = Boolean(resolvedBannerUrl);
-  const [reviewsOpen, setReviewsOpen] = useState(false);
-
-  const publicReviewsQuery = trpc.viewer.public.getPublicReviews.useQuery(
-    { username: profile.username ?? "" },
-    { enabled: Boolean(profile.username) }
-  );
 
   return (
     <>

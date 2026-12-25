@@ -130,6 +130,9 @@ const AppearanceView = ({
               mutation.mutate(values);
             }}>
             <div className="mt-8">
+              <p className="type-footnote mb-3 rounded-xl border border-[var(--hairline)] bg-muted/30 px-3.5 py-2.5 text-muted-foreground">
+                {t("appearance_brand_color_isolation_note")}
+              </p>
               <SettingsToggle
                 toggleSwitchAtTheEnd={true}
                 switchContainerClassName="rounded-xl bg-default"

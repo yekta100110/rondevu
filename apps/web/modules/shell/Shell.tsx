@@ -18,10 +18,10 @@ import { Toaster } from "sonner";
 import { BannerContainer } from "./banners/LayoutBanner";
 import { useBanners } from "./banners/useBanners";
 import { DynamicModals } from "./DynamicModals";
-import { KBarContent, KBarRoot } from "./Kbar";
+import { KBarContent, KBarRoot, KBarTrigger } from "./Kbar";
 import { MobileNavigationContainer } from "./navigation/Navigation";
 import { SideBarContainer } from "./SideBar";
-import { DesktopTopBarContainer, TopNavContainer } from "./TopNav";
+import { TopNavContainer } from "./TopNav";
 import { useAppTheme } from "./useAppTheme";
 
 const Layout = (props: LayoutProps) => {
@@ -129,9 +129,8 @@ export function ShellMain(props: LayoutProps) {
       {(props.heading || !!props.backPath) && (
         <div
           className={classNames(
-            "mb-4 flex items-center md:mb-6",
-            props.disableSticky === false &&
-              "material-regular sticky top-0 z-10 rounded-xl px-2 py-1 md:top-14"
+            "mb-4 flex min-h-[52px] items-center border-b border-[var(--hairline)] pb-3 md:mb-5",
+            props.disableSticky === false && "material-regular sticky top-0 z-10 rounded-xl px-2 py-1"
           )}>
           {!!props.backPath && (
             <Button
@@ -150,10 +149,10 @@ export function ShellMain(props: LayoutProps) {
           {props.heading && (
             <header
               className={classNames(
-                props.large ? "py-8" : "py-1",
-                "flex w-full max-w-full items-center gap-3 truncate"
+                props.large ? "py-4" : "py-0.5",
+                "flex w-full max-w-full items-center gap-2.5 truncate"
               )}>
-              {props.HeadingLeftIcon && <div className="ltr:mr-4">{props.HeadingLeftIcon}</div>}
+              {props.HeadingLeftIcon && <div className="ltr:mr-2">{props.HeadingLeftIcon}</div>}
               <div className={classNames("min-w-0 flex-1 truncate", props.headerClassName)}>
                 {props.heading && (
                   <h1
@@ -170,15 +169,12 @@ export function ShellMain(props: LayoutProps) {
                   </p>
                 )}
               </div>
+              <div className="hidden items-center md:flex">
+                <KBarTrigger />
+              </div>
               {props.beforeCTAactions}
               {props.CTA && (
-                <div
-                  className={classNames(
-                    props.backPath
-                      ? "relative"
-                      : "pwa:bottom-[max(7rem,_calc(5rem_+_env(safe-area-inset-bottom)))] fixed bottom-20 z-40 ltr:right-4 rtl:left-4 md:z-auto md:ltr:right-0 md:rtl:left-0",
-                    "shrink-0 [-webkit-app-region:no-drag] md:relative md:bottom-auto md:right-auto"
-                  )}>
+                <div className="relative shrink-0 [-webkit-app-region:no-drag]">
                   {isLocaleReady && props.CTA}
                 </div>
               )}
@@ -204,10 +200,9 @@ function MainContainer({
     <main className="relative z-0 flex min-w-0 flex-1 flex-col bg-background focus:outline-none md:my-2 md:mr-2 md:rounded-[14px] md:border md:border-[var(--hairline)] md:shadow-[inset_0_0.5px_0_var(--surface-rim),var(--elev-sm)]">
       {/* show top navigation for md and smaller (tablet and phones) */}
       {TopNavContainerProp}
-      <DesktopTopBarContainer />
       <div
         className={classNames(
-          "flex w-full flex-1 flex-col p-4 md:px-6 md:py-6 lg:px-8",
+          "flex w-full flex-1 flex-col p-4 md:px-6 md:py-5 lg:px-8",
           !props.withoutMain && "mx-auto max-w-[1360px]"
         )}>
         <ErrorBoundary>

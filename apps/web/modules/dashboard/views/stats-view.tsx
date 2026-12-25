@@ -16,6 +16,7 @@ import { toCsv } from "@rondevu/features/dashboard/lib/viewUtils";
 import type { DetailedStatsDto, DetailedStatsRange } from "@rondevu/features/dashboard-home/types";
 import { formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";
 import { trpc } from "@rondevu/trpc/react";
 import {
   FluidSegmentedControl,
@@ -379,6 +380,7 @@ export function StatsView() {
   const { t, i18n } = useLocale();
   const isTr = i18n.language.startsWith("tr");
 
+  const [statsTab, setStatsTab] = useState<"overview" | "confirmation" | "services">("overview");
   const [range, setRange] = useState<DetailedStatsRange>("30d");
   const [fromDateKey, setFromDateKey] = useState("");
   const [toDateKey, setToDateKey] = useState("");
@@ -608,167 +610,184 @@ export function StatsView() {
         </div>
       )}
 
-      {/* Row 1: 4 Equal 3-Slot KPI Cards */}
-      <div className="grid grid-cols-2 items-stretch gap-3 lg:grid-cols-4" data-testid="stats-kpi-grid">
-        {canViewFinance ? (
-          <>
-            {/* 1. Gerçekleşen Ciro */}
-            <div className={kpiCardClass}>
-              <span className="type-caption truncate font-medium text-muted-foreground">
-                {t("stats_kpi_realized_revenue")}
-              </span>
-              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                {formatLira(realizedRevenue)}
-              </span>
-              {revenueTotal === 0 ? (
-                <Link
-                  href="/event-types"
-                  className="type-micro truncate text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
-                  {t("stats_revenue_empty_hint")}
-                </Link>
-              ) : (
-                <span className="type-micro tnum truncate text-muted-foreground">
-                  {t("stats_kpi_avg_booking_sub", { amount: formatLira(avgBookingValue) })}
+      {/* 3 Focused Analysis Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <FluidSegmentedControl<"overview" | "confirmation" | "services">
+          id="stats-focus-tabs"
+          size="sm"
+          value={statsTab}
+          onChange={setStatsTab}
+          options={[
+            { value: "overview", label: t("dash_stats_tab_overview") },
+            { value: "confirmation", label: t("dash_stats_tab_confirmation") },
+            { value: "services", label: t("dash_stats_tab_services") },
+          ]}
+        />
+      </div>
+
+      {/* Row 1: 4 Equal 3-Slot KPI Cards (Overview tab) */}
+      {statsTab === "overview" && (
+        <div className="grid grid-cols-2 items-stretch gap-3 lg:grid-cols-4" data-testid="stats-kpi-grid">
+          {canViewFinance ? (
+            <>
+              {/* 1. Gerçekleşen Ciro */}
+              <div className={kpiCardClass}>
+                <span className="type-caption truncate font-medium text-muted-foreground">
+                  {t("stats_kpi_realized_revenue")}
                 </span>
-              )}
-            </div>
+                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                  {formatLira(realizedRevenue)}
+                </span>
+                {revenueTotal === 0 ? (
+                  <Link
+                    href="/event-types"
+                    className="type-micro truncate text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                    {t("stats_revenue_empty_hint")}
+                  </Link>
+                ) : (
+                  <span className="type-micro tnum truncate text-muted-foreground">
+                    {t("stats_kpi_avg_booking_sub", { amount: formatLira(avgBookingValue) })}
+                  </span>
+                )}
+              </div>
 
-            {/* 2. Beklenen Toplam Ciro */}
-            <div className={kpiCardClass}>
-              <span className="type-caption truncate font-medium text-muted-foreground">
-                {t("stats_kpi_expected_revenue")}
-              </span>
-              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                {formatLira(revenueTotal)}
-              </span>
-              <span className="type-micro tnum truncate text-muted-foreground">
-                {t("stats_kpi_upcoming_revenue_sub", { amount: formatLira(upcomingRevenue) })}
-              </span>
-              <span
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border/60"
-                aria-hidden="true">
+              {/* 2. Beklenen Toplam Ciro */}
+              <div className={kpiCardClass}>
+                <span className="type-caption truncate font-medium text-muted-foreground">
+                  {t("stats_kpi_expected_revenue")}
+                </span>
+                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                  {formatLira(revenueTotal)}
+                </span>
+                <span className="type-micro tnum truncate text-muted-foreground">
+                  {t("stats_kpi_upcoming_revenue_sub", { amount: formatLira(upcomingRevenue) })}
+                </span>
                 <span
-                  className="block h-full bg-foreground/80 transition-all"
-                  style={{ width: `${realizedSharePct}%` }}
-                />
-              </span>
-            </div>
-
-            {/* 3. Toplam Randevu */}
-            <div className={kpiCardClass}>
-              <span className="type-caption truncate font-medium text-muted-foreground">
-                {t("dash_stats_total_bookings")}
-              </span>
-              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                {data.kpis.totalBookings}
-              </span>
-              <span className="type-micro tnum truncate text-muted-foreground">
-                {data.kpis.completedBookings} {t("dash_kpi_completed").toLowerCase()}
-                {completionRate !== null ? ` · ${isTr ? `%${completionRate}` : `${completionRate}%`}` : ""}
-              </span>
-              <span
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border/60"
-                aria-hidden="true">
-                <span
-                  className="block h-full bg-foreground/80 transition-all"
-                  style={{ width: `${completionRate ?? 0}%` }}
-                />
-              </span>
-            </div>
-
-            {/* 4. Sesli Teyit Onay Oranı -> /settings/my-account/voice-confirmation */}
-            <Link href="/settings/my-account/voice-confirmation" className={kpiLinkCardClass}>
-              <span className="type-caption flex items-center justify-between gap-1 font-medium text-muted-foreground">
-                <span className="truncate">{t("stats_kpi_voice_rate")}</span>
-                <ArrowUpRightIcon
-                  className="size-3.5 shrink-0 opacity-40 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
-                  aria-hidden="true"
-                />
-              </span>
-              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                {vc.confirmRate !== null
-                  ? isTr
-                    ? `%${Math.round(vc.confirmRate)}`
-                    : `${Math.round(vc.confirmRate)}%`
-                  : t("stats_kpi_voice_off")}
-              </span>
-              <span className="type-micro tnum truncate text-muted-foreground">
-                {voiceTotal > 0
-                  ? t("stats_kpi_voice_summary", {
-                      confirmed: vc.confirmed + vc.skippedTrusted,
-                      cancelled: vc.cancelled,
-                      unanswered: voiceUnansweredCount,
-                    })
-                  : t("stats_kpi_voice_setup")}
-              </span>
-            </Link>
-          </>
-        ) : (
-          <>
-            <div className={kpiCardClass}>
-              <span className="type-caption truncate font-medium text-muted-foreground">
-                {t("dash_stats_total_bookings")}
-              </span>
-              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                {data.kpis.totalBookings}
-              </span>
-              <span className="type-micro truncate text-muted-foreground">
-                {t("dash_kpi_completed")}: {data.kpis.completedBookings}
-              </span>
-            </div>
-            <div className={kpiCardClass}>
-              <span className="type-caption truncate font-medium text-muted-foreground">
-                {t("dash_kpi_completed")}
-              </span>
-              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                {data.kpis.completedBookings}
-              </span>
-              <span className="type-micro tnum truncate text-muted-foreground">
-                {data.kpis.completedBookings} / {data.kpis.totalBookings}
-              </span>
-            </div>
-            <div className={kpiCardClass}>
-              <span className="type-caption flex items-center justify-between gap-1 font-medium text-muted-foreground">
-                <span className="truncate">{t("dash_stats_loss_rate_title")}</span>
-                {highLossWarn && (
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border/60"
+                  aria-hidden="true">
                   <span
-                    className="size-1.5 shrink-0 rounded-full bg-[var(--signal-warn)]"
+                    className="block h-full bg-foreground/80 transition-all"
+                    style={{ width: `${realizedSharePct}%` }}
+                  />
+                </span>
+              </div>
+
+              {/* 3. Toplam Randevu */}
+              <div className={kpiCardClass}>
+                <span className="type-caption truncate font-medium text-muted-foreground">
+                  {t("dash_stats_total_bookings")}
+                </span>
+                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                  {data.kpis.totalBookings}
+                </span>
+                <span className="type-micro tnum truncate text-muted-foreground">
+                  {data.kpis.completedBookings} {t("dash_kpi_completed").toLowerCase()}
+                  {completionRate !== null ? ` · ${isTr ? `%${completionRate}` : `${completionRate}%`}` : ""}
+                </span>
+                <span
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border/60"
+                  aria-hidden="true">
+                  <span
+                    className="block h-full bg-foreground/80 transition-all"
+                    style={{ width: `${completionRate ?? 0}%` }}
+                  />
+                </span>
+              </div>
+
+              {/* 4. Sesli Teyit Onay Oranı -> /settings/my-account/voice-confirmation */}
+              <Link href="/settings/my-account/voice-confirmation" className={kpiLinkCardClass}>
+                <span className="type-caption flex items-center justify-between gap-1 font-medium text-muted-foreground">
+                  <span className="truncate">{t("stats_kpi_voice_rate")}</span>
+                  <ArrowUpRightIcon
+                    className="size-3.5 shrink-0 opacity-40 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
                     aria-hidden="true"
                   />
-                )}
-              </span>
-              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                {formatPercent(data.kpis.lossRate)}
-              </span>
-              <span className="type-micro tnum truncate text-muted-foreground">
-                {data.kpis.cancelledBookings} {t("dash_status_cancelled").toLowerCase()} ·{" "}
-                {data.kpis.noShowBookings} {t("dash_status_no_show").toLowerCase()}
-              </span>
-            </div>
-            <div className={kpiCardClass}>
-              <span className="type-caption truncate font-medium text-muted-foreground">
-                {t("stats_kpi_voice_rate")}
-              </span>
-              <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                {vc.confirmRate !== null
-                  ? isTr
-                    ? `%${Math.round(vc.confirmRate)}`
-                    : `${Math.round(vc.confirmRate)}%`
-                  : "—"}
-              </span>
-              <span className="type-micro tnum truncate text-muted-foreground">
-                {voiceTotal > 0
-                  ? t("stats_kpi_voice_summary", {
-                      confirmed: vc.confirmed + vc.skippedTrusted,
-                      cancelled: vc.cancelled,
-                      unanswered: voiceUnansweredCount,
-                    })
-                  : t("dash_kpi_my_performance")}
-              </span>
-            </div>
-          </>
-        )}
-      </div>
+                </span>
+                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                  {vc.confirmRate !== null
+                    ? isTr
+                      ? `%${Math.round(vc.confirmRate)}`
+                      : `${Math.round(vc.confirmRate)}%`
+                    : t("stats_kpi_voice_off")}
+                </span>
+                <span className="type-micro tnum truncate text-muted-foreground">
+                  {voiceTotal > 0
+                    ? t("stats_kpi_voice_summary", {
+                        confirmed: vc.confirmed + vc.skippedTrusted,
+                        cancelled: vc.cancelled,
+                        unanswered: voiceUnansweredCount,
+                      })
+                    : t("stats_kpi_voice_setup")}
+                </span>
+              </Link>
+            </>
+          ) : (
+            <>
+              <div className={kpiCardClass}>
+                <span className="type-caption truncate font-medium text-muted-foreground">
+                  {t("dash_stats_total_bookings")}
+                </span>
+                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                  {data.kpis.totalBookings}
+                </span>
+                <span className="type-micro truncate text-muted-foreground">
+                  {t("dash_kpi_completed")}: {data.kpis.completedBookings}
+                </span>
+              </div>
+              <div className={kpiCardClass}>
+                <span className="type-caption truncate font-medium text-muted-foreground">
+                  {t("dash_kpi_completed")}
+                </span>
+                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                  {data.kpis.completedBookings}
+                </span>
+                <span className="type-micro tnum truncate text-muted-foreground">
+                  {data.kpis.completedBookings} / {data.kpis.totalBookings}
+                </span>
+              </div>
+              <div className={kpiCardClass}>
+                <span className="type-caption flex items-center justify-between gap-1 font-medium text-muted-foreground">
+                  <span className="truncate">{t("dash_stats_loss_rate_title")}</span>
+                  {highLossWarn && (
+                    <span
+                      className="size-1.5 shrink-0 rounded-full bg-[var(--signal-warn)]"
+                      aria-hidden="true"
+                    />
+                  )}
+                </span>
+                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                  {formatPercent(data.kpis.lossRate)}
+                </span>
+                <span className="type-micro tnum truncate text-muted-foreground">
+                  {data.kpis.cancelledBookings} {t("dash_status_cancelled").toLowerCase()} ·{" "}
+                  {data.kpis.noShowBookings} {t("dash_status_no_show").toLowerCase()}
+                </span>
+              </div>
+              <div className={kpiCardClass}>
+                <span className="type-caption truncate font-medium text-muted-foreground">
+                  {t("stats_kpi_voice_rate")}
+                </span>
+                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                  {vc.confirmRate !== null
+                    ? isTr
+                      ? `%${Math.round(vc.confirmRate)}`
+                      : `${Math.round(vc.confirmRate)}%`
+                    : "—"}
+                </span>
+                <span className="type-micro tnum truncate text-muted-foreground">
+                  {voiceTotal > 0
+                    ? t("stats_kpi_voice_summary", {
+                        confirmed: vc.confirmed + vc.skippedTrusted,
+                        cancelled: vc.cancelled,
+                        unanswered: voiceUnansweredCount,
+                      })
+                    : t("dash_kpi_my_performance")}
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Row 2+: Unified low-data empty state when fewer than 3 bookings exist in range */}
       {data.kpis.totalBookings < 3 ? (
@@ -817,130 +836,223 @@ export function StatsView() {
         />
       ) : (
         <>
-          {/* Row 2: Interactive Daily Trend Chart (12 cols) */}
-          <DailyTrendChart
-            data={data}
-            metric={chartMetric}
-            onMetricChange={setChartMetric}
-            onSelectLongerRange={() => setRange("90d")}
-          />
+          {/* Row 2: Interactive Daily Trend Chart (12 cols — Overview tab) */}
+          {statsTab === "overview" && (
+            <DailyTrendChart
+              data={data}
+              metric={chartMetric}
+              onMetricChange={setChartMetric}
+              onSelectLongerRange={() => setRange("90d")}
+            />
+          )}
 
-          {/* Row 3: Density Heatmap (7 cols) + Voice Confirmation & Loss Analysis (5 cols) */}
-          <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
-            <div className="min-w-0 lg:col-span-7">
-              <DensityHeatmapCard data={data} />
-            </div>
+          {/* Row 3: Density Heatmap (7 cols) + Voice Confirmation & Loss Analysis (5 cols — Confirmation tab) */}
+          {statsTab === "confirmation" && (
+            <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+              <div className="min-w-0 lg:col-span-7">
+                <DensityHeatmapCard data={data} />
+              </div>
 
-            <div id="no-show" className="min-w-0 lg:col-span-5">
-              <SectionCard
-                className="flex h-full min-w-0 flex-col overflow-hidden"
-                bodyClassName="flex flex-1 flex-col justify-between gap-4"
-                title={t("stats_voice_card_title")}
-                action={
-                  <FluidSegmentedControl
-                    id="stats-voice-loss-tab"
-                    size="sm"
-                    value={voiceLossTab}
-                    onChange={(next) => setVoiceLossTab(next)}
-                    options={[
-                      { value: "voice", label: t("stats_tab_voice") },
-                      { value: "loss", label: t("stats_tab_loss") },
-                    ]}
-                  />
-                }>
-                {voiceLossTab === "voice" ? (
-                  voiceTotal === 0 ? (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-border/60 border-dashed px-4 py-8 text-center">
-                      <PhoneCallIcon className="size-5 text-muted-foreground/60" />
-                      <p className="max-w-xs text-muted-foreground text-xs leading-relaxed">
-                        {t("stats_voice_empty_desc")}
-                      </p>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        render={<Link href="/settings/my-account/voice-confirmation" />}>
-                        {t("stats_voice_empty_cta")}
-                        <ArrowUpRightIcon className="size-3.5" />
-                      </Button>
-                    </div>
+              <div id="no-show" className="min-w-0 lg:col-span-5">
+                <SectionCard
+                  className="flex h-full min-w-0 flex-col overflow-hidden"
+                  bodyClassName="flex flex-1 flex-col justify-between gap-4"
+                  title={t("stats_voice_card_title")}
+                  action={
+                    <FluidSegmentedControl
+                      id="stats-voice-loss-tab"
+                      size="sm"
+                      value={voiceLossTab}
+                      onChange={(next) => setVoiceLossTab(next)}
+                      options={[
+                        { value: "voice", label: t("stats_tab_voice") },
+                        { value: "loss", label: t("stats_tab_loss") },
+                      ]}
+                    />
+                  }>
+                  {voiceLossTab === "voice" ? (
+                    voiceTotal === 0 ? (
+                      <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-border/60 border-dashed px-4 py-8 text-center">
+                        <PhoneCallIcon className="size-5 text-muted-foreground/60" />
+                        <p className="max-w-xs text-muted-foreground text-xs leading-relaxed">
+                          {t("stats_voice_empty_desc")}
+                        </p>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          render={<Link href="/settings/my-account/voice-confirmation" />}>
+                          {t("stats_voice_empty_cta")}
+                          <ArrowUpRightIcon className="size-3.5" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="grid gap-3">
+                          {/* Single Horizontal Stacked Ratio Bar */}
+                          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted/40">
+                            {voiceConfirmedShare > 0 && (
+                              <span
+                                className="h-full bg-foreground/85 transition-all"
+                                style={{ width: `${voiceConfirmedShare}%` }}
+                              />
+                            )}
+                            {voiceTrustedShare > 0 && (
+                              <span
+                                className="h-full bg-foreground/55 transition-all"
+                                style={{ width: `${voiceTrustedShare}%` }}
+                              />
+                            )}
+                            {voiceUnansweredShare > 0 && (
+                              <span
+                                className="h-full bg-[var(--signal-warn)]/80 transition-all"
+                                style={{ width: `${voiceUnansweredShare}%` }}
+                              />
+                            )}
+                            {voiceCancelledShare > 0 && (
+                              <span
+                                className="h-full bg-foreground/25 transition-all"
+                                style={{ width: `${voiceCancelledShare}%` }}
+                              />
+                            )}
+                          </div>
+
+                          {/* 4 Compact Mini Metrics */}
+                          <div className="grid grid-cols-2 gap-2">
+                            <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className="size-1.5 rounded-full bg-emerald-500/90"
+                                  aria-hidden="true"
+                                />
+                                <span className="type-micro truncate text-muted-foreground">
+                                  {t("stats_voice_metric_confirmed")}
+                                </span>
+                              </div>
+                              <p className="tnum mt-0.5 font-semibold text-sm">
+                                {isTr ? `%${voiceConfirmedShare}` : `${voiceConfirmedShare}%`}
+                                <span className="ml-1.5 font-normal text-muted-foreground text-xs">
+                                  · {vc.confirmed}
+                                </span>
+                              </p>
+                            </div>
+
+                            <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
+                              <div className="flex items-center gap-1.5">
+                                <span className="size-1.5 rounded-full bg-foreground/55" aria-hidden="true" />
+                                <span className="type-micro truncate text-muted-foreground">
+                                  {t("stats_voice_metric_trusted")}
+                                </span>
+                              </div>
+                              <p className="tnum mt-0.5 font-semibold text-sm">
+                                {isTr ? `%${voiceTrustedShare}` : `${voiceTrustedShare}%`}
+                                <span className="ml-1.5 font-normal text-muted-foreground text-xs">
+                                  · {vc.skippedTrusted}
+                                </span>
+                              </p>
+                            </div>
+
+                            <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className="size-1.5 rounded-full bg-muted-foreground/45"
+                                  aria-hidden="true"
+                                />
+                                <span className="type-micro truncate text-muted-foreground">
+                                  {t("stats_voice_metric_cancelled")}
+                                </span>
+                              </div>
+                              <p className="tnum mt-0.5 font-semibold text-sm">
+                                {isTr ? `%${voiceCancelledShare}` : `${voiceCancelledShare}%`}
+                                <span className="ml-1.5 font-normal text-muted-foreground text-xs">
+                                  · {vc.cancelled}
+                                </span>
+                              </p>
+                            </div>
+
+                            <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className="size-1.5 rounded-full bg-[var(--signal-warn)]"
+                                  aria-hidden="true"
+                                />
+                                <span className="type-micro truncate text-muted-foreground">
+                                  {t("stats_voice_metric_unanswered")}
+                                </span>
+                              </div>
+                              <p className="tnum mt-0.5 font-semibold text-sm">
+                                {isTr ? `%${voiceUnansweredShare}` : `${voiceUnansweredShare}%`}
+                                <span className="ml-1.5 font-normal text-muted-foreground text-xs">
+                                  · {voiceUnansweredCount}
+                                </span>
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 border-border/60 border-t pt-3">
+                          <Link
+                            href="/settings/my-account/voice-confirmation"
+                            className="inline-flex items-center gap-1 font-medium text-muted-foreground text-xs transition-colors hover:text-foreground">
+                            <span>{t("stats_voice_manage_link")}</span>
+                            <ArrowUpRightIcon className="size-3.5" />
+                          </Link>
+                        </div>
+                      </>
+                    )
                   ) : (
                     <>
                       <div className="grid gap-3">
                         {/* Single Horizontal Stacked Ratio Bar */}
                         <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted/40">
-                          {voiceConfirmedShare > 0 && (
+                          {completedSharePct > 0 && (
                             <span
                               className="h-full bg-foreground/85 transition-all"
-                              style={{ width: `${voiceConfirmedShare}%` }}
+                              style={{ width: `${completedSharePct}%` }}
                             />
                           )}
-                          {voiceTrustedShare > 0 && (
+                          {cancelledSharePct > 0 && (
                             <span
-                              className="h-full bg-foreground/55 transition-all"
-                              style={{ width: `${voiceTrustedShare}%` }}
+                              className="h-full bg-foreground/30 transition-all"
+                              style={{ width: `${cancelledSharePct}%` }}
                             />
                           )}
-                          {voiceUnansweredShare > 0 && (
+                          {noShowSharePct > 0 && (
                             <span
                               className="h-full bg-[var(--signal-warn)]/80 transition-all"
-                              style={{ width: `${voiceUnansweredShare}%` }}
-                            />
-                          )}
-                          {voiceCancelledShare > 0 && (
-                            <span
-                              className="h-full bg-foreground/25 transition-all"
-                              style={{ width: `${voiceCancelledShare}%` }}
+                              style={{ width: `${noShowSharePct}%` }}
                             />
                           )}
                         </div>
 
-                        {/* 4 Compact Mini Metrics */}
-                        <div className="grid grid-cols-2 gap-2">
+                        {/* 3 Equal Mini Metrics */}
+                        <div className="grid grid-cols-3 gap-2">
                           <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
                             <div className="flex items-center gap-1.5">
-                              <span className="size-1.5 rounded-full bg-emerald-500/90" aria-hidden="true" />
+                              <span className="size-1.5 rounded-full bg-foreground/85" aria-hidden="true" />
                               <span className="type-micro truncate text-muted-foreground">
-                                {t("stats_voice_metric_confirmed")}
+                                {t("dash_kpi_completed")}
                               </span>
                             </div>
                             <p className="tnum mt-0.5 font-semibold text-sm">
-                              {isTr ? `%${voiceConfirmedShare}` : `${voiceConfirmedShare}%`}
-                              <span className="ml-1.5 font-normal text-muted-foreground text-xs">
-                                · {vc.confirmed}
-                              </span>
+                              {isTr ? `%${completedSharePct}` : `${completedSharePct}%`}
+                            </p>
+                            <p className="type-micro tnum text-muted-foreground">
+                              {data.kpis.completedBookings}
                             </p>
                           </div>
 
                           <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
                             <div className="flex items-center gap-1.5">
-                              <span className="size-1.5 rounded-full bg-foreground/55" aria-hidden="true" />
+                              <span className="size-1.5 rounded-full bg-foreground/35" aria-hidden="true" />
                               <span className="type-micro truncate text-muted-foreground">
-                                {t("stats_voice_metric_trusted")}
+                                {t("dash_status_cancelled")}
                               </span>
                             </div>
                             <p className="tnum mt-0.5 font-semibold text-sm">
-                              {isTr ? `%${voiceTrustedShare}` : `${voiceTrustedShare}%`}
-                              <span className="ml-1.5 font-normal text-muted-foreground text-xs">
-                                · {vc.skippedTrusted}
-                              </span>
+                              {formatPercent(data.kpis.cancelRate)}
                             </p>
-                          </div>
-
-                          <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className="size-1.5 rounded-full bg-muted-foreground/45"
-                                aria-hidden="true"
-                              />
-                              <span className="type-micro truncate text-muted-foreground">
-                                {t("stats_voice_metric_cancelled")}
-                              </span>
-                            </div>
-                            <p className="tnum mt-0.5 font-semibold text-sm">
-                              {isTr ? `%${voiceCancelledShare}` : `${voiceCancelledShare}%`}
-                              <span className="ml-1.5 font-normal text-muted-foreground text-xs">
-                                · {vc.cancelled}
-                              </span>
+                            <p className="type-micro tnum text-muted-foreground">
+                              {data.kpis.cancelledBookings}
                             </p>
                           </div>
 
@@ -951,337 +1063,260 @@ export function StatsView() {
                                 aria-hidden="true"
                               />
                               <span className="type-micro truncate text-muted-foreground">
-                                {t("stats_voice_metric_unanswered")}
+                                {t("dash_status_no_show")}
                               </span>
                             </div>
                             <p className="tnum mt-0.5 font-semibold text-sm">
-                              {isTr ? `%${voiceUnansweredShare}` : `${voiceUnansweredShare}%`}
-                              <span className="ml-1.5 font-normal text-muted-foreground text-xs">
-                                · {voiceUnansweredCount}
-                              </span>
+                              {formatPercent(data.kpis.noShowRate)}
+                            </p>
+                            <p className="type-micro tnum text-muted-foreground">
+                              {data.kpis.noShowBookings}
                             </p>
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 border-border/60 border-t pt-3">
-                        <Link
-                          href="/settings/my-account/voice-confirmation"
-                          className="inline-flex items-center gap-1 font-medium text-muted-foreground text-xs transition-colors hover:text-foreground">
-                          <span>{t("stats_voice_manage_link")}</span>
-                          <ArrowUpRightIcon className="size-3.5" />
-                        </Link>
+                      {/* Frequent No-Show Clients (Top 3) */}
+                      <div className="grid gap-2 border-border/60 border-t pt-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="type-caption font-medium text-muted-foreground">
+                            {t("dash_stats_top_no_show_title")}
+                          </span>
+                          {data.topNoShowClients.length > 3 && (
+                            <Button size="xs" variant="ghost" onClick={() => setNoShowSheetOpen(true)}>
+                              {t("dash_view_all")} ({data.topNoShowClients.length})
+                            </Button>
+                          )}
+                        </div>
+                        {topNoShowClients.length === 0 ? (
+                          <p className="type-micro py-2 text-muted-foreground">
+                            {t("panel_empty_noshow_desc")}
+                          </p>
+                        ) : (
+                          <div className="grid gap-1.5">
+                            {topNoShowClients.map((client) => (
+                              <div
+                                key={client.clientKey}
+                                className="flex min-w-0 items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate font-medium text-foreground text-xs">
+                                    {client.clientName ?? t("dash_unknown_client")}
+                                  </p>
+                                  <p className="tnum truncate font-mono text-[11px] text-muted-foreground">
+                                    {client.clientPhone ??
+                                      (client.clientEmail && !isSmsCalEmail(client.clientEmail)
+                                        ? client.clientEmail
+                                        : "—")}
+                                  </p>
+                                </div>
+                                <div className="flex shrink-0 items-center gap-1.5">
+                                  {client.clientPhone && (
+                                    <a
+                                      href={`https://wa.me/${toWhatsAppDigits(client.clientPhone)}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      aria-label="WhatsApp"
+                                      className="tactile flex size-7 items-center justify-center rounded-lg border border-border/70 bg-background/70 text-muted-foreground hover:text-foreground">
+                                      <MessageCircleIcon className="size-3.5" aria-hidden="true" />
+                                    </a>
+                                  )}
+                                  <span className="type-micro tnum inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 font-medium text-foreground">
+                                    <span
+                                      className="size-1.5 rounded-full bg-[var(--signal-warn)]"
+                                      aria-hidden="true"
+                                    />
+                                    {t("dash_no_show_history_badge", { count: client.noShowCount })}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </>
-                  )
-                ) : (
-                  <>
-                    <div className="grid gap-3">
-                      {/* Single Horizontal Stacked Ratio Bar */}
-                      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted/40">
-                        {completedSharePct > 0 && (
-                          <span
-                            className="h-full bg-foreground/85 transition-all"
-                            style={{ width: `${completedSharePct}%` }}
-                          />
-                        )}
-                        {cancelledSharePct > 0 && (
-                          <span
-                            className="h-full bg-foreground/30 transition-all"
-                            style={{ width: `${cancelledSharePct}%` }}
-                          />
-                        )}
-                        {noShowSharePct > 0 && (
-                          <span
-                            className="h-full bg-[var(--signal-warn)]/80 transition-all"
-                            style={{ width: `${noShowSharePct}%` }}
-                          />
-                        )}
-                      </div>
-
-                      {/* 3 Equal Mini Metrics */}
-                      <div className="grid grid-cols-3 gap-2">
-                        <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
-                          <div className="flex items-center gap-1.5">
-                            <span className="size-1.5 rounded-full bg-foreground/85" aria-hidden="true" />
-                            <span className="type-micro truncate text-muted-foreground">
-                              {t("dash_kpi_completed")}
-                            </span>
-                          </div>
-                          <p className="tnum mt-0.5 font-semibold text-sm">
-                            {isTr ? `%${completedSharePct}` : `${completedSharePct}%`}
-                          </p>
-                          <p className="type-micro tnum text-muted-foreground">
-                            {data.kpis.completedBookings}
-                          </p>
-                        </div>
-
-                        <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
-                          <div className="flex items-center gap-1.5">
-                            <span className="size-1.5 rounded-full bg-foreground/35" aria-hidden="true" />
-                            <span className="type-micro truncate text-muted-foreground">
-                              {t("dash_status_cancelled")}
-                            </span>
-                          </div>
-                          <p className="tnum mt-0.5 font-semibold text-sm">
-                            {formatPercent(data.kpis.cancelRate)}
-                          </p>
-                          <p className="type-micro tnum text-muted-foreground">
-                            {data.kpis.cancelledBookings}
-                          </p>
-                        </div>
-
-                        <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className="size-1.5 rounded-full bg-[var(--signal-warn)]"
-                              aria-hidden="true"
-                            />
-                            <span className="type-micro truncate text-muted-foreground">
-                              {t("dash_status_no_show")}
-                            </span>
-                          </div>
-                          <p className="tnum mt-0.5 font-semibold text-sm">
-                            {formatPercent(data.kpis.noShowRate)}
-                          </p>
-                          <p className="type-micro tnum text-muted-foreground">{data.kpis.noShowBookings}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Frequent No-Show Clients (Top 3) */}
-                    <div className="grid gap-2 border-border/60 border-t pt-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="type-caption font-medium text-muted-foreground">
-                          {t("dash_stats_top_no_show_title")}
-                        </span>
-                        {data.topNoShowClients.length > 3 && (
-                          <Button size="xs" variant="ghost" onClick={() => setNoShowSheetOpen(true)}>
-                            {t("dash_view_all")} ({data.topNoShowClients.length})
-                          </Button>
-                        )}
-                      </div>
-                      {topNoShowClients.length === 0 ? (
-                        <p className="type-micro py-2 text-muted-foreground">
-                          {t("panel_empty_noshow_desc")}
-                        </p>
-                      ) : (
-                        <div className="grid gap-1.5">
-                          {topNoShowClients.map((client) => (
-                            <div
-                              key={client.clientKey}
-                              className="flex min-w-0 items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate font-medium text-foreground text-xs">
-                                  {client.clientName ?? t("dash_unknown_client")}
-                                </p>
-                                <p className="tnum truncate font-mono text-[11px] text-muted-foreground">
-                                  {client.clientPhone ?? client.clientEmail ?? "—"}
-                                </p>
-                              </div>
-                              <div className="flex shrink-0 items-center gap-1.5">
-                                {client.clientPhone && (
-                                  <a
-                                    href={`https://wa.me/${toWhatsAppDigits(client.clientPhone)}`}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    aria-label="WhatsApp"
-                                    className="tactile flex size-7 items-center justify-center rounded-lg border border-border/70 bg-background/70 text-muted-foreground hover:text-foreground">
-                                    <MessageCircleIcon className="size-3.5" aria-hidden="true" />
-                                  </a>
-                                )}
-                                <span className="type-micro tnum inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 font-medium text-foreground">
-                                  <span
-                                    className="size-1.5 rounded-full bg-[var(--signal-warn)]"
-                                    aria-hidden="true"
-                                  />
-                                  {t("dash_no_show_history_badge", { count: client.noShowCount })}
-                                </span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </>
-                )}
-              </SectionCard>
-            </div>
-          </div>
-
-          {/* Row 4: Service Popularity & Revenue + Staff Breakdown (Team only) */}
-          <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
-            <div className={cn("min-w-0", hasStaff ? "lg:col-span-6" : "lg:col-span-12")}>
-              <SectionCard
-                title={t("dash_stats_services_title")}
-                className="flex h-full min-w-0 flex-col overflow-hidden"
-                bodyClassName="flex-1"
-                action={
-                  <div className="flex items-center gap-2">
-                    {canViewFinance && (
-                      <FluidSegmentedControl
-                        id="stats-service-metric"
-                        size="sm"
-                        value={effectiveServiceMetric}
-                        onChange={(next) => setServiceMetric(next)}
-                        options={[
-                          { value: "revenue", label: t("dash_kpi_revenue") },
-                          { value: "bookings", label: t("dash_stats_metric_count") },
-                        ]}
-                      />
-                    )}
-                    {sortedServices.length > 6 && (
-                      <Button size="xs" variant="ghost" onClick={() => setServicesSheetOpen(true)}>
-                        {t("dash_view_all")}
-                      </Button>
-                    )}
-                  </div>
-                }>
-                {topServices.length === 0 ? (
-                  <PanelEmptyState
-                    variant="clear"
-                    sketch="services"
-                    compact
-                    title={t("dash_stats_empty_range")}
-                    className="border-0 bg-transparent shadow-none"
-                  />
-                ) : (
-                  <div className="w-full overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{t("dash_stats_col_service")}</TableHead>
-                          <TableHead className="text-right">{t("dash_stats_metric_count")}</TableHead>
-                          <TableHead className="text-right">{t("dash_status_no_show")}</TableHead>
-                          {canViewFinance && (
-                            <TableHead className="text-right">{t("stats_staff_col_revenue")}</TableHead>
-                          )}
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {topServices.map((svc) => {
-                          const share =
-                            effectiveServiceMetric === "revenue" && totalServiceRevenue > 1
-                              ? Math.round(((svc.revenue ?? 0) / totalServiceRevenue) * 100)
-                              : Math.round((svc.bookings / totalServiceBookings) * 100);
-                          return (
-                            <TableRow key={svc.title}>
-                              <TableCell>
-                                <div className="grid gap-1">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="type-callout truncate font-medium text-foreground">
-                                      {svc.title}
-                                    </span>
-                                    <span className="type-micro tnum shrink-0 text-muted-foreground">
-                                      {isTr ? `%${share}` : `${share}%`}
-                                    </span>
-                                  </div>
-                                  <span className="h-[3px] w-full overflow-hidden rounded-full bg-muted/60">
-                                    <span
-                                      className="block h-full rounded-full bg-foreground/75"
-                                      style={{ width: `${Math.max(4, share)}%` }}
-                                    />
-                                  </span>
-                                </div>
-                              </TableCell>
-                              <TableCell className="tnum text-right font-mono text-xs">
-                                {svc.bookings}
-                              </TableCell>
-                              <TableCell className="tnum text-right font-mono text-xs">
-                                {svc.noShow > 0 ? (
-                                  <span className="text-destructive">{svc.noShow}</span>
-                                ) : (
-                                  <span className="text-muted-foreground">0</span>
-                                )}
-                              </TableCell>
-                              {canViewFinance && (
-                                <TableCell className="tnum text-right font-mono text-xs font-medium text-foreground">
-                                  {formatLira(svc.revenue ?? 0)}
-                                </TableCell>
-                              )}
-                            </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
-              </SectionCard>
-            </div>
-
-            {hasStaff && data.staff && (
-              <div className="min-w-0 lg:col-span-6">
-                <SectionCard
-                  className="flex h-full min-w-0 flex-col overflow-hidden"
-                  bodyClassName="flex-1"
-                  title={t("dash_stats_staff_title")}
-                  action={
-                    data.staff.length > 6 ? (
-                      <Button size="xs" variant="ghost" onClick={() => setStaffSheetOpen(true)}>
-                        {t("dash_view_all")} ({data.staff.length})
-                      </Button>
-                    ) : undefined
-                  }>
-                  <div className="w-full overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{t("team_step_staff")}</TableHead>
-                          <TableHead className="text-right">{t("dash_stats_metric_count")}</TableHead>
-                          <TableHead className="text-right">{t("dash_kpi_completed")}</TableHead>
-                          <TableHead className="text-right">{t("dash_status_no_show")}</TableHead>
-                          {canViewFinance && (
-                            <TableHead className="text-right">{t("stats_staff_col_revenue")}</TableHead>
-                          )}
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {data.staff.slice(0, 6).map((member) => {
-                          const memberRate =
-                            member.bookings > 0 ? Math.round((member.completed / member.bookings) * 100) : 0;
-                          return (
-                            <TableRow key={member.userId}>
-                              <TableCell>
-                                <div className="grid gap-1">
-                                  <span className="type-callout font-medium text-foreground">
-                                    {member.name}
-                                  </span>
-                                  <div className="h-[3px] w-20 overflow-hidden rounded-full bg-muted/60">
-                                    <div
-                                      className="h-full rounded-full bg-foreground/75"
-                                      style={{ width: `${memberRate}%` }}
-                                    />
-                                  </div>
-                                </div>
-                              </TableCell>
-                              <TableCell className="tnum text-right font-mono text-xs">
-                                {member.bookings}
-                              </TableCell>
-                              <TableCell className="tnum text-right font-mono text-xs">
-                                {member.completed}
-                              </TableCell>
-                              <TableCell className="tnum text-right font-mono text-xs">
-                                {member.noShow > 0 ? (
-                                  <span className="text-destructive">{member.noShow}</span>
-                                ) : (
-                                  <span className="text-muted-foreground">0</span>
-                                )}
-                              </TableCell>
-                              {canViewFinance && (
-                                <TableCell className="tnum text-right font-mono text-xs font-medium text-foreground">
-                                  {formatLira(member.revenue ?? 0)}
-                                </TableCell>
-                              )}
-                            </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
-                  </div>
+                  )}
                 </SectionCard>
               </div>
-            )}
-          </div>
+            </div>
+          )}
+
+          {/* Row 4: Service Popularity & Revenue + Staff Breakdown (Services tab) */}
+          {statsTab === "services" && (
+            <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+              <div className={cn("min-w-0", hasStaff ? "lg:col-span-6" : "lg:col-span-12")}>
+                <SectionCard
+                  title={t("dash_stats_services_title")}
+                  className="flex h-full min-w-0 flex-col overflow-hidden"
+                  bodyClassName="flex-1"
+                  action={
+                    <div className="flex items-center gap-2">
+                      {canViewFinance && (
+                        <FluidSegmentedControl
+                          id="stats-service-metric"
+                          size="sm"
+                          value={effectiveServiceMetric}
+                          onChange={(next) => setServiceMetric(next)}
+                          options={[
+                            { value: "revenue", label: t("dash_kpi_revenue") },
+                            { value: "bookings", label: t("dash_stats_metric_count") },
+                          ]}
+                        />
+                      )}
+                      {sortedServices.length > 6 && (
+                        <Button size="xs" variant="ghost" onClick={() => setServicesSheetOpen(true)}>
+                          {t("dash_view_all")}
+                        </Button>
+                      )}
+                    </div>
+                  }>
+                  {topServices.length === 0 ? (
+                    <PanelEmptyState
+                      variant="clear"
+                      sketch="services"
+                      compact
+                      title={t("dash_stats_empty_range")}
+                      className="border-0 bg-transparent shadow-none"
+                    />
+                  ) : (
+                    <div className="w-full overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>{t("dash_stats_col_service")}</TableHead>
+                            <TableHead className="text-right">{t("dash_stats_metric_count")}</TableHead>
+                            <TableHead className="text-right">{t("dash_status_no_show")}</TableHead>
+                            {canViewFinance && (
+                              <TableHead className="text-right">{t("stats_staff_col_revenue")}</TableHead>
+                            )}
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {topServices.map((svc) => {
+                            const share =
+                              effectiveServiceMetric === "revenue" && totalServiceRevenue > 1
+                                ? Math.round(((svc.revenue ?? 0) / totalServiceRevenue) * 100)
+                                : Math.round((svc.bookings / totalServiceBookings) * 100);
+                            return (
+                              <TableRow key={svc.title}>
+                                <TableCell>
+                                  <div className="grid gap-1">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="type-callout truncate font-medium text-foreground">
+                                        {svc.title}
+                                      </span>
+                                      <span className="type-micro tnum shrink-0 text-muted-foreground">
+                                        {isTr ? `%${share}` : `${share}%`}
+                                      </span>
+                                    </div>
+                                    <span className="h-[3px] w-full overflow-hidden rounded-full bg-muted/60">
+                                      <span
+                                        className="block h-full rounded-full bg-foreground/75"
+                                        style={{ width: `${Math.max(4, share)}%` }}
+                                      />
+                                    </span>
+                                  </div>
+                                </TableCell>
+                                <TableCell className="tnum text-right font-mono text-xs">
+                                  {svc.bookings}
+                                </TableCell>
+                                <TableCell className="tnum text-right font-mono text-xs">
+                                  {svc.noShow > 0 ? (
+                                    <span className="text-destructive">{svc.noShow}</span>
+                                  ) : (
+                                    <span className="text-muted-foreground">0</span>
+                                  )}
+                                </TableCell>
+                                {canViewFinance && (
+                                  <TableCell className="tnum text-right font-mono text-xs font-medium text-foreground">
+                                    {formatLira(svc.revenue ?? 0)}
+                                  </TableCell>
+                                )}
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
+                </SectionCard>
+              </div>
+
+              {hasStaff && data.staff && (
+                <div className="min-w-0 lg:col-span-6">
+                  <SectionCard
+                    className="flex h-full min-w-0 flex-col overflow-hidden"
+                    bodyClassName="flex-1"
+                    title={t("dash_stats_staff_title")}
+                    action={
+                      data.staff.length > 6 ? (
+                        <Button size="xs" variant="ghost" onClick={() => setStaffSheetOpen(true)}>
+                          {t("dash_view_all")} ({data.staff.length})
+                        </Button>
+                      ) : undefined
+                    }>
+                    <div className="w-full overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>{t("team_step_staff")}</TableHead>
+                            <TableHead className="text-right">{t("dash_stats_metric_count")}</TableHead>
+                            <TableHead className="text-right">{t("dash_kpi_completed")}</TableHead>
+                            <TableHead className="text-right">{t("dash_status_no_show")}</TableHead>
+                            {canViewFinance && (
+                              <TableHead className="text-right">{t("stats_staff_col_revenue")}</TableHead>
+                            )}
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {data.staff.slice(0, 6).map((member) => {
+                            const memberRate =
+                              member.bookings > 0
+                                ? Math.round((member.completed / member.bookings) * 100)
+                                : 0;
+                            return (
+                              <TableRow key={member.userId}>
+                                <TableCell>
+                                  <div className="grid gap-1">
+                                    <span className="type-callout font-medium text-foreground">
+                                      {member.name}
+                                    </span>
+                                    <div className="h-[3px] w-20 overflow-hidden rounded-full bg-muted/60">
+                                      <div
+                                        className="h-full rounded-full bg-foreground/75"
+                                        style={{ width: `${memberRate}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                </TableCell>
+                                <TableCell className="tnum text-right font-mono text-xs">
+                                  {member.bookings}
+                                </TableCell>
+                                <TableCell className="tnum text-right font-mono text-xs">
+                                  {member.completed}
+                                </TableCell>
+                                <TableCell className="tnum text-right font-mono text-xs">
+                                  {member.noShow > 0 ? (
+                                    <span className="text-destructive">{member.noShow}</span>
+                                  ) : (
+                                    <span className="text-muted-foreground">0</span>
+                                  )}
+                                </TableCell>
+                                {canViewFinance && (
+                                  <TableCell className="tnum text-right font-mono text-xs font-medium text-foreground">
+                                    {formatLira(member.revenue ?? 0)}
+                                  </TableCell>
+                                )}
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </SectionCard>
+                </div>
+              )}
+            </div>
+          )}
 
           {canViewFinance && (
             <p className="type-micro text-muted-foreground">{t("stats_revenue_footnote")}</p>
@@ -1304,7 +1339,8 @@ export function StatsView() {
                       {client.clientName ?? t("dash_unknown_client")}
                     </p>
                     <p className="tnum truncate font-mono text-[11px] text-muted-foreground">
-                      {client.clientPhone ?? client.clientEmail ?? "—"}
+                      {client.clientPhone ??
+                        (client.clientEmail && !isSmsCalEmail(client.clientEmail) ? client.clientEmail : "—")}
                     </p>
                   </div>
                   <span className="type-micro tnum inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 font-medium text-foreground">

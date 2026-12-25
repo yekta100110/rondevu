@@ -1,235 +1,487 @@
 "use client";
 
+import { Button } from "@coss/ui/components/button";
+import { Input } from "@coss/ui/components/input";
+import { ArrowUpRightIcon, CalendarIcon, CheckIcon, CopyIcon, MessageCircleIcon } from "@coss/ui/icons";
+import { cn } from "@coss/ui/lib/utils";
+import { toTeamSlug } from "@rondevu/features/teams/lib/slug";
+import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
-import classNames from "@rondevu/ui/classNames";
-import { Badge } from "@rondevu/ui/components/badge";
-import { Button } from "@rondevu/ui/components/button";
-import type { IconName } from "@rondevu/ui/components/icon";
-import { RadioAreaGroup } from "@rondevu/ui/components/radio";
-import { AnimatePresence } from "framer-motion";
+import { serializeWorkspaceCookie, WORKSPACE_COOKIE_NAME } from "@rondevu/lib/workspace";
+import { trpc } from "@rondevu/trpc/react";
+import {
+  FluidSegmentedControl,
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
+import { showToast } from "@rondevu/ui/components/toast";
+import { AnimatePresence, m } from "framer-motion";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import posthog from "posthog-js";
-import { useEffect, useRef, useTransition } from "react";
-import { OnboardingCard } from "../components/OnboardingCard";
+import { useEffect, useMemo, useState } from "react";
 import { OnboardingLayout } from "../components/OnboardingLayout";
-import { OnboardingContinuationPrompt } from "../components/onboarding-continuation-prompt";
-import { PlanIcon } from "../components/plan-icon";
-import { type PlanType, useOnboardingStore } from "../store/onboarding-store";
 
 type OnboardingViewProps = {
   userEmail: string;
 };
 
+type AccountMode = "personal" | "team";
+
+const DURATION_OPTIONS = [30, 45, 60] as const;
+
+const DAY_DEFS_TR = [
+  { day: 1, label: "Pzt" },
+  { day: 2, label: "Sal" },
+  { day: 3, label: "Çar" },
+  { day: 4, label: "Per" },
+  { day: 5, label: "Cum" },
+  { day: 6, label: "Cmt" },
+  { day: 0, label: "Paz" },
+];
+
+const DAY_DEFS_EN = [
+  { day: 1, label: "Mon" },
+  { day: 2, label: "Tue" },
+  { day: 3, label: "Wed" },
+  { day: 4, label: "Thu" },
+  { day: 5, label: "Fri" },
+  { day: 6, label: "Sat" },
+  { day: 0, label: "Sun" },
+];
+
+function buildDayTimeDate(hhmm: string): Date {
+  const [h, min] = hhmm.split(":").map(Number);
+  return new Date(Date.UTC(1970, 0, 1, Number.isFinite(h) ? h : 9, Number.isFinite(min) ? min : 0, 0));
+}
+
+function buildScheduleMatrix(activeDays: number[], startTime: string, endTime: string) {
+  const start = buildDayTimeDate(startTime);
+  const end = buildDayTimeDate(endTime);
+  return Array.from({ length: 7 }, (_, dayIdx) => (activeDays.includes(dayIdx) ? [{ start, end }] : []));
+}
+
 export const OnboardingView = ({ userEmail }: OnboardingViewProps) => {
   const router = useRouter();
-  const { t } = useLocale();
-  const { selectedPlan, setSelectedPlan, resetOnboardingPreservingPlan } = useOnboardingStore();
-  const previousPlanRef = useRef<PlanType | null>(null);
-  const [isPending, startTransition] = useTransition();
-  const hasTeamMembership = false;
-  const isPendingMembership = false;
+  const { t, i18n } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
+  const isTr = i18n.language.startsWith("tr");
+  const utils = trpc.useUtils();
 
-  // Reset onboarding data when visiting this page, but preserve the selected plan
-  useEffect(() => {
-    resetOnboardingPreservingPlan();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resetOnboardingPreservingPlan]);
+  const { data: user } = trpc.viewer.me.get.useQuery();
+  const updateProfile = trpc.viewer.me.updateProfile.useMutation();
+  const createTeam = trpc.viewer.teams.create.useMutation();
+  const createEventType = trpc.viewer.eventTypesHeavy.create.useMutation();
+  const updateSchedule = trpc.viewer.availability.schedule.update.useMutation();
+  const createSchedule = trpc.viewer.availability.schedule.create.useMutation();
 
-  // If user has any team membership (pending or accepted), redirect them directly to personal onboarding
-  // This handles the case where users sign up with an invite token (membership is auto-accepted)
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [mode, setMode] = useState<AccountMode>("personal");
+  const [businessName, setBusinessName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
+
+  // Step 2: First service & working hours
+  const [serviceTitle, setServiceTitle] = useState("");
+  const [serviceDuration, setServiceDuration] = useState<number>(45);
+  const [servicePrice, setServicePrice] = useState("");
+  const [activeDays, setActiveDays] = useState<number[]>([1, 2, 3, 4, 5, 6]);
+  const [startTime, setStartTime] = useState("09:00");
+  const [endTime, setEndTime] = useState("19:00");
+
+  // Step 3: Ready
+  const [saving, setSaving] = useState(false);
+  const [copied, setCopied] = useState(false);
+
   useEffect(() => {
-    if (!isPendingMembership && hasTeamMembership) {
-      setSelectedPlan("personal");
-      startTransition(() => {
-        router.push("/onboarding/personal/settings");
+    if (user?.name && !businessName) {
+      setBusinessName(user.name);
+    }
+    if (user?.username && !slugTouched && !slug) {
+      setSlug(user.username);
+    }
+  }, [user?.name, user?.username, businessName, slug, slugTouched]);
+
+  const cleanSlug = useMemo(() => toTeamSlug(slug || businessName) || "isletmem", [slug, businessName]);
+  const hostDisplay = useMemo(() => WEBAPP_URL.replace(/^https?:\/\//, "").replace(/\/$/, ""), []);
+  const publicPath = mode === "team" ? `/team/${cleanSlug}` : `/${cleanSlug}`;
+  const fullPublicUrl = `${WEBAPP_URL.replace(/\/$/, "")}${publicPath}`;
+  const displayPublicUrl = `${hostDisplay}${publicPath}`;
+
+  const dayDefs = isTr ? DAY_DEFS_TR : DAY_DEFS_EN;
+
+  const toggleDay = (day: number) => {
+    triggerHaptic("selection");
+    setActiveDays((prev) => (prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]));
+  };
+
+  const handleStep1Submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedName = businessName.trim();
+    if (trimmedName.length < 2) {
+      showToast(t("onboarding_v2_name_required"), "error");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await updateProfile.mutateAsync({
+        name: trimmedName,
+        ...(mode === "personal" && cleanSlug !== user?.username ? { username: cleanSlug } : {}),
+        metadata: {
+          ...((user?.metadata as Record<string, unknown> | null) ?? {}),
+          accountType: mode,
+        },
       });
-    }
-  }, [isPendingMembership, hasTeamMembership, router, setSelectedPlan]);
 
-  // Plan order mapping for determining direction
-  const planOrder: Record<PlanType, number> = {
-    personal: 0,
-    team: 1,
-    organization: 2,
-  };
-
-  // Calculate animation direction synchronously
-  const getDirection = (): "up" | "down" => {
-    if (!selectedPlan || !previousPlanRef.current) return "down";
-    const previousOrder = planOrder[previousPlanRef.current];
-    const currentOrder = planOrder[selectedPlan];
-    return currentOrder > previousOrder ? "up" : "down";
-  };
-
-  const direction = getDirection();
-
-  // Update previous plan ref after render
-  useEffect(() => {
-    previousPlanRef.current = selectedPlan;
-  }, [selectedPlan]);
-
-  const handleContinue = () => {
-    if (!selectedPlan) return;
-    posthog.capture("onboarding_plan_continue_clicked", {
-      plan_type: selectedPlan,
-    });
-    startTransition(() => {
-      if (selectedPlan === "organization" || selectedPlan === "team") {
-        router.push("/onboarding/team");
-      } else if (selectedPlan === "personal") {
-        router.push("/onboarding/personal/settings");
+      if (mode === "team") {
+        const created = await createTeam.mutateAsync({
+          name: trimmedName,
+          slug: cleanSlug,
+          bookingOrder: "service",
+        });
+        if (typeof document !== "undefined" && created?.id) {
+          document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "team", teamId: created.id })}; path=/; max-age=31536000; samesite=lax`;
+        }
+      } else if (typeof document !== "undefined") {
+        document.cookie = `${WORKSPACE_COOKIE_NAME}=${serializeWorkspaceCookie({ mode: "personal" })}; path=/; max-age=31536000; samesite=lax`;
       }
-    });
-  };
 
-  const planIconByType: Record<PlanType, IconName> = {
-    personal: "user",
-    team: "users",
-    organization: "users",
-  };
-
-  const allPlans = [
-    {
-      id: "personal" as PlanType,
-      title: t("onboarding_plan_personal_title"),
-      badge: t("onboarding_plan_personal_badge"),
-      description: t("onboarding_plan_personal_description"),
-      icon: planIconByType.personal,
-      variant: "single" as const,
-      disabled: false,
-    },
-    {
-      id: "team" as PlanType,
-      title: t("onboarding_plan_team_title"),
-      badge: t("team_onboarding_plan_badge"),
-      description: t("team_onboarding_plan_desc"),
-      icon: planIconByType.team,
-      variant: "team" as const,
-      disabled: false,
-    },
-    {
-      id: "organization" as PlanType,
-      title: t("onboarding_plan_organization_title"),
-      badge: t("onboarding_plan_organization_badge"),
-      description: t("onboarding_plan_organization_description"),
-      icon: planIconByType.organization,
-      variant: "organization" as const,
-      disabled: true,
-    },
-  ];
-
-  // Only show organization plan for company emails
-  const plans = allPlans.filter((plan) => {
-    if (plan.id === "organization") {
-      return false;
+      triggerHaptic("selection");
+      setStep(2);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : t("something_went_wrong"), "error");
+    } finally {
+      setSaving(false);
     }
-    return true;
-  });
+  };
 
-  const selectedPlanData = plans.find((plan) => plan.id === selectedPlan);
+  const handleStep2Submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (activeDays.length === 0) {
+      showToast(t("onboarding_v2_select_day_required"), "error");
+      return;
+    }
 
-  // Show loading state while checking for team membership or if redirecting
-  if (isPendingMembership || hasTeamMembership) {
-    return (
-      <OnboardingLayout userEmail={userEmail}>
-        <OnboardingCard title={t("loading")} subtitle="" />
-      </OnboardingLayout>
-    );
-  }
+    setSaving(true);
+    try {
+      const schedule = buildScheduleMatrix(activeDays, startTime, endTime);
+      if (user?.defaultScheduleId) {
+        await updateSchedule.mutateAsync({
+          scheduleId: user.defaultScheduleId,
+          name: t("default_schedule_name"),
+          schedule,
+        });
+      } else {
+        await createSchedule.mutateAsync({
+          name: t("default_schedule_name"),
+          schedule,
+        });
+      }
+
+      const trimmedTitle = serviceTitle.trim();
+      if (trimmedTitle) {
+        const parsedPrice = Number(servicePrice.replace(",", "."));
+        const validPrice = Number.isFinite(parsedPrice) && parsedPrice > 0 ? parsedPrice : null;
+        await createEventType.mutateAsync({
+          title: trimmedTitle,
+          slug: toTeamSlug(trimmedTitle) || `hizmet-${serviceDuration}`,
+          length: serviceDuration,
+          metadata: validPrice
+            ? {
+                displayPrice: {
+                  amount: validPrice,
+                  currency: "TRY",
+                },
+              }
+            : undefined,
+        });
+      }
+
+      await updateProfile.mutateAsync({ completedOnboarding: true });
+      await utils.viewer.me.invalidate();
+      triggerHaptic("success");
+      setStep(3);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : t("something_went_wrong"), "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(fullPublicUrl);
+      triggerHaptic("success");
+      showToast(t("link_copied"), "success");
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      showToast(t("something_went_wrong"), "error");
+    }
+  };
+
+  const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
+    `${businessName.trim() || "rOndevu"} — ${fullPublicUrl}`
+  )}`;
 
   return (
-    <>
-      <OnboardingContinuationPrompt />
-      <OnboardingLayout userEmail={userEmail}>
-        {/* Left column - Main content */}
-        <OnboardingCard
-          title={t("onboarding_select_plan")}
-          subtitle={t("onboarding_welcome_question")}
-          footer={
-            <div className="flex w-full justify-end gap-2">
-              <Button
-                data-testid="onboarding-continue-btn"
-                color="primary"
-                className="rounded-[10px]"
-                onClick={handleContinue}
-                disabled={isPending || !selectedPlan}>
-                {isPending ? t("loading") : t("continue")}
-              </Button>
+    <OnboardingLayout userEmail={userEmail} currentStep={step} totalSteps={3}>
+      <AnimatePresence mode="wait" initial={false}>
+        {step === 1 && (
+          <m.form
+            key="step-1"
+            onSubmit={handleStep1Submit}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+            className="flex flex-col gap-5">
+            <div>
+              <h1 className="type-title-2 text-foreground">{t("onboarding_fast_step1_title")}</h1>
+              <p className="type-footnote mt-1 text-muted-foreground">{t("onboarding_fast_step1_desc")}</p>
             </div>
-          }>
-          {/* Card */}
-          <div className="relative flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-muted bg-muted p-1">
-            <div className="flex w-full flex-col items-start overflow-clip rounded-inherit">
-              {/* Plan options */}
-              <RadioAreaGroup.Group
-                value={selectedPlan ?? undefined}
-                onValueChange={(value) => {
-                  const planType = value as PlanType;
-                  setSelectedPlan(planType);
-                  posthog.capture("onboarding_plan_selected", {
-                    plan_type: planType,
-                  });
-                }}
-                className="flex w-full flex-col gap-1 rounded-[10px]">
-                {plans.map((plan) => {
-                  const isSelected = selectedPlan === plan.id;
 
+            <FluidSegmentedControl<AccountMode>
+              id="onboarding-account-mode"
+              value={mode}
+              onChange={(next) => {
+                triggerHaptic("selection");
+                setMode(next);
+              }}
+              className="grid w-full grid-cols-2"
+              options={[
+                { value: "personal", label: t("onboarding_plan_personal_title") },
+                { value: "team", label: t("onboarding_plan_team_title") },
+              ]}
+            />
+
+            <div className="grid gap-1.5">
+              <label htmlFor="onb-name" className="type-caption font-medium text-foreground">
+                {t("onboarding_fast_business_name_label")}
+              </label>
+              <Input
+                id="onb-name"
+                value={businessName}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setBusinessName(val);
+                  if (!slugTouched) {
+                    setSlug(toTeamSlug(val));
+                  }
+                }}
+                placeholder={t("onboarding_fast_business_name_placeholder")}
+                required
+              />
+            </div>
+
+            <div className="grid gap-1.5">
+              <label htmlFor="onb-slug" className="type-caption font-medium text-foreground">
+                {t("onboarding_fast_link_label")}
+              </label>
+              <div className="flex items-center overflow-hidden rounded-xl border border-border bg-background focus-within:ring-2 focus-within:ring-ring">
+                <span className="shrink-0 select-none border-r border-[var(--hairline)] bg-muted/40 px-3 py-2 font-mono text-xs text-muted-foreground">
+                  {hostDisplay}/{mode === "team" ? "team/" : ""}
+                </span>
+                <input
+                  id="onb-slug"
+                  value={slug}
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    setSlug(toTeamSlug(e.target.value));
+                  }}
+                  placeholder="isletmen"
+                  className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-xs text-foreground outline-none"
+                />
+              </div>
+            </div>
+
+            <Button type="submit" disabled={saving} className="mt-2 h-11 w-full rounded-xl">
+              {saving ? t("loading") : t("continue")}
+            </Button>
+          </m.form>
+        )}
+
+        {step === 2 && (
+          <m.form
+            key="step-2"
+            onSubmit={handleStep2Submit}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+            className="flex flex-col gap-5">
+            <div>
+              <h1 className="type-title-2 text-foreground">{t("onboarding_fast_step2_title")}</h1>
+              <p className="type-footnote mt-1 text-muted-foreground">{t("onboarding_fast_step2_desc")}</p>
+            </div>
+
+            <div className="grid gap-3 rounded-xl border border-[var(--hairline)] bg-muted/20 p-4">
+              <div className="grid gap-1.5">
+                <label htmlFor="onb-service" className="type-caption font-medium text-foreground">
+                  {t("onboarding_fast_service_name_label")}
+                </label>
+                <Input
+                  id="onb-service"
+                  value={serviceTitle}
+                  onChange={(e) => setServiceTitle(e.target.value)}
+                  placeholder={t("onboarding_fast_service_name_placeholder")}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid gap-1.5">
+                  <span className="type-caption font-medium text-foreground">{t("duration")}</span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {DURATION_OPTIONS.map((mins) => (
+                      <button
+                        key={mins}
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic("selection");
+                          setServiceDuration(mins);
+                        }}
+                        className={cn(
+                          "tactile tnum h-9 rounded-lg border text-xs font-medium transition-colors",
+                          serviceDuration === mins
+                            ? "border-foreground bg-foreground text-background"
+                            : "border-border bg-background text-muted-foreground hover:text-foreground"
+                        )}>
+                        {mins} {t("minute_timeUnit")}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid gap-1.5">
+                  <label htmlFor="onb-price" className="type-caption font-medium text-foreground">
+                    {t("onboarding_fast_price_optional")}
+                  </label>
+                  <Input
+                    id="onb-price"
+                    inputMode="decimal"
+                    value={servicePrice}
+                    onChange={(e) => setServicePrice(e.target.value)}
+                    placeholder="₺500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-3 rounded-xl border border-[var(--hairline)] bg-muted/20 p-4">
+              <span className="type-caption font-medium text-foreground">{t("availability")}</span>
+              <div className="grid grid-cols-7 gap-1">
+                {dayDefs.map((d) => {
+                  const active = activeDays.includes(d.day);
                   return (
-                    <RadioAreaGroup.Item
-                      key={plan.id}
-                      value={plan.id}
-                      disabled={plan.disabled}
-                      className={classNames(
-                        "relative flex items-center overflow-hidden rounded-[10px] border bg-default transition",
-                        isSelected ? "border-emphasis shadow-sm" : "border-subtle",
-                        plan.disabled && "cursor-not-allowed opacity-60 bg-subtle/40 select-none",
-                        "pr-12 [&>button]:right-6 [&>button]:left-auto [&>button]:mt-0 [&>button]:transform"
-                      )}
-                      classNames={{
-                        container: classNames(
-                          "flex w-full items-center gap-3 p-5 pr-12",
-                          plan.disabled && "cursor-not-allowed pointer-events-none"
-                        ),
-                      }}>
-                      <div className="flex w-full flex-col gap-1">
-                        <div className="flex flex-wrap items-center gap-1">
-                          <p className="font-semibold text-emphasis text-sm leading-4">{plan.title}</p>
-                          <Badge
-                            variant="gray"
-                            size="md"
-                            className="hidden h-4 rounded-md px-1 py-1 md:flex md:items-center">
-                            <span className="font-medium text-emphasis text-xs leading-3">{plan.badge}</span>
-                          </Badge>
-                        </div>
-                        <Badge variant="gray" size="md" className="h-4 w-fit rounded-md px-1 py-1 md:hidden">
-                          <span className="font-medium text-emphasis text-xs leading-3">{plan.badge}</span>
-                        </Badge>
-                        <p className="max-w-full font-medium text-sm text-subtle leading-[1.25]">
-                          {plan.description}
-                        </p>
-                      </div>
-                    </RadioAreaGroup.Item>
+                    <button
+                      key={d.day}
+                      type="button"
+                      onClick={() => toggleDay(d.day)}
+                      className={cn(
+                        "tactile flex h-9 items-center justify-center rounded-lg border text-xs font-medium transition-colors",
+                        active
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-border bg-background text-muted-foreground hover:text-foreground"
+                      )}>
+                      {d.label}
+                    </button>
                   );
                 })}
-              </RadioAreaGroup.Group>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <input
+                  type="time"
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                  aria-label={t("start_time")}
+                  className="tnum h-9 rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground"
+                />
+                <input
+                  type="time"
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  aria-label={t("end_time")}
+                  className="tnum h-9 rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground"
+                />
+              </div>
             </div>
-          </div>
-        </OnboardingCard>
 
-        {/* Right column - Icon display */}
-        <div className="hidden h-full w-full rounded-l-2xl border-subtle border-t border-b border-l bg-muted xl:flex xl:items-center xl:justify-center">
-          <AnimatePresence mode="wait">
-            {selectedPlanData && (
-              <PlanIcon
-                key={selectedPlan}
-                icon={selectedPlanData.icon}
-                variant={selectedPlanData.variant}
-                animationDirection={direction}
-              />
-            )}
-          </AnimatePresence>
-        </div>
-      </OnboardingLayout>
-    </>
+            <div className="mt-1 flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={saving}
+                onClick={() => setStep(1)}
+                className="h-11 rounded-xl px-4">
+                {t("back")}
+              </Button>
+              <Button type="submit" disabled={saving} className="h-11 flex-1 rounded-xl">
+                {saving ? t("loading") : t("finish")}
+              </Button>
+            </div>
+          </m.form>
+        )}
+
+        {step === 3 && (
+          <m.div
+            key="step-3"
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+            className="flex flex-col gap-5">
+            <div>
+              <h1 className="type-title-2 text-foreground">{t("onboarding_fast_step3_title")}</h1>
+              <p className="type-footnote mt-1 text-muted-foreground">{t("onboarding_fast_step3_desc")}</p>
+            </div>
+
+            <div className="flex flex-col gap-3 rounded-xl border border-[var(--hairline)] bg-muted/25 p-4">
+              <p className="truncate font-mono text-xs text-foreground">{displayPublicUrl}</p>
+              <div className="grid grid-cols-3 gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={handleCopy}>
+                  {copied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+                  {copied ? t("link_copied") : t("copy")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  render={<a href={fullPublicUrl} target="_blank" rel="noreferrer" />}>
+                  <ArrowUpRightIcon className="size-3.5" />
+                  {t("view_public_page")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  render={<a href={whatsappShareHref} target="_blank" rel="noreferrer" />}>
+                  <MessageCircleIcon className="size-3.5" />
+                  WhatsApp
+                </Button>
+              </div>
+            </div>
+
+            <Button
+              type="button"
+              onClick={() => {
+                triggerHaptic("success");
+                router.push("/bugun");
+              }}
+              className="h-11 w-full rounded-xl">
+              {t("onboarding_fast_go_to_panel")}
+            </Button>
+
+            <Link
+              href="/settings/my-account/calendars"
+              className="type-footnote mx-auto inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground">
+              <CalendarIcon className="size-3.5" aria-hidden="true" />
+              {t("onboarding_fast_connect_calendar_optional")}
+            </Link>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </OnboardingLayout>
   );
 };

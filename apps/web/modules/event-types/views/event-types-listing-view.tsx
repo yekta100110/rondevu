@@ -32,15 +32,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@rondevu/ui/components/dropdown";
+import { FluidSegmentedControl } from "@rondevu/ui/components/fluid";
 import { Label, Switch, TextField } from "@rondevu/ui/components/form";
 import { HorizontalTabs } from "@rondevu/ui/components/navigation";
 import { Skeleton } from "@rondevu/ui/components/skeleton";
 import { showToast } from "@rondevu/ui/components/toast";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
-import {
-  EventTypeEmbedButton,
-  EventTypeEmbedDialog,
-} from "@rondevu/web/modules/embed/components/EventTypeEmbed";
 import {
   CreateEventTypeDialog,
   type ProfileOption,
@@ -623,20 +620,15 @@ export const InfiniteEventTypeList = ({
                           </div>
                         </Tooltip>
                       )}
-                      {!isManagedEventType && (
-                        <Tooltip content={t("copy_link")}>
-                          <Button
-                            type="button"
-                            variant="icon"
-                            color="minimal"
-                            StartIcon="link"
-                            aria-label={t("copy_link")}
-                            onClick={() => {
-                              showToast(t("link_copied"), "success");
-                              copyToClipboard(rondevuLink);
-                            }}
-                          />
-                        </Tooltip>
+                      {!readOnly && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          color="secondary"
+                          data-testid={`event-type-edit-${type.id}`}
+                          onClick={() => router.push(`/event-types/${type.id}`)}>
+                          {t("edit")}
+                        </Button>
                       )}
                       <Dropdown modal={false}>
                         <DropdownMenuTrigger asChild data-testid={`event-type-options-${type.id}`}>
@@ -736,20 +728,6 @@ export const InfiniteEventTypeList = ({
                                 onClick={() => openDuplicateModal(type, group)}>
                                 {t("duplicate")}
                               </DropdownItem>
-                            </DropdownMenuItem>
-                          )}
-                          {!isManagedEventType && (
-                            <DropdownMenuItem className="outline-none">
-                              <EventTypeEmbedButton
-                                namespace={type.slug}
-                                as={DropdownItem}
-                                type="button"
-                                StartIcon="code"
-                                className="w-full rounded-none"
-                                embedUrl={encodeURIComponent(embedLink)}
-                                eventId={type.id}>
-                                {t("embed")}
-                              </EventTypeEmbedButton>
                             </DropdownMenuItem>
                           )}
                           {!readOnly && !isChildrenManagedEventType && (
@@ -1013,6 +991,8 @@ const InfiniteScrollMain = ({
   eventTypeGroups: GetUserEventGroupsResponse["eventTypeGroups"];
   profiles: GetUserEventGroupsResponse["profiles"];
 }) => {
+  const { t } = useLocale();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { data } = useTypedQuery(querySchema);
   const activeEventTypeGroup =
@@ -1034,12 +1014,26 @@ const InfiniteScrollMain = ({
 
   return (
     <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <FluidSegmentedControl
+          id="services-availability-tabs"
+          value="services"
+          onChange={(next) => {
+            if (next === "availability") {
+              router.push("/availability");
+            }
+          }}
+          options={[
+            { value: "services", label: t("event_types_page_title") },
+            { value: "availability", label: t("availability") },
+          ]}
+        />
+      </div>
       {scopedGroups.length > 1 && <HorizontalTabs tabs={tabs} />}
       {scopedGroups.length >= 1 && activeEventTypeGroup && (
         <InfiniteTeamsTab activeEventTypeGroup={activeEventTypeGroup} />
       )}
       {scopedGroups.length === 0 && <CreateFirstEventTypeView slug={profiles[0]?.slug ?? ""} />}
-      <EventTypeEmbedDialog />
       {searchParams?.get("dialog") === "duplicate" && <DuplicateDialog />}
     </>
   );

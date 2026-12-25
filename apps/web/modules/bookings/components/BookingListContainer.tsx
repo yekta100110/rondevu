@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchIcon } from "@coss/ui/icons";
 import dayjs from "@rondevu/dayjs";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
@@ -88,6 +89,7 @@ function BookingListInner({
   const user = useMeQuery().data;
   const setSelectedBookingUid = useBookingDetailsSheetStore((state) => state.setSelectedBookingUid);
   const [showFilters, setShowFilters] = useState(false);
+  const [quickSearch, setQuickSearch] = useState("");
 
   // Handle auto-selection for list view
   useListAutoSelector(bookings);
@@ -117,6 +119,26 @@ function BookingListInner({
     userTimeZone: user?.timeZone,
   });
 
+  const filteredData = useMemo(() => {
+    const q = quickSearch.trim().toLowerCase();
+    if (!q) return finalData;
+    const qDigits = q.replace(/\D/g, "");
+    return finalData.filter((row) => {
+      if (row.type === "separator") return true;
+      const b = row.booking;
+      const titleMatch = b.title?.toLowerCase().includes(q);
+      const attendeeMatch = b.attendees?.some((a) => {
+        if (a.name?.toLowerCase().includes(q)) return true;
+        if (a.phoneNumber && qDigits.length >= 3 && a.phoneNumber.replace(/\D/g, "").includes(qDigits)) {
+          return true;
+        }
+        return false;
+      });
+      const hostMatch = b.user?.name?.toLowerCase().includes(q);
+      return Boolean(titleMatch || attendeeMatch || hostMatch);
+    });
+  }, [finalData, quickSearch]);
+
   const getFacetedUniqueValues = useFacetedUniqueValues({
     canReadOthersBookings: permissions.canReadOthersBookings,
   });
@@ -132,7 +154,7 @@ function BookingListInner({
   }, [displayedFilterCount]);
 
   const table = useReactTable<RowData>({
-    data: finalData,
+    data: filteredData,
     columns,
     initialState: {
       columnVisibility: {
@@ -164,6 +186,21 @@ function BookingListInner({
               isActive: tab.value === currentTab,
               "data-testid": tab.dataTestId,
             }))}
+          />
+        </div>
+
+        <div className="relative min-w-[200px] flex-1 sm:max-w-[260px]">
+          <SearchIcon
+            className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={quickSearch}
+            onChange={(e) => setQuickSearch(e.target.value)}
+            placeholder={t("bookings_quick_search_placeholder")}
+            aria-label={t("search")}
+            className="h-9 w-full rounded-xl border border-[var(--hairline)] bg-card pr-3 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground/30 focus:outline-none"
           />
         </div>
 

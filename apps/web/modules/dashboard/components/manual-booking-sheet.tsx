@@ -20,6 +20,7 @@ interface ManualBookingSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultDateKey: string;
+  defaultStartTime?: string | null;
 }
 
 function defaultStartTimeHHMM(): string {
@@ -30,7 +31,12 @@ function defaultStartTimeHHMM(): string {
   return `${String(hour).padStart(2, "0")}:${String(roundedMin).padStart(2, "0")}`;
 }
 
-export function ManualBookingSheet({ open, onOpenChange, defaultDateKey }: ManualBookingSheetProps) {
+export function ManualBookingSheet({
+  open,
+  onOpenChange,
+  defaultDateKey,
+  defaultStartTime,
+}: ManualBookingSheetProps) {
   const { t } = useLocale();
   const utils = trpc.useUtils();
 
@@ -53,8 +59,8 @@ export function ManualBookingSheet({ open, onOpenChange, defaultDateKey }: Manua
   useEffect(() => {
     if (!open) return;
     setDateKey(defaultDateKey);
-    setStartTimeHHMM(defaultStartTimeHHMM());
-  }, [open, defaultDateKey]);
+    setStartTimeHHMM(defaultStartTime || defaultStartTimeHHMM());
+  }, [open, defaultDateKey, defaultStartTime]);
 
   useEffect(() => {
     if (options?.services.length && eventTypeId === null) {

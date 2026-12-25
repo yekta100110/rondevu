@@ -48,10 +48,12 @@ export function FullDayTimeline({
   data,
   selectedId,
   onSelectBooking,
+  onSelectEmptySlot,
 }: {
   data: DashboardHomeDto;
   selectedId: number | null;
   onSelectBooking: (booking: HomeBookingDto) => void;
+  onSelectEmptySlot?: (startTimeHHMM: string) => void;
 }) {
   const { t } = useLocale();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -178,6 +180,44 @@ export function FullDayTimeline({
         data-testid="no-scroll-day-timeline"
         className="relative max-h-[520px] w-full overflow-y-auto overscroll-contain rounded-xl border border-border/50 bg-background/40 select-none lg:max-h-[600px] dark:border-white/[0.06] dark:bg-[#131315]">
         <div className="relative w-full pr-3 pl-14" style={{ height: `${totalCanvasHeight}px` }}>
+          {/* Clickable 30-min empty slot hit targets */}
+          {onSelectEmptySlot &&
+            hours.slice(0, -1).map((minute) => {
+              const y = topPx(minute);
+              const firstHalf = fmtClock(minute);
+              const secondHalf = fmtClock(minute + 30);
+              return (
+                <div key={`slot-${minute}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic("light");
+                      onSelectEmptySlot(firstHalf);
+                    }}
+                    aria-label={`${t("dash_add_manual_booking")} ${firstHalf}`}
+                    className="group/slot absolute right-3 left-14 z-0 flex items-center justify-end rounded-md px-2 text-[11px] font-mono text-transparent transition-colors hover:bg-foreground/[0.04] hover:text-muted-foreground dark:hover:bg-white/[0.04]"
+                    style={{ top: `${y}px`, height: `${DAY_HOUR_HEIGHT / 2}px` }}>
+                    <span className="opacity-0 transition-opacity group-hover/slot:opacity-100">
+                      + {firstHalf}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic("light");
+                      onSelectEmptySlot(secondHalf);
+                    }}
+                    aria-label={`${t("dash_add_manual_booking")} ${secondHalf}`}
+                    className="group/slot absolute right-3 left-14 z-0 flex items-center justify-end rounded-md px-2 text-[11px] font-mono text-transparent transition-colors hover:bg-foreground/[0.04] hover:text-muted-foreground dark:hover:bg-white/[0.04]"
+                    style={{ top: `${y + DAY_HOUR_HEIGHT / 2}px`, height: `${DAY_HOUR_HEIGHT / 2}px` }}>
+                    <span className="opacity-0 transition-opacity group-hover/slot:opacity-100">
+                      + {secondHalf}
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
+
           {/* Hour & half-hour gridlines */}
           {hours.map((minute, idx) => {
             const y = topPx(minute);

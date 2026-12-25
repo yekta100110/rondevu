@@ -15,59 +15,54 @@ type OnboardingLayoutProps = {
   children: ReactNode;
 };
 
-export const OnboardingLayout = ({ userEmail, currentStep, totalSteps, children }: OnboardingLayoutProps) => {
+export const OnboardingLayout = ({
+  userEmail: _userEmail,
+  currentStep,
+  totalSteps,
+  children,
+}: OnboardingLayoutProps) => {
   const { t } = useLocale();
 
   const handleSignOut = () => {
     signOut({ callbackUrl: "/auth/logout" });
   };
 
-  // Extract children as array
+  // Single-column centered flow (max-w-[520px]); ignore legacy second-column fake browser previews.
   const childrenArray = Children.toArray(children);
-  const column1 = childrenArray[0];
-  const column2 = childrenArray[1];
+  const primaryContent = childrenArray[0];
 
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-between overflow-clip bg-background px-4 py-2 text-foreground md:px-6">
-      {/* Logo and container - centered */}
-      <div className="flex w-full flex-1 flex-col items-center justify-center gap-6">
-        <Logo className="mt-4 shrink-0" />
-        <div className="surface-elevated grid max-h-[740px] min-h-0 w-full max-w-[532px] flex-1 grid-cols-1 gap-12 overflow-auto rounded-2xl px-4 py-2 sm:px-12 sm:py-8 xl:h-[min(740px,calc(100dvh-160px))] xl:max-w-[1130px] xl:grid-cols-[40%_1fr] xl:overflow-hidden xl:pr-0 xl:pl-10">
-          {/* Column 1 - Always visible, 40% on xl+ */}
-          <div className="flex h-full min-h-0 flex-col">{column1}</div>
-          {/* Column 2 - Hidden on mobile, visible on xl+, 60% on xl+ */}
-          {column2 && (
-            <div className="hidden h-full max-h-full min-h-0 flex-col overflow-hidden xl:flex">{column2}</div>
-          )}
+    <div className="flex min-h-screen w-full flex-col items-center justify-between overflow-x-hidden bg-background px-4 py-6 text-foreground md:px-6">
+      <div className="flex w-full max-w-[520px] flex-1 flex-col items-center justify-center gap-6">
+        <Logo className="shrink-0" />
+        <div className="surface-elevated flex w-full flex-col rounded-2xl border border-[var(--hairline)] p-6 sm:p-8">
+          {primaryContent}
         </div>
       </div>
 
-      {/* Footer with progress dots and sign out */}
-      <div className="flex w-full flex-col items-center justify-center gap-3 px-10 py-5">
-        <div className="flex min-h-[6px] items-center gap-1">
+      <div className="mt-6 flex w-full max-w-[520px] flex-col items-center justify-center gap-3">
+        <div className="flex min-h-[6px] items-center gap-1.5">
           {totalSteps && totalSteps > 0 ? (
             Array.from({ length: totalSteps }, (_, i) => i + 1).map((step) => {
               const isCurrent = step === currentStep;
               const isPast = currentStep !== undefined && step < currentStep;
-              const isUpcoming = currentStep !== undefined && step > currentStep;
-
               return (
                 <div
                   key={step}
-                  className={classNames("shrink-0 rounded-full transition-all", {
-                    "h-[6px] w-[6px] bg-[var(--rondevu-text)]": isCurrent,
-                    "h-[4px] w-[4px] bg-[var(--rondevu-text-subtle)]": isPast,
-                    "h-[4px] w-[4px] bg-[var(--rondevu-text-muted)] opacity-50": isUpcoming,
+                  className={classNames("h-1.5 rounded-full transition-all", {
+                    "w-6 bg-foreground": isCurrent,
+                    "w-1.5 bg-foreground/50": isPast,
+                    "w-1.5 bg-muted-foreground/30": !isCurrent && !isPast,
                   })}
                   aria-label={`Step ${step} of ${totalSteps}`}
                 />
               );
             })
           ) : (
-            <div className="h-[6px]" aria-hidden="true" />
+            <div className="h-1.5" aria-hidden="true" />
           )}
         </div>
-        <Button onClick={handleSignOut} color="minimal" className="text-subtle h-7">
+        <Button onClick={handleSignOut} color="minimal" className="h-7 text-xs text-muted-foreground">
           {t("sign_out")}
         </Button>
       </div>

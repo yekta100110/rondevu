@@ -198,12 +198,15 @@ export function AvailabilityList({ availabilities }: AvailabilityListProps) {
           id="availability-context-tabs"
           value="schedules"
           onChange={(next) => {
-            if (next === "ooo") {
+            if (next === "services") {
+              router.push("/event-types");
+            } else if (next === "ooo") {
               router.push("/settings/my-account/out-of-office");
             }
           }}
           options={[
-            { value: "schedules", label: t("panel_availability_tab_schedules") },
+            { value: "services", label: t("event_types_page_title") },
+            { value: "schedules", label: t("availability") },
             { value: "ooo", label: t("out_of_office") },
           ]}
         />

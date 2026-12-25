@@ -26,6 +26,7 @@ import { TodaySkeleton } from "../components/skeletons";
 
 type KindFilter = "all" | LedgerEntryKind;
 type StatusFilter = "all" | LedgerEntryStatus;
+type CashTab = "movements" | "recurring";
 
 function parseKindParam(raw: string | null): KindFilter {
   if (raw === "income" || raw === "expense" || raw === "credit" || raw === "debt") return raw;
@@ -42,6 +43,7 @@ export function CashView() {
   const searchParams = useSearchParams();
   const utils = trpc.useUtils();
 
+  const [activeTab, setActiveTab] = useState<CashTab>("movements");
   const [kindFilter, setKindFilter] = useState<KindFilter>(() =>
     parseKindParam(searchParams?.get("kind") ?? null)
   );
@@ -333,36 +335,38 @@ export function CashView() {
         </div>
       </div>
 
-      {/* 4 Interactive Summary Filter Cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="cash-summary-cards">
+      {/* 4-Figure Monochrome Summary Bar */}
+      <div
+        className="grid grid-cols-2 divide-x divide-y divide-[var(--hairline)] overflow-hidden rounded-xl border border-[var(--hairline)] bg-card/80 lg:grid-cols-4 lg:divide-y-0"
+        data-testid="cash-summary-cards">
         <button
           type="button"
           onClick={() => {
             triggerHaptic("selection");
+            setActiveTab("movements");
             setKindFilter(kindFilter === "income" ? "all" : "income");
           }}
           className={cn(
-            "surface-interactive tactile flex flex-col gap-1 rounded-xl p-4 text-left",
-            kindFilter === "income" && "border-foreground/40 ring-1 ring-foreground/30"
+            "tactile flex flex-col gap-0.5 px-4 py-3 text-left transition-colors hover:bg-foreground/[0.03] dark:hover:bg-white/[0.03]",
+            kindFilter === "income" && "bg-foreground/[0.05] dark:bg-white/[0.06]"
           )}>
-          <span className="type-caption font-medium text-muted-foreground">{t("dash_cash_type_income")}</span>
-          <span className="type-kpi text-foreground">{formatLira(data.totals.income)}</span>
+          <span className="type-micro font-medium text-muted-foreground">{t("dash_cash_type_income")}</span>
+          <span className="tnum text-lg font-semibold text-foreground">{formatLira(data.totals.income)}</span>
         </button>
 
         <button
           type="button"
           onClick={() => {
             triggerHaptic("selection");
+            setActiveTab("movements");
             setKindFilter(kindFilter === "expense" ? "all" : "expense");
           }}
           className={cn(
-            "surface-interactive tactile flex flex-col gap-1 rounded-xl p-4 text-left",
-            kindFilter === "expense" && "border-foreground/40 ring-1 ring-foreground/30"
+            "tactile flex flex-col gap-0.5 px-4 py-3 text-left transition-colors hover:bg-foreground/[0.03] dark:hover:bg-white/[0.03]",
+            kindFilter === "expense" && "bg-foreground/[0.05] dark:bg-white/[0.06]"
           )}>
-          <span className="type-caption font-medium text-muted-foreground">
-            {t("dash_cash_type_expense")}
-          </span>
-          <span className="type-kpi text-destructive">
+          <span className="type-micro font-medium text-muted-foreground">{t("dash_cash_type_expense")}</span>
+          <span className="tnum text-lg font-semibold text-destructive">
             {data.totals.expense > 0 ? `-${formatLira(data.totals.expense)}` : formatLira(0)}
           </span>
         </button>
@@ -371,14 +375,19 @@ export function CashView() {
           type="button"
           onClick={() => {
             triggerHaptic("selection");
+            setActiveTab("movements");
             setKindFilter("all");
           }}
           className={cn(
-            "surface-interactive tactile flex flex-col gap-1 rounded-xl p-4 text-left",
-            kindFilter === "all" && "border-foreground/40 ring-1 ring-foreground/30"
+            "tactile flex flex-col gap-0.5 px-4 py-3 text-left transition-colors hover:bg-foreground/[0.03] dark:hover:bg-white/[0.03]",
+            kindFilter === "all" && "bg-foreground/[0.05] dark:bg-white/[0.06]"
           )}>
-          <span className="type-caption font-medium text-muted-foreground">{t("dash_kpi_net_cash")}</span>
-          <span className={cn("type-kpi", data.totals.net < 0 ? "text-destructive" : "text-foreground")}>
+          <span className="type-micro font-medium text-muted-foreground">{t("dash_kpi_net_cash")}</span>
+          <span
+            className={cn(
+              "tnum text-lg font-semibold",
+              data.totals.net < 0 ? "text-destructive" : "text-foreground"
+            )}>
             {data.totals.net < 0 ? `-${formatLira(Math.abs(data.totals.net))}` : formatLira(data.totals.net)}
           </span>
         </button>
@@ -387,301 +396,327 @@ export function CashView() {
           type="button"
           onClick={() => {
             triggerHaptic("selection");
+            setActiveTab("movements");
             setKindFilter(kindFilter === "credit" ? "all" : "credit");
           }}
           className={cn(
-            "surface-interactive tactile flex flex-col gap-1 rounded-xl p-4 text-left",
-            (kindFilter === "credit" || kindFilter === "debt") &&
-              "border-foreground/40 ring-1 ring-foreground/30"
+            "tactile flex flex-col gap-0.5 px-4 py-3 text-left transition-colors hover:bg-foreground/[0.03] dark:hover:bg-white/[0.03]",
+            (kindFilter === "credit" || kindFilter === "debt") && "bg-foreground/[0.05] dark:bg-white/[0.06]"
           )}>
-          <span className="type-caption inline-flex items-center gap-1.5 font-medium text-muted-foreground">
+          <span className="type-micro inline-flex items-center gap-1.5 font-medium text-muted-foreground">
             {t("dash_cash_open_credit")}
             {data.totals.openCredit > 0 && (
               <span className="size-1.5 rounded-full bg-[var(--signal-warn)]" aria-hidden="true" />
             )}
           </span>
-          <span className="type-kpi text-foreground">{formatLira(data.totals.openCredit)}</span>
-          <span className="type-micro tnum text-muted-foreground">
-            {t("dash_cash_open_debt")}: {formatLira(data.totals.openDebt)}
+          <span className="tnum text-lg font-semibold text-foreground">
+            {formatLira(data.totals.openCredit)}
           </span>
         </button>
       </div>
 
-      {/* Filters */}
-      <div className="surface-card flex flex-wrap items-center gap-2 rounded-xl p-3">
-        <FluidSegmentedControl
-          id="cash-kind-filter"
+      {/* 2 Clean Tabs: Kasa Hareketleri | Sabit Giderler */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <FluidSegmentedControl<CashTab>
+          id="cash-main-tabs"
           size="sm"
-          value={kindFilter}
-          onChange={setKindFilter}
+          value={activeTab}
+          onChange={setActiveTab}
           options={[
-            { value: "all", label: t("dash_cash_filter_all") },
-            { value: "income", label: t("dash_cash_type_income") },
-            { value: "expense", label: t("dash_cash_type_expense") },
-            { value: "credit", label: t("dash_credit_badge") },
-            { value: "debt", label: t("dash_cash_type_debt") },
+            { value: "movements", label: t("dash_cash_tab_movements") },
+            { value: "recurring", label: t("dash_cash_tab_recurring") },
           ]}
         />
-
-        <FluidSegmentedControl
-          id="cash-status-filter"
-          size="sm"
-          value={statusFilter}
-          onChange={setStatusFilter}
-          options={[
-            { value: "all", label: t("dash_cash_status_all") },
-            { value: "open", label: t("dash_cash_status_open") },
-            { value: "settled", label: t("dash_credit_settled") },
-          ]}
-        />
-
-        {data.categories.length > 0 && (
-          <select
-            aria-label={t("dash_cash_col_category")}
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground">
-            <option value="">{t("dash_cash_all_categories")}</option>
-            {data.categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        )}
-
-        <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          <input
-            type="date"
-            aria-label={t("dash_stats_from")}
-            value={fromDateKey}
-            onChange={(e) => setFromDateKey(e.target.value)}
-            className="h-8 rounded-lg border border-border bg-background px-2 font-mono text-xs text-foreground"
-          />
-          <span className="text-muted-foreground text-xs">–</span>
-          <input
-            type="date"
-            aria-label={t("dash_stats_to")}
-            value={toDateKey}
-            onChange={(e) => setToDateKey(e.target.value)}
-            className="h-8 rounded-lg border border-border bg-background px-2 font-mono text-xs text-foreground"
-          />
-          {(kindFilter !== "all" || statusFilter !== "all" || categoryFilter || fromDateKey || toDateKey) && (
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={() => {
-                setKindFilter("all");
-                setStatusFilter("all");
-                setCategoryFilter("");
-                setFromDateKey("");
-                setToDateKey("");
-              }}>
-              {t("clear")}
-            </Button>
-          )}
-        </div>
       </div>
 
-      {/* Category Summary Chips */}
-      {data.summaryByCategory.length > 0 && (
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          {data.summaryByCategory.slice(0, 8).map((cat) => (
-            <button
-              key={cat.category}
-              type="button"
-              onClick={() => setCategoryFilter(categoryFilter === cat.category ? "" : cat.category)}
-              className={cn(
-                "tactile flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors",
-                categoryFilter === cat.category
-                  ? "border-foreground bg-accent/40"
-                  : "border-border/70 bg-card hover:border-foreground/30 dark:border-white/[0.07] dark:bg-[#161618]"
-              )}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-medium text-xs text-foreground">{cat.category}</span>
-                <span className="font-mono text-[10px] text-muted-foreground">{cat.count}</span>
-              </div>
-              <div className="flex flex-wrap gap-x-2.5 font-mono text-[11px] tabular-nums">
-                {cat.income > 0 && <span className="text-foreground">+{formatLira(cat.income)}</span>}
-                {cat.expense > 0 && <span className="text-[#F87171]">-{formatLira(cat.expense)}</span>}
-                {cat.openCredit > 0 && <span className="text-[#F59E0B]">{formatLira(cat.openCredit)}</span>}
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
+      {activeTab === "movements" ? (
+        <>
+          {/* Filters */}
+          <div className="surface-card flex flex-wrap items-center gap-2 rounded-xl p-3">
+            <FluidSegmentedControl
+              id="cash-kind-filter"
+              size="sm"
+              value={kindFilter}
+              onChange={setKindFilter}
+              options={[
+                { value: "all", label: t("dash_cash_filter_all") },
+                { value: "income", label: t("dash_cash_type_income") },
+                { value: "expense", label: t("dash_cash_type_expense") },
+                { value: "credit", label: t("dash_credit_badge") },
+                { value: "debt", label: t("dash_cash_type_debt") },
+              ]}
+            />
 
-      {/* Entries Table */}
-      <SectionCard
-        title={t("dash_cash_entries_title")}
-        action={
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">
-            {t("dash_cash_entries_count", { count: data.entries.length })}
-          </span>
-        }>
-        {data.entries.length === 0 ? (
-          hasActiveFilter ? (
-            <PanelEmptyState
-              variant="no-results"
-              sketch="search"
-              compact
-              title={t("panel_empty_cash_filtered_title")}
-              description={t("panel_empty_cash_filtered_desc")}
-              primaryAction={
-                <Button size="sm" variant="outline" onClick={resetFilters}>
-                  {t("panel_clear_filters")}
-                </Button>
-              }
-              secondaryAction={
-                canManageFinance ? (
-                  <Button size="sm" onClick={openCreateSheet}>
-                    <PlusIcon className="size-3.5" />
-                    {t("dash_cash_add_entry")}
-                  </Button>
-                ) : undefined
-              }
-              className="border-0 bg-transparent shadow-none"
+            <FluidSegmentedControl
+              id="cash-status-filter"
+              size="sm"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: "all", label: t("dash_cash_status_all") },
+                { value: "open", label: t("dash_cash_status_open") },
+                { value: "settled", label: t("dash_credit_settled") },
+              ]}
             />
-          ) : (
-            <PanelEmptyState
-              variant="first-use"
-              sketch="cash"
-              title={t("panel_empty_cash_title")}
-              description={t("panel_empty_cash_desc")}
-              primaryAction={
-                canManageFinance ? (
-                  <Button size="sm" onClick={openCreateSheet}>
-                    <PlusIcon className="size-3.5" />
-                    {t("panel_empty_cash_cta")}
-                  </Button>
-                ) : undefined
-              }
-              secondaryAction={
+
+            {data.categories.length > 0 && (
+              <select
+                aria-label={t("dash_cash_col_category")}
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground">
+                <option value="">{t("dash_cash_all_categories")}</option>
+                {data.categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <div className="ml-auto flex flex-wrap items-center gap-1.5">
+              <input
+                type="date"
+                aria-label={t("dash_stats_from")}
+                value={fromDateKey}
+                onChange={(e) => setFromDateKey(e.target.value)}
+                className="h-8 rounded-lg border border-border bg-background px-2 font-mono text-xs text-foreground"
+              />
+              <span className="text-muted-foreground text-xs">–</span>
+              <input
+                type="date"
+                aria-label={t("dash_stats_to")}
+                value={toDateKey}
+                onChange={(e) => setToDateKey(e.target.value)}
+                className="h-8 rounded-lg border border-border bg-background px-2 font-mono text-xs text-foreground"
+              />
+              {(kindFilter !== "all" ||
+                statusFilter !== "all" ||
+                categoryFilter ||
+                fromDateKey ||
+                toDateKey) && (
                 <Button
-                  size="sm"
-                  variant="outline"
+                  size="xs"
+                  variant="ghost"
                   onClick={() => {
-                    document
-                      .getElementById("recurring-expenses-section")
-                      ?.scrollIntoView({ behavior: "smooth" });
+                    setKindFilter("all");
+                    setStatusFilter("all");
+                    setCategoryFilter("");
+                    setFromDateKey("");
+                    setToDateKey("");
                   }}>
-                  {t("dash_cash_define_recurring")}
+                  {t("clear")}
                 </Button>
-              }
-              className="border-0 bg-transparent shadow-none"
-            />
-          )
-        ) : (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("dash_cash_col_date")}</TableHead>
-                  <TableHead>{t("dash_cash_col_desc")}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t("dash_cash_col_category")}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t("dash_cash_col_type")}</TableHead>
-                  <TableHead className="text-right">{t("dash_cash_col_amount")}</TableHead>
-                  {canManageFinance && (
-                    <TableHead className="text-right">{t("dash_cash_col_action")}</TableHead>
-                  )}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.entries.map((entry) => {
-                  const isNegative = entry.kind === "expense" || entry.kind === "debt";
-                  return (
-                    <TableRow key={entry.id}>
-                      <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground tabular-nums">
-                        {dayFmt.format(new Date(`${entry.dateKey}T12:00:00Z`))}
-                      </TableCell>
-                      <TableCell className="max-w-[240px]">
-                        <span className="block truncate font-medium text-sm text-foreground">
-                          {entry.title}
-                        </span>
-                        {(entry.note || entry.clientName) && (
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {[entry.clientName, entry.note].filter(Boolean).join(" · ")}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell">
-                        <span className="text-xs text-muted-foreground">{entry.category || "—"}</span>
-                      </TableCell>
-                      <TableCell className="hidden sm:table-cell">
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "font-mono font-normal text-[11px]",
-                            entry.status === "open" && "border-[#F59E0B]/40 text-[#F59E0B]"
-                          )}>
-                          {kindLabel(entry.kind)}
-                          {entry.kind === "credit" || entry.kind === "debt"
-                            ? ` · ${entry.status === "settled" ? t("dash_credit_settled") : t("dash_cash_status_open")}`
-                            : ""}
-                        </Badge>
-                      </TableCell>
-                      <TableCell
-                        className={cn(
-                          "whitespace-nowrap text-right font-mono text-xs tabular-nums",
-                          isNegative && "text-[#F87171]"
-                        )}>
-                        {isNegative ? "-" : ""}
-                        {formatLira(entry.amount)}
-                      </TableCell>
+              )}
+            </div>
+          </div>
+
+          {/* Category Summary Chips */}
+          {data.summaryByCategory.length > 0 && (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              {data.summaryByCategory.slice(0, 8).map((cat) => (
+                <button
+                  key={cat.category}
+                  type="button"
+                  onClick={() => setCategoryFilter(categoryFilter === cat.category ? "" : cat.category)}
+                  className={cn(
+                    "tactile flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors",
+                    categoryFilter === cat.category
+                      ? "border-foreground bg-accent/40"
+                      : "border-border/70 bg-card hover:border-foreground/30 dark:border-white/[0.07] dark:bg-[#161618]"
+                  )}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-medium text-xs text-foreground">{cat.category}</span>
+                    <span className="font-mono text-[10px] text-muted-foreground">{cat.count}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-2.5 font-mono text-[11px] tabular-nums">
+                    {cat.income > 0 && <span className="text-foreground">+{formatLira(cat.income)}</span>}
+                    {cat.expense > 0 && <span className="text-[#F87171]">-{formatLira(cat.expense)}</span>}
+                    {cat.openCredit > 0 && (
+                      <span className="text-[#F59E0B]">{formatLira(cat.openCredit)}</span>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Entries Table */}
+          <SectionCard
+            title={t("dash_cash_entries_title")}
+            action={
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                {t("dash_cash_entries_count", { count: data.entries.length })}
+              </span>
+            }>
+            {data.entries.length === 0 ? (
+              hasActiveFilter ? (
+                <PanelEmptyState
+                  variant="no-results"
+                  sketch="search"
+                  compact
+                  title={t("panel_empty_cash_filtered_title")}
+                  description={t("panel_empty_cash_filtered_desc")}
+                  primaryAction={
+                    <Button size="sm" variant="outline" onClick={resetFilters}>
+                      {t("panel_clear_filters")}
+                    </Button>
+                  }
+                  secondaryAction={
+                    canManageFinance ? (
+                      <Button size="sm" onClick={openCreateSheet}>
+                        <PlusIcon className="size-3.5" />
+                        {t("dash_cash_add_entry")}
+                      </Button>
+                    ) : undefined
+                  }
+                  className="border-0 bg-transparent shadow-none"
+                />
+              ) : (
+                <PanelEmptyState
+                  variant="first-use"
+                  sketch="cash"
+                  title={t("panel_empty_cash_title")}
+                  description={t("panel_empty_cash_desc")}
+                  primaryAction={
+                    canManageFinance ? (
+                      <Button size="sm" onClick={openCreateSheet}>
+                        <PlusIcon className="size-3.5" />
+                        {t("panel_empty_cash_cta")}
+                      </Button>
+                    ) : undefined
+                  }
+                  secondaryAction={
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        document
+                          .getElementById("recurring-expenses-section")
+                          ?.scrollIntoView({ behavior: "smooth" });
+                      }}>
+                      {t("dash_cash_define_recurring")}
+                    </Button>
+                  }
+                  className="border-0 bg-transparent shadow-none"
+                />
+              )
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("dash_cash_col_date")}</TableHead>
+                      <TableHead>{t("dash_cash_col_desc")}</TableHead>
+                      <TableHead className="hidden md:table-cell">{t("dash_cash_col_category")}</TableHead>
+                      <TableHead className="hidden sm:table-cell">{t("dash_cash_col_type")}</TableHead>
+                      <TableHead className="text-right">{t("dash_cash_col_amount")}</TableHead>
                       {canManageFinance && (
-                        <TableCell className="text-right">
-                          <div className="inline-flex items-center justify-end gap-1">
-                            {(entry.kind === "credit" || entry.kind === "debt") && (
-                              <Button
-                                size="xs"
-                                variant={entry.status === "open" ? "default" : "ghost"}
-                                disabled={isMutating}
-                                onClick={() =>
-                                  settleMut.mutate({ entryId: entry.id, settled: entry.status === "open" })
-                                }>
-                                {entry.status === "open"
-                                  ? entry.kind === "credit"
-                                    ? t("dash_action_collect")
-                                    : t("dash_action_mark_paid")
-                                  : t("dash_action_reopen")}
-                              </Button>
-                            )}
-                            <Button
-                              size="icon-xs"
-                              variant="ghost"
-                              disabled={isMutating}
-                              aria-label={t("edit")}
-                              onClick={() => openEditSheet(entry)}>
-                              <PencilIcon className="size-3.5 text-muted-foreground" />
-                            </Button>
-                            <Button
-                              size="icon-xs"
-                              variant="ghost"
-                              disabled={isMutating}
-                              aria-label={t("delete")}
-                              onClick={() => deleteMut.mutate({ entryId: entry.id })}>
-                              <Trash2Icon className="size-3.5 text-muted-foreground" />
-                            </Button>
-                          </div>
-                        </TableCell>
+                        <TableHead className="text-right">{t("dash_cash_col_action")}</TableHead>
                       )}
                     </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </SectionCard>
-
-      {/* Recurring Fixed Expenses (Rent, Bills, Salaries) */}
-      <div id="recurring-expenses-section">
-        <RecurringExpensesSection
-          canViewFinance={canViewFinance}
-          canManageFinance={canManageFinance}
-          onLedgerChanged={invalidateAll}
-        />
-      </div>
+                  </TableHeader>
+                  <TableBody>
+                    {data.entries.map((entry) => {
+                      const isNegative = entry.kind === "expense" || entry.kind === "debt";
+                      return (
+                        <TableRow key={entry.id}>
+                          <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground tabular-nums">
+                            {dayFmt.format(new Date(`${entry.dateKey}T12:00:00Z`))}
+                          </TableCell>
+                          <TableCell className="max-w-[240px]">
+                            <span className="block truncate font-medium text-sm text-foreground">
+                              {entry.title}
+                            </span>
+                            {(entry.note || entry.clientName) && (
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {[entry.clientName, entry.note].filter(Boolean).join(" · ")}
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell">
+                            <span className="text-xs text-muted-foreground">{entry.category || "—"}</span>
+                          </TableCell>
+                          <TableCell className="hidden sm:table-cell">
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                "font-mono font-normal text-[11px]",
+                                entry.status === "open" && "border-[#F59E0B]/40 text-[#F59E0B]"
+                              )}>
+                              {kindLabel(entry.kind)}
+                              {entry.kind === "credit" || entry.kind === "debt"
+                                ? ` · ${entry.status === "settled" ? t("dash_credit_settled") : t("dash_cash_status_open")}`
+                                : ""}
+                            </Badge>
+                          </TableCell>
+                          <TableCell
+                            className={cn(
+                              "whitespace-nowrap text-right font-mono text-xs tabular-nums",
+                              isNegative && "text-[#F87171]"
+                            )}>
+                            {isNegative ? "-" : ""}
+                            {formatLira(entry.amount)}
+                          </TableCell>
+                          {canManageFinance && (
+                            <TableCell className="text-right">
+                              <div className="inline-flex items-center justify-end gap-1">
+                                {(entry.kind === "credit" || entry.kind === "debt") && (
+                                  <Button
+                                    size="xs"
+                                    variant={entry.status === "open" ? "default" : "ghost"}
+                                    disabled={isMutating}
+                                    onClick={() =>
+                                      settleMut.mutate({
+                                        entryId: entry.id,
+                                        settled: entry.status === "open",
+                                      })
+                                    }>
+                                    {entry.status === "open"
+                                      ? entry.kind === "credit"
+                                        ? t("dash_action_collect")
+                                        : t("dash_action_mark_paid")
+                                      : t("dash_action_reopen")}
+                                  </Button>
+                                )}
+                                <Button
+                                  size="icon-xs"
+                                  variant="ghost"
+                                  disabled={isMutating}
+                                  aria-label={t("edit")}
+                                  onClick={() => openEditSheet(entry)}>
+                                  <PencilIcon className="size-3.5 text-muted-foreground" />
+                                </Button>
+                                <Button
+                                  size="icon-xs"
+                                  variant="ghost"
+                                  disabled={isMutating}
+                                  aria-label={t("delete")}
+                                  onClick={() => deleteMut.mutate({ entryId: entry.id })}>
+                                  <Trash2Icon className="size-3.5 text-muted-foreground" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </SectionCard>
+        </>
+      ) : (
+        /* Recurring Fixed Expenses (Rent, Bills, Salaries) */
+        <div id="recurring-expenses-section">
+          <RecurringExpensesSection
+            canViewFinance={canViewFinance}
+            canManageFinance={canManageFinance}
+            onLedgerChanged={invalidateAll}
+          />
+        </div>
+      )}
 
       {/* Add / Edit Entry Sheet */}
       <FluidSheet

@@ -1,18 +1,17 @@
 "use client";
 
-import { MenuIcon } from "@coss/ui/icons";
+import { PlusIcon } from "@coss/ui/icons";
 import { useIsEmbed } from "@rondevu/embed-core/embed-iframe";
 import { useIsStandalone } from "@rondevu/lib/hooks/useIsStandalone";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
-import { FluidDrawer, ScrollEdgeBar, triggerHaptic } from "@rondevu/ui/components/fluid";
+import { ScrollEdgeBar, triggerHaptic } from "@rondevu/ui/components/fluid";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import { Wordmark } from "./components/Wordmark";
-import { KBarSearchField, KBarTrigger } from "./Kbar";
-import { MobileNavigationMoreItems } from "./navigation/Navigation";
+import { KBarTrigger } from "./Kbar";
 import { UserDropdown } from "./user-dropdown/UserDropdown";
 
 function useScrolledState(ref: React.RefObject<HTMLElement | null>, threshold = 8) {
@@ -48,6 +47,20 @@ function useScrolledState(ref: React.RefObject<HTMLElement | null>, threshold = 
   return scrolled;
 }
 
+function resolveMobileContextKey(pathname: string | null): string | null {
+  if (!pathname || pathname === "/bugun") return null;
+  if (pathname.startsWith("/bookings")) return "bookings";
+  if (pathname === "/musteriler") return "dash_nav_customers";
+  if (pathname.startsWith("/kasa")) return "dash_nav_cash";
+  if (pathname.startsWith("/indirim-yorum")) return "dash_nav_incentives_reviews";
+  if (pathname === "/istatistik") return "dash_nav_stats";
+  if (pathname.startsWith("/event-types")) return "event_types_page_title";
+  if (pathname.startsWith("/availability")) return "availability";
+  if (pathname.startsWith("/ekip")) return "team";
+  if (pathname.startsWith("/settings")) return "settings";
+  return null;
+}
+
 export function TopNavContainer() {
   const { status } = useSession();
   const isStandalone = useIsStandalone();
@@ -58,121 +71,63 @@ export function TopNavContainer() {
 function TopNav() {
   const isEmbed = useIsEmbed();
   const pathname = usePathname();
+  const router = useRouter();
   const { t } = useLocale();
   const { data: user } = useMeQuery();
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const mobileBarRef = useRef<HTMLDivElement>(null);
   const scrolled = useScrolledState(mobileBarRef);
 
-  useEffect(() => {
-    setDrawerOpen(false);
-  }, [pathname]);
-
   const isTeamMode = user?.accountMode === "team" && Boolean(user?.teamSummary);
   const activeTeamName = user?.teamSummary?.name;
+  const contextKey = resolveMobileContextKey(pathname);
+
+  const handleQuickBooking = () => {
+    triggerHaptic("light");
+    if (pathname === "/bugun") {
+      window.dispatchEvent(new CustomEvent("rondevu:quick-booking"));
+    } else {
+      router.push("/bugun?new=1");
+    }
+  };
 
   return (
-    <>
-      <div
-        ref={mobileBarRef}
-        style={isEmbed ? { display: "none" } : {}}
-        className="sticky top-0 z-40 w-full md:hidden">
-        <ScrollEdgeBar as="nav" scrolled={scrolled} className="flex h-14 w-full items-center gap-2 px-3">
+    <div
+      ref={mobileBarRef}
+      style={isEmbed ? { display: "none" } : {}}
+      className="sticky top-0 z-40 w-full md:hidden">
+      <ScrollEdgeBar as="nav" scrolled={scrolled} className="flex h-12 w-full items-center gap-2 px-3.5">
+        {contextKey ? (
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="type-callout truncate font-semibold text-foreground">{t(contextKey)}</span>
+            {isTeamMode && activeTeamName && (
+              <span className="type-micro max-w-[96px] truncate text-muted-foreground">{activeTeamName}</span>
+            )}
+          </div>
+        ) : (
+          <div className="flex min-w-0 items-center gap-2">
+            <Link
+              href="/bugun"
+              aria-label="rOndevu"
+              className="tactile flex h-9 items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Wordmark className="h-[21px] w-auto" />
+            </Link>
+            {isTeamMode && activeTeamName && (
+              <span className="type-micro max-w-[110px] truncate text-muted-foreground">
+                {activeTeamName}
+              </span>
+            )}
+          </div>
+        )}
+        <div className="ml-auto flex items-center gap-1">
           <button
             type="button"
-            aria-label={t("navigation")}
-            onClick={() => {
-              triggerHaptic("light");
-              setDrawerOpen(true);
-            }}
-            className="tactile flex size-11 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
-            <MenuIcon className="size-5 shrink-0" />
+            onClick={handleQuickBooking}
+            aria-label={t("dash_add_manual_booking")}
+            className="tactile flex size-9 items-center justify-center rounded-xl bg-foreground text-background transition-opacity hover:opacity-90 active:scale-95">
+            <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
           </button>
-          <Link
-            href="/bugun"
-            aria-label="rOndevu"
-            className="tactile flex h-10 items-center rounded-xl px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Wordmark className="h-[23px] w-auto" />
-          </Link>
-          {isTeamMode && activeTeamName && (
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic("light");
-                setDrawerOpen(true);
-              }}
-              className="tactile max-w-[104px] truncate rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground dark:bg-white/[0.06]">
-              {activeTeamName}
-            </button>
-          )}
-          <div className="ml-auto flex items-center gap-1">
-            <KBarTrigger />
-            <UserDropdown small />
-          </div>
-        </ScrollEdgeBar>
-      </div>
-
-      <FluidDrawer
-        open={drawerOpen}
-        onOpenChange={setDrawerOpen}
-        side="left"
-        title={<Wordmark className="h-[23px] w-auto" />}
-        closeLabel={t("close")}>
-        <div className="py-1">
-          <MobileNavigationMoreItems includePrimary onNavigate={() => setDrawerOpen(false)} />
-        </div>
-      </FluidDrawer>
-    </>
-  );
-}
-
-function resolveDesktopContextKey(pathname: string | null): string | null {
-  if (!pathname) return null;
-  if (pathname === "/bugun") return "dash_nav_home";
-  if (pathname.startsWith("/bookings")) return "bookings";
-  if (pathname === "/musteriler") return "dash_nav_customers";
-  if (pathname.startsWith("/indirim-yorum")) return "dash_nav_incentives_reviews";
-  if (pathname === "/istatistik") return "dash_nav_stats";
-  if (pathname.startsWith("/event-types")) return "event_types_page_title";
-  if (pathname.startsWith("/availability")) return "availability";
-  if (pathname.startsWith("/ekip")) return "team";
-  if (pathname.startsWith("/settings")) return "settings";
-  return null;
-}
-
-export function DesktopTopBarContainer() {
-  const { status } = useSession();
-  const isStandalone = useIsStandalone();
-  const isEmbed = useIsEmbed();
-  const pathname = usePathname();
-  const { t } = useLocale();
-  const { data: me } = useMeQuery();
-  const desktopBarRef = useRef<HTMLDivElement>(null);
-  const scrolled = useScrolledState(desktopBarRef);
-
-  if (status !== "authenticated" || isStandalone || isEmbed) return null;
-
-  const isTeamMode = me?.accountMode === "team" && Boolean(me?.teamSummary?.slug);
-  const contextKey = resolveDesktopContextKey(pathname);
-
-  return (
-    <div ref={desktopBarRef} className="sticky top-0 z-30 hidden md:block md:rounded-t-[14px]">
-      <ScrollEdgeBar
-        as="header"
-        scrolled={scrolled}
-        className="flex h-14 shrink-0 items-center justify-between gap-3 px-6 md:rounded-t-[14px] lg:px-8">
-        <div className="flex min-w-0 items-center gap-2">
-          {contextKey && (
-            <span className="type-footnote truncate font-medium text-muted-foreground">{t(contextKey)}</span>
-          )}
-          {isTeamMode && me?.teamSummary?.name && (
-            <span className="type-micro max-w-[160px] truncate rounded-full border border-border/70 bg-muted/40 px-2 py-0.5 text-muted-foreground">
-              {me.teamSummary.name}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <KBarSearchField />
+          <KBarTrigger />
+          <UserDropdown small />
         </div>
       </ScrollEdgeBar>
     </div>

@@ -187,316 +187,92 @@ function HomeKpiStrip({
   const { kpis, permissions } = data;
   const isTr = i18n.language.startsWith("tr");
 
-  const deltaText =
-    kpis.revenueDeltaPercent !== null
-      ? isTr
-        ? `${kpis.revenueDeltaPercent > 0 ? "+" : kpis.revenueDeltaPercent < 0 ? "-" : ""}%${Math.abs(kpis.revenueDeltaPercent)}`
-        : `${kpis.revenueDeltaPercent > 0 ? "+" : ""}${kpis.revenueDeltaPercent}%`
-      : null;
-
-  const noShowRateText =
-    kpis.noShowCount === 0
-      ? t("dash_kpi_no_show_zero")
-      : kpis.noShowRate !== null
-        ? isTr
-          ? `%${kpis.noShowRate.toFixed(1).replace(".", ",")} ${t("dash_kpi_rate_suffix")}`
-          : `${kpis.noShowRate.toFixed(1)}% ${t("dash_kpi_rate_suffix")}`
-        : "";
-
-  const completionRate =
-    kpis.bookingCount > 0 ? Math.round((kpis.completedCount / kpis.bookingCount) * 100) : null;
-
-  const occupancyPercent = kpis.occupancyPercent;
-  const bookedHoursText = (kpis.bookedMinutes / 60).toFixed(1).replace(/\.0$/, "");
-  const workingHoursText = (kpis.workingMinutes / 60).toFixed(1).replace(/\.0$/, "");
-  const occupancySubText =
+  const teamCounts = teamSchedule && data.period === "today" ? computeConfirmationCounts(teamSchedule) : null;
+  const totalCount = teamCounts ? teamCounts.all : kpis.bookingCount;
+  const pendingCount = teamCounts ? teamCounts.pending + teamCounts.called : kpis.pendingCount;
+  const freeMinutes = Math.max(0, kpis.workingMinutes - kpis.bookedMinutes);
+  const freeHoursText =
     kpis.workingMinutes > 0
-      ? t("dash_kpi_occupancy_hours", { booked: bookedHoursText, total: workingHoursText })
-      : t("dash_kpi_occupancy_no_schedule");
+      ? `${(freeMinutes / 60).toFixed(1).replace(/\.0$/, "")} ${isTr ? "sa" : "h"}`
+      : "—";
 
-  const cardClass =
-    "surface-interactive tactile group relative flex h-full min-h-[116px] flex-col justify-between overflow-hidden rounded-xl p-4 text-left";
+  const cellClass =
+    "tactile flex min-h-[44px] items-center justify-between gap-2 px-3.5 py-2 text-left transition-colors hover:bg-foreground/[0.03] dark:hover:bg-white/[0.03]";
 
-  if (teamSchedule && data.period === "today") {
-    const counts = computeConfirmationCounts(teamSchedule);
-    const confirmedTotal = counts.confirmed + counts.trusted;
-    const pendingTotal = counts.pending + counts.called;
-    const confirmPct = counts.all > 0 ? Math.round((confirmedTotal / counts.all) * 100) : 0;
+  return (
+    <div
+      data-testid={
+        teamCounts
+          ? "home-kpi-strip-team"
+          : permissions.canViewFinance
+            ? "home-kpi-strip"
+            : "home-kpi-strip-staff"
+      }
+      className="grid grid-cols-2 divide-x divide-y divide-[var(--hairline)] overflow-hidden rounded-xl border border-[var(--hairline)] bg-card/80 lg:grid-cols-4 lg:divide-y-0">
+      {/* 1. Randevu */}
+      <Link href="/bookings/upcoming" className={cellClass}>
+        <span className="type-micro truncate text-muted-foreground">{t("dash_kpi_today_bookings")}</span>
+        <span className="tnum text-sm font-semibold text-foreground">{totalCount}</span>
+      </Link>
 
-    return (
-      <div className="grid grid-cols-2 items-stretch gap-3 lg:grid-cols-4" data-testid="home-kpi-strip-team">
-        {/* 1. Bugünkü Randevular */}
-        <Link href="/istatistik" className={cardClass}>
-          <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
-            <span className="truncate">{t("dash_kpi_today_bookings")}</span>
-            <ArrowUpRightIcon
-              className="size-3.5 shrink-0 opacity-40 transition-opacity group-hover:opacity-100"
-              aria-hidden="true"
-            />
-          </span>
-          <span className="type-kpi text-foreground">{counts.all}</span>
-          <span className="tnum truncate text-xs text-muted-foreground">
-            {t("dash_kpi_staff_summary", { count: teamSchedule.staff.length })}
-            {occupancyPercent !== null ? ` · ${isTr ? `%${occupancyPercent}` : `${occupancyPercent}%`}` : ""}
-          </span>
-        </Link>
-
-        {/* 2. Teyit Tamamlanma */}
-        <Link href="/settings/my-account/voice-confirmation" className={cardClass}>
-          <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
-            <span className="truncate">{t("dash_kpi_confirmation_progress")}</span>
-            <ArrowUpRightIcon
-              className="size-3.5 shrink-0 opacity-40 transition-opacity group-hover:opacity-100"
-              aria-hidden="true"
-            />
-          </span>
-          <span className="type-kpi text-foreground">
-            {confirmedTotal} / {counts.all}
-          </span>
-          <span className="tnum truncate text-xs text-muted-foreground">
-            {counts.all > 0 ? (isTr ? `%${confirmPct}` : `${confirmPct}%`) : "—"}
-          </span>
-          <span
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border/60"
-            aria-hidden="true">
-            <span
-              className="block h-full bg-foreground/80 transition-all"
-              style={{ width: `${confirmPct}%` }}
-            />
-          </span>
-        </Link>
-
-        {/* 3. Bekleyen Teyitler (tıklayınca filtreler) */}
+      {/* 2. Onay Bekleyen (clickable filter) */}
+      {onFilterPending && teamCounts ? (
         <button
           type="button"
           onClick={() => {
             triggerHaptic("selection");
-            onFilterPending?.();
+            onFilterPending();
           }}
-          className={cardClass}>
-          <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <span className="truncate">{t("dash_kpi_pending_confirmations")}</span>
-              {pendingTotal > 0 && (
-                <span className="size-1.5 shrink-0 rounded-full bg-amber-400/90" aria-hidden="true" />
-              )}
-            </span>
-          </span>
-          <span className="type-kpi text-foreground">{pendingTotal}</span>
-          <span className="tnum truncate text-xs text-muted-foreground">
-            {counts.called > 0
-              ? t("dash_kpi_called_no_answer", { count: counts.called })
-              : pendingTotal === 0
-                ? t("dash_kpi_all_confirmed")
-                : t("confirm_status_pending")}
-          </span>
-        </button>
-
-        {/* 4. Tahmini Günlük Ciro (canViewFinance) veya Tamamlanan */}
-        {permissions.canViewFinance ? (
-          <Link href="/istatistik" className={cardClass}>
-            <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
-              <span className="truncate">{t("dash_kpi_estimated_daily_revenue")}</span>
-              <ArrowUpRightIcon
-                className="size-3.5 shrink-0 opacity-40 transition-opacity group-hover:opacity-100"
-                aria-hidden="true"
-              />
-            </span>
-            <span className="type-kpi text-foreground">
-              <CountUp
-                key={`rev-team-${data.period}-${kpis.revenue}`}
-                to={kpis.revenue}
-                format={(v) => formatLira(v)}
-              />
-            </span>
-            <span className="truncate text-xs text-muted-foreground">
-              {t("dash_kpi_from_service_prices")}
-            </span>
-          </Link>
-        ) : (
-          <Link href="/istatistik" className={cardClass}>
-            <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
-              <span className="truncate">{t("dash_kpi_completed")}</span>
-              <ArrowUpRightIcon
-                className="size-3.5 shrink-0 opacity-40 transition-opacity group-hover:opacity-100"
-                aria-hidden="true"
-              />
-            </span>
-            <span className="type-kpi text-foreground">{kpis.completedCount}</span>
-            <span className="truncate text-xs text-muted-foreground">
-              {t("dash_bookings_count", { count: kpis.bookingCount })}
-            </span>
-          </Link>
-        )}
-      </div>
-    );
-  }
-
-  if (!permissions.canViewFinance) {
-    return (
-      <div className="grid grid-cols-2 items-stretch gap-3 lg:grid-cols-4" data-testid="home-kpi-strip-staff">
-        {/* 1. Kendi Randevularım */}
-        <Link href="/istatistik" className={cardClass}>
-          <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
-            <span className="truncate">{t("dash_kpi_my_bookings")}</span>
-            <ArrowUpRightIcon
-              className="size-3.5 shrink-0 opacity-40 transition-opacity group-hover:opacity-100"
-              aria-hidden="true"
-            />
-          </span>
-          <span className="type-kpi text-foreground">{kpis.bookingCount}</span>
-          <span className="truncate text-xs text-muted-foreground">{t("dash_kpi_see_stats")}</span>
-        </Link>
-
-        {/* 2. Doluluk Oranı */}
-        <Link href="/istatistik" className={cardClass}>
-          <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
-            <span className="truncate">{t("dash_kpi_occupancy")}</span>
-            <ArrowUpRightIcon
-              className="size-3.5 shrink-0 opacity-40 transition-opacity group-hover:opacity-100"
-              aria-hidden="true"
-            />
-          </span>
-          <span className="type-kpi text-foreground">
-            {occupancyPercent !== null ? (isTr ? `%${occupancyPercent}` : `${occupancyPercent}%`) : "—"}
-          </span>
-          <span className="truncate text-xs text-muted-foreground">{occupancySubText}</span>
-          {occupancyPercent !== null && (
-            <span
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border/60"
-              aria-hidden="true">
-              <span
-                className="block h-full bg-foreground/80 transition-all"
-                style={{ width: `${Math.min(100, Math.max(0, occupancyPercent))}%` }}
-              />
-            </span>
-          )}
-        </Link>
-
-        {/* 3. Tamamlanan */}
-        <Link href="/istatistik" className={cardClass}>
-          <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
-            <span className="truncate">{t("dash_kpi_completed")}</span>
-            <ArrowUpRightIcon
-              className="size-3.5 shrink-0 opacity-40 transition-opacity group-hover:opacity-100"
-              aria-hidden="true"
-            />
-          </span>
-          <span className="type-kpi text-foreground">{kpis.completedCount}</span>
-          <span className="truncate text-xs text-muted-foreground">
-            {completionRate !== null
-              ? `${t("dash_bookings_count", { count: kpis.bookingCount })} · ${isTr ? `%${completionRate}` : `${completionRate}%`}`
-              : t("dash_bookings_count", { count: kpis.bookingCount })}
-          </span>
-        </Link>
-
-        {/* 4. Katılmadı */}
-        <Link href="/istatistik#no-show" className={cardClass}>
-          <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <span className="truncate">{t("dash_kpi_no_show")}</span>
-              {kpis.noShowCount > 0 && (
-                <span className="size-1.5 shrink-0 rounded-full bg-[var(--signal-warn)]" aria-hidden="true" />
-              )}
-            </span>
-            <ArrowUpRightIcon
-              className="size-3.5 shrink-0 opacity-40 transition-opacity group-hover:opacity-100"
-              aria-hidden="true"
-            />
-          </span>
-          <span className="type-kpi text-foreground">
-            {kpis.noShowCount > 0 ? t("dash_kpi_people_count", { count: kpis.noShowCount }) : "0"}
-          </span>
-          <span className="truncate text-xs text-muted-foreground">{noShowRateText}</span>
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid grid-cols-2 items-stretch gap-3 lg:grid-cols-4" data-testid="home-kpi-strip">
-      {/* 1. Tahmini Ciro -> /istatistik */}
-      <Link href="/istatistik" className={cardClass}>
-        <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
-          <span className="truncate">{t("dash_kpi_expected_revenue")}</span>
-          <ArrowUpRightIcon
-            className="size-3.5 shrink-0 opacity-40 transition-opacity group-hover:opacity-100"
-            aria-hidden="true"
-          />
-        </span>
-        <span className="type-kpi text-foreground">
-          <CountUp
-            key={`rev-${data.period}-${kpis.revenue}`}
-            to={kpis.revenue}
-            format={(v) => formatLira(v)}
-          />
-        </span>
-        <span className="truncate text-xs text-muted-foreground">
-          {t("dash_bookings_count", { count: kpis.bookingCount })}
-          {deltaText ? ` · ${deltaText}` : ""}
-        </span>
-      </Link>
-
-      {/* 2. Doluluk Oranı -> /istatistik */}
-      <Link href="/istatistik" className={cardClass}>
-        <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
-          <span className="truncate">{t("dash_kpi_occupancy")}</span>
-          <ArrowUpRightIcon
-            className="size-3.5 shrink-0 opacity-40 transition-opacity group-hover:opacity-100"
-            aria-hidden="true"
-          />
-        </span>
-        <span className="type-kpi text-foreground">
-          {occupancyPercent !== null ? (isTr ? `%${occupancyPercent}` : `${occupancyPercent}%`) : "—"}
-        </span>
-        <span className="truncate text-xs text-muted-foreground">{occupancySubText}</span>
-        {occupancyPercent !== null && (
-          <span
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border/60"
-            aria-hidden="true">
-            <span
-              className="block h-full bg-foreground/80 transition-all"
-              style={{ width: `${Math.min(100, Math.max(0, occupancyPercent))}%` }}
-            />
-          </span>
-        )}
-      </Link>
-
-      {/* 3. Tamamlanan -> /istatistik */}
-      <Link href="/istatistik" className={cardClass}>
-        <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
-          <span className="truncate">{t("dash_kpi_completed")}</span>
-          <ArrowUpRightIcon
-            className="size-3.5 shrink-0 opacity-40 transition-opacity group-hover:opacity-100"
-            aria-hidden="true"
-          />
-        </span>
-        <span className="type-kpi text-foreground">{kpis.completedCount}</span>
-        <span className="truncate text-xs text-muted-foreground">
-          {completionRate !== null
-            ? `${t("dash_bookings_count", { count: kpis.bookingCount })} · ${isTr ? `%${completionRate}` : `${completionRate}%`}`
-            : t("dash_bookings_count", { count: kpis.bookingCount })}
-        </span>
-      </Link>
-
-      {/* 4. Bekleyen Teyit / Sesli Teyit -> /settings/my-account/voice-confirmation */}
-      <Link href="/settings/my-account/voice-confirmation" className={cardClass}>
-        <span className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
+          className={cellClass}>
           <span className="inline-flex min-w-0 items-center gap-1.5">
-            <span className="truncate">{t("dash_kpi_pending_confirmations")}</span>
-            {kpis.pendingCount > 0 && (
-              <span className="size-1.5 shrink-0 rounded-full bg-amber-400/90" aria-hidden="true" />
+            {pendingCount > 0 && (
+              <span className="size-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
             )}
+            <span className="type-micro truncate text-muted-foreground">
+              {t("dash_kpi_pending_confirmations")}
+            </span>
           </span>
-          <ArrowUpRightIcon
-            className="size-3.5 shrink-0 opacity-40 transition-opacity group-hover:opacity-100"
-            aria-hidden="true"
-          />
-        </span>
-        <span className="type-kpi text-foreground">{kpis.pendingCount}</span>
-        <span className="truncate text-xs text-muted-foreground">
-          {kpis.noShowCount > 0 ? noShowRateText : t("voice_settings_title")}
-        </span>
+          <span className="tnum text-sm font-semibold text-foreground">{pendingCount}</span>
+        </button>
+      ) : (
+        <Link href="/bookings/unconfirmed" className={cellClass}>
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            {pendingCount > 0 && (
+              <span className="size-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
+            )}
+            <span className="type-micro truncate text-muted-foreground">
+              {t("dash_kpi_pending_confirmations")}
+            </span>
+          </span>
+          <span className="tnum text-sm font-semibold text-foreground">{pendingCount}</span>
+        </Link>
+      )}
+
+      {/* 3. Tahmini Ciro (or Tamamlanan for restricted STAFF) */}
+      {permissions.canViewFinance ? (
+        <Link href="/kasa" className={cellClass}>
+          <span className="type-micro truncate text-muted-foreground">
+            {teamCounts ? t("dash_kpi_estimated_daily_revenue") : t("dash_kpi_expected_revenue")}
+          </span>
+          <span className="tnum text-sm font-semibold text-foreground">
+            <CountUp
+              key={`rev-${data.period}-${kpis.revenue}`}
+              to={kpis.revenue}
+              format={(v) => formatLira(v)}
+            />
+          </span>
+        </Link>
+      ) : (
+        <Link href="/istatistik" className={cellClass}>
+          <span className="type-micro truncate text-muted-foreground">{t("dash_kpi_completed")}</span>
+          <span className="tnum text-sm font-semibold text-foreground">{kpis.completedCount}</span>
+        </Link>
+      )}
+
+      {/* 4. Boş Saat */}
+      <Link href="/availability" className={cellClass}>
+        <span className="type-micro truncate text-muted-foreground">{t("dash_kpi_free_hours")}</span>
+        <span className="tnum text-sm font-semibold text-foreground">{freeHoursText}</span>
       </Link>
     </div>
   );
@@ -996,6 +772,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [manualBookingOpen, setManualBookingOpen] = useState(false);
+  const [manualStartTime, setManualStartTime] = useState<string | null>(null);
   const [callingBookingId, setCallingBookingId] = useState<number | null>(null);
   const [undoBanner, setUndoBanner] = useState<{
     message: string;
@@ -1007,10 +784,20 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
   }, [urlPeriod]);
 
   useEffect(() => {
-    if (searchParams?.get("manual") === "1") {
+    if (searchParams?.get("manual") === "1" || searchParams?.get("new") === "1") {
+      setManualStartTime(null);
       setManualBookingOpen(true);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    const onQuickBooking = () => {
+      setManualStartTime(null);
+      setManualBookingOpen(true);
+    };
+    window.addEventListener("rondevu:quick-booking", onQuickBooking);
+    return () => window.removeEventListener("rondevu:quick-booking", onQuickBooking);
+  }, []);
 
   useEffect(() => {
     if (!undoBanner) return;
@@ -1559,6 +1346,10 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
                       data={data}
                       selectedId={selectedBooking?.id ?? null}
                       onSelectBooking={handleSelectBooking}
+                      onSelectEmptySlot={(startTime) => {
+                        setManualStartTime(startTime);
+                        setManualBookingOpen(true);
+                      }}
                     />
                   )}
                   {period === "week" && (
@@ -1675,8 +1466,12 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
       )}
       <ManualBookingSheet
         open={manualBookingOpen}
-        onOpenChange={setManualBookingOpen}
+        onOpenChange={(open) => {
+          setManualBookingOpen(open);
+          if (!open) setManualStartTime(null);
+        }}
         defaultDateKey={selectedDateKey ?? effectiveTeamDateKey}
+        defaultStartTime={manualStartTime}
       />
     </div>
   );

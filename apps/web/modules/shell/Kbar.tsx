@@ -63,6 +63,13 @@ const STATIC_ACTIONS: ActionConfig[] = [
     href: "/musteriler",
   },
   {
+    id: "cash",
+    name: "dash_nav_cash",
+    groupKey: "shell_group_workspace",
+    meta: "/kasa",
+    href: "/kasa",
+  },
+  {
     id: "incentives-reviews",
     name: "dash_nav_incentives_reviews",
     groupKey: "shell_group_workspace",

@@ -8,6 +8,7 @@ import { Textarea } from "@coss/ui/components/textarea";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
+  CalendarIcon,
   CheckIcon,
   ChevronUpIcon,
   ClockIcon,
@@ -545,10 +546,32 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
     }
   }, [includedDates, selectedDateStr]);
 
+  const [showMobileCalendar, setShowMobileCalendar] = useState(false);
+
   const daySlots = useMemo(() => {
     if (!selectedDateStr) return [];
     return (slots[selectedDateStr] ?? []).filter((slot) => !slot.away);
   }, [slots, selectedDateStr]);
+
+  const groupedDaySlots = useMemo(() => {
+    const groups: { key: "morning" | "afternoon" | "evening"; label: string; items: typeof daySlots }[] = [
+      { key: "morning", label: t("book_slot_group_morning"), items: [] },
+      { key: "afternoon", label: t("book_slot_group_afternoon"), items: [] },
+      { key: "evening", label: t("book_slot_group_evening"), items: [] },
+    ];
+    const hourFmt = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      hour12: false,
+      timeZone,
+    });
+    for (const slot of daySlots) {
+      const hour = Number.parseInt(hourFmt.format(new Date(slot.time)), 10);
+      if (hour < 12) groups[0].items.push(slot);
+      else if (hour < 17) groups[1].items.push(slot);
+      else groups[2].items.push(slot);
+    }
+    return groups.filter((g) => g.items.length > 0);
+  }, [daySlots, timeZone, t]);
 
   const selectedDayjs = useMemo(() => (selectedDateStr ? dayjs(selectedDateStr) : null), [selectedDateStr]);
   const todayMinDate = useMemo(() => dayjs().startOf("day").toDate(), []);
@@ -1016,7 +1039,97 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                       key="step-time"
                       {...paneMotion}
                       className="grid md:grid-cols-[296px_minmax(0,1fr)]">
-                      <div className="border-b p-4 md:border-r md:border-b-0">
+                      {/* Mobile 7-day horizontal thumb date strip + optional month calendar */}
+                      <div className="border-b p-3.5 md:hidden">
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <span className="type-caption font-medium text-foreground">
+                            {selectedDateHeading}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic("selection");
+                              setShowMobileCalendar((prev) => !prev);
+                            }}
+                            className="tactile inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground">
+                            <CalendarIcon className="size-3.5" aria-hidden="true" />
+                            {showMobileCalendar ? t("close") : t("calendar")}
+                          </button>
+                        </div>
+
+                        {!showMobileCalendar && includedDates.length > 0 && (
+                          <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+                            {includedDates.slice(0, 14).map((dateKey) => {
+                              const d = new Date(`${dateKey}T12:00:00`);
+                              const active = selectedDateStr === dateKey;
+                              const wd = d.toLocaleDateString(locale, { weekday: "short" });
+                              const dayNum = d.getDate();
+                              return (
+                                <button
+                                  key={dateKey}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => {
+                                    triggerHaptic("selection");
+                                    setSelectedDateStr((prev) => {
+                                      if (prev === dateKey) return prev;
+                                      setSelectedSlotIso(null);
+                                      return dateKey;
+                                    });
+                                  }}
+                                  className={cn(
+                                    "tactile flex min-h-[54px] min-w-[54px] shrink-0 flex-col items-center justify-center rounded-xl border px-2 transition-colors",
+                                    active
+                                      ? "border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-fg)]"
+                                      : "border-border bg-card text-foreground hover:border-[var(--brand)]/60"
+                                  )}>
+                                  <span
+                                    className={cn(
+                                      "text-[10px] font-medium uppercase",
+                                      active ? "opacity-85" : "text-muted-foreground"
+                                    )}>
+                                    {wd}
+                                  </span>
+                                  <span className="tnum text-sm font-semibold">{dayNum}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {showMobileCalendar && (
+                          <div className="pt-2">
+                            <DatePicker
+                              weekStart={1}
+                              locale={locale}
+                              isCompact
+                              showNoAvailabilityDialog={false}
+                              minDate={todayMinDate}
+                              browsingDate={browsingMonth}
+                              selected={selectedDayjs}
+                              slots={slots}
+                              includedDates={includedDates}
+                              isLoading={scheduleQuery.isPending}
+                              onMonthChange={(nextMonth) => {
+                                setBrowsingMonth(nextMonth.startOf("month"));
+                                setSelectedSlotIso(null);
+                              }}
+                              onChange={(nextDay) => {
+                                const nextStr = nextDay ? nextDay.format("YYYY-MM-DD") : null;
+                                setSelectedDateStr((prev) => {
+                                  if (prev === nextStr) return prev;
+                                  setSelectedSlotIso(null);
+                                  return nextStr;
+                                });
+                                setShowMobileCalendar(false);
+                              }}
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Desktop full month calendar */}
+                      <div className="hidden border-r p-4 md:block">
                         <DatePicker
                           weekStart={1}
                           locale={locale}
@@ -1045,7 +1158,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
 
                       <div className="flex flex-col justify-between gap-4 p-4 sm:p-6">
                         <div className="grid content-start gap-3">
-                          <div className="flex items-baseline justify-between gap-2">
+                          <div className="hidden items-baseline justify-between gap-2 md:flex">
                             <p className="font-medium text-sm">{selectedDateHeading}</p>
                             <span className="font-mono text-[11px] text-muted-foreground">{timeZone}</span>
                           </div>
@@ -1053,49 +1166,60 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                           {scheduleQuery.isPending ? (
                             <div className="grid grid-cols-3 gap-2">
                               {Array.from({ length: 9 }, (_, i) => (
-                                <div key={i} className="h-10 animate-pulse rounded-md border bg-muted/40" />
+                                <div key={i} className="h-11 animate-pulse rounded-md border bg-muted/40" />
                               ))}
                             </div>
-                          ) : daySlots.length > 0 ? (
+                          ) : groupedDaySlots.length > 0 ? (
                             <LayoutGroup id="public-slot-grid">
-                              <div className="grid max-h-[320px] grid-cols-3 gap-2 overflow-y-auto pr-0.5">
-                                {daySlots.map((slot, idx) => {
-                                  const active = selectedSlotIso === slot.time;
-                                  return (
-                                    <m.button
-                                      key={slot.time}
-                                      type="button"
-                                      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
-                                      animate={{ opacity: 1, y: 0 }}
-                                      transition={
-                                        reducedMotion
-                                          ? REDUCED_TRANSITION
-                                          : { ...SPRINGS.snappy, delay: Math.min(idx * 0.012, 0.16) }
-                                      }
-                                      aria-pressed={active}
-                                      onClick={() => {
-                                        triggerHaptic("selection");
-                                        setSelectedSlotIso(slot.time);
-                                      }}
-                                      className={cn(
-                                        "tactile relative h-10 rounded-md border font-mono text-sm tabular-nums transition-colors",
-                                        active
-                                          ? "border-[var(--brand)] text-[var(--brand-fg)]"
-                                          : "hover:border-[var(--brand)]/60"
-                                      )}>
-                                      {active && (
-                                        <m.span
-                                          layoutId="team-slot-pill"
-                                          className="absolute inset-0 rounded-[5px] bg-[var(--brand)]"
-                                          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
-                                        />
-                                      )}
-                                      <span className="relative">
-                                        {formatSlotTime(slot.time, locale, timeZone)}
-                                      </span>
-                                    </m.button>
-                                  );
-                                })}
+                              <div className="grid max-h-[340px] gap-3.5 overflow-y-auto pr-0.5">
+                                {groupedDaySlots.map((group) => (
+                                  <div key={group.key} className="grid gap-1.5">
+                                    <span className="type-micro font-medium text-muted-foreground">
+                                      {group.label}
+                                    </span>
+                                    <div className="grid grid-cols-3 gap-2">
+                                      {group.items.map((slot, idx) => {
+                                        const active = selectedSlotIso === slot.time;
+                                        return (
+                                          <m.button
+                                            key={slot.time}
+                                            type="button"
+                                            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={
+                                              reducedMotion
+                                                ? REDUCED_TRANSITION
+                                                : { ...SPRINGS.snappy, delay: Math.min(idx * 0.01, 0.12) }
+                                            }
+                                            aria-pressed={active}
+                                            onClick={() => {
+                                              triggerHaptic("selection");
+                                              setSelectedSlotIso(slot.time);
+                                            }}
+                                            className={cn(
+                                              "tactile relative min-h-[44px] rounded-lg border font-mono text-sm tabular-nums transition-colors",
+                                              active
+                                                ? "border-[var(--brand)] text-[var(--brand-fg)]"
+                                                : "hover:border-[var(--brand)]/60"
+                                            )}>
+                                            {active && (
+                                              <m.span
+                                                layoutId="team-slot-pill"
+                                                className="absolute inset-0 rounded-[7px] bg-[var(--brand)]"
+                                                transition={
+                                                  reducedMotion ? REDUCED_TRANSITION : SPRINGS.default
+                                                }
+                                              />
+                                            )}
+                                            <span className="relative">
+                                              {formatSlotTime(slot.time, locale, timeZone)}
+                                            </span>
+                                          </m.button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                ))}
                               </div>
                             </LayoutGroup>
                           ) : (

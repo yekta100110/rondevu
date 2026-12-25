@@ -89,19 +89,16 @@ export function PublicPagePill({ url, collapsed }: { url: string; collapsed: boo
   return (
     <div
       className={classNames(
-        "sidebar-workspace-card flex h-9 items-center gap-1.5 rounded-[10px] px-2.5",
+        "sidebar-workspace-card flex h-9 items-center gap-1 rounded-[10px] pl-2.5 pr-1.5",
         "bg-foreground/[0.035] ring-1 ring-black/[0.06]",
         "dark:bg-white/[0.035] dark:ring-white/[0.07]"
       )}>
-      <span className="type-micro min-w-0 flex-1 truncate text-muted-foreground" title={shortUrl}>
-        {shortUrl}
-      </span>
       <Tooltip side="top" content={t("copy_public_page_link")}>
         <button
           type="button"
           onClick={handleCopy}
           aria-label={t("copy_public_page_link")}
-          className="tactile flex size-6 shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors touch-manipulation hover:bg-foreground/[0.06] hover:text-foreground active:scale-95 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/[0.08]">
+          className="tactile flex min-w-0 flex-1 items-center gap-1.5 rounded-[7px] py-1 text-left text-muted-foreground transition-colors touch-manipulation hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
           <AnimatePresence mode="wait" initial={false}>
             {copied ? (
               <m.span
@@ -110,7 +107,7 @@ export function PublicPagePill({ url, collapsed }: { url: string; collapsed: boo
                 animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
                 exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
                 transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
-                className="flex items-center justify-center text-foreground">
+                className="flex shrink-0 items-center justify-center text-foreground">
                 <CheckIcon className="size-3.5" aria-hidden="true" />
               </m.span>
             ) : (
@@ -120,11 +117,14 @@ export function PublicPagePill({ url, collapsed }: { url: string; collapsed: boo
                 animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
                 exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
                 transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
-                className="flex items-center justify-center">
+                className="flex shrink-0 items-center justify-center">
                 <CopyIcon className="size-3.5" aria-hidden="true" />
               </m.span>
             )}
           </AnimatePresence>
+          <span className="type-micro min-w-0 flex-1 truncate" title={shortUrl}>
+            {copied ? t("link_copied") : shortUrl}
+          </span>
         </button>
       </Tooltip>
       <Tooltip side="top" content={t("shell_open_public_page")}>

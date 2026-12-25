@@ -27,8 +27,8 @@ import { NavigationItem } from "./navigation/NavigationItem";
 import { UserDropdown } from "./user-dropdown/UserDropdown";
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = "rondevu-sidebar-collapsed";
-const SIDEBAR_WIDTH_EXPANDED = 248;
-const SIDEBAR_WIDTH_COLLAPSED = 64;
+const SIDEBAR_WIDTH_EXPANDED = 228;
+const SIDEBAR_WIDTH_COLLAPSED = 60;
 
 const SETTINGS_NAV_ITEM: NavigationItemType = {
   name: "settings",
@@ -180,6 +180,15 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
                 <PanelLeftOpenIcon className="size-4 shrink-0" aria-hidden="true" />
               </button>
             </Tooltip>
+          </div>
+        )}
+
+        {!collapsed && isTeamMode && me?.teamSummary?.name && (
+          <div className="px-3.5 pb-1">
+            <div className="flex items-center justify-between gap-2 rounded-[8px] border border-[var(--hairline)] bg-foreground/[0.03] px-2.5 py-1.5 dark:bg-white/[0.03]">
+              <span className="type-micro truncate font-medium text-foreground">{me.teamSummary.name}</span>
+              <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+            </div>
           </div>
         )}
 
