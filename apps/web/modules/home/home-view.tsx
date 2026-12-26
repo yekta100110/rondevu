@@ -1,13 +1,13 @@
 "use client";
 
 import type { PlanContactConfig } from "@rondevu/lib/planContactConfig";
+import { FeatureTour } from "./components/FeatureTour";
 import { Hero } from "./components/Hero";
 import { MarketingFooter } from "./components/MarketingFooter";
 import { MarketingHeader } from "./components/MarketingHeader";
 import { MotionProvider, Reveal } from "./components/motion";
 import { PricingPlans, signupHref } from "./components/Pricing";
-import { ProductChapters } from "./components/ProductChapters";
-import { ClosingBand, Faq } from "./components/Sections";
+import { Closing, Faq, Flow } from "./components/Sections";
 import { homeContent } from "./home-content";
 import { homeTranslations, type Locale } from "./i18n/home-translations";
 
@@ -22,6 +22,7 @@ export function HomeView({ isLoggedIn = false, initialContact, initialLocale }: 
   const c = homeContent[locale];
   const t = homeTranslations[locale];
   const pricingHref = locale === "en" ? "/en/pricing" : "/pricing";
+  // Every "Get started" lands on the plan picker first; the plan card then opens signup.
   const planPickerHref = "#fiyat";
 
   return (
@@ -30,37 +31,32 @@ export function HomeView({ isLoggedIn = false, initialContact, initialLocale }: 
         <MarketingHeader locale={locale} isLoggedIn={isLoggedIn} ctaHref={planPickerHref} />
 
         <main>
-          <Hero content={c} locale={locale} ctaHref={planPickerHref} />
-          <ProductChapters content={c.chapters} />
+          <Hero content={c} ctaHref={planPickerHref} />
+          <FeatureTour content={c.features} locale={locale} />
+          <Flow content={c.how} />
 
           <section
             id="fiyat"
-            className="scroll-mt-20 border-[var(--hairline)] border-t"
+            className="mx-auto max-w-6xl scroll-mt-24 px-4 py-20 sm:px-6 lg:py-28"
             aria-labelledby="fiyat-title">
-            <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
-              <Reveal onView className="mb-10 grid max-w-2xl gap-3">
-                <h2 id="fiyat-title" className="type-title-1 text-foreground">
-                  {c.pricing.title}
-                </h2>
-                <p className="type-body text-muted-foreground sm:text-lg">{c.pricing.subtitle}</p>
-              </Reveal>
-              <PricingPlans
-                content={c.pricing}
-                prices={t.pricing}
-                features={c.pricing.included}
-                chooseHref={signupHref}
-                headingId="home-plan"
-                detailHref={pricingHref}
-              />
-            </div>
+            <Reveal onView className="mb-12 grid max-w-2xl gap-4">
+              <h2 id="fiyat-title" className="type-title-1">
+                {c.pricing.title}
+              </h2>
+              <p className="type-body text-muted-foreground sm:text-lg">{c.pricing.subtitle}</p>
+            </Reveal>
+            <PricingPlans
+              content={c.pricing}
+              prices={t.pricing}
+              features={c.pricing.included}
+              chooseHref={signupHref}
+              headingId="home-plan"
+              detailHref={pricingHref}
+            />
           </section>
 
           <Faq content={c.faq} />
-          <ClosingBand
-            content={c.closing}
-            ctaHref={planPickerHref}
-            whatsappNumber={initialContact?.whatsapp}
-          />
+          <Closing content={c.cta} pricingHref={pricingHref} ctaHref={planPickerHref} />
         </main>
 
         <MarketingFooter locale={locale} initialContact={initialContact} />

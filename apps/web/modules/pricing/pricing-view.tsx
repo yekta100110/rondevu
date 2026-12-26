@@ -98,7 +98,12 @@ export function PricingView({ isLoggedIn = false, initialContact, initialLocale 
           </section>
 
           <Faq content={c.faq} />
-          <ClosingBand content={c.closing} ctaHref="#planlar" whatsappNumber={initialContact?.whatsapp} />
+          <ClosingBand
+            content={c.cta}
+            ctaHref="#planlar"
+            pricingHref={isEn ? "/plan-bilgi?lang=en" : "/plan-bilgi"}
+            whatsappNumber={initialContact?.whatsapp}
+          />
         </main>
 
         <MarketingFooter locale={locale} initialContact={initialContact} />
