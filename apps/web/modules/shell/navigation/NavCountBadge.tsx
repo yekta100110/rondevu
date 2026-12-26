@@ -26,3 +26,17 @@ export function UnreadReviewsCountBadge() {
   if (count <= 0) return null;
   return <span className="tnum text-[11px] font-medium text-muted-foreground">{count}</span>;
 }
+
+export function PendingWaitlistOffersBadge() {
+  const { data } = trpc.viewer.waitlist.getStats.useQuery(undefined, {
+    staleTime: 30_000,
+  });
+  const count = data?.offeredEntries ?? 0;
+  if (count <= 0) return null;
+  return (
+    <span className="tnum inline-flex items-center gap-1 text-[11px] font-medium text-amber-500">
+      <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+      {count}
+    </span>
+  );
+}

@@ -103,6 +103,7 @@ const OFFER_SELECT = {
   entry: {
     select: {
       id: true,
+      publicToken: true,
       customerName: true,
       customerPhone: true,
       customerEmail: true,
@@ -200,6 +201,7 @@ export interface OfferWithSlotContext {
   } | null;
   entry: {
     id: number;
+    publicToken?: string;
     customerName: string;
     customerPhone: string;
     customerEmail: string | null;
@@ -1267,6 +1269,7 @@ const OFFER_WITH_SLOT_CONTEXT_SELECT = {
   entry: {
     select: {
       id: true,
+      publicToken: true,
       customerName: true,
       customerPhone: true,
       customerEmail: true,

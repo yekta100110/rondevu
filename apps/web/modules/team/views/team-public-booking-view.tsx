@@ -66,6 +66,8 @@ import {
   ReviewsTriggerPill,
   StaffRatingBadge,
 } from "@rondevu/web/modules/reviews/ReviewsDrawer";
+import { OpenSlotAnnouncementCard } from "@rondevu/web/modules/waitlist/components/OpenSlotAnnouncementCard";
+import { WaitlistJoinSheet } from "@rondevu/web/modules/waitlist/components/WaitlistJoinSheet";
 import { AnimatePresence, domMax, LayoutGroup, LazyMotion, m } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -479,6 +481,38 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const sendCodeMutation = trpc.viewer.auth.sendVerifyEmailCode.useMutation();
   const verifyCodeMutation = trpc.viewer.auth.verifyCodeUnAuthenticated.useMutation();
 
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [waitlistDateYmd, setWaitlistDateYmd] = useState<string | null>(null);
+  const [waitlistServiceId, setWaitlistServiceId] = useState<number | null>(null);
+
+  const waitlistConfigQuery = trpc.viewer.waitlist.getPublicConfig.useQuery(
+    { teamId: team.id },
+    { staleTime: 60_000 }
+  );
+  const publicAnnouncementsQuery = trpc.viewer.waitlist.listPublicAnnouncements.useQuery(
+    { teamId: team.id },
+    { enabled: Boolean(waitlistConfigQuery.data?.allowPublicAnnouncement), staleTime: 30_000 }
+  );
+  const waitlistEnabled = Boolean(waitlistConfigQuery.data?.enabled);
+  const publicAnnouncements = publicAnnouncementsQuery.data ?? [];
+  const waitlistServices = useMemo(
+    () =>
+      team.services.map((s) => ({
+        id: s.id,
+        title: s.title,
+        length: s.length,
+      })),
+    [team.services]
+  );
+  const waitlistStaff = useMemo(
+    () =>
+      team.staff.map((m) => ({
+        id: m.id,
+        name: m.name || "",
+      })),
+    [team.staff]
+  );
+
   const selectedServiceConfig = selectedService ? bookingConfig?.services?.[selectedService.id] : undefined;
   const confirmationChannel = selectedServiceConfig?.confirmationChannel ?? "email";
   const isPhoneConfirmation = confirmationChannel === "phone";
@@ -832,6 +866,23 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
 
         <BusinessPhotoShowcase photos={teamGalleryPhotos} businessName={team.name} />
 
+        {publicAnnouncements.length > 0 && (
+          <section className="grid min-w-0 gap-3" aria-label={t("waitlist_announcement_title")}>
+            {publicAnnouncements.map((announcement) => (
+              <OpenSlotAnnouncementCard
+                key={announcement.publicToken}
+                announcement={announcement}
+                requirePhoneOtp={waitlistConfigQuery.data?.requirePhoneOtp ?? true}
+                onNotifySimilar={() => {
+                  setWaitlistServiceId(announcement.eventTypeId);
+                  setWaitlistDateYmd(null);
+                  setWaitlistOpen(true);
+                }}
+              />
+            ))}
+          </section>
+        )}
+
         {isEmptyCatalog ? (
           <section className="surface-card rounded-2xl px-6 py-12 text-center">
             <p className="type-title-3 text-foreground">{t("team_public_empty_title")}</p>
@@ -1048,12 +1099,53 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                                 ))}
                               </div>
                             </LayoutGroup>
+                          ) : waitlistEnabled ? (
+                            <div className="surface-card my-2 grid gap-3 rounded-2xl p-5 text-center">
+                              <div className="grid gap-1">
+                                <p className="type-callout font-semibold text-foreground">
+                                  {t("waitlist_full_day_title")}
+                                </p>
+                                <p className="type-footnote text-muted-foreground">
+                                  {t("waitlist_full_day_subtitle")}
+                                </p>
+                              </div>
+                              <BrandButton
+                                type="button"
+                                onClick={() => {
+                                  triggerHaptic("selection");
+                                  setWaitlistServiceId(selectedService.id);
+                                  setWaitlistDateYmd(selectedDateStr);
+                                  setWaitlistOpen(true);
+                                }}
+                                className="min-h-[44px] w-full">
+                                {t("waitlist_join_day_cta")}
+                              </BrandButton>
+                            </div>
                           ) : (
                             <p className="py-6 text-muted-foreground text-sm">
                               {includedDates.length === 0
                                 ? t("team_no_slots_in_month")
                                 : t("team_no_slots_on_day")}
                             </p>
+                          )}
+                          {waitlistEnabled && (
+                            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-3">
+                              <span className="type-caption text-muted-foreground">
+                                {t("waitlist_general_prompt")}
+                              </span>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  triggerHaptic("selection");
+                                  setWaitlistServiceId(selectedService.id);
+                                  setWaitlistDateYmd(null);
+                                  setWaitlistOpen(true);
+                                }}>
+                                {t("waitlist_join_cta")}
+                              </Button>
+                            </div>
                           )}
                         </div>
                       </div>
@@ -1499,6 +1591,21 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
         initialStaffUserId={reviewsStaffId}
         businessName={team.name}
       />
+      {waitlistEnabled && (
+        <WaitlistJoinSheet
+          open={waitlistOpen}
+          onOpenChange={setWaitlistOpen}
+          businessName={team.name}
+          teamId={team.id}
+          services={waitlistServices}
+          staffOptions={waitlistStaff}
+          initialEventTypeId={waitlistServiceId ?? selectedService?.id ?? null}
+          initialStaffUserId={selectedStaff && selectedStaff !== "any" ? selectedStaff.id : null}
+          initialDateYmd={waitlistDateYmd}
+          offerTimeoutMinutes={waitlistConfigQuery.data?.offerTimeoutMinutes ?? 10}
+          requirePhoneOtp={waitlistConfigQuery.data?.requirePhoneOtp ?? true}
+        />
+      )}
       <Toaster position="top-center" />
     </div>
   );

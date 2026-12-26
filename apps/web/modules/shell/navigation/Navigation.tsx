@@ -14,7 +14,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { UnconfirmedCountBadge, UnreadReviewsCountBadge } from "./NavCountBadge";
+import { PendingWaitlistOffersBadge, UnconfirmedCountBadge, UnreadReviewsCountBadge } from "./NavCountBadge";
 import type { NavigationItemType } from "./NavigationItem";
 import { MobileNavigationItem, NavigationItem } from "./NavigationItem";
 
@@ -47,6 +47,16 @@ const getNavigationItems = ({
     group: "workspace",
     badge: <UnconfirmedCountBadge />,
     isCurrent: ({ pathname }) => pathname?.startsWith("/bookings") ?? false,
+  },
+  {
+    name: "nav_waitlist",
+    href: "/sira",
+    icon: "bell",
+    group: "workspace",
+    moreOnMobile: true,
+    badge: <PendingWaitlistOffersBadge />,
+    isCurrent: ({ pathname }) =>
+      (pathname?.startsWith("/sira") || pathname?.startsWith("/waitlist")) ?? false,
   },
   {
     name: "dash_nav_customers",

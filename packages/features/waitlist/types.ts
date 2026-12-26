@@ -150,7 +150,9 @@ export interface WaitlistSlotDto {
 
 export interface PublicWaitlistOfferDetailsDto {
   token: string;
+  entryPublicToken?: string;
   status: WaitlistOfferStatus;
+  sentAt?: string;
   expiresAt: string;
   isExpired: boolean;
   canRespond: boolean;
@@ -162,6 +164,13 @@ export interface PublicWaitlistOfferDetailsDto {
   timeZone: string;
   customerName: string;
   bookingUid: string | null;
+}
+
+export interface PublicWaitlistConfigDto {
+  enabled: boolean;
+  offerTimeoutMinutes: number;
+  requirePhoneOtp: boolean;
+  allowPublicAnnouncement: boolean;
 }
 
 export interface PublicWaitlistAnnouncementDto {
@@ -176,6 +185,14 @@ export interface PublicWaitlistAnnouncementDto {
   timeZone: string;
   announcementNote: string | null;
   announcedAt: string | null;
+}
+
+export interface PublicWaitlistAnnouncementDetailDto {
+  status: "ANNOUNCED" | "FILLED" | "EXPIRED" | "CANCELLED" | "NOT_FOUND";
+  announcement: PublicWaitlistAnnouncementDto | null;
+  ownerUserId: number | null;
+  teamId: number | null;
+  requirePhoneOtp: boolean;
 }
 
 export interface OpenManualWaitlistSlotInput {

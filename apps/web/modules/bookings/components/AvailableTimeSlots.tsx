@@ -1,24 +1,28 @@
-import { useCallback, useMemo, useRef } from "react";
-
+import { Button } from "@coss/ui/components/button";
 import dayjs from "@rondevu/dayjs";
+import { useBookerStoreContext } from "@rondevu/features/bookings/Booker/BookerStoreProvider";
+import { getQueryParam } from "@rondevu/features/bookings/Booker/utils/query-param";
+import { BRAND_BUTTON_CLASS } from "@rondevu/features/bookings/components/brandScope";
+import type { BookerEvent } from "@rondevu/features/bookings/types";
+import { PUBLIC_INVALIDATE_AVAILABLE_SLOTS_ON_BOOKING_FORM } from "@rondevu/lib/constants";
+import { useLocale } from "@rondevu/lib/hooks/useLocale";
+import { localStorage } from "@rondevu/lib/webstorage";
+import { BookerLayouts } from "@rondevu/prisma/zod-utils";
+import { trpc } from "@rondevu/trpc/react";
+import classNames from "@rondevu/ui/classNames";
+import { triggerHaptic } from "@rondevu/ui/components/fluid";
 import {
   AvailableTimes,
   AvailableTimesSkeleton,
 } from "@rondevu/web/modules/bookings/components/AvailableTimes";
-import { useBookerStoreContext } from "@rondevu/features/bookings/Booker/BookerStoreProvider";
-import type { IUseBookingLoadingStates } from "../hooks/useBookings";
-import type { BookerEvent } from "@rondevu/features/bookings/types";
-import type { Slot } from "~/schedules/lib/types";
-import { useNonEmptyScheduleDays } from "@rondevu/web/modules/schedules/hooks/useNonEmptyScheduleDays";
-import { useSlotsForAvailableDates } from "@rondevu/web/modules/schedules/hooks/useSlotsForDate";
-import { PUBLIC_INVALIDATE_AVAILABLE_SLOTS_ON_BOOKING_FORM } from "@rondevu/lib/constants";
-import { localStorage } from "@rondevu/lib/webstorage";
-import { BookerLayouts } from "@rondevu/prisma/zod-utils";
-import classNames from "@rondevu/ui/classNames";
-
 import { AvailableTimesHeader } from "@rondevu/web/modules/bookings/components/AvailableTimesHeader";
 import type { useScheduleForEventReturnType } from "@rondevu/web/modules/schedules/hooks/useEvent";
-import { getQueryParam } from "@rondevu/features/bookings/Booker/utils/query-param";
+import { useNonEmptyScheduleDays } from "@rondevu/web/modules/schedules/hooks/useNonEmptyScheduleDays";
+import { useSlotsForAvailableDates } from "@rondevu/web/modules/schedules/hooks/useSlotsForDate";
+import { WaitlistJoinSheet } from "@rondevu/web/modules/waitlist/components/WaitlistJoinSheet";
+import { useCallback, useMemo, useRef, useState } from "react";
+import type { Slot } from "~/schedules/lib/types";
+import type { IUseBookingLoadingStates } from "../hooks/useBookings";
 
 type AvailableTimeSlotsProps = {
   extraDays?: number;
@@ -28,7 +32,13 @@ type AvailableTimeSlotsProps = {
   seatsPerTimeSlot?: number | null;
   showAvailableSeatsCount?: boolean | null;
   event: {
-    data?: Pick<BookerEvent, "length" | "bookingFields" | "price" | "currency" | "metadata"> | null;
+    data?:
+      | (Pick<BookerEvent, "length" | "bookingFields" | "price" | "currency" | "metadata"> & {
+          id?: number;
+          title?: string;
+          owner?: { name?: string | null } | null;
+        })
+      | null;
   };
   customClassNames?: {
     availableTimeSlotsContainer?: string;
@@ -189,6 +199,18 @@ export const AvailableTimeSlots = ({
     [overlayCalendarToggled, onTimeSelect, seatsPerTimeSlot, skipConfirmStep, toggleConfirmButton]
   );
 
+  const { t } = useLocale();
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [waitlistDateYmd, setWaitlistDateYmd] = useState<string | null>(null);
+  const eventData = props.event?.data;
+  const eventTypeId = eventData?.id ?? null;
+
+  const waitlistConfigQuery = trpc.viewer.waitlist.getPublicConfig.useQuery(
+    { eventTypeId },
+    { enabled: Boolean(eventTypeId), staleTime: 60_000 }
+  );
+  const waitlistEnabled = Boolean(waitlistConfigQuery.data?.enabled);
+
   return (
     <>
       <div
@@ -238,25 +260,76 @@ export const AvailableTimeSlots = ({
           slotsPerDay.length > 0 &&
           slotsPerDay.map((slots) => (
             <div key={slots.date} className="no-scrollbar overflow-x-hidden! h-full w-full overflow-y-auto">
-              <AvailableTimes
-                className={customClassNames?.availableTimeSlotsContainer}
-                customClassNames={customClassNames?.availableTimes}
-                showTimeFormatToggle={!isColumnView}
-                onTimeSelect={onTimeSelect}
-                onTentativeTimeSelect={onTentativeTimeSelect}
-                unavailableTimeSlots={unavailableTimeSlots}
-                slots={slots.slots}
-                showAvailableSeatsCount={showAvailableSeatsCount}
-                skipConfirmStep={skipConfirmStep}
-                seatsPerTimeSlot={seatsPerTimeSlot}
-                handleSlotClick={handleSlotClick}
-                confirmButtonDisabled={confirmButtonDisabled}
-                confirmStepClassNames={confirmStepClassNames}
-                {...props}
-              />
+              {slots.slots.length === 0 && waitlistEnabled ? (
+                <div className="surface-card grid gap-3 rounded-2xl p-5 text-center">
+                  <div className="grid gap-1">
+                    <p className="type-callout font-semibold text-foreground">
+                      {t("waitlist_full_day_title")}
+                    </p>
+                    <p className="type-footnote text-muted-foreground">{t("waitlist_full_day_subtitle")}</p>
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic("selection");
+                      setWaitlistDateYmd(slots.date);
+                      setWaitlistOpen(true);
+                    }}
+                    className={classNames("min-h-[44px] w-full border-transparent", BRAND_BUTTON_CLASS)}>
+                    {t("waitlist_join_day_cta")}
+                  </Button>
+                </div>
+              ) : (
+                <AvailableTimes
+                  className={customClassNames?.availableTimeSlotsContainer}
+                  customClassNames={customClassNames?.availableTimes}
+                  showTimeFormatToggle={!isColumnView}
+                  onTimeSelect={onTimeSelect}
+                  onTentativeTimeSelect={onTentativeTimeSelect}
+                  unavailableTimeSlots={unavailableTimeSlots}
+                  slots={slots.slots}
+                  showAvailableSeatsCount={showAvailableSeatsCount}
+                  skipConfirmStep={skipConfirmStep}
+                  seatsPerTimeSlot={seatsPerTimeSlot}
+                  handleSlotClick={handleSlotClick}
+                  confirmButtonDisabled={confirmButtonDisabled}
+                  confirmStepClassNames={confirmStepClassNames}
+                  {...props}
+                />
+              )}
             </div>
           ))}
       </div>
+
+      {!isLoading && waitlistEnabled && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-3">
+          <span className="type-caption text-muted-foreground">{t("waitlist_general_prompt")}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              triggerHaptic("selection");
+              setWaitlistDateYmd(null);
+              setWaitlistOpen(true);
+            }}>
+            {t("waitlist_join_cta")}
+          </Button>
+        </div>
+      )}
+
+      {waitlistEnabled && eventData && eventData.id && (
+        <WaitlistJoinSheet
+          open={waitlistOpen}
+          onOpenChange={setWaitlistOpen}
+          businessName={eventData.owner?.name || eventData.title || ""}
+          services={[{ id: eventData.id, title: eventData.title || "", length: eventData.length }]}
+          initialEventTypeId={eventData.id}
+          initialDateYmd={waitlistDateYmd}
+          offerTimeoutMinutes={waitlistConfigQuery.data?.offerTimeoutMinutes ?? 10}
+          requirePhoneOtp={waitlistConfigQuery.data?.requirePhoneOtp ?? true}
+        />
+      )}
     </>
   );
 };

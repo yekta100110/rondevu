@@ -278,6 +278,24 @@ function HomeKpiStrip({
   );
 }
 
+function LiveWaitlistOfferStrip() {
+  const { t } = useLocale();
+  const { data } = trpc.viewer.waitlist.getStats.useQuery(undefined, { staleTime: 30_000 });
+  const pendingCount = data?.offeredEntries ?? 0;
+  if (pendingCount <= 0) return null;
+  return (
+    <Link
+      href="/sira"
+      className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-foreground/[0.03] sm:px-4">
+      <span className="inline-flex items-center gap-2">
+        <span className="size-2 rounded-full bg-amber-500" aria-hidden="true" />
+        <span className="tnum">{t("panel_waitlist_today_banner", { count: pendingCount })}</span>
+      </span>
+      <span className="text-muted-foreground">→</span>
+    </Link>
+  );
+}
+
 function HomeAppointmentDetail({
   booking,
   dayBookings,
@@ -1273,6 +1291,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
             teamSchedule={showTeamScheduleMode ? teamSchedule : null}
             onFilterPending={() => setConfirmFilter((prev) => (prev === "pending" ? "all" : "pending"))}
           />
+          <LiveWaitlistOfferStrip />
 
           {/* Team Confirmation Filter Strip */}
           {showTeamScheduleMode && confirmationCounts && (

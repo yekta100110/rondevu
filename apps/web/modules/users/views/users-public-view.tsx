@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@coss/ui/components/button";
 import { ArrowRightIcon, ClockIcon, MapPinIcon } from "@coss/ui/icons";
 import { getHumanReadableLocationValue } from "@rondevu/app-store/locations";
 import {
@@ -24,6 +25,8 @@ import { BookingCoverBanner, getCoverAvatarClass } from "@rondevu/web/modules/ga
 import { BusinessPhotoShowcase } from "@rondevu/web/modules/gallery/BusinessPhotoShowcase";
 import { ServiceCoverThumbnail } from "@rondevu/web/modules/gallery/ServicePhotoShowcase";
 import { ReviewsDrawer, ReviewsTriggerPill } from "@rondevu/web/modules/reviews/ReviewsDrawer";
+import { OpenSlotAnnouncementCard } from "@rondevu/web/modules/waitlist/components/OpenSlotAnnouncementCard";
+import { WaitlistJoinSheet } from "@rondevu/web/modules/waitlist/components/WaitlistJoinSheet";
 import type { getServerSideProps } from "@server/lib/[user]/getServerSideProps";
 import classNames from "classnames";
 import type { InferGetServerSidePropsType } from "next";
@@ -71,6 +74,32 @@ export function UserPage(props: PageProps) {
     { username: profile.username ?? "" },
     { enabled: Boolean(profile.username) && !entity.considerUnpublished }
   );
+
+  const firstEventTypeId = eventTypes[0]?.id ?? null;
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [waitlistInitialServiceId, setWaitlistInitialServiceId] = useState<number | null>(null);
+
+  const waitlistConfigQuery = trpc.viewer.waitlist.getPublicConfig.useQuery(
+    { eventTypeId: firstEventTypeId },
+    { enabled: Boolean(firstEventTypeId) && !entity.considerUnpublished, staleTime: 60_000 }
+  );
+  const publicAnnouncementsQuery = trpc.viewer.waitlist.listPublicAnnouncements.useQuery(
+    { eventTypeId: firstEventTypeId },
+    {
+      enabled:
+        Boolean(firstEventTypeId) &&
+        !entity.considerUnpublished &&
+        Boolean(waitlistConfigQuery.data?.allowPublicAnnouncement),
+      staleTime: 30_000,
+    }
+  );
+  const publicAnnouncements = publicAnnouncementsQuery.data ?? [];
+  const waitlistEnabled = Boolean(waitlistConfigQuery.data?.enabled);
+  const waitlistServices = eventTypes.map((et) => ({
+    id: et.id,
+    title: et.title,
+    length: et.length,
+  }));
 
   if (entity.considerUnpublished) {
     return (
@@ -156,6 +185,24 @@ export function UserPage(props: PageProps) {
             </Reveal>
           )}
 
+          {publicAnnouncements.length > 0 && (
+            <Reveal delay={0.04} className="min-w-0">
+              <section className="grid min-w-0 gap-3" aria-label={t("waitlist_announcement_title")}>
+                {publicAnnouncements.map((announcement) => (
+                  <OpenSlotAnnouncementCard
+                    key={announcement.publicToken}
+                    announcement={announcement}
+                    requirePhoneOtp={waitlistConfigQuery.data?.requirePhoneOtp ?? true}
+                    onNotifySimilar={() => {
+                      setWaitlistInitialServiceId(announcement.eventTypeId);
+                      setWaitlistOpen(true);
+                    }}
+                  />
+                ))}
+              </section>
+            </Reveal>
+          )}
+
           {!isEventListEmpty && (
             <Reveal delay={0.06} className="min-w-0">
               <section
@@ -214,6 +261,24 @@ export function UserPage(props: PageProps) {
                     </Link>
                   );
                 })}
+                {waitlistEnabled && (
+                  <div className="mt-2 flex flex-col items-start justify-between gap-2.5 border-t border-[var(--hairline)] pt-4 sm:flex-row sm:items-center">
+                    <span className="type-footnote text-muted-foreground">
+                      {t("waitlist_general_prompt")}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        triggerHaptic("selection");
+                        setWaitlistInitialServiceId(firstEventTypeId);
+                        setWaitlistOpen(true);
+                      }}>
+                      {t("waitlist_join_cta")}
+                    </Button>
+                  </div>
+                )}
               </section>
             </Reveal>
           )}
@@ -229,6 +294,17 @@ export function UserPage(props: PageProps) {
             businessName={profile.name || profile.username}
           />
         ) : null}
+        {waitlistEnabled && (
+          <WaitlistJoinSheet
+            open={waitlistOpen}
+            onOpenChange={setWaitlistOpen}
+            businessName={profile.name || profile.username || ""}
+            services={waitlistServices}
+            initialEventTypeId={waitlistInitialServiceId}
+            offerTimeoutMinutes={waitlistConfigQuery.data?.offerTimeoutMinutes ?? 10}
+            requirePhoneOtp={waitlistConfigQuery.data?.requirePhoneOtp ?? true}
+          />
+        )}
         <Toaster position="bottom-right" />
       </div>
     </>

@@ -49,7 +49,9 @@ import type {
 import type {
   CreateWaitlistEntryInput,
   OpenManualWaitlistSlotInput,
+  PublicWaitlistAnnouncementDetailDto,
   PublicWaitlistAnnouncementDto,
+  PublicWaitlistConfigDto,
   PublicWaitlistOfferDetailsDto,
   UpdateWaitlistSettingsInput,
   WaitlistCascadeOutcome,
@@ -1016,10 +1018,12 @@ export class WaitlistService {
 
     return {
       token: offer.token,
+      entryPublicToken: offer.entry.publicToken,
       status:
         isExpired && offer.status === WaitlistOfferStatus.PENDING
           ? WaitlistOfferStatus.EXPIRED
           : offer.status,
+      sentAt: offer.sentAt.toISOString(),
       expiresAt: offer.expiresAt.toISOString(),
       isExpired,
       canRespond,
@@ -1375,6 +1379,120 @@ export class WaitlistService {
     summary.expiredSlotsMarked = cleanup.expiredSlots;
 
     return summary;
+  }
+
+  async getPublicConfig(params: {
+    ownerUserId?: number | null;
+    teamId?: number | null;
+    eventTypeId?: number | null;
+  }): Promise<PublicWaitlistConfigDto> {
+    let scope: WaitlistScope;
+    if (params.eventTypeId) {
+      const et = await this.repository.findEventTypeContext(params.eventTypeId);
+      if (!et) {
+        return {
+          enabled: false,
+          offerTimeoutMinutes: DEFAULT_WAITLIST_SETTINGS.offerTimeoutMinutes,
+          requirePhoneOtp: DEFAULT_WAITLIST_SETTINGS.requirePhoneOtp,
+          allowPublicAnnouncement: false,
+        };
+      }
+      scope = resolveScopeFromIds(et.userId, et.teamId);
+    } else if (params.teamId || params.ownerUserId) {
+      scope = resolveScopeFromIds(params.ownerUserId ?? null, params.teamId ?? null);
+    } else {
+      return {
+        enabled: false,
+        offerTimeoutMinutes: DEFAULT_WAITLIST_SETTINGS.offerTimeoutMinutes,
+        requirePhoneOtp: DEFAULT_WAITLIST_SETTINGS.requirePhoneOtp,
+        allowPublicAnnouncement: false,
+      };
+    }
+
+    const row = await this.repository.findSettings(scope);
+    const settings = toSettingsDto(row, scope);
+    return {
+      enabled: settings.enabled,
+      offerTimeoutMinutes: settings.offerTimeoutMinutes,
+      requirePhoneOtp: settings.requirePhoneOtp,
+      allowPublicAnnouncement: settings.allowPublicAnnouncement,
+    };
+  }
+
+  async getPublicAnnouncementByToken(publicToken: string): Promise<PublicWaitlistAnnouncementDetailDto> {
+    const slot = await this.repository.findSlotByPublicToken(publicToken);
+    if (!slot || !slot.isPublicAnnouncement) {
+      return {
+        status: "NOT_FOUND",
+        announcement: null,
+        ownerUserId: null,
+        teamId: null,
+        requirePhoneOtp: true,
+      };
+    }
+
+    const now = this.getNow();
+    const scope = resolveScopeFromIds(slot.ownerUserId, slot.teamId);
+    const settings = toSettingsDto(await this.repository.findSettings(scope), scope);
+
+    const announcement: PublicWaitlistAnnouncementDto = {
+      publicToken: slot.publicToken,
+      eventTypeId: slot.eventTypeId,
+      serviceTitle: slot.eventType.title,
+      businessName: resolveBusinessName(slot),
+      staffUserId: slot.staffUserId,
+      staffName: slot.staffUser?.name || slot.staffUser?.username || null,
+      startTime: slot.startTime.toISOString(),
+      endTime: slot.endTime.toISOString(),
+      timeZone: slot.timeZone,
+      announcementNote: slot.announcementNote,
+      announcedAt: slot.announcedAt ? slot.announcedAt.toISOString() : null,
+    };
+
+    if (slot.status === WaitlistSlotStatus.FILLED) {
+      return {
+        status: "FILLED",
+        announcement,
+        ownerUserId: slot.ownerUserId,
+        teamId: slot.teamId,
+        requirePhoneOtp: settings.requirePhoneOtp,
+      };
+    }
+    if (slot.status === WaitlistSlotStatus.CANCELLED) {
+      return {
+        status: "CANCELLED",
+        announcement,
+        ownerUserId: slot.ownerUserId,
+        teamId: slot.teamId,
+        requirePhoneOtp: settings.requirePhoneOtp,
+      };
+    }
+    if (slot.status === WaitlistSlotStatus.EXPIRED || slot.startTime.getTime() <= now.getTime()) {
+      return {
+        status: "EXPIRED",
+        announcement,
+        ownerUserId: slot.ownerUserId,
+        teamId: slot.teamId,
+        requirePhoneOtp: settings.requirePhoneOtp,
+      };
+    }
+    if (slot.status !== WaitlistSlotStatus.ANNOUNCED || slot.activeOfferId !== null) {
+      return {
+        status: "FILLED",
+        announcement,
+        ownerUserId: slot.ownerUserId,
+        teamId: slot.teamId,
+        requirePhoneOtp: settings.requirePhoneOtp,
+      };
+    }
+
+    return {
+      status: "ANNOUNCED",
+      announcement,
+      ownerUserId: slot.ownerUserId,
+      teamId: slot.teamId,
+      requirePhoneOtp: settings.requirePhoneOtp,
+    };
   }
 
   async listPublicAnnouncements(params: {

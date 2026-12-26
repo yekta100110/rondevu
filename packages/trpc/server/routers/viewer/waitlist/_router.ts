@@ -262,6 +262,22 @@ export const waitlistRouter = router({
   }),
 
   // --- Public Customer Flows ---
+  getPublicConfig: publicProcedure.input(ZListPublicAnnouncementsSchema).query(async ({ input }) => {
+    try {
+      return await getWaitlistService().getPublicConfig(input);
+    } catch (err) {
+      toTrpcError(err);
+    }
+  }),
+
+  getPublicAnnouncement: publicProcedure.input(ZTokenSchema).query(async ({ input }) => {
+    try {
+      return await getWaitlistService().getPublicAnnouncementByToken(input.token);
+    } catch (err) {
+      toTrpcError(err);
+    }
+  }),
+
   createEntry: publicProcedure.input(ZCreateEntrySchema).mutation(async ({ input }) => {
     try {
       return await getWaitlistService().createEntry(input);
