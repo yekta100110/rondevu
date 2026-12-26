@@ -382,9 +382,9 @@ export function LiveProductStage({
             </AnimatePresence>
           </div>
 
-          <div className="mt-4 flex items-center justify-between border-white/[0.07] border-t pt-3 font-mono text-[11px] text-white/45">
-            <span className="truncate">{content.host.url}</span>
-            <span className="shrink-0">{content.bookingCard.smsNote}</span>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-white/[0.07] border-t pt-3 font-mono text-[11px] text-white/45">
+            <span className="shrink-0 whitespace-nowrap">{content.host.url}</span>
+            <span>{content.bookingCard.smsNote}</span>
           </div>
         </div>
 
