@@ -42,6 +42,7 @@ import { getEventName, updateHostInEventName } from "@rondevu/features/eventtype
 import { getFullName } from "@rondevu/features/form-builder/utils";
 import type { HashedLinkService } from "@rondevu/features/hashedLink/lib/service/HashedLinkService";
 import { getNoShowPolicyService } from "@rondevu/features/noShow/di/NoShowPolicyService.container";
+import { notifyWaitlistBookingFreedSafe } from "@rondevu/features/waitlist/services/WaitlistService";
 import { ProfileRepository } from "@rondevu/features/profile/repositories/ProfileRepository";
 import tasker from "@rondevu/features/tasker";
 import { handleAnalyticsEvents } from "@rondevu/features/tasker/tasks/analytics/handleAnalyticsEvents";
@@ -2786,6 +2787,19 @@ export class RegularBookingService implements IBookingService {
           await bookingEventHandler.onBookingRescheduled({
             payload: bookingRescheduledPayload,
           });
+          if (
+            !isDryRun &&
+            originalRescheduledBooking.startTime.getTime() !== booking.startTime.getTime()
+          ) {
+            await notifyWaitlistBookingFreedSafe({
+              source: "RESCHEDULE",
+              sourceBookingId: originalRescheduledBooking.id,
+              eventTypeId: originalRescheduledBooking.eventTypeId,
+              staffUserId: originalRescheduledBooking.userId ?? organizerUser.id,
+              startTime: originalRescheduledBooking.startTime,
+              endTime: originalRescheduledBooking.endTime,
+            });
+          }
         } else {
           await bookingEventHandler.onBookingCreated({
             payload: bookingCreatedPayload,

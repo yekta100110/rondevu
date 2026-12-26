@@ -6180,5 +6180,13 @@
   "onboarding_fast_connect_calendar_optional": "Connect Google Calendar now (optional)",
   "book_slot_group_morning": "Morning",
   "book_slot_group_afternoon": "Afternoon",
-  "book_slot_group_evening": "Evening"
+  "book_slot_group_evening": "Evening",
+  "waitlist_title": "Waitlist & Open Slot Announcements",
+  "waitlist_join_cta": "Join Waitlist",
+  "waitlist_offer_accept": "Confirm Appointment",
+  "waitlist_offer_decline": "Decline & Pass to Next",
+  "waitlist_offer_expired": "This offer has expired.",
+  "waitlist_offer_confirmed": "Your appointment is confirmed and added to the calendar.",
+  "waitlist_announcement_title": "Newly Available Slots",
+  "waitlist_announcement_claim": "Claim This Slot"
 }

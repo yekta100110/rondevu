@@ -33,6 +33,7 @@ import { teamsRbacRouter } from "./teamsRbac/_router";
 import { travelSchedulesRouter } from "./travelSchedules/_router";
 import { userAdminRouter } from "./users/_router";
 import { voiceConfirmationRouter } from "./voiceConfirmation/_router";
+import { waitlistRouter } from "./waitlist/_router";
 import { webhookRouter } from "./webhook/_router";
 
 export const viewerRouter = router({
@@ -71,4 +72,5 @@ export const viewerRouter = router({
   travelSchedules: travelSchedulesRouter,
   voiceConfirmation: voiceConfirmationRouter,
   noShowPolicy: noShowPolicyRouter,
+  waitlist: waitlistRouter,
 });

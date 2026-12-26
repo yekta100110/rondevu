@@ -42,4 +42,5 @@ export const ENDPOINTS = [
   "phoneNumber",
   "voiceConfirmation",
   "noShowPolicy",
+  "waitlist",
 ] as const;

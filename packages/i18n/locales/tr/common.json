@@ -6180,5 +6180,13 @@
   "onboarding_fast_connect_calendar_optional": "Şimdi Google Takvim bağla (isteğe bağlı)",
   "book_slot_group_morning": "Sabah",
   "book_slot_group_afternoon": "Öğle",
-  "book_slot_group_evening": "Akşam"
+  "book_slot_group_evening": "Akşam",
+  "waitlist_title": "Bekleme Listesi ve Boşalan Randevu Duyurusu",
+  "waitlist_join_cta": "Sıraya Gir",
+  "waitlist_offer_accept": "Randevuyu Onayla",
+  "waitlist_offer_decline": "Reddet ve Sıradakine Devret",
+  "waitlist_offer_expired": "Bu teklifin onay süresi doldu.",
+  "waitlist_offer_confirmed": "Randevunuz onaylandı ve takvime eklendi.",
+  "waitlist_announcement_title": "Boşalan Randevular",
+  "waitlist_announcement_claim": "Bu Saati Hemen Al"
 }

@@ -286,6 +286,8 @@ model EventType {
   rrHostSubsetEnabled           Boolean                        @default(false)
   requiresCancellationReason    CancellationReasonRequirement? @default(MANDATORY_HOST_ONLY)
   enablePerHostLocations        Boolean                        @default(false)
+  waitlistEntries               WaitlistEntry[]
+  waitlistSlots                 WaitlistSlot[]
 
   createdAt DateTime? @default(now())
   updatedAt DateTime? @updatedAt
@@ -523,6 +525,11 @@ model User {
   trustedPhones             TrustedPhone[]
   noShowPolicySettings      NoShowPolicySettings?
   customerNoShowStandings   CustomerNoShowStanding[]
+  waitlistSettings          WaitlistSettings?
+  waitlistEntriesOwned      WaitlistEntry[]            @relation("WaitlistEntryOwner")
+  waitlistEntriesAsStaff    WaitlistEntry[]            @relation("WaitlistEntryStaff")
+  waitlistSlotsOwned        WaitlistSlot[]             @relation("WaitlistSlotOwner")
+  waitlistSlotsAsStaff      WaitlistSlot[]             @relation("WaitlistSlotStaff")
 
   @@unique([email])
   @@unique([email, username])
@@ -667,6 +674,9 @@ model Team {
   trustedPhones             TrustedPhone[]
   noShowPolicySettings      NoShowPolicySettings?
   customerNoShowStandings   CustomerNoShowStanding[]
+  waitlistSettings          WaitlistSettings?
+  waitlistEntries           WaitlistEntry[]
+  waitlistSlots             WaitlistSlot[]
 
   @@unique([slug, parentId])
   @@index([parentId])
@@ -872,72 +882,76 @@ enum BookingStatus {
 }
 
 model Booking {
-  id                     Int                        @id @default(autoincrement())
-  uid                    String                     @unique
+  id                       Int                        @id @default(autoincrement())
+  uid                      String                     @unique
   // (optional) UID based on slot start/end time & email against duplicates
-  idempotencyKey         String?                    @unique
-  user                   User?                      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId                 Int?
+  idempotencyKey           String?                    @unique
+  user                     User?                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                   Int?
   // User's email at the time of booking
   /// @zod.import(["import { emailSchema } from '../../zod-utils'"]).custom.use(emailSchema)
-  userPrimaryEmail       String?
-  references             BookingReference[]
-  eventType              EventType?                 @relation(fields: [eventTypeId], references: [id])
-  eventTypeId            Int?
-  title                  String
-  description            String?
-  customInputs           Json?
+  userPrimaryEmail         String?
+  references               BookingReference[]
+  eventType                EventType?                 @relation(fields: [eventTypeId], references: [id])
+  eventTypeId              Int?
+  title                    String
+  description              String?
+  customInputs             Json?
   /// @zod.import(["import { bookingResponses } from '../../zod-utils'"]).custom.use(bookingResponses)
-  responses              Json?
-  startTime              DateTime
-  endTime                DateTime
-  attendees              Attendee[]
-  whatsappConsent        WhatsAppBookingConsent?
-  location               String?
-  createdAt              DateTime                   @default(now())
-  updatedAt              DateTime?                  @updatedAt
-  status                 BookingStatus              @default(ACCEPTED)
-  paid                   Boolean                    @default(false)
-  payment                Payment[]
-  destinationCalendar    DestinationCalendar?       @relation(fields: [destinationCalendarId], references: [id])
-  destinationCalendarId  Int?
-  cancellationReason     String?
-  rejectionReason        String?
-  reassignReason         String?
-  reassignBy             User?                      @relation("reassignByUser", fields: [reassignById], references: [id])
-  reassignById           Int?
-  dynamicEventSlugRef    String?
-  dynamicGroupSlugRef    String?
-  rescheduled            Boolean?
-  fromReschedule         String?
-  recurringEventId       String?
-  smsReminderNumber      String?
-  scheduledJobs          String[] // scheduledJobs is deprecated, please use scheduledTriggers instead
-  seatsReferences        BookingSeat[]
+  responses                Json?
+  startTime                DateTime
+  endTime                  DateTime
+  attendees                Attendee[]
+  whatsappConsent          WhatsAppBookingConsent?
+  location                 String?
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime?                  @updatedAt
+  status                   BookingStatus              @default(ACCEPTED)
+  paid                     Boolean                    @default(false)
+  payment                  Payment[]
+  destinationCalendar      DestinationCalendar?       @relation(fields: [destinationCalendarId], references: [id])
+  destinationCalendarId    Int?
+  cancellationReason       String?
+  rejectionReason          String?
+  reassignReason           String?
+  reassignBy               User?                      @relation("reassignByUser", fields: [reassignById], references: [id])
+  reassignById             Int?
+  dynamicEventSlugRef      String?
+  dynamicGroupSlugRef      String?
+  rescheduled              Boolean?
+  fromReschedule           String?
+  recurringEventId         String?
+  smsReminderNumber        String?
+  scheduledJobs            String[] // scheduledJobs is deprecated, please use scheduledTriggers instead
+  seatsReferences          BookingSeat[]
   /// @zod.import(["import { bookingMetadataSchema } from '../../zod-utils'"]).custom.use(bookingMetadataSchema)
-  metadata               Json?
-  isRecorded             Boolean                    @default(false)
-  iCalUID                String?                    @default("")
-  iCalSequence           Int                        @default(0)
-  instantMeetingToken    InstantMeetingToken?
-  rating                 Int?
-  ratingFeedback         String?
-  noShowHost             Boolean?                   @default(false)
-  scheduledTriggers      WebhookScheduledTriggers[]
-  oneTimePassword        String?                    @unique @default(uuid())
+  metadata                 Json?
+  isRecorded               Boolean                    @default(false)
+  iCalUID                  String?                    @default("")
+  iCalSequence             Int                        @default(0)
+  instantMeetingToken      InstantMeetingToken?
+  rating                   Int?
+  ratingFeedback           String?
+  noShowHost               Boolean?                   @default(false)
+  scheduledTriggers        WebhookScheduledTriggers[]
+  oneTimePassword          String?                    @unique @default(uuid())
   /// @zod.import(["import { emailSchema } from '../../zod-utils'"]).custom.use(emailSchema)
-  cancelledBy            String?
+  cancelledBy              String?
   /// @zod.import(["import { emailSchema } from '../../zod-utils'"]).custom.use(emailSchema)
-  rescheduledBy          String?
-  assignmentReason       AssignmentReason[]
-  internalNote           BookingInternalNote[]
-  creationSource         CreationSource?
-  tracking               Tracking?
-  expenseLogs            CreditExpenseLog[]
-  report                 BookingReport?
-  wrongAssignmentReports WrongAssignmentReport[]
-  businessReview         BusinessReview?
-  voiceConfirmationCalls VoiceConfirmationCall[]
+  rescheduledBy            String?
+  assignmentReason         AssignmentReason[]
+  internalNote             BookingInternalNote[]
+  creationSource           CreationSource?
+  tracking                 Tracking?
+  expenseLogs              CreditExpenseLog[]
+  report                   BookingReport?
+  wrongAssignmentReports   WrongAssignmentReport[]
+  businessReview           BusinessReview?
+  voiceConfirmationCalls   VoiceConfirmationCall[]
+  waitlistFulfilledEntries WaitlistEntry[]            @relation("WaitlistFulfilledBooking")
+  waitlistSourceSlots      WaitlistSlot[]             @relation("WaitlistSourceBooking")
+  waitlistFilledSlots      WaitlistSlot[]             @relation("WaitlistSlotFilledBooking")
+  waitlistOffers           WaitlistOffer[]            @relation("WaitlistOfferBooking")
 
   // @@partial_index([reassignById])
 
@@ -3152,4 +3166,186 @@ model CustomerNoShowStanding {
   @@index([teamId, customerPhone])
   @@index([ownerUserId, customerEmail])
   @@index([teamId, customerEmail])
+}
+
+enum WaitlistChannel {
+  WHATSAPP
+  VOICE
+  BOTH
+}
+
+enum WaitlistEntryStatus {
+  ACTIVE
+  OFFERED
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+}
+
+enum WaitlistSlotStatus {
+  OPEN
+  OFFERING
+  LOCKED
+  FILLED
+  ANNOUNCED
+  EXPIRED
+  CANCELLED
+}
+
+enum WaitlistSlotSource {
+  CANCELLATION
+  RESCHEDULE
+  MANUAL
+}
+
+enum WaitlistOfferStatus {
+  PENDING
+  CONFIRMED
+  DECLINED
+  EXPIRED
+  CANCELLED
+  FAILED
+}
+
+enum WaitlistRankingStrategy {
+  BALANCED
+  FIFO
+  LOYALTY_FIRST
+  SPECIFICITY_FIRST
+}
+
+model WaitlistSettings {
+  id                          Int                     @id @default(autoincrement())
+  ownerUserId                 Int?                    @unique
+  ownerUser                   User?                   @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  teamId                      Int?                    @unique
+  team                        Team?                   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  enabled                     Boolean                 @default(false)
+  autoCascadeOnCancel         Boolean                 @default(true)
+  autoCascadeOnReschedule     Boolean                 @default(true)
+  allowPublicAnnouncement     Boolean                 @default(true)
+  autoAnnounceWhenQueueEmpty  Boolean                 @default(false)
+  defaultChannel              WaitlistChannel         @default(BOTH)
+  offerTimeoutMinutes         Int                     @default(15)
+  maxCascadeAttempts          Int                     @default(5)
+  maxActiveEntriesPerCustomer Int                     @default(3)
+  requirePhoneOtp             Boolean                 @default(true)
+  rankingStrategy             WaitlistRankingStrategy @default(BALANCED)
+  createdAt                   DateTime                @default(now())
+  updatedAt                   DateTime                @updatedAt
+
+  @@index([enabled])
+}
+
+model WaitlistEntry {
+  id                   Int                 @id @default(autoincrement())
+  publicToken          String              @unique
+  ownerUserId          Int?
+  ownerUser            User?               @relation("WaitlistEntryOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  teamId               Int?
+  team                 Team?               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  eventTypeId          Int?
+  eventType            EventType?          @relation(fields: [eventTypeId], references: [id], onDelete: SetNull)
+  preferredStaffUserId Int?
+  preferredStaffUser   User?               @relation("WaitlistEntryStaff", fields: [preferredStaffUserId], references: [id], onDelete: SetNull)
+  customerName         String
+  customerPhone        String
+  customerEmail        String?
+  customerTimeZone     String              @default("Europe/Istanbul")
+  customerLocale       String              @default("tr")
+  dateFrom             DateTime
+  dateTo               DateTime
+  daysOfWeek           Int[]
+  timeRanges           Json?
+  preferredChannel     WaitlistChannel     @default(WHATSAPP)
+  whatsappConsentAt    DateTime?
+  phoneVerifiedAt      DateTime?
+  status               WaitlistEntryStatus @default(ACTIVE)
+  notes                String?
+  priorityBoost        Int                 @default(0)
+  lastOfferedAt        DateTime?
+  fulfilledBookingId   Int?
+  fulfilledBooking     Booking?            @relation("WaitlistFulfilledBooking", fields: [fulfilledBookingId], references: [id], onDelete: SetNull)
+  expiresAt            DateTime?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  offers               WaitlistOffer[]
+
+  @@index([ownerUserId, status])
+  @@index([teamId, status])
+  @@index([eventTypeId, status])
+  @@index([customerPhone, status])
+  @@index([dateFrom, dateTo])
+}
+
+model WaitlistSlot {
+  id                   Int                @id @default(autoincrement())
+  publicToken          String             @unique
+  ownerUserId          Int?
+  ownerUser            User?              @relation("WaitlistSlotOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  teamId               Int?
+  team                 Team?              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  eventTypeId          Int
+  eventType            EventType          @relation(fields: [eventTypeId], references: [id], onDelete: Cascade)
+  staffUserId          Int?
+  staffUser            User?              @relation("WaitlistSlotStaff", fields: [staffUserId], references: [id], onDelete: SetNull)
+  source               WaitlistSlotSource @default(CANCELLATION)
+  sourceBookingId      Int?
+  sourceBooking        Booking?           @relation("WaitlistSourceBooking", fields: [sourceBookingId], references: [id], onDelete: SetNull)
+  startTime            DateTime
+  endTime              DateTime
+  timeZone             String             @default("Europe/Istanbul")
+  status               WaitlistSlotStatus @default(OPEN)
+  activeOfferId        Int?               @unique
+  lockedUntil          DateTime?
+  lockVersion          Int                @default(0)
+  isPublicAnnouncement Boolean            @default(false)
+  announcedAt          DateTime?
+  announcementNote     String?
+  cascadeAttemptCount  Int                @default(0)
+  filledBookingId      Int?
+  filledBooking        Booking?           @relation("WaitlistSlotFilledBooking", fields: [filledBookingId], references: [id], onDelete: SetNull)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  offers               WaitlistOffer[]
+
+  @@index([ownerUserId, status, startTime])
+  @@index([teamId, status, startTime])
+  @@index([eventTypeId, startTime])
+  @@index([status, lockedUntil])
+  @@index([isPublicAnnouncement, status, startTime])
+}
+
+model WaitlistOffer {
+  id                Int                 @id @default(autoincrement())
+  slotId            Int
+  slot              WaitlistSlot        @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  entryId           Int
+  entry             WaitlistEntry       @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  token             String              @unique
+  cascadeOrder      Int                 @default(1)
+  matchScore        Float               @default(0)
+  channel           WaitlistChannel
+  status            WaitlistOfferStatus @default(PENDING)
+  expiresAt         DateTime
+  sentAt            DateTime            @default(now())
+  respondedAt       DateTime?
+  responseChannel   String?
+  whatsappMessageId String?
+  whatsappSentAt    DateTime?
+  whatsappError     String?
+  voiceCallSid      String?             @unique
+  voiceCalledAt     DateTime?
+  voiceDigitPressed String?
+  voiceError        String?
+  bookingId         Int?
+  booking           Booking?            @relation("WaitlistOfferBooking", fields: [bookingId], references: [id], onDelete: SetNull)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  @@unique([slotId, entryId])
+  @@index([slotId, status])
+  @@index([entryId, status])
+  @@index([status, expiresAt])
+  @@index([voiceCallSid])
 }
