@@ -1,10 +1,8 @@
-import React from "react";
-import { vi, afterEach } from "vitest";
-
 import dayjs from "@rondevu/dayjs";
-import { DatePicker as DatePickerComponent } from "@rondevu/features/calendars/components/DatePicker";
-
 import { render } from "@rondevu/features/bookings/Booker/__tests__/test-utils";
+import { DatePicker as DatePickerComponent } from "@rondevu/features/calendars/components/DatePicker";
+import React from "react";
+import { afterEach, vi } from "vitest";
 import { DatePicker } from "./DatePicker";
 
 vi.mock("@rondevu/features/calendars/components/DatePicker", () => {

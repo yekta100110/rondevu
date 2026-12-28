@@ -8,8 +8,8 @@ import { parseAppliedNoShowLoyaltyFromMetadata } from "@rondevu/features/noShow/
 import { shouldShowFieldInCustomResponses } from "@rondevu/lib/bookings/SystemField";
 import { formatPrice } from "@rondevu/lib/currencyConversions";
 import { formatToLocalizedTimezone } from "@rondevu/lib/dayjs";
-import { formatLira } from "@rondevu/lib/displayPrice";
 import { getPlaceholderAvatar } from "@rondevu/lib/defaultAvatarImage";
+import { formatLira } from "@rondevu/lib/displayPrice";
 import { getUserAvatarUrl } from "@rondevu/lib/getAvatarUrl";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import isSmsCalEmail from "@rondevu/lib/isSmsCalEmail";

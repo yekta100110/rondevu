@@ -323,7 +323,7 @@
   "required": "Required",
   "optional": "Optional",
   "input_type": "Input type",
-  "unconfirmed": "Unconfirmed",
+  "unconfirmed": "Pending approval",
   "guests": "Guests",
   "guest": "Guest",
   "attendee": "Attendee",

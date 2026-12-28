@@ -1,20 +1,17 @@
-import { useMemo } from "react";
-import { shallow } from "zustand/shallow";
-
 import type { Dayjs } from "@rondevu/dayjs";
 import dayjs from "@rondevu/dayjs";
+import { useSlotsViewOnSmallScreen } from "@rondevu/embed-core/embed-iframe";
 import { useBookerStoreContext } from "@rondevu/features/bookings/Booker/BookerStoreProvider";
 import type { DatePickerClassNames } from "@rondevu/features/bookings/Booker/types";
+import type { Slots } from "@rondevu/features/bookings/types";
 import { DatePicker as DatePickerComponent } from "@rondevu/features/calendars/components/DatePicker";
-import { useNonEmptyScheduleDays } from "@rondevu/web/modules/schedules/hooks/useNonEmptyScheduleDays";
 import { weekdayToWeekIndex } from "@rondevu/lib/dayjs";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import type { User } from "@rondevu/prisma/client";
 import { trpc } from "@rondevu/trpc/react";
 import type { PeriodData } from "@rondevu/types/Event";
-import { useSlotsViewOnSmallScreen } from "@rondevu/embed-core/embed-iframe";
-
-import type { Slots } from "@rondevu/features/bookings/types";
+import { useNonEmptyScheduleDays } from "@rondevu/web/modules/schedules/hooks/useNonEmptyScheduleDays";
+import { shallow } from "zustand/shallow";
 
 const useMoveToNextMonthOnNoAvailability = ({
   browsingDate,
@@ -110,19 +107,6 @@ export const DatePicker = ({
     { enabled: Boolean(event?.data?.id), staleTime: 60_000 }
   );
   const waitlistEnabled = Boolean(waitlistConfigQuery.data?.enabled);
-
-  const selectableScheduleDays = useMemo(() => {
-    if (!waitlistEnabled || !slots) return nonEmptyScheduleDays;
-    const set = new Set(nonEmptyScheduleDays);
-    Object.keys(slots).forEach((date) => {
-      const daySlots = slots[date];
-      const isHiddenOOO = daySlots?.some((slot) => slot?.away && !slot.toUser && !slot.showNotePublicly);
-      if (!isHiddenOOO) {
-        set.add(date);
-      }
-    });
-    return Array.from(set);
-  }, [waitlistEnabled, slots, nonEmptyScheduleDays]);
   const browsingDate = month ? dayjs(month) : dayjs().startOf("month");
 
   const { moveToNextMonthOnNoAvailability } = useMoveToNextMonthOnNoAvailability({
@@ -180,7 +164,7 @@ export const DatePicker = ({
         }
       }}
       onMonthChange={onMonthChange}
-      includedDates={selectableScheduleDays}
+      includedDates={nonEmptyScheduleDays}
       allowFullDaySelection={waitlistEnabled}
       locale={i18n.language}
       browsingDate={month ? dayjs(month) : undefined}

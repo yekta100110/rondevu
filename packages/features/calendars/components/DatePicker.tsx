@@ -1,10 +1,6 @@
-import { m } from "framer-motion";
-import { useEffect } from "react";
-import { shallow } from "zustand/shallow";
-
 import type { Dayjs } from "@rondevu/dayjs";
 import dayjs from "@rondevu/dayjs";
-import { useEmbedStyles } from "@rondevu/embed-core/embed-iframe";
+import { useEmbedStyles, useSlotsViewOnSmallScreen } from "@rondevu/embed-core/embed-iframe";
 import { useBookerStoreContext } from "@rondevu/features/bookings/Booker/BookerStoreProvider";
 import { bookerPillSpring } from "@rondevu/features/bookings/Booker/utils/motion";
 import { getAvailableDatesInMonth } from "@rondevu/features/calendars/lib/getAvailableDatesInMonth";
@@ -17,9 +13,10 @@ import classNames from "@rondevu/ui/classNames";
 import { Button } from "@rondevu/ui/components/button";
 import { SkeletonText } from "@rondevu/ui/components/skeleton";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
-
+import { m } from "framer-motion";
+import { useEffect } from "react";
+import { shallow } from "zustand/shallow";
 import NoAvailabilityDialog from "./NoAvailabilityDialog";
-import { useSlotsViewOnSmallScreen } from "@rondevu/embed-core/embed-iframe";
 
 export type DatePickerProps = {
   /** which day of the week to render the calendar. Usually Sunday (=0) or Monday (=1) - default: Sunday */
@@ -457,7 +454,10 @@ const DatePicker = ({
                 {month}
               </strong>{" "}
               <span
-                className={classNames(`text-subtle font-mono text-sm font-normal tabular-nums`, customClassNames?.datePickerTitle)}>
+                className={classNames(
+                  `text-subtle font-mono text-sm font-normal tabular-nums`,
+                  customClassNames?.datePickerTitle
+                )}>
                 {browsingDate.format("YYYY")}
               </span>
             </time>
@@ -501,10 +501,7 @@ const DatePicker = ({
         {weekdayNames(locale, weekStart, "short").map((weekDay) => (
           <div
             key={weekDay}
-            className={classNames(
-              `text-subtle my-2 text-xs font-medium`,
-              customClassNames?.datePickerDays
-            )}>
+            className={classNames(`text-subtle my-2 text-xs font-medium`, customClassNames?.datePickerDays)}>
             {weekDay}
           </div>
         ))}
