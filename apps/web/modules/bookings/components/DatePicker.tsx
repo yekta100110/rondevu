@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { shallow } from "zustand/shallow";
 
 import type { Dayjs } from "@rondevu/dayjs";
@@ -9,6 +10,7 @@ import { useNonEmptyScheduleDays } from "@rondevu/web/modules/schedules/hooks/us
 import { weekdayToWeekIndex } from "@rondevu/lib/dayjs";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import type { User } from "@rondevu/prisma/client";
+import { trpc } from "@rondevu/trpc/react";
 import type { PeriodData } from "@rondevu/types/Event";
 import { useSlotsViewOnSmallScreen } from "@rondevu/embed-core/embed-iframe";
 
@@ -19,13 +21,15 @@ const useMoveToNextMonthOnNoAvailability = ({
   nonEmptyScheduleDays,
   onMonthChange,
   isLoading,
+  waitlistEnabled,
 }: {
   browsingDate: Dayjs;
   nonEmptyScheduleDays: string[];
   isLoading: boolean;
   onMonthChange: (date: Dayjs) => void;
+  waitlistEnabled?: boolean;
 }) => {
-  if (isLoading) {
+  if (isLoading || waitlistEnabled) {
     return {
       moveToNextMonthOnNoAvailability: () => {
         /* return noop until ready */
@@ -63,6 +67,7 @@ export const DatePicker = ({
 }: {
   event: {
     data?: {
+      id?: number;
       subsetOfUsers: Pick<User, "weekStart">[];
       periodType?: PeriodData["periodType"];
       periodStartDate?: PeriodData["periodStartDate"];
@@ -100,6 +105,24 @@ export const DatePicker = ({
   };
 
   const nonEmptyScheduleDays = useNonEmptyScheduleDays(slots);
+  const waitlistConfigQuery = trpc.viewer.waitlist.getPublicConfig.useQuery(
+    { eventTypeId: event?.data?.id ?? null },
+    { enabled: Boolean(event?.data?.id), staleTime: 60_000 }
+  );
+  const waitlistEnabled = Boolean(waitlistConfigQuery.data?.enabled);
+
+  const selectableScheduleDays = useMemo(() => {
+    if (!waitlistEnabled || !slots) return nonEmptyScheduleDays;
+    const set = new Set(nonEmptyScheduleDays);
+    Object.keys(slots).forEach((date) => {
+      const daySlots = slots[date];
+      const isHiddenOOO = daySlots?.some((slot) => slot?.away && !slot.toUser && !slot.showNotePublicly);
+      if (!isHiddenOOO) {
+        set.add(date);
+      }
+    });
+    return Array.from(set);
+  }, [waitlistEnabled, slots, nonEmptyScheduleDays]);
   const browsingDate = month ? dayjs(month) : dayjs().startOf("month");
 
   const { moveToNextMonthOnNoAvailability } = useMoveToNextMonthOnNoAvailability({
@@ -107,6 +130,7 @@ export const DatePicker = ({
     nonEmptyScheduleDays,
     onMonthChange,
     isLoading: isLoading ?? true,
+    waitlistEnabled,
   });
   moveToNextMonthOnNoAvailability();
 
@@ -156,7 +180,8 @@ export const DatePicker = ({
         }
       }}
       onMonthChange={onMonthChange}
-      includedDates={nonEmptyScheduleDays}
+      includedDates={selectableScheduleDays}
+      allowFullDaySelection={waitlistEnabled}
       locale={i18n.language}
       browsingDate={month ? dayjs(month) : undefined}
       selected={dayjs(selectedDate)}

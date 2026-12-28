@@ -68,7 +68,10 @@ export const BookEventForm = ({
   eventQuery: {
     isError: boolean;
     isPending: boolean;
-    data?: Pick<BookerEvent, "price" | "currency" | "metadata" | "bookingFields" | "locations"> | null;
+    data?: Pick<
+      BookerEvent,
+      "price" | "currency" | "metadata" | "bookingFields" | "locations" | "requiresConfirmation"
+    > | null;
   };
 }) => {
   const eventType = eventQuery.data;
@@ -289,7 +292,9 @@ export const BookEventForm = ({
               : renderConfirmNotVerifyEmailButtonCond
                 ? isPaidEvent
                   ? t("pay_and_book")
-                  : t("confirm")
+                  : eventType?.requiresConfirmation
+                    ? t("send_booking_request")
+                    : t("confirm")
                 : isPhoneConfirmation ||
                     (!bookingForm.watch("responses.email") &&
                       (bookingForm.watch("responses.attendeePhoneNumber") ||

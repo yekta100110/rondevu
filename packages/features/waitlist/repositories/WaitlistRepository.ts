@@ -579,6 +579,25 @@ export class WaitlistRepository {
     });
   }
 
+  async hasConflictingBooking(params: {
+    hostUserId: number;
+    startTime: Date;
+    endTime: Date;
+  }): Promise<boolean> {
+    const conflict = await this.prisma.booking.findFirst({
+      where: {
+        userId: params.hostUserId,
+        status: {
+          in: [BookingStatus.ACCEPTED, BookingStatus.PENDING],
+        },
+        startTime: { lt: params.endTime },
+        endTime: { gt: params.startTime },
+      },
+      select: { id: true },
+    });
+    return Boolean(conflict);
+  }
+
   async findSlotByPublicToken(publicToken: string): Promise<WaitlistSlotRow | null> {
     return this.prisma.waitlistSlot.findUnique({
       where: { publicToken },

@@ -2,6 +2,8 @@ import { getPaymentAppData } from "@rondevu/app-store/_utils/payments/getPayment
 import type { getEventLocationValue } from "@rondevu/app-store/locations";
 import { getSuccessPageLocationMessage, guessEventLocationType } from "@rondevu/app-store/locations";
 import dayjs from "@rondevu/dayjs";
+import { parseAppliedNoShowLoyaltyFromMetadata } from "@rondevu/features/noShow/lib/noShowPolicyMath";
+import { formatLira } from "@rondevu/lib/displayPrice";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
@@ -409,12 +411,14 @@ const BookingItemBadges = ({
         booking.listingStatus === "unconfirmed" ||
         booking.listingStatus === "cancelled")
   );
+  const parsedLoyalty = parseAppliedNoShowLoyaltyFromMetadata(booking.metadata);
   const hasAnyBadge =
     isRescheduled ||
     Boolean(booking.eventType?.team) ||
     booking?.assignmentReasonSortedByCreatedAt.length > 0 ||
     Boolean(booking.report) ||
     Boolean(booking.paid) ||
+    Boolean(parsedLoyalty) ||
     hasRecurringBadge;
 
   if (!hasAnyBadge) {
@@ -470,6 +474,16 @@ const BookingItemBadges = ({
           {booking.payment[0].paymentOption === "HOLD" ? t("card_held") : t("paid")}
         </Badge>
       ) : null}
+      {parsedLoyalty && (
+        <Badge
+          className="font-mono text-[11px] text-emerald-700 dark:text-emerald-300 ltr:mr-2 rtl:ml-2"
+          variant="gray"
+          data-testid="loyalty_discount_badge">
+          {parsedLoyalty.discountType === "PERCENT"
+            ? `Sadakat −%${parsedLoyalty.discountValue} · ${formatLira(parsedLoyalty.netAmount)}`
+            : `Sadakat −${formatLira(parsedLoyalty.discountAmount)} · ${formatLira(parsedLoyalty.netAmount)}`}
+        </Badge>
+      )}
       {recurringDates !== undefined && (
         <div className="text-muted -mt-1 text-sm">
           <RecurringBookingsTooltip

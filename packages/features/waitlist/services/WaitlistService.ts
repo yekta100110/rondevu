@@ -636,6 +636,20 @@ export class WaitlistService {
     }
 
     const staffUserId = input.staffUserId ?? eventType.userId ?? userId;
+    if (staffUserId) {
+      const hasConflict = await this.repository.hasConflictingBooking({
+        hostUserId: staffUserId,
+        startTime,
+        endTime,
+      });
+      if (hasConflict) {
+        throw new ErrorWithCode(
+          ErrorCode.BookingConflict,
+          "Bu saatte zaten bir randevu var; çakışan saat boş randevu olarak duyurulamaz."
+        );
+      }
+    }
+
     const slot = await this.repository.createSlot({
       publicToken: generateSecureToken("wls"),
       ownerUserId: scope.type === "user" ? scope.userId : null,

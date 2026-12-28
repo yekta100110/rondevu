@@ -260,6 +260,21 @@ class InMemoryWaitlistRepository {
     return slot;
   }
 
+  async hasConflictingBooking(params: {
+    hostUserId: number;
+    startTime: Date;
+    endTime: Date;
+  }): Promise<boolean> {
+    return this.bookings.some((b) => {
+      const start = (b as { startTime?: Date }).startTime;
+      const end = (b as { endTime?: Date }).endTime;
+      const userId = (b as { userId?: number }).userId;
+      if (userId && userId !== params.hostUserId) return false;
+      if (!start || !end) return false;
+      return start < params.endTime && end > params.startTime;
+    });
+  }
+
   async findSlotByPublicToken(publicToken: string) {
     return this.slots.find((s) => s.publicToken === publicToken) ?? null;
   }
@@ -876,5 +891,24 @@ describe("WaitlistService — atomic lock, cascade, IVR/WhatsApp & no-show integ
         verificationCode: "999999",
       })
     ).rejects.toThrow(/müsait değil/);
+  });
+
+  it("rejects openManualSlot when an accepted/pending booking already overlaps", async () => {
+    repo.bookings.push({
+      id: 999,
+      uid: "bk_conflict",
+      userId: 10,
+      startTime: new Date(SLOT_START),
+      endTime: new Date(SLOT_END),
+    });
+
+    await expect(
+      service.openManualSlot(10, {
+        eventTypeId: 42,
+        staffUserId: 10,
+        startTime: SLOT_START,
+        endTime: SLOT_END,
+      })
+    ).rejects.toThrow(/zaten bir randevu var/);
   });
 });

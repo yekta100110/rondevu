@@ -3159,6 +3159,7 @@
   "out_of_office": "Out of office",
   "out_of_office_description": "Let your bookers know when you're OOO.",
   "send_request": "Send request",
+  "send_booking_request": "Send request",
   "start_date_and_end_date_required": "Start date and end date are required",
   "start_date_must_be_before_end_date": "Start date must be before end date",
   "start_date_must_be_in_the_future": "Start date must be in the future",
