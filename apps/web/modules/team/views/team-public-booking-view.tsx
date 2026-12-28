@@ -413,6 +413,12 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
 
   const slots: Slots = (scheduleQuery.data?.slots ?? {}) as Slots;
 
+  const waitlistConfigQuery = trpc.viewer.waitlist.getPublicConfig.useQuery(
+    { teamId: team.id },
+    { staleTime: 60_000 }
+  );
+  const waitlistEnabled = Boolean(waitlistConfigQuery.data?.enabled);
+
   const includedDates = useMemo(
     () => Object.keys(slots).filter((dateKey) => (slots[dateKey] ?? []).some((slot) => !slot.away)),
     [slots]
@@ -420,11 +426,11 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
 
   useEffect(() => {
     if (includedDates.length === 0) return;
-    if (!selectedDateStr || !includedDates.includes(selectedDateStr)) {
+    if (!selectedDateStr || (!waitlistEnabled && !includedDates.includes(selectedDateStr))) {
       setSelectedDateStr(includedDates[0] ?? null);
       setSelectedSlotIso(null);
     }
-  }, [includedDates, selectedDateStr]);
+  }, [includedDates, selectedDateStr, waitlistEnabled]);
 
   const [showMobileCalendar, setShowMobileCalendar] = useState(false);
 
@@ -485,15 +491,10 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
   const [waitlistDateYmd, setWaitlistDateYmd] = useState<string | null>(null);
   const [waitlistServiceId, setWaitlistServiceId] = useState<number | null>(null);
 
-  const waitlistConfigQuery = trpc.viewer.waitlist.getPublicConfig.useQuery(
-    { teamId: team.id },
-    { staleTime: 60_000 }
-  );
   const publicAnnouncementsQuery = trpc.viewer.waitlist.listPublicAnnouncements.useQuery(
     { teamId: team.id },
     { enabled: Boolean(waitlistConfigQuery.data?.allowPublicAnnouncement), staleTime: 30_000 }
   );
-  const waitlistEnabled = Boolean(waitlistConfigQuery.data?.enabled);
   const publicAnnouncements = publicAnnouncementsQuery.data ?? [];
   const waitlistServices = useMemo(
     () =>
@@ -981,6 +982,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                               selected={selectedDayjs}
                               slots={slots}
                               includedDates={includedDates}
+                              allowFullDaySelection={waitlistEnabled}
                               isLoading={scheduleQuery.isPending}
                               onMonthChange={(nextMonth) => {
                                 setBrowsingMonth(nextMonth.startOf("month"));
@@ -1012,6 +1014,7 @@ function TeamPublicBookingInner({ team }: { team: PublicTeamDto }) {
                           selected={selectedDayjs}
                           slots={slots}
                           includedDates={includedDates}
+                          allowFullDaySelection={waitlistEnabled}
                           isLoading={scheduleQuery.isPending}
                           onMonthChange={(nextMonth) => {
                             setBrowsingMonth(nextMonth.startOf("month"));

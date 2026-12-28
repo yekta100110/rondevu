@@ -4,9 +4,11 @@ import { ExternalLinkIcon, RepeatIcon } from "@coss/ui/icons";
 import assignmentReasonBadgeTitleMap from "@lib/booking/assignmentReasonBadgeTitleMap";
 import dayjs from "@rondevu/dayjs";
 import { useBookingLocation } from "@rondevu/features/bookings/hooks";
+import { parseAppliedNoShowLoyaltyFromMetadata } from "@rondevu/features/noShow/lib/noShowPolicyMath";
 import { shouldShowFieldInCustomResponses } from "@rondevu/lib/bookings/SystemField";
 import { formatPrice } from "@rondevu/lib/currencyConversions";
 import { formatToLocalizedTimezone } from "@rondevu/lib/dayjs";
+import { formatLira } from "@rondevu/lib/displayPrice";
 import { getPlaceholderAvatar } from "@rondevu/lib/defaultAvatarImage";
 import { getUserAvatarUrl } from "@rondevu/lib/getAvatarUrl";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
@@ -905,6 +907,7 @@ function BookingHeaderBadges({
 }) {
   const { t } = useLocale();
   const payment = booking.payment?.[0];
+  const parsedLoyalty = parseAppliedNoShowLoyaltyFromMetadata(booking.metadata);
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -924,6 +927,13 @@ function BookingHeaderBadges({
           {payment?.paymentOption === "HOLD" ? t("card_held") : t("paid")}
         </Badge>
       ) : null}
+      {parsedLoyalty && (
+        <Badge variant="green" data-testid="loyalty_discount_badge">
+          {parsedLoyalty.discountType === "PERCENT"
+            ? `Sadakat −%${parsedLoyalty.discountValue} · ${formatLira(parsedLoyalty.netAmount)}`
+            : `Sadakat −${formatLira(parsedLoyalty.discountAmount)} · ${formatLira(parsedLoyalty.netAmount)}`}
+        </Badge>
+      )}
       {recurringInfo && (
         <Badge variant="gray">
           <RepeatIcon className="mr-1 h-3 w-3" />

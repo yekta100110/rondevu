@@ -62,6 +62,10 @@ export function ManualAnnounceSlotSheet({
 
   const halfHourOptions = useMemo(() => buildHalfHourOptions(), []);
   const openManualMutation = trpc.viewer.waitlist.openManualSlot.useMutation();
+  const upcomingBookingsQuery = trpc.viewer.bookings.get.useQuery(
+    { filters: { statuses: ["upcoming", "unconfirmed"] } },
+    { enabled: open, staleTime: 30_000 }
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -88,6 +92,21 @@ export function ManualAnnounceSlotSheet({
     base.setHours(Math.floor(startMinute / 60), startMinute % 60, 0, 0);
     return base;
   };
+
+  const conflictingBooking = useMemo(() => {
+    const list = upcomingBookingsQuery.data?.bookings ?? [];
+    if (!selectedService || list.length === 0) return null;
+    const start = resolveStartDate();
+    const endMs = start.getTime() + (selectedService.length || 30) * 60_000;
+    const startMs = start.getTime();
+    return (
+      list.find((b) => {
+        const bStart = new Date(b.startTime).getTime();
+        const bEnd = new Date(b.endTime).getTime();
+        return bStart < endMs && bEnd > startMs;
+      }) ?? null
+    );
+  }, [upcomingBookingsQuery.data?.bookings, selectedService, dateChoice, customDate, startMinute]);
 
   const handlePublish = async () => {
     if (!selectedService) return;
@@ -165,7 +184,7 @@ export function ManualAnnounceSlotSheet({
           <Button
             type="button"
             onClick={() => void handlePublish()}
-            disabled={openManualMutation.isPending || !selectedService}
+            disabled={openManualMutation.isPending || !selectedService || Boolean(conflictingBooking)}
             className="min-h-[44px] w-full">
             {openManualMutation.isPending ? (
               <Spinner className="size-4" />
@@ -284,6 +303,14 @@ export function ManualAnnounceSlotSheet({
                 </option>
               ))}
             </select>
+            {conflictingBooking && (
+              <p
+                role="alert"
+                className="mt-1.5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                Bu saatte zaten mevcut bir randevu var ({conflictingBooking.title}). Çakışan saat boş randevu
+                olarak duyurulamaz.
+              </p>
+            )}
           </Field>
 
           <div className="grid gap-2">

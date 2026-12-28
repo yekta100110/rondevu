@@ -53,6 +53,8 @@ export type DatePickerProps = {
   isCompact?: boolean;
   // Whether to show the no availability dialog
   showNoAvailabilityDialog?: boolean;
+  /** Allow clicking days with zero slots (e.g., when waitlist is enabled) */
+  allowFullDaySelection?: boolean;
 };
 
 const Day = ({
@@ -173,6 +175,7 @@ const Days = ({
   periodData,
   isCompact,
   showNoAvailabilityDialog = true,
+  allowFullDaySelection = false,
   ...props
 }: Omit<DatePickerProps, "locale" | "className" | "weekStart"> & {
   DayComponent?: React.FC<React.ComponentProps<typeof Day>>;
@@ -287,7 +290,13 @@ const Days = ({
 
     // OOO dates are selectable only if there's a redirect user OR the note is public
     const oooIsSelectable = oooInfo?.toUser || oooInfo?.showNotePublicly;
-    const disabled = away ? !oooIsSelectable : isNextMonth ? !hasAvailableSlots : !included || excluded;
+    const isPast = minDate ? day.isBefore(dayjs(minDate), "day") : day.isBefore(today, "day");
+    const canSelectFullDay = allowFullDaySelection && !isPast && !excluded;
+    const disabled = away
+      ? !oooIsSelectable
+      : isNextMonth
+        ? !hasAvailableSlots && !canSelectFullDay
+        : (!included && !canSelectFullDay) || excluded;
 
     return {
       day,
@@ -312,7 +321,10 @@ const Days = ({
     if (selected instanceof Array) {
       return;
     }
-    const firstAvailableDateOfTheMonth = daysToRenderForTheMonth.find((day) => !day.disabled)?.day;
+    const firstAvailableDateOfTheMonth =
+      daysToRenderForTheMonth.find(
+        (d) => !d.disabled && d.day && (!allowFullDaySelection || includedDates?.includes(yyyymmdd(d.day)))
+      )?.day ?? daysToRenderForTheMonth.find((day) => !day.disabled)?.day;
     const isSelectedDateAvailable = selected
       ? daysToRenderForTheMonth.some(({ day, disabled }) => {
           if (day && yyyymmdd(day) === yyyymmdd(selected) && !disabled) return true;
@@ -370,6 +382,7 @@ const Days = ({
       ))}
       {!props.isLoading &&
         !isBookingInPast &&
+        !allowFullDaySelection &&
         includedDates &&
         includedDates?.length === 0 &&
         showNoAvailabilityDialog && (
