@@ -63,7 +63,7 @@ export function ManualAnnounceSlotSheet({
   const halfHourOptions = useMemo(() => buildHalfHourOptions(), []);
   const openManualMutation = trpc.viewer.waitlist.openManualSlot.useMutation();
   const upcomingBookingsQuery = trpc.viewer.bookings.get.useQuery(
-    { filters: { statuses: ["upcoming", "unconfirmed"] } },
+    { filters: { statuses: ["upcoming", "unconfirmed"] }, limit: 100, offset: 0 },
     { enabled: open, staleTime: 30_000 }
   );
 

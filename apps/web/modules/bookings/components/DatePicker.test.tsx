@@ -13,6 +13,18 @@ vi.mock("@rondevu/features/calendars/components/DatePicker", () => {
   };
 });
 
+vi.mock("@rondevu/trpc/react", () => ({
+  trpc: {
+    viewer: {
+      waitlist: {
+        getPublicConfig: {
+          useQuery: vi.fn(() => ({ data: { enabled: false } })),
+        },
+      },
+    },
+  },
+}));
+
 const noop = () => {
   /* noop */
 };
