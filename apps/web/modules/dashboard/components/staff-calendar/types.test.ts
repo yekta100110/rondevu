@@ -1,6 +1,10 @@
+import { assignLanes } from "@rondevu/features/dashboard/lib/viewUtils";
 import type { TeamDailyScheduleBookingDto } from "@rondevu/features/voice-confirmation/types";
 import { describe, expect, it } from "vitest";
 import {
+  computeBlockHeightPx,
+  computeVisualEndMinute,
+  DENSITY_HOUR_HEIGHT,
   findNextOpenMinute,
   formatFreeHoursShort,
   getInitials,
@@ -60,5 +64,51 @@ describe("staff-calendar helpers", () => {
     expect(toWhatsAppDigits("5321112233")).toBe("905321112233");
     expect(getInitials("Ahmet Yılmaz")).toBe("AY");
     expect(getInitials("Zeynep")).toBe("ZE");
+  });
+
+  it("prevents vertical pixel overlap for back-to-back 15-min bookings across all densities", () => {
+    const bookings = [
+      makeBooking(10 * 60, 15, "ACCEPTED"), // 10:00–10:15
+      makeBooking(10 * 60 + 15, 15, "ACCEPTED"), // 10:15–10:30
+      makeBooking(10 * 60 + 30, 15, "ACCEPTED"), // 10:30–10:45
+    ];
+
+    for (const hourHeightPx of Object.values(DENSITY_HOUR_HEIGHT)) {
+      const laned = assignLanes(
+        bookings.map((b) => ({
+          booking: b,
+          start: b.startMinute,
+          end: computeVisualEndMinute(b.startMinute, b.durationMinutes, hourHeightPx),
+        }))
+      );
+
+      // Any two blocks placed in the same lane must have zero pixel overlap
+      for (let i = 0; i < laned.length; i += 1) {
+        for (let j = i + 1; j < laned.length; j += 1) {
+          if (laned[i].lane !== laned[j].lane) continue;
+          const topA = (laned[i].booking.startMinute / 60) * hourHeightPx + 1;
+          const bottomA = topA + computeBlockHeightPx(laned[i].booking.durationMinutes, hourHeightPx);
+          const topB = (laned[j].booking.startMinute / 60) * hourHeightPx + 1;
+          expect(bottomA).toBeLessThanOrEqual(topB);
+        }
+      }
+    }
+  });
+
+  it("keeps consecutive 30-min bookings in a single lane at standard density", () => {
+    const hourHeightPx = DENSITY_HOUR_HEIGHT.comfortable; // 76px/h -> 30m = 38px >= 30px
+    const bookings = [
+      makeBooking(10 * 60, 30, "ACCEPTED"), // 10:00–10:30
+      makeBooking(10 * 60 + 30, 30, "ACCEPTED"), // 10:30–11:00
+    ];
+    const laned = assignLanes(
+      bookings.map((b) => ({
+        booking: b,
+        start: b.startMinute,
+        end: computeVisualEndMinute(b.startMinute, b.durationMinutes, hourHeightPx),
+      }))
+    );
+    expect(laned[0].lanes).toBe(1);
+    expect(laned[1].lanes).toBe(1);
   });
 });

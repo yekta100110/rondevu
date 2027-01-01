@@ -17,6 +17,8 @@ import { fmtClock, useFormatDuration } from "../primitives";
 import { StaffBookingBlock } from "./StaffBookingBlock";
 import {
   type ConfirmationFilter,
+  computeBlockHeightPx,
+  computeVisualEndMinute,
   type EmptySlotSelection,
   findNextOpenMinute,
   formatFreeHoursShort,
@@ -471,12 +473,12 @@ export const StaffTimelineGrid = forwardRef<StaffTimelineGridHandle, StaffTimeli
                   (b) => filter === "all" || deriveConfirmationStatus(b) === filter
                 );
 
-                // Collision-safe lane assignment per staff column
+                // Collision-safe lane assignment per staff column (visual-height aware)
                 const lanedBookings = assignLanes(
                   memberBookings.map((b) => ({
                     booking: b,
                     start: b.startMinute,
-                    end: b.startMinute + Math.max(15, b.durationMinutes),
+                    end: computeVisualEndMinute(b.startMinute, b.durationMinutes, hourHeightPx),
                   }))
                 );
 
@@ -522,8 +524,7 @@ export const StaffTimelineGrid = forwardRef<StaffTimelineGridHandle, StaffTimeli
                     {lanedBookings.map(({ booking, lane, lanes }) => {
                       const status = deriveConfirmationStatus(booking);
                       const topPx = Math.max(0, ((booking.startMinute - minMinute) / 60) * hourHeightPx);
-                      const rawHeightPx = (Math.max(15, booking.durationMinutes) / 60) * hourHeightPx;
-                      const heightPx = Math.max(28, rawHeightPx - 2);
+                      const heightPx = computeBlockHeightPx(booking.durationMinutes, hourHeightPx);
                       const isSelected = booking.bookingId === selectedBookingId;
 
                       return (

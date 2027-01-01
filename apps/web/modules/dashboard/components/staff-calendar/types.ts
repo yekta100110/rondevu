@@ -139,3 +139,30 @@ export function findNextOpenMinute(
   }
   return Math.min(Math.max(windowStart, candidateStart), Math.max(windowStart, windowEnd - 30));
 }
+
+export const MIN_BOOKING_BLOCK_HEIGHT_PX = 28;
+export const BOOKING_BLOCK_GAP_PX = 2;
+
+export function computeBlockHeightPx(durationMinutes: number, hourHeightPx: number): number {
+  const rawHeightPx = (Math.max(15, durationMinutes) / 60) * hourHeightPx;
+  return Math.max(MIN_BOOKING_BLOCK_HEIGHT_PX, rawHeightPx - BOOKING_BLOCK_GAP_PX);
+}
+
+/**
+ * Computes the visual end minute used by lane assignment so short bookings clamped to
+ * MIN_BOOKING_BLOCK_HEIGHT_PX never overlap consecutive bookings in the same lane.
+ */
+export function computeVisualEndMinute(
+  startMinute: number,
+  durationMinutes: number,
+  hourHeightPx: number
+): number {
+  const safeDuration = Math.max(15, durationMinutes);
+  const actualEnd = startMinute + safeDuration;
+  const rawHeightPx = (safeDuration / 60) * hourHeightPx;
+  if (rawHeightPx - BOOKING_BLOCK_GAP_PX >= MIN_BOOKING_BLOCK_HEIGHT_PX) {
+    return actualEnd;
+  }
+  const visualMinutes = Math.ceil(((MIN_BOOKING_BLOCK_HEIGHT_PX + BOOKING_BLOCK_GAP_PX) / hourHeightPx) * 60);
+  return Math.max(actualEnd, startMinute + visualMinutes);
+}
