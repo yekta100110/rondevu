@@ -8,6 +8,7 @@ export { Info } from "./Info";
 export { CallToActionIcon } from "./CallToActionIcon";
 export { LocationInfo } from "./LocationInfo";
 export { ManageLink } from "./ManageLink";
+export { ReviewLink } from "./ReviewLink";
 export { default as RawHtml } from "./RawHtml";
 export { WhenInfo } from "./WhenInfo";
 export { WhoInfo } from "./WhoInfo";

@@ -21,6 +21,8 @@ import type { AdditionalInformation, CalendarEvent } from "@rondevu/types/Calend
 import { getCalEventResponses } from "./getCalEventResponses";
 import { handleAppsStatus } from "./handleNewBooking/handleAppsStatus";
 import { scheduleNoShowTriggers } from "./handleNewBooking/scheduleNoShowTriggers";
+import { schedulePostBookingReviewTrigger } from "./handleNewBooking/schedulePostBookingReviewTrigger";
+import { scheduleReminderSmsTrigger } from "./handleNewBooking/scheduleReminderSmsTrigger";
 
 export async function handleConfirmation(args: {
   user: EventManagerUser & { username: string | null };
@@ -122,6 +124,16 @@ export async function handleConfirmation(args: {
     tracingLogger.error(error);
   }
   await notifyBookingWhatsAppSafe(evt.uid, "BOOKING_CREATED");
+  await scheduleReminderSmsTrigger({
+    id: booking.id,
+    uid: booking.uid,
+    startTime: booking.startTime,
+  });
+  await schedulePostBookingReviewTrigger({
+    id: booking.id,
+    uid: booking.uid,
+    endTime: evt.endTime,
+  });
   let updatedBookings: {
     id: number;
     status: BookingStatus;

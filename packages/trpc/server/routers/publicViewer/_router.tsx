@@ -3,6 +3,7 @@ import { router } from "../../trpc";
 import { ZCheckCustomerNoShowStatusInputSchema } from "./checkCustomerNoShowStatus.schema";
 import { ZUserEmailVerificationRequiredSchema } from "./checkIfUserEmailVerificationRequired.schema";
 import { ZGetPublicReviewsInputSchema } from "./getPublicReviews.schema";
+import { ZGetReviewLinkContextInputSchema } from "./getReviewLinkContext.schema";
 import { ZMarkHostAsNoShowInputSchema } from "./markHostAsNoShow.schema";
 import { event } from "./procedures/event";
 import { ZSubmitPublicReviewInputSchema } from "./submitPublicReview.schema";
@@ -36,6 +37,10 @@ export const publicViewerRouter = router({
   }),
   getPublicReviews: publicProcedure.input(ZGetPublicReviewsInputSchema).query(async (opts) => {
     const { default: handler } = await import("./getPublicReviews.handler");
+    return handler(opts);
+  }),
+  getReviewLinkContext: publicProcedure.input(ZGetReviewLinkContextInputSchema).query(async (opts) => {
+    const { default: handler } = await import("./getReviewLinkContext.handler");
     return handler(opts);
   }),
   submitPublicReview: publicProcedure.input(ZSubmitPublicReviewInputSchema).mutation(async (opts) => {

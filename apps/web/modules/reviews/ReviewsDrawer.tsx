@@ -5,9 +5,7 @@ import { cn } from "@coss/ui/lib/utils";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
 import { FluidSheet, triggerHaptic } from "@rondevu/ui/components/fluid";
-import { showToast } from "@rondevu/ui/components/toast";
-import { MessageSquarePlusIcon, StarIcon } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { ShieldCheckIcon, StarIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 interface ReviewsTriggerPillProps {
@@ -125,27 +123,13 @@ export function ReviewsDrawer({
   businessName,
 }: ReviewsDrawerProps) {
   const { t, i18n } = useLocale();
-  const utils = trpc.useUtils();
-  const searchParams = useSearchParams();
-  const urlReviewUid = searchParams?.get("review")?.trim() || "";
-
   const [selectedStaffId, setSelectedStaffId] = useState<number | null>(initialStaffUserId);
-  const [showWriteForm, setShowWriteForm] = useState(Boolean(urlReviewUid));
-  const [bookingUid, setBookingUid] = useState(urlReviewUid);
-  const [rating, setRating] = useState(5);
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
-  const [comment, setComment] = useState("");
 
   useEffect(() => {
     if (open) {
       setSelectedStaffId(initialStaffUserId);
-      if (urlReviewUid) {
-        setBookingUid(urlReviewUid);
-        setShowWriteForm(true);
-      }
     }
-  }, [open, initialStaffUserId, urlReviewUid]);
+  }, [open, initialStaffUserId]);
 
   const reviewsQuery = trpc.viewer.public.getPublicReviews.useQuery(
     {
@@ -155,53 +139,12 @@ export function ReviewsDrawer({
     { enabled: open && Boolean(teamSlug || username) }
   );
 
-  const submitMutation = trpc.viewer.public.submitPublicReview.useMutation({
-    onSuccess: async (res) => {
-      triggerHaptic("success");
-      showToast(
-        res.mode === "PUBLIC_REVIEW" ? t("review_submitted_public") : t("review_submitted_feedback"),
-        "success"
-      );
-      setShowWriteForm(false);
-      setBookingUid(urlReviewUid);
-      setComment("");
-      setCustomerName("");
-      setCustomerPhone("");
-      setRating(5);
-      await utils.viewer.public.getPublicReviews.invalidate();
-    },
-    onError: (err) => {
-      triggerHaptic("error");
-      showToast(err.message || t("something_went_wrong"), "error");
-    },
-  });
-
   const data = reviewsQuery.data;
   const dateLocale = i18n.language === "en" ? "en-GB" : "tr-TR";
   const formattedAvg = (data?.averageRating ?? 0).toLocaleString(dateLocale, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
-
-  const phoneDigits = customerPhone.replace(/\D/g, "");
-  const canSubmit =
-    customerName.trim().length >= 2 &&
-    (Boolean(bookingUid.trim()) || phoneDigits.length >= 10) &&
-    !submitMutation.isPending;
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!canSubmit) return;
-    submitMutation.mutate({
-      ...(bookingUid.trim() ? { bookingUid: bookingUid.trim() } : {}),
-      ...(teamSlug ? { teamSlug } : { username }),
-      ...(selectedStaffId ? { staffUserId: selectedStaffId } : {}),
-      rating,
-      customerName: customerName.trim(),
-      customerPhone: customerPhone.trim() || undefined,
-      comment: comment.trim() || undefined,
-    });
-  };
 
   return (
     <FluidSheet
@@ -293,88 +236,12 @@ export function ReviewsDrawer({
 
         <div className="flex items-center justify-between gap-2">
           <span className="type-callout font-medium text-foreground">{t("reviews_list_heading")}</span>
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={() => {
-              triggerHaptic("light");
-              setShowWriteForm((v) => !v);
-            }}>
-            <MessageSquarePlusIcon className="size-3.5" />
-            {showWriteForm ? t("cancel") : t("write_review_cta")}
-          </Button>
         </div>
 
-        {showWriteForm ? (
-          <form onSubmit={handleSubmit} className="surface-card grid gap-3 rounded-xl p-4">
-            <div
-              className="flex items-center gap-1"
-              role="radiogroup"
-              aria-label={t("feedback_filter_rating")}>
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button
-                  key={star}
-                  type="button"
-                  role="radio"
-                  aria-checked={rating === star}
-                  onClick={() => {
-                    triggerHaptic("selection");
-                    setRating(star);
-                  }}
-                  className="tactile inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg hover:bg-muted/60"
-                  aria-label={`${star} / 5`}>
-                  <StarIcon
-                    className={cn(
-                      "size-5",
-                      star <= rating ? "fill-foreground text-foreground" : "text-muted-foreground/30"
-                    )}
-                  />
-                </button>
-              ))}
-            </div>
-
-            <input
-              type="text"
-              required
-              minLength={2}
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              placeholder={t("your_name")}
-              className="h-10 rounded-xl border border-border bg-background px-3 text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
-            />
-
-            {!urlReviewUid && (
-              <div className="grid gap-1">
-                <input
-                  type="tel"
-                  required={!bookingUid.trim()}
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder={t("review_phone_placeholder")}
-                  className="tnum h-10 rounded-xl border border-border bg-background px-3 text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
-                />
-                <p className="type-micro text-muted-foreground">{t("review_phone_hint")}</p>
-              </div>
-            )}
-
-            <div className="grid gap-1">
-              <textarea
-                rows={3}
-                maxLength={500}
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                placeholder={t("review_comment_placeholder")}
-                className="rounded-xl border border-border bg-background p-3 text-foreground text-sm outline-none focus:ring-2 focus:ring-ring"
-              />
-              <span className="type-micro tnum text-right text-muted-foreground">{comment.length} / 500</span>
-            </div>
-
-            <Button type="submit" size="sm" disabled={!canSubmit}>
-              {submitMutation.isPending ? t("loading") : t("submit_review")}
-            </Button>
-          </form>
-        ) : null}
+        <div className="flex items-start gap-2 rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5 text-muted-foreground">
+          <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-foreground/70" aria-hidden="true" />
+          <p className="type-caption leading-relaxed">{t("reviews_verified_only_note")}</p>
+        </div>
 
         {reviewsQuery.isLoading ? (
           <div className="grid gap-3">

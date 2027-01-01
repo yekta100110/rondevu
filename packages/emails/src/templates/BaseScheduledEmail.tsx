@@ -9,6 +9,7 @@ import {
   Info,
   LocationInfo,
   ManageLink,
+  ReviewLink,
   UserFieldsResponses,
   WhenInfo,
   WhoInfo,
@@ -76,7 +77,14 @@ export const BaseScheduledEmail = (
       callToAction={
         props.callToAction === null
           ? null
-          : props.callToAction || <ManageLink attendee={props.attendee} calEvent={props.calEvent} />
+          : props.callToAction || (
+              <>
+                <ManageLink attendee={props.attendee} calEvent={props.calEvent} />
+                {!props.isOrganizer && props.calEvent.uid && (
+                  <ReviewLink attendee={props.attendee} calEvent={props.calEvent} />
+                )}
+              </>
+            )
       }
       subtitle={props.subtitle || <>{t("emailed_you_and_any_other_attendees")}</>}>
       {props.calEvent.rejectionReason && (

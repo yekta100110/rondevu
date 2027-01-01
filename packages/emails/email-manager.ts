@@ -28,6 +28,9 @@ import AttendeeCancelledEmail from "./templates/attendee-cancelled-email";
 import AttendeeCancelledSeatEmail from "./templates/attendee-cancelled-seat-email";
 import AttendeeDeclinedEmail from "./templates/attendee-declined-email";
 import AttendeeLocationChangeEmail from "./templates/attendee-location-change-email";
+import AttendeePostBookingReviewEmail, {
+  type PostBookingReviewEmailInput,
+} from "./templates/attendee-post-booking-review-email";
 import AttendeeRequestEmail from "./templates/attendee-request-email";
 import AttendeeRescheduledEmail from "./templates/attendee-rescheduled-email";
 import AttendeeScheduledEmail from "./templates/attendee-scheduled-email";
@@ -754,4 +757,8 @@ export const sendAddGuestsEmailsAndSMS = async (args: {
   }
 
   await Promise.all(emailsAndSMSToSend);
+};
+
+export const sendAttendeePostBookingReviewEmail = async (input: PostBookingReviewEmailInput) => {
+  await sendEmail(() => new AttendeePostBookingReviewEmail(input));
 };

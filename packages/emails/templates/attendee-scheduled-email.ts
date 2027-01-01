@@ -1,5 +1,6 @@
 import { getRichDescription } from "@rondevu/lib/RondevuEventParser";
 import { getReplyToHeader } from "@rondevu/lib/getReplyToHeader";
+import { buildBookingReviewUrl } from "@rondevu/lib/reviews/reviewToken";
 import { TimeFormat } from "@rondevu/lib/timeFormat";
 import type { CalendarEvent, Person } from "@rondevu/types/Calendar";
 import type { TFunction } from "i18next";
@@ -64,7 +65,19 @@ export default class AttendeeScheduledEmail extends BaseEmail {
     });
   }
 
-  protected getTextBody(title = "", subtitle = "emailed_you_and_any_other_attendees"): string {
+  protected getTextBody(
+    title = "",
+    subtitle = "emailed_you_and_any_other_attendees",
+    includeReviewLink = !title || title === "event_has_been_rescheduled"
+  ): string {
+    const reviewLine =
+      includeReviewLink && this.calEvent.uid
+        ? `\n\n${this.t("email_leave_review_prompt")} ${buildBookingReviewUrl(this.calEvent.uid, {
+            baseUrl: this.calEvent.bookerUrl,
+            bookingEndTime: this.calEvent.endTime,
+          })}`
+        : "";
+
     return `
 ${this.t(
   title
@@ -75,7 +88,7 @@ ${this.t(
 )}
 ${this.t(subtitle)}
 
-${getRichDescription(this.calEvent, this.t)}
+${getRichDescription(this.calEvent, this.t)}${reviewLine}
 `.trim();
   }
 

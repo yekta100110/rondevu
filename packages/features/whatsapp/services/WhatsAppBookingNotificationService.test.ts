@@ -184,4 +184,33 @@ describe("WhatsAppBookingNotificationService", () => {
     expect(summary.configured).toBe(false);
     expect(findBookingContextByUid).not.toHaveBeenCalled();
   });
+
+  it("includes verified /yorum/<token> link only for guests and sends BOOKING_COMPLETED only to guests", async () => {
+    const repository: IWhatsAppConsentRepository = {
+      findBookingContextByUid: vi.fn().mockResolvedValue(makeBookingContext()),
+      revokeConsentByPhoneNumber: vi.fn(),
+    };
+    const sendMessage = vi.fn().mockResolvedValue({ success: true, messageId: "WA-REVIEW" });
+
+    const service = new WhatsAppBookingNotificationService({
+      repository,
+      sendMessage,
+      isConfigured: () => true,
+    });
+
+    await service.notifyBookingEventSafe("booking-uid-123", "BOOKING_CREATED");
+    expect(sendMessage).toHaveBeenCalledTimes(2);
+    const hostCall = sendMessage.mock.calls[0][0];
+    const guestCall = sendMessage.mock.calls[1][0];
+    expect(hostCall.text).not.toContain("/yorum/");
+    expect(guestCall.text).toContain("/yorum/");
+
+    sendMessage.mockClear();
+    const completedSummary = await service.notifyBookingEventSafe("booking-uid-123", "BOOKING_COMPLETED");
+    expect(completedSummary.sentCount).toBe(1);
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage.mock.calls[0][0].to).toBe("+905521191987");
+    expect(sendMessage.mock.calls[0][0].text).toContain("Randevunuz için teşekkür ederiz");
+    expect(sendMessage.mock.calls[0][0].text).toContain("/yorum/");
+  });
 });

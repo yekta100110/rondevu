@@ -601,6 +601,8 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
     log.error("Error deleting event", error);
   }
   await notifyBookingWhatsAppSafe(bookingToDelete.uid, "BOOKING_CANCELLED");
+  tasker.cancelWithReference(bookingToDelete.uid, "sendSms").catch(() => null);
+  tasker.cancelWithReference(bookingToDelete.uid, "sendPostBookingReview").catch(() => null);
   await notifyWaitlistBookingFreedSafe({
     source: "CANCELLATION",
     sourceBookingId: bookingToDelete.id,

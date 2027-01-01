@@ -114,6 +114,7 @@ import { loadAndValidateUsers } from "../handleNewBooking/loadAndValidateUsers";
 import type { BookingType } from "../handleNewBooking/originalRescheduledBookingUtils";
 import { getOriginalRescheduledBooking } from "../handleNewBooking/originalRescheduledBookingUtils";
 import { scheduleNoShowTriggers } from "../handleNewBooking/scheduleNoShowTriggers";
+import { schedulePostBookingReviewTrigger } from "../handleNewBooking/schedulePostBookingReviewTrigger";
 import { scheduleReminderSmsTrigger } from "../handleNewBooking/scheduleReminderSmsTrigger";
 import type { IEventTypePaymentCredentialType, Invitee, IsFixedAwareUser } from "../handleNewBooking/types";
 import { validateBookingTimeIsNotOutOfBounds } from "../handleNewBooking/validateBookingTimeIsNotOutOfBounds";
@@ -2354,6 +2355,7 @@ async function handler(
 
   if (originalRescheduledBooking) {
     tasker.cancelWithReference(originalRescheduledBooking.uid, "sendSms").catch(() => null);
+    tasker.cancelWithReference(originalRescheduledBooking.uid, "sendPostBookingReview").catch(() => null);
   }
 
   if (!isDryRun && booking && isConfirmedByDefault) {
@@ -2361,6 +2363,11 @@ async function handler(
       id: booking.id,
       uid: booking.uid,
       startTime: booking.startTime,
+    });
+    await schedulePostBookingReviewTrigger({
+      id: booking.id,
+      uid: booking.uid,
+      endTime: booking.endTime,
     });
   }
 

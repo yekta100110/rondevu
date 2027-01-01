@@ -4,6 +4,7 @@ export type TaskerTypes = "internal" | "redis";
 type TaskPayloads = {
   sendWebhook: string;
   sendSms: string;
+  sendPostBookingReview: string;
   triggerHostNoShowWebhook: z.infer<
     typeof import("./tasks/triggerNoShow/schema").ZSendNoShowWebhookPayloadSchema
   >;

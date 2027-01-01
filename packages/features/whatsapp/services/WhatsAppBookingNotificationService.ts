@@ -5,6 +5,7 @@ import {
 } from "@rondevu/lib/evolutionApi";
 import logger from "@rondevu/lib/logger";
 import { normalizePhoneNumber } from "@rondevu/lib/normalizePhoneNumber";
+import { buildBookingReviewUrl } from "@rondevu/lib/reviews/reviewToken";
 import {
   type BookingWhatsAppContext,
   type IWhatsAppConsentRepository,
@@ -17,7 +18,8 @@ export type WhatsAppBookingEventType =
   | "BOOKING_REQUESTED"
   | "BOOKING_CANCELLED"
   | "BOOKING_RESCHEDULED"
-  | "BOOKING_REMINDER";
+  | "BOOKING_REMINDER"
+  | "BOOKING_COMPLETED";
 
 export interface EligibleWhatsAppRecipient {
   role: "host" | "guest";
@@ -83,6 +85,7 @@ export function buildBookingWhatsAppMessage(params: {
   startTime: Date;
   locale: "tr" | "en";
   timeZone: string;
+  reviewUrl?: string;
 }): string {
   const when = formatBookingDateTime(params.startTime, params.locale, params.timeZone);
   const tzLabel =
@@ -93,7 +96,11 @@ export function buildBookingWhatsAppMessage(params: {
       : params.timeZone;
 
   if (params.locale === "en") {
-    const labels: Record<WhatsAppBookingEventType, string> = {
+    if (params.eventType === "BOOKING_COMPLETED") {
+      const reviewLine = params.reviewUrl ? `\nShare your experience: ${params.reviewUrl}` : "";
+      return `rOndevu: Thank you for your appointment.${reviewLine}\n\nReply STOP to stop these messages.`;
+    }
+    const labels: Record<Exclude<WhatsAppBookingEventType, "BOOKING_COMPLETED">, string> = {
       BOOKING_CREATED: "Your booking is confirmed.",
       BOOKING_REQUESTED: "Your booking request has been received.",
       BOOKING_CANCELLED: "Your booking has been cancelled.",
@@ -101,10 +108,16 @@ export function buildBookingWhatsAppMessage(params: {
       BOOKING_REMINDER: "Reminder: You have an upcoming booking.",
     };
     const timeLabel = params.eventType === "BOOKING_RESCHEDULED" ? "New time" : "Time";
-    return `rOndevu: ${labels[params.eventType]}\n${timeLabel}: ${when} (${tzLabel})\n\nReply STOP to stop these messages.`;
+    const reviewLine = params.reviewUrl ? `\nLeave a review after your visit: ${params.reviewUrl}` : "";
+    return `rOndevu: ${labels[params.eventType]}\n${timeLabel}: ${when} (${tzLabel})${reviewLine}\n\nReply STOP to stop these messages.`;
   }
 
-  const labels: Record<WhatsAppBookingEventType, string> = {
+  if (params.eventType === "BOOKING_COMPLETED") {
+    const reviewLine = params.reviewUrl ? `\nDeneyiminizi değerlendirmek için: ${params.reviewUrl}` : "";
+    return `rOndevu: Randevunuz için teşekkür ederiz.${reviewLine}\n\nBu bildirimleri durdurmak için DUR yazabilirsiniz.`;
+  }
+
+  const labels: Record<Exclude<WhatsAppBookingEventType, "BOOKING_COMPLETED">, string> = {
     BOOKING_CREATED: "Randevunuz onaylandı.",
     BOOKING_REQUESTED: "Randevu talebiniz alındı.",
     BOOKING_CANCELLED: "Randevunuz iptal edildi.",
@@ -112,7 +125,8 @@ export function buildBookingWhatsAppMessage(params: {
     BOOKING_REMINDER: "Yaklaşan randevunuzu hatırlatmak isteriz.",
   };
   const timeLabel = params.eventType === "BOOKING_RESCHEDULED" ? "Yeni tarih" : "Tarih";
-  return `rOndevu: ${labels[params.eventType]}\n${timeLabel}: ${when} (${tzLabel})\n\nBu bildirimleri durdurmak için DUR yazabilirsiniz.`;
+  const reviewLine = params.reviewUrl ? `\nRandevu sonrası değerlendirme: ${params.reviewUrl}` : "";
+  return `rOndevu: ${labels[params.eventType]}\n${timeLabel}: ${when} (${tzLabel})${reviewLine}\n\nBu bildirimleri durdurmak için DUR yazabilirsiniz.`;
 }
 
 export function extractEligibleRecipients(context: BookingWhatsAppContext): EligibleWhatsAppRecipient[] {
@@ -237,10 +251,21 @@ export class WhatsAppBookingNotificationService {
         return summary;
       }
 
-      const recipients = extractEligibleRecipients(context);
+      const recipients = extractEligibleRecipients(context).filter((recipient) =>
+        eventType === "BOOKING_COMPLETED" ? recipient.role === "guest" : true
+      );
       if (recipients.length === 0) {
         return summary;
       }
+
+      const includeReviewLinkForGuest =
+        eventType === "BOOKING_CREATED" ||
+        eventType === "BOOKING_RESCHEDULED" ||
+        eventType === "BOOKING_REMINDER" ||
+        eventType === "BOOKING_COMPLETED";
+      const guestReviewUrl = includeReviewLinkForGuest
+        ? buildBookingReviewUrl(context.uid, { bookingEndTime: context.endTime })
+        : undefined;
 
       const now = Date.now();
       sweepDedupCache(now);
@@ -266,6 +291,7 @@ export class WhatsAppBookingNotificationService {
           startTime: context.startTime,
           locale: recipient.locale,
           timeZone: recipient.timeZone,
+          reviewUrl: recipient.role === "guest" ? guestReviewUrl : undefined,
         });
 
         try {
