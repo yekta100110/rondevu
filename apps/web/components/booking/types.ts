@@ -17,4 +17,6 @@ export type BookingItemProps = BookingItem & {
   };
   isToday: boolean;
   onClick?: () => void;
+  onQuickConfirm?: () => void;
+  onQuickCancel?: () => void;
 };

@@ -7,7 +7,13 @@ import type {
   TeamDailyScheduleStaffDto,
 } from "@rondevu/features/voice-confirmation/types";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
-import { triggerHaptic } from "@rondevu/ui/components/fluid";
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
+import { m } from "framer-motion";
 import { type ConfirmationActionHandlers, ConfirmationActionMenu } from "../confirmation-actions";
 import {
   ConfirmationBadge,
@@ -27,6 +33,7 @@ interface StaffBookingBlockProps {
   lanes: number;
   timeZone: string;
   isSelected: boolean;
+  staggerIndex?: number;
   onSelect: (entry: TeamBookingWithStaff) => void;
   handlers: ConfirmationActionHandlers;
 }
@@ -55,10 +62,12 @@ export function StaffBookingBlock({
   lanes,
   timeZone,
   isSelected,
+  staggerIndex = 0,
   onSelect,
   handlers,
 }: StaffBookingBlockProps) {
   const { t, i18n } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const formatDuration = useFormatDuration();
   const entry: TeamBookingWithStaff = { booking, staff, status };
   const canQuickConfirm = status === "pending" || status === "called";
@@ -77,49 +86,59 @@ export function StaffBookingBlock({
     lanes === 1 ? 8 : lane === 0 || lane === lanes - 1 ? 4 + Math.ceil(gutterPx / 2) : gutterPx
   }px)`;
 
+  const staggerDelay = Math.min(staggerIndex, 12) * 0.02;
+
   return (
     <div
-      role="button"
-      tabIndex={0}
       data-booking-block="true"
       data-booking-id={booking.bookingId}
-      onClick={(e) => {
-        e.stopPropagation();
-        triggerHaptic("selection");
-        onSelect(entry);
-      }}
-      onPointerDown={(e) => {
-        e.stopPropagation();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          e.stopPropagation();
-          onSelect(entry);
-        }
-      }}
-      title={`${startClock}–${endClock} · ${customerLabel} · ${booking.serviceTitle}`}
       style={{
         top: `${topPx + 1}px`,
         height: `${heightPx}px`,
         left: leftExpr,
         width: widthExpr,
       }}
-      className={cn(
-        "tactile group absolute z-[5] flex flex-col justify-center overflow-hidden rounded-lg border pl-2.5 pr-2 text-left transition-colors",
-        isMicro ? "py-0.5" : isLong ? "justify-start py-1.5" : "py-1",
-        isSelected
-          ? "z-[15] border-foreground bg-accent/70 shadow-sm ring-[1.5px] ring-foreground"
-          : statusCardBorderClass(status)
-      )}>
-      {/* 3px semantic left bar */}
-      <span
-        aria-hidden="true"
+      className={cn("group absolute", isSelected ? "z-[15]" : "z-[5]")}>
+      <m.button
+        type="button"
+        aria-pressed={isSelected}
+        initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={
+          reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.default, delay: staggerDelay }
+        }
+        onClick={(e) => {
+          e.stopPropagation();
+          triggerHaptic("selection");
+          onSelect(entry);
+        }}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+        }}
+        title={`${startClock}–${endClock} · ${customerLabel} · ${booking.serviceTitle}`}
         className={cn(
-          "pointer-events-none absolute inset-y-0 left-0 w-[3px]",
-          confirmationAccentBarClass(status)
+          "tactile relative flex h-full w-full flex-col justify-center overflow-hidden rounded-lg border pl-2.5 pr-2 text-left transition-colors",
+          isMicro ? "py-0.5" : isLong ? "justify-start py-1.5" : "py-1",
+          isSelected
+            ? "border-foreground bg-accent/70 shadow-sm"
+            : statusCardBorderClass(status)
+        )}>
+        {isSelected && (
+          <m.span
+            layoutId="staff-selected-ring"
+            transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-lg ring-[1.5px] ring-inset ring-foreground"
+          />
         )}
-      />
+        {/* 3px semantic left bar */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-y-0 left-0 w-[3px]",
+            confirmationAccentBarClass(status)
+          )}
+        />
 
       {isMicro ? (
         /* Tier 1 — Micro block (< 42px) */
@@ -186,6 +205,7 @@ export function StaffBookingBlock({
           </div>
         </div>
       )}
+      </m.button>
 
       {/* Non-overlapping hover quick-action capsule */}
       <div

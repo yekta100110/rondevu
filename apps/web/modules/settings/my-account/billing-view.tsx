@@ -242,7 +242,11 @@ function SubscriptionDetails({ status }: { status: BillingStatus }) {
       {confirmingCancel && (
         <Alert
           severity="warning"
-          title={t("plan_billing_cancel_confirm")}
+          title={
+            status.currentPeriodEnd
+              ? t("plan_billing_cancel_confirm", { date: formatDate(status.currentPeriodEnd) })
+              : t("plan_billing_cancel_confirm_no_date")
+          }
           actions={
             <div className="flex gap-2">
               <Button color="destructive" loading={cancel.isPending} onClick={() => cancel.mutate()}>

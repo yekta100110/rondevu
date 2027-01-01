@@ -224,9 +224,12 @@ export function StaffCalendarToolbar({
               triggerHaptic("selection");
               onJumpNow();
             }}
-            className="tactile inline-flex h-7 items-center gap-1 rounded-md border border-border/70 bg-background/70 px-2 font-medium text-[11px] text-foreground transition-colors hover:border-foreground/30">
+            className="tactile inline-flex h-7 items-center gap-1.5 rounded-md border border-border/70 bg-background/70 px-2 font-medium text-[11px] text-foreground transition-colors hover:border-foreground/30">
             <ClockIcon className="size-3 text-muted-foreground" />
             <span>{t("dash_cal_jump_now")}</span>
+            <kbd className="type-micro hidden rounded border border-border/70 bg-muted/60 px-1 font-mono text-[10px] text-muted-foreground sm:inline">
+              T
+            </kbd>
           </button>
         )}
 

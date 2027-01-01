@@ -35,16 +35,31 @@ export function useNowMinute(timeZone: string, initial: number) {
   return minute;
 }
 
+function formatMinutesUntil(diffMinutes: number, isTr: boolean): string {
+  if (diffMinutes < 60) {
+    return isTr ? `${diffMinutes} dk sonra` : `in ${diffMinutes}m`;
+  }
+  const h = Math.floor(diffMinutes / 60);
+  const m = diffMinutes % 60;
+  if (isTr) {
+    return m > 0 ? `${h} sa ${m} dk sonra` : `${h} sa sonra`;
+  }
+  return m > 0 ? `in ${h}h ${m}m` : `in ${h}h`;
+}
+
 export function DayTimeline({
   data,
   selected,
   onSelect,
+  recentlyConfirmedId,
 }: {
   data: DashboardTodayDto;
   selected: number | null;
   onSelect: (id: number) => void;
+  recentlyConfirmedId?: number | null;
 }) {
-  const { t } = useLocale();
+  const { t, i18n } = useLocale();
+  const isTr = i18n.language.startsWith("tr");
   const { reducedMotion } = useAccessibilityPrefs();
   const now = useNowMinute(data.timeZone, data.nowMinute);
   const { start, end } = data.window;
@@ -52,6 +67,13 @@ export function DayTimeline({
   const top = (m: number) => PAD + (m - start) * PX;
   const hours = Array.from({ length: (end - start) / 60 + 1 }, (_, i) => start + i * 60);
   const inWorking = data.workingIntervals.some((w) => now >= w.start && now <= w.end);
+
+  const nextUpcomingDiff = useMemo(() => {
+    const next = data.bookings
+      .filter((b) => b.displayStatus !== "cancelled" && b.startMinute > now)
+      .sort((a, b) => a.startMinute - b.startMinute)[0];
+    return next ? next.startMinute - now : null;
+  }, [data.bookings, now]);
 
   const breaks = useMemo(() => {
     const gaps: { start: number; end: number }[] = [];
@@ -111,12 +133,43 @@ export function DayTimeline({
               left: `calc(68px + (100% - 68px - 12px) * ${(b.lane * widthPct) / 100})`,
               width: `calc((100% - 68px - 12px) * ${widthPct / 100} - ${b.lanes > 1 ? 4 : 0}px)`,
             }}>
-            <span
+            <m.span
+              layout={false}
+              initial={false}
+              animate={{
+                scaleY: b.displayStatus === "confirmed" || b.displayStatus === "completed" ? 1 : 0.72,
+                opacity: b.displayStatus === "cancelled" ? 0.35 : 1,
+              }}
+              transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
               className={cn(
-                "absolute inset-y-2 left-1.5 w-[3px] rounded-full transition-colors",
-                on ? "bg-foreground" : "bg-border group-hover/ev:bg-foreground/40"
+                "absolute inset-y-2 left-1.5 w-[3px] origin-center rounded-full transition-colors",
+                on || b.displayStatus === "confirmed" || b.displayStatus === "completed"
+                  ? "bg-foreground"
+                  : "bg-border group-hover/ev:bg-foreground/40"
               )}
             />
+            {(b.displayStatus === "confirmed" ||
+              b.displayStatus === "completed" ||
+              b.id === recentlyConfirmedId) && (
+              <svg
+                width="8"
+                height="8"
+                viewBox="0 0 8 8"
+                fill="none"
+                aria-hidden="true"
+                className="shrink-0 text-foreground/75">
+                <m.path
+                  d="M1.5 4.2L3.2 5.9L6.5 2.2"
+                  stroke="currentColor"
+                  strokeWidth="1.35"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  initial={reducedMotion ? { pathLength: 1 } : { pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={reducedMotion ? REDUCED_TRANSITION : { duration: 0.22, ease: "easeOut" }}
+                />
+              </svg>
+            )}
             <span className="min-w-0 flex-1 truncate text-[13px] leading-none">
               <span className="font-medium">{b.clientName ?? t("dash_unknown_client")}</span>
               <span className="text-muted-foreground"> · {b.service}</span>
@@ -136,14 +189,19 @@ export function DayTimeline({
       )}
       {inWorking && now >= start && now <= end && (
         <m.div
-          className="pointer-events-none absolute right-3 left-14 z-[2] h-0 border-foreground border-t"
+          className="pointer-events-none absolute right-3 left-14 z-[2] h-px bg-foreground/85"
           initial={false}
           animate={{ top: top(now) }}
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}>
-          <span className="-top-[3.5px] -left-[3px] absolute size-1.5 rounded-full bg-foreground" />
+          <span className="-top-[2px] -left-[2.5px] absolute size-[5px] rounded-full bg-foreground" />
           <span className="-top-2 -left-[54px] absolute bg-background px-1 font-medium font-mono text-[11px] tabular-nums">
             {fmtClock(now)}
           </span>
+          {nextUpcomingDiff !== null && (
+            <span className="-top-2.5 right-0 absolute rounded bg-background/90 px-1.5 py-px font-mono text-[10px] text-muted-foreground tabular-nums">
+              {formatMinutesUntil(nextUpcomingDiff, isTr)}
+            </span>
+          )}
         </m.div>
       )}
     </div>

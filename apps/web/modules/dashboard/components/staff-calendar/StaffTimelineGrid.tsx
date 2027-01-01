@@ -9,7 +9,13 @@ import type {
   TeamDailyScheduleStaffDto,
 } from "@rondevu/features/voice-confirmation/types";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
-import { triggerHaptic } from "@rondevu/ui/components/fluid";
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
+import { AnimatePresence, m } from "framer-motion";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import type { ConfirmationActionHandlers } from "../confirmation-actions";
 import { deriveConfirmationStatus } from "../confirmation-badge";
@@ -48,6 +54,7 @@ interface StaffTimelineGridProps {
   focusedStaffUserId: number | null;
   onToggleFocusStaff: (userId: number) => void;
   onNowVisibilityChange?: (isOutOfView: boolean) => void;
+  dateDirection?: 1 | -1;
 }
 
 interface HoverGhostState {
@@ -89,11 +96,13 @@ export const StaffTimelineGrid = forwardRef<StaffTimelineGridHandle, StaffTimeli
       focusedStaffUserId,
       onToggleFocusStaff,
       onNowVisibilityChange,
+      dateDirection = 1,
     },
     ref
   ) {
     const { t, i18n } = useLocale();
     const isTr = i18n.language.startsWith("tr");
+    const { reducedMotion } = useAccessibilityPrefs();
     const formatDuration = useFormatDuration();
     const scrollContainerRef = useRef<HTMLDivElement | null>(null);
     const hasAutoScrolledRef = useRef(false);
@@ -319,11 +328,15 @@ export const StaffTimelineGrid = forwardRef<StaffTimelineGridHandle, StaffTimeli
                     )}>
                     <button
                       type="button"
-                      onClick={() => {
+                      onDoubleClick={() => {
                         triggerHaptic("selection");
                         onToggleFocusStaff(member.userId);
                       }}
-                      title={isFocused ? t("dash_cal_staff_show_all") : t("dash_cal_staff_focus")}
+                      title={
+                        isFocused
+                          ? `${t("dash_cal_staff_show_all")} (Esc)`
+                          : `${t("dash_cal_staff_focus")} (${isTr ? "çift tıkla" : "double-click"})`
+                      }
                       className="tactile flex min-w-0 flex-1 items-center gap-2 text-left">
                       {member.avatarUrl ? (
                         <img
@@ -377,13 +390,15 @@ export const StaffTimelineGrid = forwardRef<StaffTimelineGridHandle, StaffTimeli
                     {/* 2px bottom occupancy bar */}
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border/40">
-                      <span
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-border/40">
+                      <m.span
+                        initial={false}
+                        animate={{ scaleX: occPct / 100 }}
+                        transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
                         className={cn(
-                          "block h-full transition-all duration-300",
+                          "block h-full w-full origin-left",
                           occPct >= 85 ? "bg-foreground" : "bg-foreground/60"
                         )}
-                        style={{ width: `${occPct}%` }}
                       />
                     </span>
                   </div>
@@ -425,7 +440,14 @@ export const StaffTimelineGrid = forwardRef<StaffTimelineGridHandle, StaffTimeli
             </div>
 
             {/* Staff Columns Container */}
-            <div className="relative flex flex-1 divide-x divide-[var(--hairline)]">
+            <AnimatePresence mode="wait" initial={false}>
+              <m.div
+                key={schedule.dateKey}
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: dateDirection * 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: dateDirection * -16 }}
+                transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                className="relative flex flex-1 divide-x divide-[var(--hairline)]">
               {/* Background Guide Lines + Past Veil + Live Now Line */}
               <div className="pointer-events-none absolute inset-0">
                 {/* Past-hours subtle veil (today only) */}
@@ -499,8 +521,11 @@ export const StaffTimelineGrid = forwardRef<StaffTimelineGridHandle, StaffTimeli
                     className={cn("relative flex-1 cursor-crosshair select-none", colMinWidthClass)}>
                     {/* Empty-slot hover / drag ghost */}
                     {showGhostHere && (
-                      <div
+                      <m.div
                         data-testid="empty-slot-ghost"
+                        initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
                         style={{
                           top: `${ghostTopPx + 1}px`,
                           height: `${ghostHeightPx}px`,
@@ -517,11 +542,11 @@ export const StaffTimelineGrid = forwardRef<StaffTimelineGridHandle, StaffTimeli
                             {t("dash_cal_slot_add_hint")}
                           </span>
                         )}
-                      </div>
+                      </m.div>
                     )}
 
                     {/* Booking blocks */}
-                    {lanedBookings.map(({ booking, lane, lanes }) => {
+                    {lanedBookings.map(({ booking, lane, lanes }, blockIdx) => {
                       const status = deriveConfirmationStatus(booking);
                       const topPx = Math.max(0, ((booking.startMinute - minMinute) / 60) * hourHeightPx);
                       const heightPx = computeBlockHeightPx(booking.durationMinutes, hourHeightPx);
@@ -539,6 +564,7 @@ export const StaffTimelineGrid = forwardRef<StaffTimelineGridHandle, StaffTimeli
                           lanes={lanes}
                           timeZone={schedule.timeZone}
                           isSelected={isSelected}
+                          staggerIndex={blockIdx}
                           onSelect={(entry) => {
                             if (selectedBookingId === entry.booking.bookingId) {
                               onSelectBooking(null);
@@ -553,7 +579,8 @@ export const StaffTimelineGrid = forwardRef<StaffTimelineGridHandle, StaffTimeli
                   </div>
                 );
               })}
-            </div>
+              </m.div>
+            </AnimatePresence>
           </div>
         </div>
       </div>

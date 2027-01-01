@@ -178,9 +178,6 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
   } = formMethods;
   const isDisabled = isSubmitting || !isDirty;
 
-  const [isAllowDynamicBookingChecked, setIsAllowDynamicBookingChecked] = useState(
-    !!user.allowDynamicBooking
-  );
   const [isAllowSEOIndexingChecked, setIsAllowSEOIndexingChecked] = useState(
     user.organizationSettings?.allowSEOIndexing === false
       ? !!user.organizationSettings?.allowSEOIndexing
@@ -194,6 +191,10 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
   );
 
   const watchedTzSchedules = formMethods.watch("travelSchedules");
+  const watchedTimeFormat = formMethods.watch("timeFormat");
+  const activeTimeFormatValue =
+    typeof watchedTimeFormat === "object" ? watchedTimeFormat?.value : watchedTimeFormat;
+  const liveTimePreview = activeTimeFormatValue === 12 ? "2:30 PM" : "14:30";
 
   return (
     <SettingsHeader title={t("general")} description={t("general_description")} borderInShellHeader={true}>
@@ -322,26 +323,38 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
               control={formMethods.control}
               render={({ field: { value } }) => (
                 <>
-                  <Label className="text-emphasis mt-6">
-                    <>{t("time_format")}</>
-                  </Label>
-                  <Select
-                    value={
-                      timeFormatOptions.find(
-                        (option) => option.value === (typeof value === "object" ? value?.value : value)
-                      ) || value
-                    }
-                    options={timeFormatOptions}
-                    onChange={(event) => {
-                      if (event) formMethods.setValue("timeFormat", { ...event }, { shouldDirty: true });
-                    }}
-                  />
+                  <div className="mt-6 flex items-center justify-between gap-2">
+                    <Label className="text-emphasis mb-0">
+                      <>{t("time_format")}</>
+                    </Label>
+                    <span
+                      data-testid="time-format-live-preview"
+                      className="tnum hairline-rim inline-flex items-center rounded-md bg-muted/50 px-2 py-0.5 font-mono text-xs font-medium text-foreground">
+                      {liveTimePreview}
+                    </span>
+                  </div>
+                  <div className="mt-2">
+                    <Select
+                      value={
+                        timeFormatOptions.find(
+                          (option) => option.value === (typeof value === "object" ? value?.value : value)
+                        ) || value
+                      }
+                      options={timeFormatOptions}
+                      onChange={(event) => {
+                        if (event) {
+                          triggerHaptic("selection");
+                          formMethods.setValue("timeFormat", { ...event }, { shouldDirty: true });
+                        }
+                      }}
+                    />
+                  </div>
                 </>
               )}
             />
-            <div className="text-gray text-subtle mt-2 flex items-start text-xs">
-              <Icon name="info" className="mr-2 mt-0.25" />
-              {t("timeformat_profile_hint")}
+            <div className="text-subtle mt-2 flex items-center gap-1.5 text-xs">
+              <Icon name="info" className="size-3.5 shrink-0" />
+              <span>{t("timeformat_profile_hint")}</span>
             </div>
             <Controller
               name="weekStart"
@@ -380,20 +393,6 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
         </Form>
 
         <SettingsToggle
-          toggleSwitchAtTheEnd={true}
-          title={t("dynamic_booking")}
-          description={t("allow_dynamic_booking")}
-          disabled={mutation.isPending}
-          checked={isAllowDynamicBookingChecked}
-          onCheckedChange={(checked) => {
-            setIsAllowDynamicBookingChecked(checked);
-            mutation.mutate({ allowDynamicBooking: checked });
-          }}
-          switchContainerClassName="mt-3 rounded-xl bg-default py-5"
-          labelClassName="text-sm"
-        />
-
-        <SettingsToggle
           data-testid="my-seo-indexing-switch"
           toggleSwitchAtTheEnd={true}
           title={t("seo_indexing")}
@@ -411,7 +410,7 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
         <SettingsToggle
           toggleSwitchAtTheEnd={true}
           title={t("monthly_digest_email")}
-          description={t("monthly_digest_email")}
+          description={t("monthly_digest_email_description")}
           disabled={mutation.isPending}
           checked={isReceiveMonthlyDigestEmailChecked}
           onCheckedChange={(checked) => {

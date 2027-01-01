@@ -10,7 +10,13 @@ import type {
   HomeMonthCellDto,
 } from "@rondevu/features/dashboard-home/types";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
-import { triggerHaptic } from "@rondevu/ui/components/fluid";
+import {
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
+import { m } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { fmtClock } from "./primitives";
 import { useNowMinute } from "./today-parts";
@@ -44,18 +50,34 @@ function statusBarClass(booking: HomeBookingDto): string {
   return "bg-foreground dark:bg-[#F4F4F2]";
 }
 
+function formatMinutesUntil(diffMinutes: number, isTr: boolean): string {
+  if (diffMinutes < 60) {
+    return isTr ? `${diffMinutes} dk sonra` : `in ${diffMinutes}m`;
+  }
+  const h = Math.floor(diffMinutes / 60);
+  const m = diffMinutes % 60;
+  if (isTr) {
+    return m > 0 ? `${h} sa ${m} dk sonra` : `${h} sa sonra`;
+  }
+  return m > 0 ? `in ${h}h ${m}m` : `in ${h}h`;
+}
+
 export function FullDayTimeline({
   data,
   selectedId,
   onSelectBooking,
   onSelectEmptySlot,
+  recentlyConfirmedId,
 }: {
   data: DashboardHomeDto;
   selectedId: number | null;
   onSelectBooking: (booking: HomeBookingDto) => void;
   onSelectEmptySlot?: (startTimeHHMM: string) => void;
+  recentlyConfirmedId?: number | null;
 }) {
-  const { t } = useLocale();
+  const { t, i18n } = useLocale();
+  const isTr = i18n.language.startsWith("tr");
+  const { reducedMotion } = useAccessibilityPrefs();
   const scrollRef = useRef<HTMLDivElement>(null);
   const didAutoScrollRef = useRef(false);
   const now = useNowMinute(data.timeZone, data.nowMinute);
@@ -131,6 +153,13 @@ export function FullDayTimeline({
   }, [positioned]);
 
   const nowVisible = now >= start && now <= end;
+
+  const nextUpcomingDiff = useMemo(() => {
+    const next = data.bookings
+      .filter((b) => b.dateKey === data.todayDateKey && b.displayStatus !== "cancelled" && b.startMinute > now)
+      .sort((a, b) => a.startMinute - b.startMinute)[0];
+    return next ? next.startMinute - now : null;
+  }, [data.bookings, data.todayDateKey, now]);
 
   const scrollToNow = useCallback(
     (behavior: ScrollBehavior = "smooth") => {
@@ -290,15 +319,51 @@ export function FullDayTimeline({
                   left: `calc(56px + (100% - 56px - 12px) * ${(block.lane * widthPct) / 100})`,
                   width: `calc((100% - 56px - 12px) * ${widthPct / 100} - ${effectiveLanes > 1 ? 4 : 0}px)`,
                 }}>
-                <span
-                  className={cn("absolute inset-y-1.5 left-1 w-[3px] rounded-full", statusBarClass(b))}
+                <m.span
+                  initial={false}
+                  animate={{
+                    scaleY: b.displayStatus === "confirmed" || b.displayStatus === "completed" ? 1 : 0.72,
+                    opacity: b.displayStatus === "cancelled" ? 0.35 : 1,
+                  }}
+                  transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
+                  className={cn("absolute inset-y-1.5 left-1 w-[3px] origin-center rounded-full", statusBarClass(b))}
                   aria-hidden="true"
                 />
 
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <div className="flex min-w-0 items-center justify-between gap-2">
-                    <span className="min-w-0 flex-1 truncate font-medium text-[13px] leading-[1.25] text-foreground">
-                      {b.clientName ?? t("dash_unknown_client")}
+                    <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                      {(b.displayStatus === "confirmed" ||
+                        b.displayStatus === "completed" ||
+                        b.id === recentlyConfirmedId) && (
+                        <svg
+                          width="7"
+                          height="7"
+                          viewBox="0 0 8 8"
+                          fill="none"
+                          aria-hidden="true"
+                          className="shrink-0 text-foreground/75">
+                          <m.path
+                            d="M1.5 4.2L3.2 5.9L6.5 2.2"
+                            stroke="currentColor"
+                            strokeWidth="1.4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            initial={
+                              reducedMotion || b.id !== recentlyConfirmedId
+                                ? { pathLength: 1 }
+                                : { pathLength: 0 }
+                            }
+                            animate={{ pathLength: 1 }}
+                            transition={
+                              reducedMotion ? REDUCED_TRANSITION : { duration: 0.22, ease: "easeOut" }
+                            }
+                          />
+                        </svg>
+                      )}
+                      <span className="min-w-0 flex-1 truncate font-medium text-[13px] leading-[1.25] text-foreground">
+                        {b.clientName ?? t("dash_unknown_client")}
+                      </span>
                     </span>
                     {effectiveLanes === 1 && (
                       <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums sm:inline">
@@ -354,15 +419,24 @@ export function FullDayTimeline({
 
           {/* Current time indicator */}
           {nowVisible && (
-            <div
+            <m.div
               data-testid="timeline-now-indicator"
-              className="pointer-events-none absolute right-3 left-14 z-[3] h-0 border-t-2 border-foreground dark:border-[#F4F4F2]"
-              style={{ top: `${topPx(now)}px` }}>
-              <span className="-top-[5px] -left-[4px] absolute size-2 rounded-full bg-foreground dark:bg-[#F4F4F2]" />
+              className="pointer-events-none absolute right-3 left-14 z-[3] h-px bg-foreground/85 dark:bg-[#F4F4F2]/85"
+              initial={false}
+              animate={{ top: topPx(now) }}
+              transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}>
+              <span className="-top-[2px] -left-[2.5px] absolute size-[5px] rounded-full bg-foreground dark:bg-[#F4F4F2]" />
               <span className="-top-2.5 -left-[52px] absolute rounded bg-foreground px-1 py-px font-medium font-mono text-[10px] text-background tabular-nums dark:bg-[#F4F4F2] dark:text-[#121214]">
                 {fmtClock(now)}
               </span>
-            </div>
+              {nextUpcomingDiff !== null && (
+                <span
+                  data-testid="timeline-next-booking-eta"
+                  className="-top-2.5 right-0 absolute rounded bg-background/90 px-1.5 py-px font-mono text-[10px] text-muted-foreground tabular-nums dark:bg-[#131315]/90">
+                  {formatMinutesUntil(nextUpcomingDiff, isTr)}
+                </span>
+              )}
+            </m.div>
           )}
         </div>
       </div>

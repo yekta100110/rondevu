@@ -166,10 +166,27 @@ export function TeamDaySchedule({
 }: TeamDayScheduleProps) {
   const { t, i18n } = useLocale();
   const gridRef = useRef<StaffTimelineGridHandle | null>(null);
+  const prevDateKeyRef = useRef<string>(dateKey);
+  const pendingScrollToNowRef = useRef(false);
+  const [dateDirection, setDateDirection] = useState<1 | -1>(1);
   const [density, setDensity] = useState<CalendarDensity>("comfortable");
   const [focusedStaffUserId, setFocusedStaffUserId] = useState<number | null>(null);
   const [hiddenStaffIds, setHiddenStaffIds] = useState<number[]>([]);
   const [nowOutOfView, setNowOutOfView] = useState(false);
+
+  useEffect(() => {
+    if (dateKey !== prevDateKeyRef.current) {
+      setDateDirection(dateKey > prevDateKeyRef.current ? 1 : -1);
+      prevDateKeyRef.current = dateKey;
+    }
+  }, [dateKey]);
+
+  useEffect(() => {
+    if (isToday && pendingScrollToNowRef.current) {
+      pendingScrollToNowRef.current = false;
+      requestAnimationFrame(() => gridRef.current?.scrollToNow());
+    }
+  }, [isToday, schedule.dateKey]);
 
   useEffect(() => {
     setDensity(readStoredDensity());
@@ -268,9 +285,11 @@ export function TeamDaySchedule({
         e.preventDefault();
         triggerHaptic("selection");
         if (!isToday) {
+          pendingScrollToNowRef.current = true;
           onDateChange(todayDateKey);
+        } else {
+          gridRef.current?.scrollToNow();
         }
-        setTimeout(() => gridRef.current?.scrollToNow(), 50);
       } else if (e.key === "n" || e.key === "N") {
         e.preventDefault();
         triggerHaptic("light");
@@ -511,6 +530,7 @@ export function TeamDaySchedule({
           focusedStaffUserId={focusedStaffUserId}
           onToggleFocusStaff={handleToggleFocusStaff}
           onNowVisibilityChange={setNowOutOfView}
+          dateDirection={dateDirection}
         />
       )}
     </div>

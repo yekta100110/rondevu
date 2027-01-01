@@ -24,6 +24,8 @@ export type HorizontalTabItemProps = {
   isActive?: boolean;
   "data-testid"?: string;
   matchFullPath?: boolean;
+  count?: number;
+  signalDot?: "amber";
 };
 
 const HorizontalTabItem = ({
@@ -72,15 +74,26 @@ const HorizontalTabItem = ({
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
         />
       )}
-      <span className="relative z-10 inline-flex items-center">
+      <span className="relative z-10 inline-flex items-center gap-1.5">
         {props.icon && (
           <Icon
             name={props.icon}
-            className={classNames("-ml-0.5 me-2 hidden h-4 w-4 text-inherit sm:inline-block")}
+            className={classNames("-ml-0.5 hidden h-4 w-4 text-inherit sm:inline-block")}
             aria-hidden="true"
           />
         )}
-        {avatar && <Avatar size="xs" imageSrc={avatar} alt="avatar" className="-ml-0.5 me-1" />} {t(name)}
+        {avatar && <Avatar size="xs" imageSrc={avatar} alt="avatar" className="-ml-0.5" />}
+        {props.signalDot === "amber" && (
+          <span
+            data-testid={`tab-signal-dot-${props["data-testid"] ?? name}`}
+            className="size-[5px] shrink-0 rounded-full bg-amber-400"
+            aria-hidden="true"
+          />
+        )}
+        <span>{t(name)}</span>
+        {typeof props.count === "number" && props.count > 0 && (
+          <span className="tnum font-mono text-[11px] text-muted-foreground">{props.count}</span>
+        )}
       </span>
     </Link>
   );

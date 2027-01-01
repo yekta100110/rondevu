@@ -44,7 +44,8 @@ export function BookingList({
   ErrorView,
   hasError,
 }: BookingListViewProps) {
-  const { t } = useLocale();
+  const { t, i18n } = useLocale();
+  const isTr = i18n.language.startsWith("tr");
   const { data: me } = useMeQuery();
   const displayedFilterCount = useDisplayedFilterCount();
   const { clearAll } = useDataTable();
@@ -100,6 +101,37 @@ export function BookingList({
               {t("dash_copy_link")}
             </Button>
           ) : undefined
+        }
+      />
+    ) : status === "unconfirmed" ? (
+      <PanelEmptyState
+        variant="clear"
+        sketch="bookings"
+        title={t(emptyConfig.title)}
+        description={t(emptyConfig.desc)}
+        secondaryAction={
+          <Button size="sm" variant="outline" render={<Link href="/bookings/upcoming" />}>
+            {isTr ? "Yaklaşanlara dön" : "Back to upcoming"}
+          </Button>
+        }
+      />
+    ) : status === "cancelled" ? (
+      <PanelEmptyState
+        variant="clear"
+        sketch="bookings"
+        title={t(emptyConfig.title)}
+        description={t(emptyConfig.desc)}
+      />
+    ) : status === "past" ? (
+      <PanelEmptyState
+        variant="clear"
+        sketch="bookings"
+        title={t(emptyConfig.title)}
+        description={t(emptyConfig.desc)}
+        secondaryAction={
+          <Button size="sm" variant="outline" render={<Link href="/bookings/upcoming" />}>
+            {isTr ? "Yaklaşanlara dön" : "Back to upcoming"}
+          </Button>
         }
       />
     ) : (

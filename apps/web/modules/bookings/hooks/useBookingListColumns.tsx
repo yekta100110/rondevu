@@ -13,12 +13,16 @@ export function useBookingListColumns({
   canReadOthersBookings,
   bookingsV3Enabled,
   handleBookingClick,
+  onQuickConfirm,
+  onQuickCancel,
 }: {
   user: ReturnType<typeof useMeQuery>["data"];
   status: BookingListingStatus;
   canReadOthersBookings: boolean;
   bookingsV3Enabled: boolean;
   handleBookingClick: (bookingUid: string) => void;
+  onQuickConfirm?: (booking: { id: number; uid: string; recurringEventId: string | null }) => void;
+  onQuickCancel?: (booking: { id: number; uid: string }) => void;
 }) {
   const { t } = useLocale();
 
@@ -112,12 +116,31 @@ export function useBookingListColumns({
               }}
               listingStatus={status}
               recurringInfo={recurringInfo}
-              {...(bookingsV3Enabled && { onClick: () => handleBookingClick(booking.uid) })}
+              onClick={() => handleBookingClick(booking.uid)}
+              onQuickConfirm={
+                onQuickConfirm
+                  ? () =>
+                      onQuickConfirm({
+                        id: booking.id,
+                        uid: booking.uid,
+                        recurringEventId: booking.recurringEventId,
+                      })
+                  : undefined
+              }
+              onQuickCancel={
+                onQuickCancel
+                  ? () =>
+                      onQuickCancel({
+                        id: booking.id,
+                        uid: booking.uid,
+                      })
+                  : undefined
+              }
               {...booking}
             />
           );
         },
       }),
     ];
-  }, [user, status, t, bookingsV3Enabled, handleBookingClick]);
+  }, [user, status, t, bookingsV3Enabled, handleBookingClick, onQuickConfirm, onQuickCancel]);
 }

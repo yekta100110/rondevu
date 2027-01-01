@@ -163,6 +163,133 @@ function formatDateKeyLabel(dateKey: string, language: string): string {
   }).format(date);
 }
 
+const PERIOD_ORDER: Record<DashboardPeriod, number> = {
+  today: 0,
+  week: 1,
+  month: 2,
+};
+
+function isEditableKeyboardTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (target.isContentEditable) return true;
+  return Boolean(target.closest("[contenteditable='true'], [role='dialog'], [role='combobox']"));
+}
+
+function formatOperationalSummary({
+  data,
+  isTr,
+  teamSchedule,
+  showTeamScheduleMode,
+}: {
+  data: DashboardHomeDto;
+  isTr: boolean;
+  teamSchedule?: TeamDailyScheduleDto | null;
+  showTeamScheduleMode: boolean;
+}): string | null {
+  if (data.period !== "today") return null;
+
+  if (showTeamScheduleMode && teamSchedule) {
+    const counts = computeConfirmationCounts(teamSchedule);
+    const pending = counts.pending + counts.called;
+    if (counts.all === 0) return isTr ? "Bugün program açık" : "Open schedule today";
+    if (pending > 0) {
+      return isTr
+        ? `${counts.all} randevu · ${pending} onay bekliyor`
+        : `${counts.all} bookings · ${pending} pending`;
+    }
+    return isTr ? `${counts.all} randevu planlı` : `${counts.all} bookings scheduled`;
+  }
+
+  const todayBookings = data.bookings.filter(
+    (b) => b.dateKey === data.todayDateKey && b.displayStatus !== "cancelled"
+  );
+  const pendingCount = todayBookings.filter((b) => b.displayStatus === "pending").length;
+
+  if (todayBookings.length === 0) {
+    return isTr ? "Bugün program açık" : "Open schedule today";
+  }
+
+  const sorted = [...todayBookings].sort((a, b) => a.startMinute - b.startMinute);
+  const nextBooking = sorted.find((b) => b.startMinute >= data.nowMinute);
+
+  if (nextBooking) {
+    const clock = fmtClock(nextBooking.startMinute);
+    const isFirst = nextBooking.id === sorted[0].id;
+    const base = isTr
+      ? isFirst
+        ? `İlk randevu ${clock}'da`
+        : `Sıradaki ${clock}'da`
+      : isFirst
+        ? `First at ${clock}`
+        : `Next at ${clock}`;
+    if (pendingCount > 0) {
+      return isTr ? `${base} · ${pendingCount} onay bekliyor` : `${base} · ${pendingCount} pending`;
+    }
+    return base;
+  }
+
+  const completedCount = todayBookings.filter(
+    (b) => b.displayStatus === "completed" || b.startMinute + b.durationMinutes <= data.nowMinute
+  ).length;
+  if (completedCount > 0) {
+    return isTr
+      ? `Bugünkü ${completedCount} randevu tamamlandı`
+      : `${completedCount} bookings completed today`;
+  }
+
+  return null;
+}
+
+function MiniOccupancyBars({ data }: { data: DashboardHomeDto }) {
+  const { kpis, window: win, bookings, todayDateKey, period } = data;
+  const slots = useMemo(() => {
+    const count = 6;
+    if (kpis.workingMinutes <= 0) {
+      return Array.from({ length: count }, () => false);
+    }
+    if (period === "today" && win.end > win.start) {
+      const span = win.end - win.start;
+      const step = span / count;
+      const active = bookings.filter(
+        (b) => b.dateKey === todayDateKey && b.displayStatus !== "cancelled"
+      );
+      return Array.from({ length: count }, (_, idx) => {
+        const s = win.start + idx * step;
+        const e = s + step;
+        return active.some((b) => b.startMinute < e && b.startMinute + b.durationMinutes > s);
+      });
+    }
+    const ratio = Math.max(0, Math.min(1, kpis.bookedMinutes / kpis.workingMinutes));
+    const filled = Math.round(ratio * count);
+    return Array.from({ length: count }, (_, idx) => idx < filled);
+  }, [bookings, kpis.bookedMinutes, kpis.workingMinutes, period, todayDateKey, win.end, win.start]);
+
+  return (
+    <svg
+      width="24"
+      height="14"
+      viewBox="0 0 24 14"
+      fill="none"
+      aria-hidden="true"
+      data-testid="kpi-mini-occupancy-svg"
+      className="shrink-0">
+      {slots.map((filled, idx) => (
+        <rect
+          key={idx}
+          x={idx * 4}
+          y={2}
+          width={2.5}
+          height={10}
+          rx={1}
+          className={filled ? "fill-foreground" : "fill-border"}
+        />
+      ))}
+    </svg>
+  );
+}
+
 function HomeKpiStrip({
   data,
   teamSchedule,
@@ -265,7 +392,10 @@ function HomeKpiStrip({
       {/* 4. Boş Saat */}
       <Link href="/availability" className={cellClass}>
         <span className="type-micro truncate text-muted-foreground">{t("dash_kpi_free_hours")}</span>
-        <span className="tnum text-sm font-semibold text-foreground">{freeHoursText}</span>
+        <span className="inline-flex shrink-0 items-center gap-2">
+          <MiniOccupancyBars data={data} />
+          <span className="tnum text-sm font-semibold text-foreground">{freeHoursText}</span>
+        </span>
       </Link>
     </div>
   );
@@ -302,6 +432,7 @@ function HomeAppointmentDetail({
   onMarkCredit,
   onRemoveCredit,
   onSettleCredit,
+  onConfirmedBooking,
   isMutating,
 }: {
   booking: HomeBookingDto | null;
@@ -316,6 +447,7 @@ function HomeAppointmentDetail({
   onMarkCredit: (bookingId: number, amount?: number) => void;
   onRemoveCredit: (bookingId: number) => void;
   onSettleCredit: (entryId: string) => void;
+  onConfirmedBooking?: (bookingId: number) => void;
   isMutating: boolean;
 }) {
   const { t } = useLocale();
@@ -327,8 +459,11 @@ function HomeAppointmentDetail({
   const [showCreditPrompt, setShowCreditPrompt] = useState(false);
 
   const confirm = trpc.viewer.bookings.confirm.useMutation({
-    onSuccess: () => {
+    onSuccess: (_res, vars) => {
       triggerHaptic("success");
+      if (vars.confirmed) {
+        onConfirmedBooking?.(vars.bookingId);
+      }
       showToast(t("booking_confirmation_success"), "success");
       void utils.viewer.dashboardHome.invalidate();
       void utils.viewer.dashboard.invalidate();
@@ -768,6 +903,8 @@ function HomeAppointmentDetail({
 
 export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod }) {
   const { t, i18n } = useLocale();
+  const isTr = i18n.language.startsWith("tr");
+  const { reducedMotion } = useAccessibilityPrefs();
   const router = useRouter();
   const searchParams = useSearchParams();
   const utils = trpc.useUtils();
@@ -775,6 +912,8 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
 
   const urlPeriod = parsePeriodParam(searchParams?.get("period") ?? initialPeriod ?? null);
   const [period, setPeriod] = useState<DashboardPeriod>(urlPeriod);
+  const [periodDirection, setPeriodDirection] = useState<1 | -1>(1);
+  const [recentlyConfirmedId, setRecentlyConfirmedId] = useState<number | null>(null);
   const [teamViewMode, setTeamViewMode] = useState<"schedule" | "list">("schedule");
   const [teamDateKey, setTeamDateKey] = useState<string | null>(null);
   const [confirmFilter, setConfirmFilter] = useState<ConfirmationFilter>("all");
@@ -1020,12 +1159,66 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
   );
 
   const handlePeriodChange = (next: DashboardPeriod) => {
+    setPeriodDirection(PERIOD_ORDER[next] >= PERIOD_ORDER[period] ? 1 : -1);
     setPeriod(next);
     setSelectedBookingId(null);
     setSelectedTeamEntry(null);
     setSelectedDateKey(null);
     router.replace(next === "today" ? "/bugun" : `/bugun?period=${next}`, { scroll: false });
   };
+
+  useEffect(() => {
+    if (recentlyConfirmedId === null) return;
+    const timer = setTimeout(() => setRecentlyConfirmedId(null), 2200);
+    return () => clearTimeout(timer);
+  }, [recentlyConfirmedId]);
+
+  useEffect(() => {
+    if (!data) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isEditableKeyboardTarget(e.target)) return;
+      if (manualBookingOpen || mobileSheetOpen) return;
+
+      if (e.key === "n" || e.key === "N") {
+        e.preventDefault();
+        triggerHaptic("light");
+        setManualStartTime(null);
+        setManualStaffUserId(null);
+        setManualBookingOpen(true);
+        return;
+      }
+
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        const list = (
+          selectedDateKey
+            ? data.bookings.filter((b) => b.dateKey === selectedDateKey)
+            : data.bookings.filter((b) => b.dateKey === data.todayDateKey)
+        )
+          .slice()
+          .sort((a, b) => a.startMinute - b.startMinute);
+        if (list.length === 0) return;
+        e.preventDefault();
+        const currentIdx = list.findIndex((b) => b.id === selectedBookingId);
+        const nextIdx =
+          e.key === "ArrowDown"
+            ? currentIdx < 0
+              ? 0
+              : (currentIdx + 1) % list.length
+            : currentIdx <= 0
+              ? list.length - 1
+              : currentIdx - 1;
+        const next = list[nextIdx];
+        if (next) {
+          triggerHaptic("selection");
+          setSelectedBookingId(next.id);
+          setSelectedDateKey(next.dateKey);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [data, manualBookingOpen, mobileSheetOpen, selectedBookingId, selectedDateKey]);
 
   if (isPending && !data) return <TodaySkeleton />;
   if (isError || !data) {
@@ -1128,6 +1321,12 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
 
   const isAnyFetching = isFetching || isTeamScheduleFetching;
   const effectiveTeamDateKey = activeDateKey ?? data.todayDateKey;
+  const operationalSummary = formatOperationalSummary({
+    data,
+    isTr,
+    teamSchedule,
+    showTeamScheduleMode,
+  });
 
   return (
     <div className={cn("grid w-full gap-4 transition-opacity duration-150", isAnyFetching && "opacity-90")}>
@@ -1138,28 +1337,35 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="type-title-2">{headerTitle}</h1>
             </div>
-            <p className="type-footnote tnum text-muted-foreground">
+            <p className="type-footnote tnum text-muted-foreground" data-testid="home-operational-subtitle">
               {isTeamWorkspace && period === "today"
                 ? formatDateKeyLabel(effectiveTeamDateKey, i18n.language)
                 : formatPeriodSubtitle(data, i18n.language)}
-              {data.hasAnyBooking && (
+              {operationalSummary ? (
                 <>
                   {" · "}
-                  {t("dash_bookings_count", {
-                    count:
-                      showTeamScheduleMode && confirmationCounts
-                        ? confirmationCounts.all
-                        : data.kpis.bookingCount,
-                  })}
-                  {pendingBookings.length > 0 && !showTeamScheduleMode && (
-                    <>
-                      {" · "}
-                      <span className="text-[var(--signal-warn)]">
-                        {t("panel_pending_short", { count: pendingBookings.length })}
-                      </span>
-                    </>
-                  )}
+                  <span>{operationalSummary}</span>
                 </>
+              ) : (
+                data.hasAnyBooking && (
+                  <>
+                    {" · "}
+                    {t("dash_bookings_count", {
+                      count:
+                        showTeamScheduleMode && confirmationCounts
+                          ? confirmationCounts.all
+                          : data.kpis.bookingCount,
+                    })}
+                    {pendingBookings.length > 0 && !showTeamScheduleMode && (
+                      <>
+                        {" · "}
+                        <span className="text-[var(--signal-warn)]">
+                          {t("panel_pending_short", { count: pendingBookings.length })}
+                        </span>
+                      </>
+                    )}
+                  </>
+                )
               )}
             </p>
           </div>
@@ -1311,32 +1517,43 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
                   </div>
                 }
                 bodyClassName="flex-1 overflow-hidden p-2 sm:p-3">
-                {period === "today" && (
-                  <NoScrollDayTimeline
-                    data={data}
-                    selectedId={selectedBooking?.id ?? null}
-                    onSelectBooking={handleSelectBooking}
-                    onSelectEmptySlot={(startTime) => {
-                      setManualStartTime(startTime);
-                      setManualBookingOpen(true);
-                    }}
-                  />
-                )}
-                {period === "week" && (
-                  <NoScrollWeekTimeline
-                    data={data}
-                    selectedId={selectedBooking?.id ?? null}
-                    onSelectBooking={handleSelectBooking}
-                    onSelectDay={handleSelectDay}
-                  />
-                )}
-                {period === "month" && (
-                  <CompactMonthMatrix
-                    data={data}
-                    selectedDateKey={selectedDateKey ?? data.todayDateKey}
-                    onSelectDay={(cell) => handleSelectDay(cell.dateKey)}
-                  />
-                )}
+                <AnimatePresence mode="wait" initial={false}>
+                  <m.div
+                    key={period}
+                    initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: periodDirection * 12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: periodDirection * -12 }}
+                    transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                    className="h-full">
+                    {period === "today" && (
+                      <NoScrollDayTimeline
+                        data={data}
+                        selectedId={selectedBooking?.id ?? null}
+                        recentlyConfirmedId={recentlyConfirmedId}
+                        onSelectBooking={handleSelectBooking}
+                        onSelectEmptySlot={(startTime) => {
+                          setManualStartTime(startTime);
+                          setManualBookingOpen(true);
+                        }}
+                      />
+                    )}
+                    {period === "week" && (
+                      <NoScrollWeekTimeline
+                        data={data}
+                        selectedId={selectedBooking?.id ?? null}
+                        onSelectBooking={handleSelectBooking}
+                        onSelectDay={handleSelectDay}
+                      />
+                    )}
+                    {period === "month" && (
+                      <CompactMonthMatrix
+                        data={data}
+                        selectedDateKey={selectedDateKey ?? data.todayDateKey}
+                        onSelectDay={(cell) => handleSelectDay(cell.dateKey)}
+                      />
+                    )}
+                  </m.div>
+                </AnimatePresence>
               </SectionCard>
 
               <div className="hidden flex-col gap-3 lg:col-span-4 lg:flex">
@@ -1376,6 +1593,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
                     onMarkCredit={(bookingId, amount) => markCreditMut.mutate({ bookingId, amount })}
                     onRemoveCredit={(bookingId) => removeCreditMut.mutate({ bookingId })}
                     onSettleCredit={(entryId) => settleLedgerMut.mutate({ entryId, settled: true })}
+                    onConfirmedBooking={(bookingId) => setRecentlyConfirmedId(bookingId)}
                     isMutating={isMutating}
                   />
                 </aside>

@@ -35,6 +35,7 @@ import {
   DropdownMenuTrigger,
 } from "@rondevu/ui/components/dropdown";
 import { Icon } from "@rondevu/ui/components/icon";
+import { triggerHaptic } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
 import { buildBookingLink } from "../../modules/bookings/lib/buildBookingLink";
@@ -118,12 +119,20 @@ function BookingListItem(booking: BookingItemProps) {
   const itemRef = useRef<HTMLDivElement>(null);
 
   const { userTimeZone, userTimeFormat: rawUserTimeFormat, userEmail } = booking.loggedInUser;
-  const { onClick } = booking;
+  const { onClick, onQuickConfirm, onQuickCancel } = booking;
   const {
     t,
     i18n: { language },
   } = useLocale();
-  const userTimeFormat = rawUserTimeFormat ?? (language?.startsWith("tr") ? 24 : 12);
+  const isTr = language?.startsWith("tr");
+  const userTimeFormat = rawUserTimeFormat ?? (isTr ? 24 : 12);
+  const durationMinutes = Math.max(5, dayjs(booking.endTime).diff(dayjs(booking.startTime), "minute"));
+  const durationLabel =
+    durationMinutes >= 60 && durationMinutes % 60 === 0
+      ? `${durationMinutes / 60} ${isTr ? "sa" : "h"}`
+      : durationMinutes > 60
+        ? `${Math.floor(durationMinutes / 60)} ${isTr ? "sa" : "h"} ${durationMinutes % 60} ${isTr ? "dk" : "m"}`
+        : `${durationMinutes} ${isTr ? "dk" : "m"}`;
 
   // Get selected booking UID from store
   // The provider should always be available when BookingListItem is rendered (bookingsV3Enabled is true)
@@ -276,17 +285,21 @@ function BookingListItem(booking: BookingItemProps) {
           "bg-accent before:absolute before:top-0 before:left-0 before:h-full before:w-[3px] before:bg-foreground"
       )}>
       <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center">
-        {/* Column 1: Date & Time */}
+        {/* Column 1: Vertical 28px Time Block (14:00 + 45 dk) & Date */}
         <ConditionalLink
           onClick={onClick}
           bookingLink={bookingLink}
-          className="flex cursor-pointer items-center justify-between gap-2 sm:w-36 sm:shrink-0 sm:flex-col sm:items-start sm:gap-0.5">
-          <div className="font-sans font-medium text-[13px] text-foreground tabular-nums leading-snug antialiased">
-            {startTime}
+          className="flex cursor-pointer items-center justify-between gap-3 sm:w-44 sm:shrink-0 sm:justify-start">
+          <div
+            data-testid="booking-time-block"
+            className="flex min-h-[28px] w-14 shrink-0 flex-col justify-center border-border/70 border-r pr-2.5">
+            <span className="tnum font-mono font-semibold text-[13px] leading-tight text-foreground antialiased">
+              {formatTime(booking.startTime, userTimeFormat, userTimeZone)}
+            </span>
+            <span className="type-micro tnum text-muted-foreground leading-tight">{durationLabel}</span>
           </div>
-          <div className="font-mono text-[12px] text-muted-foreground tabular-nums antialiased">
-            {formatTime(booking.startTime, userTimeFormat, userTimeZone)} –{" "}
-            {formatTime(booking.endTime, userTimeFormat, userTimeZone)}
+          <div className="min-w-0 font-sans text-[12.5px] text-muted-foreground tabular-nums leading-snug antialiased">
+            {startTime}
           </div>
         </ConditionalLink>
 
@@ -356,16 +369,47 @@ function BookingListItem(booking: BookingItemProps) {
             {isCancelled && booking.rescheduled && <RequestSentMessage />}
           </div>
           <div className="flex items-center gap-1.5">
-            {shouldShowPendingActions(actionContext) && (
-              <AcceptBookingButton
-                bookingId={booking.id}
-                bookingUid={booking.uid}
-                recurringEventId={booking.recurringEventId}
-                isRecurring={isRecurring}
-                isTabRecurring={isTabRecurring}
-                isTabUnconfirmed={isTabUnconfirmed}
-              />
-            )}
+            {shouldShowPendingActions(actionContext) &&
+              (onQuickConfirm ? (
+                <Button
+                  size="sm"
+                  color="primary"
+                  data-testid="quick-confirm-booking"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    triggerHaptic("success");
+                    onQuickConfirm();
+                  }}>
+                  {t("confirm")}
+                </Button>
+              ) : (
+                <AcceptBookingButton
+                  bookingId={booking.id}
+                  bookingUid={booking.uid}
+                  recurringEventId={booking.recurringEventId}
+                  isRecurring={isRecurring}
+                  isTabRecurring={isTabRecurring}
+                  isTabUnconfirmed={isTabUnconfirmed}
+                />
+              ))}
+            {onQuickCancel &&
+              !isCancelled &&
+              !isRejected &&
+              !isBookingInPast &&
+              !isDisabledCancelling && (
+                <Button
+                  size="sm"
+                  color="minimal"
+                  data-testid="quick-cancel-booking"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    triggerHaptic("warning");
+                    onQuickCancel();
+                  }}
+                  className="text-muted-foreground hover:text-destructive">
+                  {t("cancel")}
+                </Button>
+              )}
             <BookingActionsDropdown booking={booking} context="list" />
           </div>
         </div>
