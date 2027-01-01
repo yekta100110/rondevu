@@ -21,6 +21,8 @@ interface ManualBookingSheetProps {
   onOpenChange: (open: boolean) => void;
   defaultDateKey: string;
   defaultStartTime?: string | null;
+  defaultStaffUserId?: number | null;
+  staffOptions?: Array<{ userId: number; name: string }>;
 }
 
 function defaultStartTimeHHMM(): string {
@@ -36,6 +38,8 @@ export function ManualBookingSheet({
   onOpenChange,
   defaultDateKey,
   defaultStartTime,
+  defaultStaffUserId,
+  staffOptions,
 }: ManualBookingSheetProps) {
   const { t } = useLocale();
   const utils = trpc.useUtils();
@@ -46,6 +50,7 @@ export function ManualBookingSheet({
   );
 
   const [eventTypeId, setEventTypeId] = useState<number | null>(null);
+  const [staffUserId, setStaffUserId] = useState<number | null>(defaultStaffUserId ?? null);
   const [dateKey, setDateKey] = useState(defaultDateKey);
   const [startTimeHHMM, setStartTimeHHMM] = useState(defaultStartTimeHHMM);
   const [customerSearch, setCustomerSearch] = useState("");
@@ -60,7 +65,16 @@ export function ManualBookingSheet({
     if (!open) return;
     setDateKey(defaultDateKey);
     setStartTimeHHMM(defaultStartTime || defaultStartTimeHHMM());
-  }, [open, defaultDateKey, defaultStartTime]);
+    if (defaultStaffUserId !== undefined && defaultStaffUserId !== null) {
+      setStaffUserId(defaultStaffUserId);
+    } else if (staffOptions && staffOptions.length > 0) {
+      setStaffUserId((prev) =>
+        prev && staffOptions.some((s) => s.userId === prev) ? prev : staffOptions[0].userId
+      );
+    } else {
+      setStaffUserId(null);
+    }
+  }, [open, defaultDateKey, defaultStartTime, defaultStaffUserId, staffOptions]);
 
   useEffect(() => {
     if (options?.services.length && eventTypeId === null) {
@@ -89,6 +103,7 @@ export function ManualBookingSheet({
       void Promise.all([
         utils.viewer.dashboardHome.get.invalidate(),
         utils.viewer.dashboardHome.listCustomers.invalidate(),
+        utils.viewer.voiceConfirmation.invalidate(),
       ]);
     },
     onError: (err) => {
@@ -181,6 +196,7 @@ export function ManualBookingSheet({
               customerEmail: customerEmail.trim() || null,
               note: note.trim() || null,
               applyLoyaltyDiscount,
+              ...(staffOptions && staffOptions.length > 0 && staffUserId ? { staffUserId } : {}),
             });
           }}>
           {/* 1. Service */}
@@ -200,6 +216,26 @@ export function ManualBookingSheet({
               ))}
             </select>
           </div>
+
+          {/* 1b. Staff Picker (team mode) */}
+          {staffOptions && staffOptions.length > 0 && (
+            <div className="grid gap-1.5">
+              <label htmlFor="manual-staff" className="type-caption font-medium">
+                {t("dash_manual_booking_staff")}
+              </label>
+              <select
+                id="manual-staff"
+                value={staffUserId ?? ""}
+                onChange={(e) => setStaffUserId(Number(e.target.value) || null)}
+                className="h-9 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                {staffOptions.map((member) => (
+                  <option key={member.userId} value={member.userId}>
+                    {member.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* 2. Date & Time */}
           <div className="grid grid-cols-2 gap-2.5">

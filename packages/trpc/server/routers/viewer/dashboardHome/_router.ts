@@ -167,6 +167,7 @@ const ZCreateManualBookingSchema = z.object({
   customerEmail: z.string().trim().email().max(160).nullable().optional().or(z.literal("")),
   note: z.string().trim().max(500).nullable().optional(),
   applyLoyaltyDiscount: z.boolean().optional(),
+  staffUserId: z.number().int().positive().nullable().optional(),
 });
 
 const ZSaveCustomerNoteSchema = z.object({
