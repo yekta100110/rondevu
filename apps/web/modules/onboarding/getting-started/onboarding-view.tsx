@@ -64,6 +64,160 @@ function buildScheduleMatrix(activeDays: number[], startTime: string, endTime: s
   return Array.from({ length: 7 }, (_, dayIdx) => (activeDays.includes(dayIdx) ? [{ start, end }] : []));
 }
 
+function OnboardingLivePreview({
+  businessName,
+  displayPublicUrl,
+  mode,
+  serviceTitle,
+  serviceDuration,
+  servicePrice,
+  activeDays,
+  dayDefs,
+  startTime,
+  endTime,
+}: {
+  businessName: string;
+  displayPublicUrl: string;
+  mode: AccountMode;
+  serviceTitle: string;
+  serviceDuration: number;
+  servicePrice: string;
+  activeDays: number[];
+  dayDefs: { day: number; label: string }[];
+  startTime: string;
+  endTime: string;
+}) {
+  const name = businessName.trim() || "İşletme Adı";
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("") || "R";
+  const parsedPrice = Number(servicePrice.replace(",", "."));
+  const priceLabel = Number.isFinite(parsedPrice) && parsedPrice > 0 ? `₺${parsedPrice}` : null;
+
+  // Derive 4 sample slots from startTime
+  const [startH, startM] = startTime.split(":").map(Number);
+  const baseMin = (Number.isFinite(startH) ? startH : 9) * 60 + (Number.isFinite(startM) ? startM : 0);
+  const [endH, endM] = endTime.split(":").map(Number);
+  const endMin = (Number.isFinite(endH) ? endH : 19) * 60 + (Number.isFinite(endM) ? endM : 0);
+  const sampleSlots = [0, 1, 2, 3]
+    .map((i) => baseMin + i * serviceDuration)
+    .filter((mins) => mins < Math.max(baseMin + serviceDuration, endMin))
+    .map((mins) => {
+      const hh = String(Math.floor(mins / 60) % 24).padStart(2, "0");
+      const mm = String(mins % 60).padStart(2, "0");
+      return `${hh}:${mm}`;
+    });
+
+  return (
+    <div className="surface-elevated overflow-hidden rounded-2xl border border-[var(--hairline)]">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] bg-muted/35 px-3.5 py-2">
+        <span className="type-micro truncate font-mono text-muted-foreground">{displayPublicUrl}</span>
+        <span className="type-micro shrink-0 rounded-full border border-border bg-background px-2 py-0.5 text-muted-foreground">
+          {mode === "team" ? "Ekip" : "Bireysel"}
+        </span>
+      </div>
+
+      <div className="grid gap-4 p-4">
+        <div className="flex items-center gap-3">
+          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-foreground text-xs font-semibold text-background">
+            {initials}
+          </div>
+          <div className="min-w-0">
+            <p className="type-callout truncate font-semibold text-foreground">{name}</p>
+            <p className="type-micro text-muted-foreground">Çevrimiçi randevu sayfası</p>
+          </div>
+        </div>
+
+        {/* Service Preview */}
+        <div className="rounded-xl border border-border/80 bg-background/80 p-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="type-caption truncate font-medium text-foreground">
+              {serviceTitle.trim() || "İlk hizmetiniz"}
+            </span>
+            {priceLabel && <span className="type-caption tnum shrink-0 font-semibold text-foreground">{priceLabel}</span>}
+          </div>
+          <p className="type-micro tnum mt-1 text-muted-foreground">{serviceDuration} dk</p>
+        </div>
+
+        {/* Working Days & Sample Slots */}
+        <div className="grid gap-2">
+          <div className="flex items-center justify-between">
+            <span className="type-micro text-muted-foreground">Müsait günler</span>
+            <span className="type-micro tnum font-mono text-muted-foreground">
+              {startTime} – {endTime}
+            </span>
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {dayDefs.map((d) => {
+              const on = activeDays.includes(d.day);
+              return (
+                <span
+                  key={d.day}
+                  className={cn(
+                    "type-micro flex h-6 items-center justify-center rounded-md border text-[10px]",
+                    on
+                      ? "border-foreground/30 bg-foreground/10 font-medium text-foreground"
+                      : "border-transparent bg-muted/30 text-muted-foreground/50"
+                  )}>
+                  {d.label}
+                </span>
+              );
+            })}
+          </div>
+          <div className="grid grid-cols-4 gap-1.5 pt-1">
+            {sampleSlots.map((slot, i) => (
+              <span
+                key={slot}
+                className={cn(
+                  "type-micro tnum flex h-7 items-center justify-center rounded-lg border font-mono text-[11px]",
+                  i === 0
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border bg-background text-foreground"
+                )}>
+                {slot}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MonochromeCheckRing({ reducedMotion }: { reducedMotion: boolean }) {
+  return (
+    <div className="mx-auto flex size-14 items-center justify-center" aria-hidden="true">
+      <svg viewBox="0 0 56 56" className="size-14 text-foreground">
+        <m.circle
+          cx="28"
+          cy="28"
+          r="24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          initial={reducedMotion ? false : { pathLength: 0, opacity: 0.3 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.reposition, duration: 0.55 }}
+        />
+        <m.path
+          d="M18.5 28.5 L25 35 L38 22"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          initial={reducedMotion ? false : { pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={reducedMotion ? REDUCED_TRANSITION : { ...SPRINGS.default, delay: 0.18 }}
+        />
+      </svg>
+    </div>
+  );
+}
+
 export const OnboardingView = ({ userEmail, initialUser }: OnboardingViewProps) => {
   const router = useRouter();
   const { t, i18n } = useLocale();
@@ -249,8 +403,29 @@ export const OnboardingView = ({ userEmail, initialUser }: OnboardingViewProps) 
     `${businessName.trim() || "rOndevu"} — ${fullPublicUrl}`
   )}`;
 
+  const livePreview =
+    step === 1 || step === 2 ? (
+      <OnboardingLivePreview
+        businessName={businessName}
+        displayPublicUrl={displayPublicUrl}
+        mode={mode}
+        serviceTitle={serviceTitle}
+        serviceDuration={serviceDuration}
+        servicePrice={servicePrice}
+        activeDays={activeDays}
+        dayDefs={dayDefs}
+        startTime={startTime}
+        endTime={endTime}
+      />
+    ) : undefined;
+
   return (
-    <OnboardingLayout userEmail={userEmail} currentStep={step} totalSteps={3}>
+    <OnboardingLayout
+      userEmail={userEmail}
+      currentStep={step}
+      totalSteps={3}
+      aside={livePreview}
+      asideTitle="Canlı randevu sayfası önizlemesi">
       <AnimatePresence mode="wait" initial={false}>
         {step === 1 && (
           <m.form
@@ -455,7 +630,8 @@ export const OnboardingView = ({ userEmail, initialUser }: OnboardingViewProps) 
             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
             transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
             className="flex flex-col gap-5">
-            <div>
+            <MonochromeCheckRing reducedMotion={reducedMotion} />
+            <div className="text-center">
               <h1 className="type-title-2 text-foreground">{t("onboarding_fast_step3_title")}</h1>
               <p className="type-footnote mt-1 text-muted-foreground">{t("onboarding_fast_step3_desc")}</p>
             </div>

@@ -33,10 +33,10 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
-import { LayoutGroup, m } from "framer-motion";
+import { AnimatePresence, LayoutGroup, m } from "framer-motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { ServiceSheet, type ServiceSheetState } from "../components/service-sheet";
 import { AddStaffSheet, EditStaffSheet, type TeamStaffWithRbacDto } from "../components/staff-sheets";
 import { TeamEditSheet } from "../components/team-edit-sheet";
@@ -50,6 +50,100 @@ import {
   sanitizeTeamSlugDraft,
   translateTeamError,
 } from "../components/team-utils";
+
+function BookingOrderWireframe({ order, active }: { order: BookingOrder; active: boolean }) {
+  const strokeMain = active ? "currentColor" : "currentColor";
+  const stepCard = (x: number, kind: "staff" | "service" | "time", label: string) => (
+    <g key={kind} transform={`translate(${x}, 4)`}>
+      <rect
+        x="0"
+        y="0"
+        width="56"
+        height="34"
+        rx="6"
+        fill="none"
+        stroke={strokeMain}
+        strokeWidth={active ? 1.25 : 1}
+        strokeOpacity={active ? 0.85 : 0.35}
+      />
+      {kind === "staff" && (
+        <>
+          <circle cx="13" cy="14" r="5" fill="none" stroke={strokeMain} strokeWidth="1.2" strokeOpacity={active ? 0.9 : 0.5} />
+          <line x1="22" y1="12" x2="46" y2="12" stroke={strokeMain} strokeWidth="1.3" strokeLinecap="round" strokeOpacity={active ? 0.85 : 0.45} />
+          <line x1="22" y1="17" x2="38" y2="17" stroke={strokeMain} strokeWidth="1.1" strokeLinecap="round" strokeOpacity={active ? 0.5 : 0.3} />
+          <line x1="8" y1="26" x2="48" y2="26" stroke={strokeMain} strokeWidth="1" strokeLinecap="round" strokeOpacity={active ? 0.3 : 0.2} />
+        </>
+      )}
+      {kind === "service" && (
+        <>
+          <rect x="7" y="8" width="42" height="5" rx="2" fill="currentColor" fillOpacity={active ? 0.22 : 0.12} />
+          <rect x="7" y="16" width="32" height="4" rx="2" fill="currentColor" fillOpacity={active ? 0.16 : 0.09} />
+          <rect x="7" y="23" width="38" height="4" rx="2" fill="currentColor" fillOpacity={active ? 0.14 : 0.08} />
+        </>
+      )}
+      {kind === "time" && (
+        <>
+          <rect x="8" y="8" width="17" height="7" rx="2.5" fill="currentColor" fillOpacity={active ? 0.75 : 0.25} />
+          <rect x="30" y="8" width="18" height="7" rx="2.5" fill="none" stroke={strokeMain} strokeWidth="1" strokeOpacity={active ? 0.5 : 0.3} />
+          <rect x="8" y="19" width="17" height="7" rx="2.5" fill="none" stroke={strokeMain} strokeWidth="1" strokeOpacity={active ? 0.5 : 0.3} />
+          <rect x="30" y="19" width="18" height="7" rx="2.5" fill="none" stroke={strokeMain} strokeWidth="1" strokeOpacity={active ? 0.5 : 0.3} />
+        </>
+      )}
+      <text
+        x="28"
+        y="46"
+        textAnchor="middle"
+        fontSize="8.5"
+        fontWeight={active ? "600" : "500"}
+        fill="currentColor"
+        fillOpacity={active ? 0.9 : 0.55}>
+        {label}
+      </text>
+    </g>
+  );
+
+  const steps: Array<{ kind: "staff" | "service" | "time"; label: string }> =
+    order === "staff"
+      ? [
+          { kind: "staff", label: "Kişi" },
+          { kind: "service", label: "Hizmet" },
+          { kind: "time", label: "Saat" },
+        ]
+      : [
+          { kind: "service", label: "Hizmet" },
+          { kind: "staff", label: "Kişi" },
+          { kind: "time", label: "Saat" },
+        ];
+
+  return (
+    <svg
+      viewBox="0 0 212 54"
+      className="h-[54px] w-full max-w-[236px] text-foreground"
+      aria-hidden="true">
+      {stepCard(2, steps[0].kind, steps[0].label)}
+      <path
+        d="M62 21 H72 M69 18 L72 21 L69 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeOpacity={active ? 0.75 : 0.35}
+      />
+      {stepCard(78, steps[1].kind, steps[1].label)}
+      <path
+        d="M138 21 H148 M145 18 L148 21 L145 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeOpacity={active ? 0.75 : 0.35}
+      />
+      {stepCard(154, steps[2].kind, steps[2].label)}
+    </svg>
+  );
+}
 
 function PendingInvitesList({ invites }: { invites: PendingInviteDto[] }) {
   const { t } = useLocale();
@@ -281,6 +375,8 @@ export function TeamView() {
   const [editingStaff, setEditingStaff] = useState<TeamStaffWithRbacDto | null>(null);
   const [serviceSheet, setServiceSheet] = useState<ServiceSheetState>({ open: false });
   const [busyCellKey, setBusyCellKey] = useState<string | null>(null);
+  const [waveStaffId, setWaveStaffId] = useState<number | null>(null);
+  const [resentStaffId, setResentStaffId] = useState<number | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
   const setStaffServicesMutation = trpc.viewer.teams.setStaffServices.useMutation({
@@ -418,11 +514,28 @@ export function TeamView() {
     const key = `${person.id}:${serviceId}`;
     if (busyCellKey === key) return;
     triggerHaptic("selection");
+    setWaveStaffId(null);
     setBusyCellKey(key);
     const hasService = person.serviceIds.includes(serviceId);
     const nextIds = hasService
       ? person.serviceIds.filter((id) => id !== serviceId)
       : [...person.serviceIds, serviceId];
+
+    setStaffServicesMutation.mutate({
+      teamId: team.id,
+      staffId: person.id,
+      eventTypeIds: nextIds,
+    });
+  };
+
+  const toggleMatrixRow = (person: TeamStaffDto) => {
+    const rowKey = `${person.id}:all`;
+    if (busyCellKey === rowKey || services.length === 0) return;
+    triggerHaptic("selection");
+    setWaveStaffId(person.id);
+    setBusyCellKey(rowKey);
+    const allAssigned = services.every((svc) => person.serviceIds.includes(svc.id));
+    const nextIds = allAssigned ? [] : services.map((svc) => svc.id);
 
     setStaffServicesMutation.mutate({
       teamId: team.id,
@@ -582,7 +695,7 @@ export function TeamView() {
                         {person.kind === "owner"
                           ? t("team_badge_owner")
                           : person.kind === "managed"
-                            ? t("team_badge_managed")
+                            ? "Panelden yönetiliyor"
                             : person.staffRole === "ADMIN"
                               ? t("team_role_admin")
                               : person.staffRole === "ASSISTANT"
@@ -614,29 +727,71 @@ export function TeamView() {
                   </div>
                 </div>
 
-                {/* Assigned Services */}
-                <div className="flex min-h-[24px] flex-wrap items-center gap-1.5">
-                  {visibleServices.length > 0 ? (
-                    <>
-                      {visibleServices.map((svcName) => (
-                        <span
-                          key={svcName}
-                          className="type-micro max-w-[140px] truncate rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-muted-foreground">
-                          {svcName}
-                        </span>
-                      ))}
-                      {overflowCount > 0 && (
-                        <span className="type-micro tnum rounded-md bg-muted/60 px-1.5 py-0.5 font-medium text-foreground">
-                          +{overflowCount}
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <span className="type-caption text-muted-foreground/70">
-                      {t("panel_team_no_assigned_services")}
+                {/* Assigned Services or Pending Invite Action */}
+                {person.pending ? (
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/25 px-2.5 py-2">
+                    <span className="type-micro tnum text-muted-foreground">
+                      Davet bekliyor · 7 gün geçerli
                     </span>
-                  )}
-                </div>
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const inviteLink = `${WEBAPP_URL}/ekip`;
+                        navigator.clipboard?.writeText(inviteLink).catch(() => {});
+                        triggerHaptic("success");
+                        setResentStaffId(person.id);
+                        showToast("Davet bağlantısı kopyalandı — personele tekrar iletebilirsiniz", "success");
+                        setTimeout(() => setResentStaffId((prev) => (prev === person.id ? null : prev)), 2000);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          const inviteLink = `${WEBAPP_URL}/ekip`;
+                          navigator.clipboard?.writeText(inviteLink).catch(() => {});
+                          triggerHaptic("success");
+                          setResentStaffId(person.id);
+                          showToast("Davet bağlantısı kopyalandı — personele tekrar iletebilirsiniz", "success");
+                          setTimeout(() => setResentStaffId((prev) => (prev === person.id ? null : prev)), 2000);
+                        }
+                      }}
+                      className="tactile type-micro inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-background px-2 py-1 font-medium text-foreground transition-colors hover:border-foreground/40">
+                      {resentStaffId === person.id ? (
+                        <>
+                          <CheckIcon className="size-3" aria-hidden="true" />
+                          Kopyalandı
+                        </>
+                      ) : (
+                        "Tekrar gönder"
+                      )}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex min-h-[24px] flex-wrap items-center gap-1.5">
+                    {visibleServices.length > 0 ? (
+                      <>
+                        {visibleServices.map((svcName) => (
+                          <span
+                            key={svcName}
+                            className="type-micro max-w-[140px] truncate rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-muted-foreground">
+                            {svcName}
+                          </span>
+                        ))}
+                        {overflowCount > 0 && (
+                          <span className="type-micro tnum rounded-md bg-muted/60 px-1.5 py-0.5 font-medium text-foreground">
+                            +{overflowCount}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="type-caption text-muted-foreground/70">
+                        {t("panel_team_no_assigned_services")}
+                      </span>
+                    )}
+                  </div>
+                )}
               </Card>
             </m.div>
           );
@@ -682,91 +837,138 @@ export function TeamView() {
                     <TableHead className="sticky left-0 z-10 min-w-[124px] max-w-[136px] bg-card shadow-[4px_0_8px_-4px_rgba(0,0,0,0.12)] sm:min-w-[180px] sm:max-w-none">
                       {t("team_step_staff")}
                     </TableHead>
-                    {services.map((svc) => (
-                      <TableHead key={svc.id} className="py-2 text-center font-normal">
-                        <div className="inline-flex flex-col items-center gap-0.5">
-                          <span className="inline-flex items-center gap-1 font-medium text-foreground">
-                            <span>{svc.title}</span>
-                            {svc.hidden && (
-                              <Badge variant="outline" size="sm" className="font-mono font-normal">
-                                {t("team_hidden_badge")}
-                              </Badge>
-                            )}
-                            <button
-                              type="button"
-                              aria-label={`${svc.title} — ${t("team_edit_service_title")}`}
-                              onClick={() => setServiceSheet({ open: true, mode: "edit", service: svc })}
-                              className="inline-grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-                              <PencilIcon className="size-3.5" />
-                            </button>
-                          </span>
-                          <span className="tnum inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
-                            <span>
-                              {svc.length} {t("minute_timeUnit")}
+                    {services.map((svc) => {
+                      const assignedStaffCount = activeStaff.filter((p) => p.serviceIds.includes(svc.id)).length;
+                      return (
+                        <TableHead key={svc.id} className="py-2 text-center font-normal">
+                          <div className="inline-flex flex-col items-center gap-0.5">
+                            <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                              <span>{svc.title}</span>
+                              {svc.hidden && (
+                                <Badge variant="outline" size="sm" className="font-mono font-normal">
+                                  {t("team_hidden_badge")}
+                                </Badge>
+                              )}
+                              <button
+                                type="button"
+                                aria-label={`${svc.title} — ${t("team_edit_service_title")}`}
+                                onClick={() => setServiceSheet({ open: true, mode: "edit", service: svc })}
+                                className="inline-grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                                <PencilIcon className="size-3.5" />
+                              </button>
                             </span>
-                            {svc.price !== null && (
-                              <>
-                                <span>·</span>
-                                <PriceTag price={svc.price} className="text-[11px]" />
-                              </>
-                            )}
-                          </span>
-                        </div>
-                      </TableHead>
-                    ))}
+                            <span className="tnum inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+                              <span>
+                                {svc.length} {t("minute_timeUnit")}
+                              </span>
+                              {svc.price !== null && (
+                                <>
+                                  <span>·</span>
+                                  <PriceTag price={svc.price} className="text-[11px]" />
+                                </>
+                              )}
+                              <span>·</span>
+                              <span title="Atanmış personel">{assignedStaffCount}/{activeStaff.length}</span>
+                            </span>
+                          </div>
+                        </TableHead>
+                      );
+                    })}
+                    <TableHead className="w-[72px] py-2 text-right font-normal">
+                      <span className="type-micro text-muted-foreground">Toplam</span>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {activeStaff.map((person) => {
-                    const assignedServiceIds = new Set(person.serviceIds);
-                    return (
-                      <TableRow key={person.id}>
-                        <TableCell className="sticky left-0 z-10 min-w-[124px] max-w-[136px] bg-card font-medium shadow-[4px_0_8px_-4px_rgba(0,0,0,0.12)] sm:min-w-[180px] sm:max-w-none">
-                          <div className="flex items-center gap-2.5">
-                            <Avatar className="size-7 shrink-0">
-                              {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt={person.name} />}
-                              <AvatarFallback className="text-[10px]">
-                                {getInitials(person.name)}
-                              </AvatarFallback>
-                            </Avatar>
-                            <span className="truncate">{person.name}</span>
-                          </div>
-                        </TableCell>
-                        {services.map((svc) => {
-                          const on = assignedServiceIds.has(svc.id);
-                          const cellBusy = busyCellKey === `${person.id}:${svc.id}`;
-                          return (
-                            <TableCell key={svc.id} className="p-1 text-center">
-                              <button
-                                type="button"
-                                aria-pressed={on}
-                                aria-label={`${person.name}: ${svc.title}`}
-                                disabled={cellBusy}
-                                onClick={() => toggleMatrixCell(person, svc.id)}
-                                className="mx-auto flex size-11 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
-                                <span
-                                  className={cn(
-                                    "tactile grid size-7 place-items-center rounded-lg border transition-colors",
-                                    on
-                                      ? "border-foreground bg-foreground text-background"
-                                      : "border-border bg-muted/30 hover:border-foreground/40"
-                                  )}>
-                                  {on && (
-                                    <m.span
-                                      initial={reducedMotion ? false : { scale: 0.4, opacity: 0 }}
-                                      animate={{ scale: 1, opacity: 1 }}
-                                      transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
-                                      <CheckIcon className="size-3.5" />
-                                    </m.span>
-                                  )}
-                                </span>
-                              </button>
-                            </TableCell>
-                          );
-                        })}
-                      </TableRow>
-                    );
-                  })}
+                  <AnimatePresence initial={false}>
+                    {activeStaff.map((person) => {
+                      const assignedServiceIds = new Set(person.serviceIds);
+                      const assignedCount = services.filter((svc) => assignedServiceIds.has(svc.id)).length;
+                      const allAssigned = services.length > 0 && assignedCount === services.length;
+                      const rowBusy = busyCellKey === `${person.id}:all`;
+                      return (
+                        <m.tr
+                          key={person.id}
+                          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                          className="border-b transition-colors hover:bg-muted/30">
+                          <TableCell className="sticky left-0 z-10 min-w-[124px] max-w-[136px] bg-card font-medium shadow-[4px_0_8px_-4px_rgba(0,0,0,0.12)] sm:min-w-[180px] sm:max-w-none">
+                            <div className="flex items-center gap-2.5">
+                              <Avatar className="size-7 shrink-0">
+                                {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt={person.name} />}
+                                <AvatarFallback className="text-[10px]">
+                                  {getInitials(person.name)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <span className="truncate">{person.name}</span>
+                            </div>
+                          </TableCell>
+                          {services.map((svc, svcIdx) => {
+                            const on = assignedServiceIds.has(svc.id);
+                            const cellBusy = rowBusy || busyCellKey === `${person.id}:${svc.id}`;
+                            const waveDelay = waveStaffId === person.id && !reducedMotion ? svcIdx * 0.018 : 0;
+                            return (
+                              <TableCell key={svc.id} className="p-1 text-center">
+                                <button
+                                  type="button"
+                                  aria-pressed={on}
+                                  aria-label={`${person.name}: ${svc.title}`}
+                                  disabled={cellBusy}
+                                  onClick={() => toggleMatrixCell(person, svc.id)}
+                                  className="group mx-auto flex size-11 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
+                                  <span
+                                    className={cn(
+                                      "tactile grid size-7 place-items-center rounded-full transition-colors",
+                                      on
+                                        ? "bg-foreground/10"
+                                        : "bg-transparent group-hover:bg-foreground/[0.04]"
+                                    )}>
+                                    {on ? (
+                                      <m.span
+                                        key="dot"
+                                        initial={reducedMotion ? false : { scale: 0.35, opacity: 0 }}
+                                        animate={{ scale: 1, opacity: 1 }}
+                                        transition={
+                                          reducedMotion
+                                            ? REDUCED_TRANSITION
+                                            : { ...SPRINGS.snappy, delay: waveDelay }
+                                        }
+                                        className="size-3.5 rounded-full bg-foreground"
+                                      />
+                                    ) : (
+                                      <m.span
+                                        key="ring"
+                                        initial={reducedMotion ? false : { scale: 0.7, opacity: 0.4 }}
+                                        animate={{ scale: 1, opacity: 1 }}
+                                        transition={
+                                          reducedMotion
+                                            ? REDUCED_TRANSITION
+                                            : { ...SPRINGS.snappy, delay: waveDelay }
+                                        }
+                                        className="size-3.5 rounded-full border-[1.5px] border-border transition-colors group-hover:border-foreground/50"
+                                      />
+                                    )}
+                                  </span>
+                                </button>
+                              </TableCell>
+                            );
+                          })}
+                          <TableCell className="p-2 text-right">
+                            <button
+                              type="button"
+                              disabled={rowBusy}
+                              onClick={() => toggleMatrixRow(person)}
+                              title={allAssigned ? "Tüm hizmetleri kaldır" : "Tüm hizmetleri ata"}
+                              className="tactile tnum type-micro inline-flex items-center justify-center rounded-full border border-border/70 bg-muted/40 px-2.5 py-1 font-medium text-foreground transition-colors hover:border-foreground/40 hover:bg-muted disabled:opacity-50">
+                              {assignedCount}/{services.length}
+                            </button>
+                          </TableCell>
+                        </m.tr>
+                      );
+                    })}
+                  </AnimatePresence>
                 </TableBody>
               </Table>
             </div>
@@ -826,24 +1028,9 @@ export function TeamView() {
                         <span className="type-callout font-semibold text-foreground">{opt.title}</span>
                         <span className="type-footnote text-muted-foreground">{opt.description}</span>
                       </span>
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        {opt.flow.map((f, i) => (
-                          <Fragment key={f}>
-                            <m.span
-                              layout
-                              className={cn(
-                                "type-micro rounded-md px-2 py-0.5 font-mono",
-                                on ? "bg-foreground text-background" : "bg-muted text-foreground"
-                              )}
-                              transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}>
-                              {f}
-                            </m.span>
-                            {i < opt.flow.length - 1 && (
-                              <span className="type-micro text-muted-foreground">→</span>
-                            )}
-                          </Fragment>
-                        ))}
-                      </span>
+                      <div className="pt-1">
+                        <BookingOrderWireframe order={opt.id} active={on} />
+                      </div>
                     </button>
                   );
                 })}

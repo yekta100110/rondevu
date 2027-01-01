@@ -159,7 +159,7 @@ export function CouponsSection({ canViewFinance, canManageFinance }: CouponsSect
             className="border-0 bg-transparent shadow-none"
           />
         ) : (
-          <div className="divide-y divide-border/60">
+          <div className="grid gap-2.5">
             {coupons.map((item) => {
               const valueLabel =
                 item.discountType === "percent" ? `%${item.discountValue}` : formatLira(item.discountValue);
@@ -167,84 +167,117 @@ export function CouponsSection({ canViewFinance, canManageFinance }: CouponsSect
                 <div
                   key={item.id}
                   className={cn(
-                    "flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between",
+                    "relative flex flex-col overflow-hidden rounded-xl border border-border/80 bg-card sm:flex-row sm:items-stretch",
                     !item.active && "opacity-60"
                   )}>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans antialiased">
-                      <span className="font-semibold text-[13px] text-foreground tracking-[0.04em]">
-                        {item.code}
-                      </span>
-                      <span aria-hidden="true" className="text-muted-foreground/45 select-none">
-                        ·
-                      </span>
-                      <span className="font-medium text-[13px] text-emerald-600 tabular-nums dark:text-emerald-400">
-                        −{valueLabel}
-                      </span>
-                      <span aria-hidden="true" className="text-muted-foreground/45 select-none">
-                        ·
-                      </span>
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 font-medium text-[12px] leading-[1.35] tracking-[0.005em]",
-                          item.active ? "text-foreground" : "text-muted-foreground"
-                        )}>
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "size-1.5 shrink-0 rounded-full",
-                            item.active ? "bg-emerald-500/90" : "bg-muted-foreground/45"
-                          )}
-                        />
-                        {item.active ? t("coupon_status_active") : t("coupon_status_inactive")}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-sans text-[12px] text-muted-foreground leading-[1.38] tracking-[0.008em] tabular-nums antialiased">
-                      <span className="tabular-nums">
-                        {item.maxTotalUses != null
-                          ? t("coupon_usage_limited", {
-                              used: item.usedCount,
-                              max: item.maxTotalUses,
-                            })
-                          : t("coupon_usage_unlimited", { used: item.usedCount })}
-                      </span>
-                      <span>
-                        {item.allowRepeatPerCustomer ? t("coupon_repeat_allowed") : t("coupon_repeat_single")}
-                      </span>
-                      {item.expiresAt && (
-                        <span className="tabular-nums">
-                          {t("coupon_expires_at")}: {item.expiresAt}
-                        </span>
-                      )}
-                    </div>
+                  {/* Left Ticket Stub */}
+                  <div className="flex shrink-0 items-center justify-between gap-3 bg-muted/30 px-4 py-3 sm:w-28 sm:flex-col sm:justify-center sm:gap-0.5 sm:text-center">
+                    <span className="tnum font-semibold text-base tracking-[-0.02em] text-foreground">
+                      −{valueLabel}
+                    </span>
+                    <span className="type-micro text-muted-foreground">
+                      {item.active ? t("coupon_status_active") : t("coupon_status_inactive")}
+                    </span>
                   </div>
 
-                  {canManageFinance && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        disabled={isMutating}
-                        onClick={() => updateMut.mutate({ couponId: item.id, active: !item.active })}>
-                        {item.active ? t("coupon_deactivate") : t("coupon_activate")}
-                      </Button>
-                      <Button
-                        size="icon-xs"
-                        variant="ghost"
-                        aria-label={t("edit")}
-                        onClick={() => openEdit(item)}>
-                        <PencilIcon className="size-3.5" />
-                      </Button>
-                      <Button
-                        size="icon-xs"
-                        variant="ghost"
-                        aria-label={t("delete")}
-                        disabled={isMutating}
-                        onClick={() => deleteMut.mutate({ couponId: item.id })}>
-                        <Trash2Icon className="size-3.5 text-destructive" />
-                      </Button>
+                  {/* Minimal Monochrome SVG Perforated Ticket Notch */}
+                  <svg
+                    viewBox="0 0 14 72"
+                    preserveAspectRatio="none"
+                    className="hidden h-auto w-[14px] shrink-0 text-border sm:block"
+                    aria-hidden="true">
+                    <path
+                      d="M0 0 A7 7 0 0 0 14 0"
+                      fill="var(--background)"
+                      stroke="currentColor"
+                      strokeWidth="1"
+                    />
+                    <line
+                      x1="7"
+                      y1="10"
+                      x2="7"
+                      y2="62"
+                      stroke="currentColor"
+                      strokeWidth="1"
+                      strokeDasharray="3 3"
+                    />
+                    <path
+                      d="M0 72 A7 7 0 0 1 14 72"
+                      fill="var(--background)"
+                      stroke="currentColor"
+                      strokeWidth="1"
+                    />
+                  </svg>
+
+                  {/* Right Coupon Details & Actions */}
+                  <div className="flex min-w-0 flex-1 flex-col gap-3 border-t border-dashed border-border/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:border-t-0">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans antialiased">
+                        <span className="font-mono font-semibold text-[13px] text-foreground tracking-[0.06em]">
+                          {item.code}
+                        </span>
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 font-medium text-[12px] leading-[1.35] tracking-[0.005em]",
+                            item.active ? "text-foreground" : "text-muted-foreground"
+                          )}>
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "size-1.5 shrink-0 rounded-full",
+                              item.active ? "bg-foreground" : "bg-muted-foreground/45"
+                            )}
+                          />
+                          {item.active ? t("coupon_status_active") : t("coupon_status_inactive")}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-sans text-[12px] text-muted-foreground leading-[1.38] tracking-[0.008em] tabular-nums antialiased">
+                        <span className="tabular-nums">
+                          {item.maxTotalUses != null
+                            ? t("coupon_usage_limited", {
+                                used: item.usedCount,
+                                max: item.maxTotalUses,
+                              })
+                            : t("coupon_usage_unlimited", { used: item.usedCount })}
+                        </span>
+                        <span>
+                          {item.allowRepeatPerCustomer ? t("coupon_repeat_allowed") : t("coupon_repeat_single")}
+                        </span>
+                        {item.expiresAt && (
+                          <span className="tabular-nums">
+                            {t("coupon_expires_at")}: {item.expiresAt}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  )}
+
+                    {canManageFinance && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          disabled={isMutating}
+                          onClick={() => updateMut.mutate({ couponId: item.id, active: !item.active })}>
+                          {item.active ? t("coupon_deactivate") : t("coupon_activate")}
+                        </Button>
+                        <Button
+                          size="icon-xs"
+                          variant="ghost"
+                          aria-label={t("edit")}
+                          onClick={() => openEdit(item)}>
+                          <PencilIcon className="size-3.5" />
+                        </Button>
+                        <Button
+                          size="icon-xs"
+                          variant="ghost"
+                          aria-label={t("delete")}
+                          disabled={isMutating}
+                          onClick={() => deleteMut.mutate({ couponId: item.id })}>
+                          <Trash2Icon className="size-3.5 text-destructive" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })}

@@ -1,15 +1,26 @@
 "use client";
 
 import { Kbd } from "@coss/ui/components/kbd";
-import { CalendarIcon, ClockIcon, LayersIcon, SearchIcon, SettingsIcon, UsersIcon } from "@coss/ui/icons";
+import {
+  CalendarIcon,
+  ClockIcon,
+  CopyIcon,
+  LayersIcon,
+  PlusIcon,
+  SearchIcon,
+  SettingsIcon,
+  UsersIcon,
+} from "@coss/ui/icons";
 import { appStoreMetadata } from "@rondevu/app-store/appStoreMetaData";
 import dayjs from "@rondevu/dayjs";
+import { WEBAPP_URL } from "@rondevu/lib/constants";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { isMac } from "@rondevu/lib/isMac";
 import { trpc } from "@rondevu/trpc/react";
 import classNames from "@rondevu/ui/classNames";
 import type { CommandPaletteItem } from "@rondevu/ui/components/fluid";
 import { CommandPalette, triggerHaptic } from "@rondevu/ui/components/fluid";
+import { showToast } from "@rondevu/ui/components/toast";
 import { Tooltip } from "@rondevu/ui/components/tooltip";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -240,6 +251,54 @@ const KBarContent = (): JSX.Element | null => {
   const items = useMemo<CommandPaletteItem[]>(() => {
     const navigate = (href: string) => router.push(href);
 
+    const publicBookingUrl =
+      isTeamMode && me?.teamSummary?.slug
+        ? `${WEBAPP_URL.replace(/\/$/, "")}/team/${me.teamSummary.slug}`
+        : me?.username
+          ? `${WEBAPP_URL.replace(/\/$/, "")}/${me.username}`
+          : WEBAPP_URL;
+
+    const quickActions: CommandPaletteItem[] = [
+      {
+        id: "quick-new-booking",
+        group: "Hızlı işlem",
+        label: "Yeni randevu",
+        meta: "Manuel randevu oluştur",
+        icon: <PlusIcon className="size-4" />,
+        onSelect: () => navigate("/bugun?manual=1"),
+      },
+      {
+        id: "quick-search-customer",
+        group: "Hızlı işlem",
+        label: "Müşteri ara",
+        meta: "/musteriler",
+        icon: <SearchIcon className="size-4" />,
+        onSelect: () => navigate("/musteriler"),
+      },
+      {
+        id: "quick-copy-booking-link",
+        group: "Hızlı işlem",
+        label: "Randevu linkini kopyala",
+        meta: publicBookingUrl.replace(/^https?:\/\//, ""),
+        icon: <CopyIcon className="size-4" />,
+        onSelect: () => {
+          if (typeof navigator !== "undefined" && navigator.clipboard) {
+            void navigator.clipboard.writeText(publicBookingUrl);
+          }
+          triggerHaptic("success");
+          showToast(t("link_copied"), "success");
+        },
+      },
+      {
+        id: "quick-add-ooo",
+        group: "Hızlı işlem",
+        label: "İzin günü ekle",
+        meta: "Ofis Dışı / İzinlerim",
+        icon: <ClockIcon className="size-4" />,
+        onSelect: () => navigate("/settings/my-account/out-of-office"),
+      },
+    ];
+
     const staticItems: CommandPaletteItem[] = STATIC_ACTIONS.filter((action) => {
       if (action.id === "team") return showTeam;
       if (action.id === "cash") return showFinance;
@@ -299,8 +358,18 @@ const KBarContent = (): JSX.Element | null => {
       onSelect: () => navigate(app.href),
     }));
 
-    return [...bookingItems, ...staticItems, ...eventTypeItems, ...appItems];
-  }, [bookingsData?.bookings, eventTypesData?.pages, router, showFinance, showTeam, t]);
+    return [...quickActions, ...bookingItems, ...staticItems, ...eventTypeItems, ...appItems];
+  }, [
+    bookingsData?.bookings,
+    eventTypesData?.pages,
+    isTeamMode,
+    me?.teamSummary?.slug,
+    me?.username,
+    router,
+    showFinance,
+    showTeam,
+    t,
+  ]);
 
   if (!ctx) return null;
 

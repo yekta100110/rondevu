@@ -109,6 +109,114 @@ function toWhatsAppDigits(phone: string): string {
   return digits;
 }
 
+const FIRST_USE_STRIP_STORAGE_KEY = "rondevu_first_use_strip_dismissed_v1";
+
+function FirstUseSetupStrip({
+  shareUrl,
+  reducedMotion,
+}: {
+  shareUrl: string;
+  reducedMotion: boolean;
+}) {
+  const [dismissed, setDismissed] = useState(true);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(FIRST_USE_STRIP_STORAGE_KEY);
+      setDismissed(stored === "1");
+    } catch {
+      setDismissed(false);
+    }
+  }, []);
+
+  const handleDismiss = () => {
+    triggerHaptic("light");
+    setDismissed(true);
+    try {
+      window.localStorage.setItem(FIRST_USE_STRIP_STORAGE_KEY, "1");
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleShareCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      triggerHaptic("success");
+      setCopied(true);
+      showToast("Randevu linki kopyalandı", "success");
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      showToast("Link kopyalanamadı", "error");
+    }
+  };
+
+  return (
+    <AnimatePresence initial={false}>
+      {!dismissed && (
+        <m.section
+          key="first-use-strip"
+          aria-label="İlk kurulum adımları"
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+          className="surface-card flex flex-col gap-3 rounded-xl border border-[var(--hairline)] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <span className="type-micro font-medium text-muted-foreground">Hızlı başlangıç</span>
+            <Link
+              href="/event-types"
+              className="tactile type-caption inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 font-medium text-foreground transition-colors hover:border-foreground/40">
+              <span className="type-micro tnum grid size-4 place-items-center rounded-full bg-foreground text-background">
+                1
+              </span>
+              Hizmet ekle
+            </Link>
+            <span aria-hidden="true" className="type-micro text-muted-foreground">
+              →
+            </span>
+            <Link
+              href="/availability"
+              className="tactile type-caption inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 font-medium text-foreground transition-colors hover:border-foreground/40">
+              <span className="type-micro tnum grid size-4 place-items-center rounded-full bg-foreground text-background">
+                2
+              </span>
+              Saatleri ayarla
+            </Link>
+            <span aria-hidden="true" className="type-micro text-muted-foreground">
+              →
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleShareCopy()}
+              className="tactile type-caption inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 font-medium text-foreground transition-colors hover:border-foreground/40">
+              <span className="type-micro tnum grid size-4 place-items-center rounded-full bg-foreground text-background">
+                3
+              </span>
+              {copied ? (
+                <>
+                  <CheckIcon className="size-3.5" aria-hidden="true" />
+                  Link kopyalandı
+                </>
+              ) : (
+                "Linki paylaş"
+              )}
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={handleDismiss}
+            aria-label="İlk kurulum şeridini kapat"
+            className="tactile type-micro self-end text-muted-foreground transition-colors hover:text-foreground sm:self-auto">
+            Kapat
+          </button>
+        </m.section>
+      )}
+    </AnimatePresence>
+  );
+}
+
 function EmptyState({
   username,
   teamSlug,
@@ -1407,6 +1515,18 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
           </Button>
         </div>
       </div>
+
+      {/* First-Use 3-Step Dismissible Setup Strip for New / Empty Accounts */}
+      {!data.hasAnyBooking && (
+        <FirstUseSetupStrip
+          shareUrl={
+            data.workspaceMode === "team" && me?.teamSummary?.slug
+              ? getTeamPublicUrl(me.teamSummary.slug)
+              : publicPageUrl(data.username)
+          }
+          reducedMotion={reducedMotion}
+        />
+      )}
 
       {/* 6-second Undo Banner */}
       <AnimatePresence>

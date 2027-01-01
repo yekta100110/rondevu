@@ -9,9 +9,13 @@ import {
   FluidSegmentedControl,
   FluidSheet,
   OriginPopover,
+  REDUCED_TRANSITION,
+  SPRINGS,
   triggerHaptic,
+  useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
+import { m } from "framer-motion";
 import {
   BellIcon,
   CheckCircle2Icon,
@@ -36,6 +40,7 @@ function formatWhatsappHref(phone: string): string {
 
 export function FeedbackTabView({ onNavigateCustomer }: { onNavigateCustomer?: (query: string) => void }) {
   const { t, i18n } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const utils = trpc.useUtils();
   const dateLocale = i18n.language === "en" ? "en-GB" : "tr-TR";
 
@@ -314,17 +319,27 @@ export function FeedbackTabView({ onNavigateCustomer }: { onNavigateCustomer?: (
               <span className="type-caption text-muted-foreground">/ 5</span>
             </div>
           </div>
-          <div className="grid gap-1" aria-hidden="true">
+          <div className="grid min-w-[132px] gap-1" aria-label="Yıldız dağılımı">
             {[5, 4, 3, 2, 1].map((star) => {
-              const pct = Math.round(((distribution[star] ?? 0) / totalItemsInView) * 100);
+              const count = distribution[star] ?? 0;
+              const pct = Math.round((count / totalItemsInView) * 100);
               return (
                 <div key={star} className="flex items-center gap-1.5">
-                  <span className="tnum w-2.5 text-right font-mono text-[10px] text-muted-foreground">
+                  <span className="tnum inline-flex w-5 items-center justify-end gap-0.5 font-mono text-[10px] text-muted-foreground">
                     {star}
+                    <StarIcon className="size-2.5 fill-current" aria-hidden="true" />
                   </span>
-                  <div className="h-1 w-16 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-foreground" style={{ width: `${pct}%` }} />
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                    <m.div
+                      initial={reducedMotion ? false : { width: 0 }}
+                      animate={{ width: `${pct}%` }}
+                      transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                      className="h-full rounded-full bg-foreground"
+                    />
                   </div>
+                  <span className="tnum w-5 text-right font-mono text-[10px] text-muted-foreground">
+                    {count}
+                  </span>
                 </div>
               );
             })}

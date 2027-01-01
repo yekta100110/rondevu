@@ -29,13 +29,54 @@ import { showToast } from "@rondevu/ui/components/toast";
 import { m } from "framer-motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SectionCard, Segmented, StatusBadge } from "../components/primitives";
 import { TodaySkeleton } from "../components/skeletons";
 
 type CustomerFilter = "all" | "regular" | "credit" | "no_show" | "loyalty";
 type CustomerSort = "recent" | "spend" | "visits" | "credit";
 type RecencyFilter = "all" | "30d" | "90d" | "inactive_90d";
+
+function normalizeTrPhoneDigits(input: string): string {
+  const digits = input.replace(/\D/g, "");
+  if (digits.startsWith("90") && digits.length >= 10) return digits.slice(2);
+  if (digits.startsWith("0") && digits.length >= 10) return digits.slice(1);
+  return digits;
+}
+
+function RecentBookingsDotStrip({ bookings }: { bookings: CustomerCrmDto["recentBookings"] }) {
+  const lastFive = bookings.slice(0, 5);
+  return (
+    <span
+      className="inline-flex items-center gap-1"
+      aria-label={`Son ${lastFive.length} randevu`}
+      title={`Son ${lastFive.length} randevu`}>
+      {Array.from({ length: 5 }).map((_, idx) => {
+        const booking = lastFive[idx];
+        if (!booking) {
+          return <span key={idx} className="size-1.5 rounded-full bg-border/45" aria-hidden="true" />;
+        }
+        const st = booking.displayStatus;
+        const dotClass =
+          st === "completed" || st === "confirmed"
+            ? "bg-foreground"
+            : st === "no_show"
+              ? "bg-[var(--signal-warn)]"
+              : st === "cancelled"
+                ? "border border-muted-foreground/60 bg-transparent"
+                : "border-[1.5px] border-foreground/60 bg-transparent";
+        return (
+          <span
+            key={booking.id}
+            title={`${booking.service} (${st})`}
+            className={cn("size-1.5 rounded-full", dotClass)}
+            aria-hidden="true"
+          />
+        );
+      })}
+    </span>
+  );
+}
 
 function buildWhatsAppHref(phone: string): string {
   const digits = phone.replace(/\D/g, "");
@@ -171,8 +212,18 @@ function CustomerDetailBody({
   onCopy: (val: string) => void;
 }) {
   const { t, i18n } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const [noteDraft, setNoteDraft] = useState(customer.note);
   const [showAllBookings, setShowAllBookings] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const handleCopyWithTick = (val: string) => {
+    onCopy(val);
+    setCopiedKey(val);
+    setTimeout(() => {
+      setCopiedKey((prev) => (prev === val ? null : prev));
+    }, 1500);
+  };
 
   useEffect(() => {
     setNoteDraft(customer.note);
@@ -248,10 +299,19 @@ function CustomerDetailBody({
                 </a>
                 <button
                   type="button"
-                  onClick={() => onCopy(phone.value)}
+                  onClick={() => handleCopyWithTick(phone.value)}
                   aria-label={t("copy")}
                   className="tactile inline-flex size-7 items-center justify-center rounded-lg border border-border/60 text-muted-foreground hover:bg-muted hover:text-foreground">
-                  <CopyIcon className="size-3.5" />
+                  {copiedKey === phone.value ? (
+                    <m.span
+                      initial={reducedMotion ? false : { scale: 0.5, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
+                      <CheckIcon className="size-3.5 text-foreground" />
+                    </m.span>
+                  ) : (
+                    <CopyIcon className="size-3.5" />
+                  )}
                 </button>
               </div>
             </div>
@@ -272,10 +332,19 @@ function CustomerDetailBody({
                 </div>
                 <button
                   type="button"
-                  onClick={() => onCopy(email.value)}
+                  onClick={() => handleCopyWithTick(email.value)}
                   aria-label={t("copy")}
                   className="tactile inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border/60 text-muted-foreground hover:bg-muted hover:text-foreground">
-                  <CopyIcon className="size-3.5" />
+                  {copiedKey === email.value ? (
+                    <m.span
+                      initial={reducedMotion ? false : { scale: 0.5, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}>
+                      <CheckIcon className="size-3.5 text-foreground" />
+                    </m.span>
+                  ) : (
+                    <CopyIcon className="size-3.5" />
+                  )}
                 </button>
               </div>
             ))}
@@ -488,6 +557,29 @@ export default function CustomersView() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+      if (e.key === "/" && !isEditable && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === "Escape" && document.activeElement === searchInputRef.current) {
+        e.preventDefault();
+        setSearch("");
+        searchInputRef.current?.blur();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     if (initialQuery) {
@@ -523,7 +615,8 @@ export default function CustomersView() {
   const filteredCustomers = useMemo(() => {
     const list = data?.customers ?? [];
     const q = search.trim().toLowerCase();
-    const qDigits = q.replace(/\D/g, "");
+    const qDigits = normalizeTrPhoneDigits(q);
+    const qRawDigits = q.replace(/\D/g, "");
     const nowMs = Date.now();
     const dayMs = 24 * 60 * 60 * 1000;
 
@@ -545,10 +638,16 @@ export default function CustomersView() {
       if (c.name.toLowerCase().includes(q)) return true;
       if (c.emails.some((e) => e.value.toLowerCase().includes(q))) return true;
       if (
-        qDigits.length >= 3 &&
-        c.phones.some(
-          (p) => p.normalizedKey.includes(qDigits) || p.value.replace(/\D/g, "").includes(qDigits)
-        )
+        (qDigits.length >= 3 || qRawDigits.length >= 3) &&
+        c.phones.some((p) => {
+          const pNorm = normalizeTrPhoneDigits(p.value);
+          const pKeyNorm = normalizeTrPhoneDigits(p.normalizedKey);
+          return (
+            (qDigits.length >= 3 && (pNorm.includes(qDigits) || pKeyNorm.includes(qDigits))) ||
+            (qRawDigits.length >= 3 &&
+              (p.normalizedKey.includes(qRawDigits) || p.value.replace(/\D/g, "").includes(qRawDigits)))
+          );
+        })
       ) {
         return true;
       }
@@ -668,12 +767,27 @@ export default function CustomersView() {
         <div className="relative w-full lg:max-w-sm">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
+            ref={searchInputRef}
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                setSearch("");
+                searchInputRef.current?.blur();
+              }
+            }}
             placeholder={t("dash_crm_search_placeholder")}
-            className="h-9 w-full rounded-xl border border-border bg-card pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            className="h-9 w-full rounded-xl border border-border bg-card pr-9 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
+          {!search && (
+            <kbd
+              aria-hidden="true"
+              className="type-micro pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-border/80 bg-muted/50 px-1.5 py-0.5 font-mono text-muted-foreground sm:inline-block">
+              /
+            </kbd>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -816,13 +930,16 @@ export default function CustomersView() {
                           </div>
                         </div>
 
-                        <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
-                          <span className="tnum font-medium text-xs">
-                            {t("dash_crm_visits_short", { count: customer.completedBookings })}
-                            {canViewFinance && (customer.totalSpend ?? 0) > 0
-                              ? ` · ${formatLira(customer.totalSpend ?? 0)}`
-                              : ""}
-                          </span>
+                        <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+                          <div className="flex items-center gap-2">
+                            <RecentBookingsDotStrip bookings={customer.recentBookings} />
+                            <span className="tnum font-medium text-xs">
+                              {t("dash_crm_visits_short", { count: customer.completedBookings })}
+                              {canViewFinance && (customer.totalSpend ?? 0) > 0
+                                ? ` · ${formatLira(customer.totalSpend ?? 0)}`
+                                : ""}
+                            </span>
+                          </div>
                           <div className="flex items-center gap-2">
                             {canViewFinance && (customer.openCreditTotal ?? 0) > 0 && (
                               <span className="type-micro tnum inline-flex items-center gap-1 text-foreground">

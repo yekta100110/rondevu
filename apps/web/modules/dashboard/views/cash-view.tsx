@@ -15,8 +15,17 @@ import type {
 import { formatLira } from "@rondevu/lib/displayPrice";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
-import { FluidSegmentedControl, FluidSheet, triggerHaptic } from "@rondevu/ui/components/fluid";
+import {
+  CountUp,
+  FluidSegmentedControl,
+  FluidSheet,
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
+import { AnimatePresence, m } from "framer-motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -40,6 +49,7 @@ function parseStatusParam(raw: string | null): StatusFilter {
 
 export function CashView() {
   const { t, i18n } = useLocale();
+  const { reducedMotion } = useAccessibilityPrefs();
   const searchParams = useSearchParams();
   const utils = trpc.useUtils();
 
@@ -351,7 +361,11 @@ export function CashView() {
             kindFilter === "income" && "bg-foreground/[0.05] dark:bg-white/[0.06]"
           )}>
           <span className="type-micro font-medium text-muted-foreground">{t("dash_cash_type_income")}</span>
-          <span className="tnum text-lg font-semibold text-foreground">{formatLira(data.totals.income)}</span>
+          <CountUp
+            to={Math.round(data.totals.income)}
+            format={(v) => formatLira(v)}
+            className="tnum text-lg font-semibold text-foreground"
+          />
         </button>
 
         <button
@@ -366,9 +380,11 @@ export function CashView() {
             kindFilter === "expense" && "bg-foreground/[0.05] dark:bg-white/[0.06]"
           )}>
           <span className="type-micro font-medium text-muted-foreground">{t("dash_cash_type_expense")}</span>
-          <span className="tnum text-lg font-semibold text-destructive">
-            {data.totals.expense > 0 ? `-${formatLira(data.totals.expense)}` : formatLira(0)}
-          </span>
+          <CountUp
+            to={Math.round(data.totals.expense)}
+            format={(v) => (v > 0 ? `-${formatLira(v)}` : formatLira(0))}
+            className="tnum text-lg font-semibold text-destructive"
+          />
         </button>
 
         <button
@@ -383,13 +399,14 @@ export function CashView() {
             kindFilter === "all" && "bg-foreground/[0.05] dark:bg-white/[0.06]"
           )}>
           <span className="type-micro font-medium text-muted-foreground">{t("dash_kpi_net_cash")}</span>
-          <span
+          <CountUp
+            to={Math.round(data.totals.net)}
+            format={(v) => (v < 0 ? `-${formatLira(Math.abs(v))}` : formatLira(v))}
             className={cn(
               "tnum text-lg font-semibold",
               data.totals.net < 0 ? "text-destructive" : "text-foreground"
-            )}>
-            {data.totals.net < 0 ? `-${formatLira(Math.abs(data.totals.net))}` : formatLira(data.totals.net)}
-          </span>
+            )}
+          />
         </button>
 
         <button
@@ -409,11 +426,71 @@ export function CashView() {
               <span className="size-1.5 rounded-full bg-[var(--signal-warn)]" aria-hidden="true" />
             )}
           </span>
-          <span className="tnum text-lg font-semibold text-foreground">
-            {formatLira(data.totals.openCredit)}
-          </span>
+          <CountUp
+            to={Math.round(data.totals.openCredit)}
+            format={(v) => formatLira(v)}
+            className="tnum text-lg font-semibold text-foreground"
+          />
         </button>
       </div>
+
+      {/* Horizontal Proportional Monochrome Split Bar: Gelir / Gider / Alacak */}
+      {(() => {
+        const inc = Math.max(0, data.totals.income);
+        const exp = Math.max(0, data.totals.expense);
+        const crd = Math.max(0, data.totals.openCredit);
+        const sum = inc + exp + crd;
+        const incPct = sum > 0 ? Math.round((inc / sum) * 100) : 0;
+        const expPct = sum > 0 ? Math.round((exp / sum) * 100) : 0;
+        const crdPct = sum > 0 ? Math.max(0, 100 - incPct - expPct) : 0;
+        return (
+          <div className="rounded-xl border border-[var(--hairline)] bg-card/60 px-4 py-3">
+            <div
+              className="flex h-2 w-full overflow-hidden rounded-full bg-muted/60"
+              role="img"
+              aria-label={`Gelir %${incPct}, Gider %${expPct}, Alacak %${crdPct}`}>
+              {inc > 0 && (
+                <m.div
+                  initial={reducedMotion ? false : { width: 0 }}
+                  animate={{ width: `${(inc / sum) * 100}%` }}
+                  transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                  className="h-full bg-foreground"
+                />
+              )}
+              {exp > 0 && (
+                <m.div
+                  initial={reducedMotion ? false : { width: 0 }}
+                  animate={{ width: `${(exp / sum) * 100}%` }}
+                  transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                  className="h-full bg-foreground/40"
+                />
+              )}
+              {crd > 0 && (
+                <m.div
+                  initial={reducedMotion ? false : { width: 0 }}
+                  animate={{ width: `${(crd / sum) * 100}%` }}
+                  transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                  className="h-full bg-foreground/15"
+                />
+              )}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span className="type-micro tnum inline-flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-foreground" aria-hidden="true" />
+                {t("dash_cash_type_income")} %{incPct}
+              </span>
+              <span className="type-micro tnum inline-flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-foreground/40" aria-hidden="true" />
+                {t("dash_cash_type_expense")} %{expPct}
+              </span>
+              <span className="type-micro tnum inline-flex items-center gap-1.5">
+                <span className="size-2 rounded-full border border-foreground/30 bg-foreground/15" aria-hidden="true" />
+                Alacak %{crdPct}
+              </span>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 2 Clean Tabs: Kasa Hareketleri | Sabit Giderler */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -617,10 +694,17 @@ export function CashView() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {data.entries.map((entry) => {
-                      const isNegative = entry.kind === "expense" || entry.kind === "debt";
-                      return (
-                        <TableRow key={entry.id}>
+                    <AnimatePresence initial={false}>
+                      {data.entries.map((entry) => {
+                        const isNegative = entry.kind === "expense" || entry.kind === "debt";
+                        return (
+                          <m.tr
+                            key={entry.id}
+                            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                            transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                            className="border-b transition-colors hover:bg-muted/30">
                           <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground tabular-nums">
                             {dayFmt.format(new Date(`${entry.dateKey}T12:00:00Z`))}
                           </TableCell>
@@ -698,9 +782,10 @@ export function CashView() {
                               </div>
                             </TableCell>
                           )}
-                        </TableRow>
+                        </m.tr>
                       );
                     })}
+                    </AnimatePresence>
                   </TableBody>
                 </Table>
               </div>

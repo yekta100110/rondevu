@@ -59,6 +59,147 @@ import {
 type PanelTab = "live" | "requests" | "policy";
 type EntryStatusFilter = "ACTIVE" | "OFFERED" | "CONFIRMED" | "ALL";
 
+function WaitlistFlowDiagram({
+  enabled,
+  autoCascadeOnCancel,
+  timeoutMinutes,
+  maxAttempts,
+}: {
+  enabled: boolean;
+  autoCascadeOnCancel: boolean;
+  timeoutMinutes: number;
+  maxAttempts: number;
+}) {
+  const active = enabled && autoCascadeOnCancel;
+  return (
+    <section className="surface-card rounded-2xl p-4 sm:p-5" aria-label="Sıra akış şeması">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <span className="type-caption font-medium text-foreground">Canlı akış şeması</span>
+        <span className="type-micro tnum inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-muted-foreground">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-1.5 rounded-full",
+              active ? "bg-foreground" : "border border-muted-foreground bg-transparent"
+            )}
+          />
+          {active ? "Otomatik aktif" : enabled ? "Manuel akış" : "Kapalı"}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
+        <div
+          className={cn(
+            "rounded-xl border px-3 py-2.5 transition-colors",
+            active ? "border-foreground/30 bg-muted/35" : "border-border/70 bg-muted/15 opacity-75"
+          )}>
+          <div className="flex items-center gap-2">
+            <span className="type-micro tnum grid size-5 shrink-0 place-items-center rounded-full bg-foreground text-background font-medium">
+              1
+            </span>
+            <span className="type-caption font-medium text-foreground">İptal</span>
+          </div>
+          <p className="type-micro mt-1 text-muted-foreground">Boşalan randevu saati</p>
+        </div>
+
+        <svg
+          viewBox="0 0 24 12"
+          className="mx-auto hidden h-3 w-6 shrink-0 text-muted-foreground sm:block"
+          aria-hidden="true">
+          <path
+            d="M2 6 H20 M16 2 L20 6 L16 10"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+
+        <div
+          className={cn(
+            "rounded-xl border px-3 py-2.5 transition-colors",
+            active ? "border-foreground/40 bg-muted/45" : "border-border/70 bg-muted/15 opacity-75"
+          )}>
+          <div className="flex items-center gap-2">
+            <span className="type-micro tnum grid size-5 shrink-0 place-items-center rounded-full bg-foreground text-background font-medium">
+              2
+            </span>
+            <span className="type-caption tnum font-medium text-foreground">
+              1. Sıradakine {timeoutMinutes} dk teklif
+            </span>
+          </div>
+          <p className="type-micro mt-1 text-muted-foreground">Onay beklenir</p>
+        </div>
+
+        <svg
+          viewBox="0 0 24 12"
+          className="mx-auto hidden h-3 w-6 shrink-0 text-muted-foreground sm:block"
+          aria-hidden="true">
+          <path
+            d="M2 6 H20 M16 2 L20 6 L16 10"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+
+        <div
+          className={cn(
+            "rounded-xl border px-3 py-2.5 transition-colors",
+            active ? "border-foreground/30 bg-muted/35" : "border-border/70 bg-muted/15 opacity-75"
+          )}>
+          <div className="flex items-center gap-2">
+            <span className="type-micro tnum grid size-5 shrink-0 place-items-center rounded-full border border-foreground/50 text-foreground font-medium">
+              3
+            </span>
+            <span className="type-caption font-medium text-foreground">2. Sıraya geçer</span>
+          </div>
+          <p className="type-micro tnum mt-1 text-muted-foreground">En fazla {maxAttempts} deneme</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function OfferCountdownRing({ progressPct }: { progressPct: number }) {
+  const radius = 7;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - Math.max(0, Math.min(100, progressPct)) / 100);
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 18 18"
+      className="size-[18px] shrink-0 -rotate-90 text-foreground"
+      aria-hidden="true">
+      <circle
+        cx="9"
+        cy="9"
+        r={radius}
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.18"
+        strokeWidth="2"
+      />
+      <circle
+        cx="9"
+        cy="9"
+        r={radius}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeDasharray={circumference}
+        strokeDashoffset={offset}
+        className="transition-[stroke-dashoffset] duration-500"
+      />
+    </svg>
+  );
+}
+
 function OfferTimelineRow({
   offer,
   nowMs,
@@ -124,9 +265,10 @@ function OfferTimelineRow({
           </div>
           <span
             className={cn(
-              "type-caption tnum shrink-0 font-medium",
-              isPending ? "text-amber-500" : "text-muted-foreground"
+              "type-caption tnum inline-flex shrink-0 items-center gap-1.5 font-medium",
+              isPending ? "text-foreground" : "text-muted-foreground"
             )}>
+            {isPending && <OfferCountdownRing progressPct={progressPct} />}
             {statusText}
           </span>
         </div>
@@ -136,7 +278,7 @@ function OfferTimelineRow({
         {isPending && (
           <div className="mt-1 h-[2px] w-full overflow-hidden rounded-full bg-border">
             <div
-              className="h-full rounded-full bg-amber-500 transition-[width] duration-500"
+              className="h-full rounded-full bg-foreground/80 transition-[width] duration-500"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -859,6 +1001,12 @@ export function WaitlistPanelView() {
       {/* Tab 3: Policy Settings */}
       {activeTab === "policy" && policyDraft && (
         <div className="grid max-w-[760px] gap-6">
+          <WaitlistFlowDiagram
+            enabled={policyDraft.enabled}
+            autoCascadeOnCancel={policyDraft.autoCascadeOnCancel}
+            timeoutMinutes={policyDraft.offerTimeoutMinutes}
+            maxAttempts={policyDraft.maxCascadeAttempts}
+          />
           <section className="surface-card grid divide-y divide-[var(--hairline)] rounded-2xl px-5">
             <div className="flex items-center justify-between gap-4 py-4">
               <div className="grid gap-0.5">

@@ -81,8 +81,7 @@ export default function VoiceConfirmationAdminView() {
       businessName: businessName.trim() || "rOndevu Test İşletmesi",
       customerName: customerName.trim() || undefined,
       timeLabel: timeLabel.trim() || "saat 14:30",
-    },
-    { enabled: technicalOpen }
+    }
   );
 
   useEffect(() => {
@@ -588,8 +587,8 @@ export default function VoiceConfirmationAdminView() {
                 </ul>
               </div>
 
-              {/* 3b. Voice Prompt / IVR Preview */}
-              <div className="grid gap-3 p-4">
+              {/* 3b. Voice Flow: 3-Node Vertical Timeline (Arama → Tuşlama 1/2 → Sonuç) + Collapsible Raw XML Dev Drawer */}
+              <div className="grid gap-4 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium text-foreground text-xs">{t("admin_voice_ivr_heading")}</span>
                   <div className="max-w-full overflow-x-auto">
@@ -599,38 +598,160 @@ export default function VoiceConfirmationAdminView() {
                       label={t("admin_voice_ivr_heading")}
                       layoutId="admin-voice-ivr-tab"
                       options={[
-                        { value: "outbound", label: t("admin_voice_tab_outbound") },
-                        { value: "digit1", label: t("admin_voice_tab_digit_1") },
-                        { value: "digit2", label: t("admin_voice_tab_digit_2") },
-                        { value: "invalidDigit", label: t("admin_voice_tab_invalid") },
+                        { value: "outbound", label: "Arama" },
+                        { value: "digit1", label: "Tuşlama 1" },
+                        { value: "digit2", label: "Tuşlama 2" },
+                        { value: "invalidDigit", label: "Geçersiz" },
                       ]}
                     />
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-border/60 bg-muted/30 p-3.5 text-foreground text-sm leading-relaxed">
-                  {currentStep?.text ?? "…"}
-                </div>
+                {/* 3-Node Vertical Flow Timeline */}
+                <ol className="relative grid gap-3 pl-7">
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-3 bottom-3 left-[11px] w-px bg-border"
+                  />
 
-                {flowPreview?.supportsRawTwiml && currentXml && (
-                  <div className="grid gap-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <Button variant="ghost" size="xs" onClick={() => setShowRawXml((prev) => !prev)}>
-                        {showRawXml ? t("admin_voice_hide_raw_xml") : t("admin_voice_show_raw_xml")}
-                      </Button>
-                      {showRawXml && (
-                        <Button variant="ghost" size="xs" onClick={() => void handleCopyXml()}>
-                          {copiedXml ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
-                          {copiedXml ? t("admin_voice_copied") : t("admin_voice_copy")}
-                        </Button>
-                      )}
+                  {/* Node 1: Arama */}
+                  <li className="relative">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "tnum absolute -left-7 top-0.5 grid size-[22px] place-items-center rounded-full border text-[10px] font-semibold",
+                        activeTab === "outbound"
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-foreground/40 bg-card text-foreground"
+                      )}>
+                      1
+                    </span>
+                    <div className="rounded-xl border border-border/70 bg-muted/25 p-3">
+                      <p className="text-xs font-medium text-foreground">Arama başlatılır</p>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                        {flowPreview?.steps?.outbound?.text ??
+                          `${customerName || "Müşteri"} aranır ve ${businessName || "işletme"} için ${timeLabel || "saat 14:30"} randevusu okunur.`}
+                      </p>
                     </div>
-                    {showRawXml && (
-                      <pre className="max-h-56 overflow-auto rounded-lg border border-border/60 bg-muted/40 p-3 font-mono text-foreground text-xs leading-relaxed">
-                        {currentXml}
-                      </pre>
-                    )}
-                  </div>
+                  </li>
+
+                  {/* Node 2: Tuşlama 1/2 */}
+                  <li className="relative">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "tnum absolute -left-7 top-0.5 grid size-[22px] place-items-center rounded-full border text-[10px] font-semibold",
+                        activeTab === "digit1" || activeTab === "digit2" || activeTab === "invalidDigit"
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-foreground/40 bg-card text-foreground"
+                      )}>
+                      2
+                    </span>
+                    <div className="rounded-xl border border-border/70 bg-muted/25 p-3">
+                      <p className="text-xs font-medium text-foreground">Müşteri tuşlaması (1 / 2)</p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic("selection");
+                            setActiveTab("digit1");
+                          }}
+                          className={cn(
+                            "tactile rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
+                            activeTab === "digit1"
+                              ? "border-foreground bg-foreground text-background"
+                              : "border-border bg-background text-foreground hover:border-foreground/40"
+                          )}>
+                          1 · Onayla
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic("selection");
+                            setActiveTab("digit2");
+                          }}
+                          className={cn(
+                            "tactile rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
+                            activeTab === "digit2"
+                              ? "border-foreground bg-foreground text-background"
+                              : "border-border bg-background text-foreground hover:border-foreground/40"
+                          )}>
+                          2 · İptal / Ertele
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic("selection");
+                            setActiveTab("invalidDigit");
+                          }}
+                          className={cn(
+                            "tactile rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
+                            activeTab === "invalidDigit"
+                              ? "border-foreground bg-foreground text-background"
+                              : "border-border bg-background text-muted-foreground hover:text-foreground"
+                          )}>
+                          Geçersiz tuş
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+
+                  {/* Node 3: Sonuç */}
+                  <li className="relative">
+                    <span
+                      aria-hidden="true"
+                      className="tnum absolute -left-7 top-0.5 grid size-[22px] place-items-center rounded-full border border-foreground/40 bg-card text-[10px] font-semibold text-foreground">
+                      3
+                    </span>
+                    <div className="rounded-xl border border-border/70 bg-muted/30 p-3">
+                      <p className="text-xs font-medium text-foreground">
+                        Sonuç ·{" "}
+                        <span className="font-normal text-muted-foreground">
+                          {activeTab === "digit1"
+                            ? "Randevu onaylandı"
+                            : activeTab === "digit2"
+                              ? "İptal / yeniden planlama"
+                              : activeTab === "invalidDigit"
+                                ? "Tekrar sorulur"
+                                : "Karşılama anonsu"}
+                        </span>
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-foreground">
+                        {currentStep?.text ?? "…"}
+                      </p>
+                    </div>
+                  </li>
+                </ol>
+
+                {/* Collapsible Developer Drawer for Raw XML */}
+                {flowPreview?.supportsRawTwiml && currentXml && (
+                  <Collapsible
+                    open={showRawXml}
+                    onOpenChange={setShowRawXml}
+                    className="rounded-xl border border-border/60 bg-muted/15">
+                    <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <ChevronDownIcon
+                          className={cn("size-3.5 transition-transform duration-200", showRawXml && "rotate-180")}
+                        />
+                        Geliştirici çekmecesi (Ham XML)
+                      </span>
+                      <span className="font-mono text-[10px] text-muted-foreground/80">TwiML</span>
+                    </CollapsibleTrigger>
+                    <CollapsiblePanel>
+                      <div className="grid gap-2 border-t border-border/60 p-3">
+                        <div className="flex justify-end">
+                          <Button variant="ghost" size="xs" onClick={() => void handleCopyXml()}>
+                            {copiedXml ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
+                            {copiedXml ? t("admin_voice_copied") : t("admin_voice_copy")}
+                          </Button>
+                        </div>
+                        <pre className="max-h-56 overflow-auto rounded-lg border border-border/60 bg-muted/40 p-3 font-mono text-foreground text-xs leading-relaxed">
+                          {currentXml}
+                        </pre>
+                      </div>
+                    </CollapsiblePanel>
+                  </Collapsible>
                 )}
               </div>
             </div>
