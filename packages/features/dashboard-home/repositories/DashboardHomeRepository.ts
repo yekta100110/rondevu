@@ -699,6 +699,18 @@ export class DashboardHomeRepository {
     });
   }
 
+  async isTeamMember(teamId: number, userId: number): Promise<boolean> {
+    const membership = await this.prismaClient.membership.findFirst({
+      where: {
+        teamId,
+        userId,
+        accepted: true,
+      },
+      select: { id: true },
+    });
+    return Boolean(membership);
+  }
+
   async findVoiceConfirmationCallsInRange({
     scope,
     from,

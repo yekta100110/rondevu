@@ -6,8 +6,6 @@ import { Button } from "@coss/ui/components/button";
 import {
   ArrowUpRightIcon,
   CheckIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   CopyIcon,
   EllipsisIcon,
   MailIcon,
@@ -15,7 +13,6 @@ import {
   PhoneIcon,
   PlusIcon,
   RefreshCwIcon,
-  XIcon,
 } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
 import type {
@@ -65,9 +62,10 @@ import {
 import { TodaySkeleton } from "../components/skeletons";
 import {
   type ConfirmationFilter,
-  ConfirmationFilterStrip,
   computeConfirmationCounts,
-  TeamBookingDetailPanel,
+  type EmptySlotSelection,
+  TeamBookingInspectorContent,
+  TeamBookingInspectorDrawer,
   type TeamBookingWithStaff,
   TeamDaySchedule,
 } from "../components/team-day-schedule";
@@ -155,15 +153,6 @@ function EmptyState({
   );
 }
 
-function shiftDateKey(dateKey: string, deltaDays: number): string {
-  const base = new Date(`${dateKey}T12:00:00Z`);
-  base.setUTCDate(base.getUTCDate() + deltaDays);
-  const y = base.getUTCFullYear();
-  const m = String(base.getUTCMonth() + 1).padStart(2, "0");
-  const d = String(base.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
 function formatDateKeyLabel(dateKey: string, language: string): string {
   const date = new Date(`${dateKey}T12:00:00Z`);
   return new Intl.DateTimeFormat(language, {
@@ -178,10 +167,12 @@ function HomeKpiStrip({
   data,
   teamSchedule,
   onFilterPending,
+  compact = false,
 }: {
   data: DashboardHomeDto;
   teamSchedule?: TeamDailyScheduleDto | null;
   onFilterPending?: () => void;
+  compact?: boolean;
 }) {
   const { t, i18n } = useLocale();
   const { kpis, permissions } = data;
@@ -196,8 +187,10 @@ function HomeKpiStrip({
       ? `${(freeMinutes / 60).toFixed(1).replace(/\.0$/, "")} ${isTr ? "sa" : "h"}`
       : "—";
 
-  const cellClass =
-    "tactile flex min-h-[44px] items-center justify-between gap-2 px-3.5 py-2 text-left transition-colors hover:bg-foreground/[0.03] dark:hover:bg-white/[0.03]";
+  const cellClass = cn(
+    "tactile flex items-center justify-between gap-2 px-3.5 text-left transition-colors hover:bg-foreground/[0.03] dark:hover:bg-white/[0.03]",
+    compact ? "min-h-[38px] py-1.5" : "min-h-[44px] py-2"
+  );
 
   return (
     <div
@@ -791,6 +784,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [manualBookingOpen, setManualBookingOpen] = useState(false);
   const [manualStartTime, setManualStartTime] = useState<string | null>(null);
+  const [manualStaffUserId, setManualStaffUserId] = useState<number | null>(null);
   const [callingBookingId, setCallingBookingId] = useState<number | null>(null);
   const [undoBanner, setUndoBanner] = useState<{
     message: string;
@@ -1016,14 +1010,6 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
     isMutating,
   };
 
-  const teamModeOptions = useMemo(
-    () => [
-      { value: "schedule" as const, label: t("dash_view_staff_schedule") },
-      { value: "list" as const, label: t("dash_view_confirmation_list") },
-    ],
-    [t]
-  );
-
   const periodOptions = useMemo(
     () => [
       { value: "today" as const, label: t("dash_period_today") },
@@ -1077,25 +1063,14 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
   const selectedBooking = data.bookings.find((b) => b.id === selectedBookingId) ?? fallbackBooking;
 
   const resolvedTeamEntry: TeamBookingWithStaff | null = (() => {
-    if (!teamSchedule) return null;
-    if (selectedTeamEntry) {
-      for (const s of teamSchedule.staff) {
-        const match = s.bookings.find((b) => b.bookingId === selectedTeamEntry.booking.bookingId);
-        if (match) {
-          return {
-            booking: match,
-            staff: s,
-            status: deriveConfirmationStatus(match),
-          };
-        }
-      }
-    }
+    if (!teamSchedule || !selectedTeamEntry) return null;
     for (const s of teamSchedule.staff) {
-      if (s.bookings[0]) {
+      const match = s.bookings.find((b) => b.bookingId === selectedTeamEntry.booking.bookingId);
+      if (match) {
         return {
-          booking: s.bookings[0],
+          booking: match,
           staff: s,
-          status: deriveConfirmationStatus(s.bookings[0]),
+          status: deriveConfirmationStatus(match),
         };
       }
     }
@@ -1110,11 +1085,19 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
     }
   };
 
-  const handleSelectTeamBooking = (entry: TeamBookingWithStaff) => {
+  const handleSelectTeamBooking = (entry: TeamBookingWithStaff | null) => {
     setSelectedTeamEntry(entry);
-    if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches) {
+    if (entry && typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches) {
       setMobileSheetOpen(true);
+    } else if (!entry) {
+      setMobileSheetOpen(false);
     }
+  };
+
+  const handleSelectTeamEmptySlot = (slot: EmptySlotSelection) => {
+    setManualStartTime(slot.startTimeHHMM);
+    setManualStaffUserId(slot.staffUserId);
+    setManualBookingOpen(true);
   };
 
   const handleSelectDay = (dateKey: string) => {
@@ -1154,41 +1137,6 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="type-title-2">{headerTitle}</h1>
-              {isTeamWorkspace && period === "today" && (
-                <div className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-card p-0.5">
-                  <Button
-                    type="button"
-                    size="icon-xs"
-                    variant="ghost"
-                    aria-label={t("dash_date_prev")}
-                    onClick={() => {
-                      triggerHaptic("selection");
-                      setTeamDateKey(shiftDateKey(effectiveTeamDateKey, -1));
-                    }}>
-                    <ChevronLeftIcon className="size-3.5" />
-                  </Button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic("selection");
-                      setTeamDateKey(data.todayDateKey);
-                    }}
-                    className="tactile rounded-md px-2 py-1 font-medium text-xs text-foreground hover:bg-muted/60">
-                    {t("dash_period_today")}
-                  </button>
-                  <Button
-                    type="button"
-                    size="icon-xs"
-                    variant="ghost"
-                    aria-label={t("dash_date_next")}
-                    onClick={() => {
-                      triggerHaptic("selection");
-                      setTeamDateKey(shiftDateKey(effectiveTeamDateKey, 1));
-                    }}>
-                    <ChevronRightIcon className="size-3.5" />
-                  </Button>
-                </div>
-              )}
             </div>
             <p className="type-footnote tnum text-muted-foreground">
               {isTeamWorkspace && period === "today"
@@ -1277,7 +1225,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
         )}
       </AnimatePresence>
 
-      {!data.hasAnyBooking && (!teamSchedule || teamSchedule.summary.totalBookings === 0) ? (
+      {!data.hasAnyBooking && !showTeamScheduleMode ? (
         <EmptyState
           username={data.username}
           teamSlug={data.workspaceMode === "team" ? (me?.teamSummary?.slug ?? null) : null}
@@ -1290,17 +1238,9 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
             data={data}
             teamSchedule={showTeamScheduleMode ? teamSchedule : null}
             onFilterPending={() => setConfirmFilter((prev) => (prev === "pending" ? "all" : "pending"))}
+            compact={showTeamScheduleMode}
           />
           <LiveWaitlistOfferStrip />
-
-          {/* Team Confirmation Filter Strip */}
-          {showTeamScheduleMode && confirmationCounts && (
-            <ConfirmationFilterStrip
-              filter={confirmFilter}
-              onFilterChange={setConfirmFilter}
-              counts={confirmationCounts}
-            />
-          )}
 
           {/* Mobile Compact Pending Strip */}
           {!showTeamScheduleMode && pendingBookings.length > 0 && (
@@ -1318,105 +1258,107 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
             </Link>
           )}
 
-          {/* C. Bant 2: Symmetric 8+4 Bento (Timeline / Team Schedule + Detail) */}
-          <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
-            <SectionCard
-              title={timelineTitle}
-              className="flex h-full min-h-[460px] flex-col lg:col-span-8"
-              action={
-                <div className="flex items-center gap-2">
-                  {showTeamScheduleMode ? (
-                    <Segmented
-                      value={teamViewMode}
-                      options={teamModeOptions}
-                      onChange={setTeamViewMode}
-                      label={t("dash_view_label")}
-                      layoutId="home-team-day-mode"
-                      className="inline-flex h-8"
-                    />
-                  ) : (
-                    period !== "month" && (
-                      <span className="font-mono text-muted-foreground text-xs tabular-nums">
-                        {fmtClock(data.window.start)} – {fmtClock(data.window.end)}
-                      </span>
-                    )
-                  )}
-                </div>
-              }
-              bodyClassName="flex-1 overflow-hidden p-2 sm:p-3">
-              {showTeamScheduleMode && teamSchedule ? (
+          {/* C. Team Schedule (12/12 Full-Width + Scrim-Free Parallel Drawer) OR Individual 8+4 Bento */}
+          {showTeamScheduleMode && teamSchedule ? (
+            <div className="flex w-full items-start gap-4">
+              <div className="min-w-0 flex-1">
                 <TeamDaySchedule
                   schedule={teamSchedule}
                   mode={teamViewMode}
+                  onModeChange={setTeamViewMode}
                   filter={confirmFilter}
-                  onClearFilter={() => setConfirmFilter("all")}
+                  onFilterChange={setConfirmFilter}
                   selectedBookingId={resolvedTeamEntry?.booking.bookingId ?? null}
                   onSelectBooking={handleSelectTeamBooking}
+                  onSelectEmptySlot={handleSelectTeamEmptySlot}
                   handlers={teamConfirmHandlers}
                   nowMinute={data.nowMinute}
                   isToday={effectiveTeamDateKey === data.todayDateKey}
+                  dateKey={effectiveTeamDateKey}
+                  todayDateKey={data.todayDateKey}
+                  onDateChange={(nextDateKey) => {
+                    setTeamDateKey(nextDateKey);
+                    setSelectedTeamEntry(null);
+                  }}
                   windowRange={data.window}
-                  onOpenManualBooking={() => setManualBookingOpen(true)}
+                  onOpenManualBooking={() => {
+                    setManualStartTime(null);
+                    setManualStaffUserId(null);
+                    setManualBookingOpen(true);
+                  }}
                 />
-              ) : (
-                <>
-                  {period === "today" && (
-                    <NoScrollDayTimeline
-                      data={data}
-                      selectedId={selectedBooking?.id ?? null}
-                      onSelectBooking={handleSelectBooking}
-                      onSelectEmptySlot={(startTime) => {
-                        setManualStartTime(startTime);
-                        setManualBookingOpen(true);
-                      }}
-                    />
-                  )}
-                  {period === "week" && (
-                    <NoScrollWeekTimeline
-                      data={data}
-                      selectedId={selectedBooking?.id ?? null}
-                      onSelectBooking={handleSelectBooking}
-                      onSelectDay={handleSelectDay}
-                    />
-                  )}
-                  {period === "month" && (
-                    <CompactMonthMatrix
-                      data={data}
-                      selectedDateKey={selectedDateKey ?? data.todayDateKey}
-                      onSelectDay={(cell) => handleSelectDay(cell.dateKey)}
-                    />
-                  )}
-                </>
-              )}
-            </SectionCard>
+              </div>
 
-            <div className="hidden flex-col gap-3 lg:col-span-4 lg:flex">
-              {!showTeamScheduleMode && pendingBookings.length > 0 && (
-                <Link
-                  href="/bookings/unconfirmed"
-                  className="tactile flex items-center justify-between gap-2 rounded-xl border border-[var(--signal-warn)]/35 bg-[var(--signal-warn)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground transition-colors hover:bg-[var(--signal-warn)]/15">
-                  <span className="inline-flex min-w-0 items-center gap-2 truncate">
-                    <span
-                      className="size-1.5 shrink-0 rounded-full bg-[var(--signal-warn)]"
-                      aria-hidden="true"
-                    />
-                    {t("dash_pulse_pending_count", { count: pendingBookings.length })}
-                  </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 text-muted-foreground">
-                    {t("dash_view_all")}
-                    <ArrowUpRightIcon className="size-3.5" />
-                  </span>
-                </Link>
-              )}
-
-              <aside className="flex flex-1 flex-col justify-between rounded-xl border border-border bg-card p-4 shadow-[inset_0_1px_0_var(--glass-specular)]">
-                {showTeamScheduleMode && teamSchedule ? (
-                  <TeamBookingDetailPanel
-                    entry={resolvedTeamEntry}
-                    timeZone={teamSchedule.timeZone}
-                    handlers={teamConfirmHandlers}
+              <TeamBookingInspectorDrawer
+                entry={resolvedTeamEntry}
+                timeZone={teamSchedule.timeZone}
+                handlers={teamConfirmHandlers}
+                onClose={() => setSelectedTeamEntry(null)}
+              />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+              <SectionCard
+                title={timelineTitle}
+                className="flex h-full min-h-[460px] flex-col lg:col-span-8"
+                action={
+                  <div className="flex items-center gap-2">
+                    {period !== "month" && (
+                      <span className="font-mono text-muted-foreground text-xs tabular-nums">
+                        {fmtClock(data.window.start)} – {fmtClock(data.window.end)}
+                      </span>
+                    )}
+                  </div>
+                }
+                bodyClassName="flex-1 overflow-hidden p-2 sm:p-3">
+                {period === "today" && (
+                  <NoScrollDayTimeline
+                    data={data}
+                    selectedId={selectedBooking?.id ?? null}
+                    onSelectBooking={handleSelectBooking}
+                    onSelectEmptySlot={(startTime) => {
+                      setManualStartTime(startTime);
+                      setManualBookingOpen(true);
+                    }}
                   />
-                ) : (
+                )}
+                {period === "week" && (
+                  <NoScrollWeekTimeline
+                    data={data}
+                    selectedId={selectedBooking?.id ?? null}
+                    onSelectBooking={handleSelectBooking}
+                    onSelectDay={handleSelectDay}
+                  />
+                )}
+                {period === "month" && (
+                  <CompactMonthMatrix
+                    data={data}
+                    selectedDateKey={selectedDateKey ?? data.todayDateKey}
+                    onSelectDay={(cell) => handleSelectDay(cell.dateKey)}
+                  />
+                )}
+              </SectionCard>
+
+              <div className="hidden flex-col gap-3 lg:col-span-4 lg:flex">
+                {pendingBookings.length > 0 && (
+                  <Link
+                    href="/bookings/unconfirmed"
+                    className="tactile flex items-center justify-between gap-2 rounded-xl border border-[var(--signal-warn)]/35 bg-[var(--signal-warn)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground transition-colors hover:bg-[var(--signal-warn)]/15">
+                    <span className="inline-flex min-w-0 items-center gap-2 truncate">
+                      <span
+                        className="size-1.5 shrink-0 rounded-full bg-[var(--signal-warn)]"
+                        aria-hidden="true"
+                      />
+                      {t("dash_pulse_pending_count", { count: pendingBookings.length })}
+                    </span>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-muted-foreground">
+                      {t("dash_view_all")}
+                      <ArrowUpRightIcon className="size-3.5" />
+                    </span>
+                  </Link>
+                )}
+
+                <aside className="flex flex-1 flex-col justify-between rounded-xl border border-border bg-card p-4 shadow-[inset_0_1px_0_var(--glass-specular)]">
                   <HomeAppointmentDetail
                     booking={selectedBooking}
                     dayBookings={selectedDateKey ? dayBookings : undefined}
@@ -1436,10 +1378,10 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
                     onSettleCredit={(entryId) => settleLedgerMut.mutate({ entryId, settled: true })}
                     isMutating={isMutating}
                   />
-                )}
-              </aside>
+                </aside>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="lg:hidden">
             <FluidSheet
@@ -1447,7 +1389,12 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
                 mobileSheetOpen &&
                 (showTeamScheduleMode ? resolvedTeamEntry !== null : selectedBooking !== null)
               }
-              onOpenChange={setMobileSheetOpen}
+              onOpenChange={(open) => {
+                setMobileSheetOpen(open);
+                if (!open && showTeamScheduleMode) {
+                  setSelectedTeamEntry(null);
+                }
+              }}
               side="bottom"
               modal
               title={
@@ -1458,8 +1405,8 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
               description={
                 showTeamScheduleMode ? resolvedTeamEntry?.booking.serviceTitle : selectedBooking?.service
               }>
-              {showTeamScheduleMode && teamSchedule ? (
-                <TeamBookingDetailPanel
+              {showTeamScheduleMode && teamSchedule && resolvedTeamEntry ? (
+                <TeamBookingInspectorContent
                   entry={resolvedTeamEntry}
                   timeZone={teamSchedule.timeZone}
                   handlers={teamConfirmHandlers}
@@ -1487,10 +1434,19 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
         open={manualBookingOpen}
         onOpenChange={(open) => {
           setManualBookingOpen(open);
-          if (!open) setManualStartTime(null);
+          if (!open) {
+            setManualStartTime(null);
+            setManualStaffUserId(null);
+          }
         }}
         defaultDateKey={selectedDateKey ?? effectiveTeamDateKey}
         defaultStartTime={manualStartTime}
+        defaultStaffUserId={manualStaffUserId}
+        staffOptions={
+          showTeamScheduleMode && teamSchedule
+            ? teamSchedule.staff.map((s) => ({ userId: s.userId, name: s.name }))
+            : undefined
+        }
       />
     </div>
   );

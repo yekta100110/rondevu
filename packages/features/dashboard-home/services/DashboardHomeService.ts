@@ -191,6 +191,7 @@ function summarizeLedgerByCategory(entries: LedgerEntryDto[]): LedgerCategorySum
 
 interface ResolvedViewerContext {
   workspaceMode: "personal" | "team";
+  teamId?: number | null;
   staffRole: TeamStaffRole | null;
   permissions: TeamPermissions;
   scope: DashboardScope;
@@ -221,6 +222,7 @@ export class DashboardHomeService {
           : { userId: viewer.id, eventTypeIds: [] };
         return {
           workspaceMode: "team",
+          teamId: access.team.teamId,
           staffRole: access.team.staffRole,
           permissions: access.permissions,
           scope,
@@ -1890,6 +1892,7 @@ export class DashboardHomeService {
       customerEmail?: string | null;
       note?: string | null;
       applyLoyaltyDiscount?: boolean;
+      staffUserId?: number | null;
     }
   ): Promise<{ id: number; uid: string; appliedLoyalty: AppliedLoyaltyDto | null }> {
     const ctx = await this.resolveContext(viewer);
@@ -1942,7 +1945,26 @@ export class DashboardHomeService {
     };
 
     const uid = `m_${crypto.randomBytes(9).toString("base64url")}`;
-    const hostUserId = service.userId ?? viewer.id;
+    let hostUserId = service.userId ?? viewer.id;
+    if (input.staffUserId && input.staffUserId !== viewer.id) {
+      if (
+        ctx.workspaceMode !== "team" ||
+        !ctx.teamId ||
+        (!ctx.permissions.canManageAllBookings && !ctx.permissions.canManageTeam)
+      ) {
+        throw new ErrorWithCode(ErrorCode.Forbidden, "Bu personel adına randevu oluşturma yetkiniz yok.");
+      }
+      const isMember =
+        typeof this.repo.isTeamMember === "function"
+          ? await this.repo.isTeamMember(ctx.teamId, input.staffUserId)
+          : false;
+      if (!isMember) {
+        throw new ErrorWithCode(ErrorCode.BadRequest, "Seçilen personel bu ekibin üyesi değil.");
+      }
+      hostUserId = input.staffUserId;
+    } else if (input.staffUserId === viewer.id) {
+      hostUserId = viewer.id;
+    }
     const created = await this.repo.createManualBooking({
       uid,
       userId: hostUserId,

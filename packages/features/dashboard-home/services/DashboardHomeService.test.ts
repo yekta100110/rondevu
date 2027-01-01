@@ -203,4 +203,52 @@ describe("DashboardHomeService — Manual Booking, Loyalty Expansion & CRM Priva
       true
     );
   });
+
+  it("assigns manual booking to selected team staffUserId when authorized and rejects non-members", async () => {
+    const repo = makeMockRepo({
+      isTeamMember: vi.fn().mockImplementation(async (_teamId: number, userId: number) => userId === 25),
+    });
+    const service = new DashboardHomeService(repo);
+    vi.spyOn(
+      service as unknown as { resolveContext: () => Promise<unknown> },
+      "resolveContext"
+    ).mockResolvedValue({
+      workspaceMode: "team",
+      teamId: 77,
+      staffRole: "OWNER",
+      permissions: {
+        canManageAllBookings: true,
+        canManageTeam: true,
+      },
+      scope: { userId: 10, eventTypeIds: [201] },
+    });
+
+    await service.createManualBooking(makeViewer(), {
+      eventTypeId: 201,
+      dateKey: "2026-12-29",
+      startTimeHHMM: "11:30",
+      customerName: "Ayşe Demir",
+      customerPhone: "0532 000 11 22",
+      staffUserId: 25,
+    });
+
+    expect(repo.isTeamMember).toHaveBeenCalledWith(77, 25);
+    expect(repo.createManualBooking).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 25,
+        eventTypeId: 201,
+      })
+    );
+
+    await expect(
+      service.createManualBooking(makeViewer(), {
+        eventTypeId: 201,
+        dateKey: "2026-12-29",
+        startTimeHHMM: "12:00",
+        customerName: "Selin Kaya",
+        customerPhone: "0532 000 33 44",
+        staffUserId: 99,
+      })
+    ).rejects.toThrow("Seçilen personel bu ekibin üyesi değil.");
+  });
 });
