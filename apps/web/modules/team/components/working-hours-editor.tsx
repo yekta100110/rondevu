@@ -121,8 +121,8 @@ export function WorkingHoursEditor({
           const invalidOrder = entry.enabled && entry.startTime >= entry.endTime;
           const dayLabel = t(DAY_LABEL_KEY[day]);
           return (
-            <div key={day} className="flex min-h-11 items-center justify-between gap-3 px-3 py-2">
-              <div className="flex items-center gap-2.5">
+            <div key={day} className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-2 px-3 py-2">
+              <div className="flex items-center gap-2">
                 <Switch
                   checked={entry.enabled}
                   aria-label={dayLabel}
@@ -150,7 +150,7 @@ export function WorkingHoursEditor({
                     onChange={(e) => updateDay(day, { startTime: e.target.value })}
                     aria-label={`${dayLabel} ${t("team_hours_start")}`}
                     aria-invalid={invalidOrder || undefined}
-                    className="tnum w-26 font-mono text-xs"
+                    className="tnum w-[7.25rem] shrink-0 font-mono text-xs sm:w-[7.75rem] [&_[data-slot=input]]:px-1.5 [&_[data-slot=input]]:text-xs"
                   />
                   <span className="font-mono text-muted-foreground text-xs" aria-hidden="true">
                     –
@@ -162,7 +162,7 @@ export function WorkingHoursEditor({
                     onChange={(e) => updateDay(day, { endTime: e.target.value })}
                     aria-label={`${dayLabel} ${t("team_hours_end")}`}
                     aria-invalid={invalidOrder || undefined}
-                    className="tnum w-26 font-mono text-xs"
+                    className="tnum w-[7.25rem] shrink-0 font-mono text-xs sm:w-[7.75rem] [&_[data-slot=input]]:px-1.5 [&_[data-slot=input]]:text-xs"
                   />
                 </div>
               ) : (

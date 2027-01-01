@@ -715,15 +715,19 @@ export function TeamView() {
           </Avatar>
           <div className="min-w-0">
             <h1 className="type-title-2 truncate text-foreground">{team.name}</h1>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-muted-foreground">
-              <span className="type-caption tnum">
-                {t("panel_team_staff_count", { count: staffList.length })}
+            <div className="mt-0.5 flex flex-col gap-0.5 text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1.5">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="type-caption tnum">
+                  {t("panel_team_staff_count", { count: staffList.length })}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="type-caption tnum">
+                  {t("panel_team_services_count", { count: serviceList.length })}
+                </span>
               </span>
-              <span aria-hidden="true">·</span>
-              <span className="type-caption tnum">
-                {t("panel_team_services_count", { count: serviceList.length })}
+              <span aria-hidden="true" className="hidden sm:inline">
+                ·
               </span>
-              <span aria-hidden="true">·</span>
               <span className="inline-flex min-w-0 items-center gap-1">
                 <button
                   type="button"

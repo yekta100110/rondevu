@@ -76,6 +76,9 @@ export function AddStaffSheet({
   const [tried, setTried] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const servicesRef = useRef(services);
+  servicesRef.current = services;
+
   useEffect(() => {
     if (open) {
       setMode("managed");
@@ -83,7 +86,7 @@ export function AddStaffSheet({
       setName("");
       setTitle("");
       setWorkingHours(DEFAULT_WORKING_HOURS);
-      setSelectedServiceIds(services.map((s) => s.id));
+      setSelectedServiceIds(servicesRef.current.map((s) => s.id));
       setEmail("");
       setInviteName("");
       setStaffRole("STAFF");
@@ -91,7 +94,7 @@ export function AddStaffSheet({
       setTried(false);
       setFormError(null);
     }
-  }, [open, services]);
+  }, [open]);
 
   const addManagedMutation = trpc.viewer.teams.addManagedStaff.useMutation({
     onSuccess: async () => {
