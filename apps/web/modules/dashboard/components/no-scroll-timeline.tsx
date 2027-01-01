@@ -47,7 +47,7 @@ function statusBarClass(booking: HomeBookingDto): string {
   if (booking.displayStatus === "cancelled") {
     return "bg-muted-foreground/30";
   }
-  return "bg-foreground dark:bg-[#F4F4F2]";
+  return "bg-foreground";
 }
 
 function formatMinutesUntil(diffMinutes: number, isTr: boolean): string {
@@ -185,7 +185,7 @@ export function FullDayTimeline({
           <span
             className={cn(
               "size-1.5 rounded-full",
-              nowVisible ? "bg-foreground dark:bg-[#F4F4F2]" : "bg-muted-foreground/50"
+              nowVisible ? "bg-foreground" : "bg-muted-foreground/50"
             )}
             aria-hidden="true"
           />
@@ -207,7 +207,7 @@ export function FullDayTimeline({
       <div
         ref={scrollRef}
         data-testid="no-scroll-day-timeline"
-        className="relative max-h-[520px] w-full overflow-y-auto overscroll-contain rounded-xl border border-border/50 bg-background/40 select-none lg:max-h-[600px] dark:border-white/[0.06] dark:bg-[#131315]">
+        className="relative max-h-[520px] w-full overflow-y-auto overscroll-contain rounded-xl border border-border/50 bg-background/40 select-none lg:max-h-[600px] dark:border-white/[0.06] dark:bg-[var(--surface-subtle)]">
         <div className="relative w-full pr-3 pl-14" style={{ height: `${totalCanvasHeight}px` }}>
           {/* Clickable 30-min empty slot hit targets */}
           {onSelectEmptySlot &&
@@ -308,9 +308,9 @@ export function FullDayTimeline({
                 title={`${fmtClock(b.startMinute)}–${fmtClock(b.startMinute + b.durationMinutes)} · ${b.clientName ?? t("dash_unknown_client")} · ${b.service}`}
                 className={cn(
                   "tactile group/ev absolute z-[1] flex flex-col justify-center overflow-hidden rounded-[9px] border bg-card/95 pr-2.5 pl-3.5 text-left transition-colors duration-150",
-                  "border-border/75 hover:border-foreground/35 hover:bg-accent dark:border-white/[0.09] dark:bg-[#1B1B1F] dark:hover:bg-[#232329]",
+                  "border-border/75 hover:border-foreground/35 hover:bg-accent dark:border-white/[0.09] dark:bg-secondary dark:hover:bg-accent",
                   isSelected &&
-                    "border-foreground bg-accent ring-1 ring-foreground/25 dark:border-white/35 dark:bg-[#25252C]",
+                    "border-foreground bg-accent ring-1 ring-foreground/25 dark:border-white/35 dark:bg-accent",
                   b.displayStatus === "cancelled" && "opacity-40 line-through"
                 )}
                 style={{
@@ -421,18 +421,18 @@ export function FullDayTimeline({
           {nowVisible && (
             <m.div
               data-testid="timeline-now-indicator"
-              className="pointer-events-none absolute right-3 left-14 z-[3] h-px bg-foreground/85 dark:bg-[#F4F4F2]/85"
+              className="pointer-events-none absolute right-3 left-14 z-[3] h-px bg-foreground/85"
               initial={false}
               animate={{ top: topPx(now) }}
               transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.reposition}>
-              <span className="-top-[2px] -left-[2.5px] absolute size-[5px] rounded-full bg-foreground dark:bg-[#F4F4F2]" />
-              <span className="-top-2.5 -left-[52px] absolute rounded bg-foreground px-1 py-px font-medium font-mono text-[10px] text-background tabular-nums dark:bg-[#F4F4F2] dark:text-[#121214]">
+              <span className="-top-[2px] -left-[2.5px] absolute size-[5px] rounded-full bg-foreground" />
+              <span className="-top-2.5 -left-[52px] absolute rounded bg-foreground px-1 py-px font-medium font-mono text-[10px] text-background tabular-nums">
                 {fmtClock(now)}
               </span>
               {nextUpcomingDiff !== null && (
                 <span
                   data-testid="timeline-next-booking-eta"
-                  className="-top-2.5 right-0 absolute rounded bg-background/90 px-1.5 py-px font-mono text-[10px] text-muted-foreground tabular-nums dark:bg-[#131315]/90">
+                  className="-top-2.5 right-0 absolute rounded bg-background/90 px-1.5 py-px font-mono text-[10px] text-muted-foreground tabular-nums dark:bg-[var(--surface-subtle)]/90">
                   {formatMinutesUntil(nextUpcomingDiff, isTr)}
                 </span>
               )}
@@ -499,7 +499,7 @@ export function NoScrollWeekTimeline({
   return (
     <div
       data-testid="no-scroll-week-timeline"
-      className="w-full overflow-x-auto rounded-xl border border-border/50 bg-background/40 select-none dark:border-white/[0.06] dark:bg-[#131315]">
+      className="w-full overflow-x-auto rounded-xl border border-border/50 bg-background/40 select-none dark:border-white/[0.06] dark:bg-[var(--surface-subtle)]">
       <div className="min-w-[780px]">
         {/* Header row: 48px time gutter + 7 equal columns */}
         <div className="grid h-9 shrink-0 grid-cols-[48px_repeat(7,minmax(0,1fr))] gap-1 border-b border-border/60 pr-2 dark:border-white/[0.07]">
@@ -527,7 +527,7 @@ export function NoScrollWeekTimeline({
                 )}>
                 {isToday && (
                   <span
-                    className="absolute inset-x-1 top-0 h-[2px] rounded-full bg-foreground dark:bg-[#F4F4F2]"
+                    className="absolute inset-x-1 top-0 h-[2px] rounded-full bg-foreground"
                     aria-hidden="true"
                   />
                 )}
@@ -643,8 +643,8 @@ export function NoScrollWeekTimeline({
                                 b.displayStatus === "no_show" || b.creditStatus === "open"
                                   ? "border-[#F59E0B]/40 bg-[#F59E0B]/15 text-foreground"
                                   : isSelected
-                                    ? "border-foreground bg-foreground text-background dark:border-[#F4F4F2] dark:bg-[#F4F4F2] dark:text-[#121214]"
-                                    : "border-border/70 bg-card text-foreground hover:border-foreground/40 dark:border-white/[0.1] dark:bg-[#222226]"
+                                    ? "border-foreground bg-foreground text-background"
+                                    : "border-border/70 bg-card text-foreground hover:border-foreground/40 dark:border-white/[0.1] dark:bg-accent"
                               )}
                               style={{
                                 top: `${topPx(b.startMinute) + 1}px`,
@@ -747,10 +747,10 @@ export function CompactMonthMatrix({
               className={cn(
                 "tactile flex flex-col justify-between rounded-lg border p-1.5 text-left transition-colors",
                 cell.inCurrentMonth
-                  ? "border-border/50 bg-card/70 hover:border-foreground/30 dark:border-white/[0.06] dark:bg-[#18181B]"
+                  ? "border-border/50 bg-card/70 hover:border-foreground/30 dark:border-white/[0.06] dark:bg-card"
                   : "border-transparent bg-transparent opacity-35",
                 isToday && "ring-1 ring-foreground/40",
-                isSelected && "border-foreground bg-accent dark:border-white/40 dark:bg-[#232328]"
+                isSelected && "border-foreground bg-accent dark:border-white/40 dark:bg-accent"
               )}>
               <div className="flex items-start justify-between gap-1">
                 <span
@@ -769,7 +769,7 @@ export function CompactMonthMatrix({
               <span className="relative h-[3px] w-full overflow-hidden rounded-full bg-foreground/[0.06] dark:bg-white/[0.06]">
                 {fillPct > 0 && (
                   <span
-                    className="absolute inset-y-0 left-0 rounded-full bg-foreground/80 dark:bg-[#F4F4F2]/80"
+                    className="absolute inset-y-0 left-0 rounded-full bg-foreground/80"
                     style={{ width: `${Math.max(12, fillPct)}%` }}
                   />
                 )}

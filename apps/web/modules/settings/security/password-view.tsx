@@ -34,7 +34,7 @@ interface PasswordViewProps {
 const SkeletonLoader = () => {
   return (
     <SkeletonContainer>
-      <div className="stack-y-6 rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:px-6">
+      <div className="stack-y-6 rounded-b-xl border border-[var(--hairline)] border-t-0 bg-card px-4 py-6 sm:px-6">
         <SkeletonText className="h-8 w-full" />
         <SkeletonText className="h-8 w-full" />
         <SkeletonText className="h-8 w-full" />
@@ -150,7 +150,7 @@ const PasswordView = ({ user }: PasswordViewProps) => {
   return (
     <>
       {user && user.identityProvider !== IdentityProvider.CAL && !user.passwordAdded ? (
-        <div className="rounded-b-xl border border-subtle border-t-0 bg-default">
+        <div className="rounded-b-xl border border-[var(--hairline)] border-t-0 bg-card">
           <div className="px-4 py-6 sm:px-6">
             <h2 className="font-semibold text-base text-foreground tracking-[-0.02em]">
               {t("account_managed_by_identity_provider", {
@@ -173,7 +173,7 @@ const PasswordView = ({ user }: PasswordViewProps) => {
         </div>
       ) : (
         <Form form={formMethods} handleSubmit={handleSubmit}>
-          <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
+          <div className="rounded-b-xl border border-[var(--hairline)] border-t-0 bg-card px-4 pt-4 pb-6 sm:px-6">
             {formMethods.formState.errors.apiError && (
               <div className="pb-6">
                 <Alert severity="error" message={formMethods.formState.errors.apiError?.message} />
@@ -241,11 +241,11 @@ const PasswordView = ({ user }: PasswordViewProps) => {
               }}
               childrenClassName="lg:ml-0"
               switchContainerClassName={classNames(
-                "rounded-xl border border-subtle bg-default px-4 py-5 sm:px-6",
+                "rounded-xl border border-[var(--hairline)] bg-card px-4 py-5 sm:px-6",
                 !!sessionTimeout && "rounded-b-none"
               )}>
               <>
-                <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:px-6">
+                <div className="rounded-b-xl border border-[var(--hairline)] border-t-0 bg-card px-4 py-6 sm:px-6">
                   <div className="flex flex-col">
                     <p className="mb-2 font-medium text-sm">{t("session_timeout_after")}</p>
                     <Select

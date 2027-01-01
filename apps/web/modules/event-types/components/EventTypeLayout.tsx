@@ -282,7 +282,7 @@ function EventTypeSingleLayout({
               <aside
                 aria-label="Canlı randevu kartı önizlemesi"
                 className="hidden xl:sticky xl:top-20 xl:block">
-                <div className="surface-card overflow-hidden rounded-2xl border border-border bg-card shadow-[inset_0_1px_0_var(--glass-specular)]">
+                <div className="surface-card overflow-hidden rounded-2xl">
                   <div className="flex items-center justify-between border-b border-border/70 px-4 py-2.5">
                     <span className="font-medium text-muted-foreground text-xs">Canlı önizleme</span>
                     <span className="max-w-[175px] truncate font-mono text-[11px] text-muted-foreground">

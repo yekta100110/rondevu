@@ -66,7 +66,7 @@ export const BookerLayoutSelector = ({
         className={classNames(
           isOuterBorder
             ? "pb-5"
-            : "mt-8 rounded-t-xl border border-subtle border-b-0 bg-default px-4 pt-6 pb-2 sm:px-6"
+            : "mt-8 rounded-t-xl border border-[var(--hairline)] border-b-0 bg-card px-4 pt-6 pb-2 sm:px-6"
         )}>
         <Label className={classNames("mb-1 font-semibold", isOuterBorder ? "text-sm" : "text-base")}>
           {title ? title : t("layout")}
@@ -185,7 +185,7 @@ const BookerLayoutFields = ({
     <div
       className={classNames(
         "stack-y-5",
-        !isOuterBorder && "rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:px-6"
+        !isOuterBorder && "rounded-b-xl border border-[var(--hairline)] border-t-0 bg-card px-4 py-6 sm:px-6"
       )}>
       <div
         className={classNames(

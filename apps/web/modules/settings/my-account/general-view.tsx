@@ -210,7 +210,7 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
               weekStart: values.weekStart.value,
             });
           }}>
-          <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
+          <div className="rounded-b-xl border border-[var(--hairline)] border-t-0 bg-card px-4 pt-4 pb-6 sm:px-6">
             <Controller
               name="locale"
               render={({ field: { value, onChange } }) => (
@@ -265,7 +265,7 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
             {watchedTzSchedules.length > 0 && (
               <div className="mt-3 rounded-lg border border-subtle bg-muted/40 p-4">
                 <Label>{t("travel_schedule")}</Label>
-                <div className="border-subtle bg-default mt-4 rounded-md border text-sm">
+                <div className="border-[var(--hairline)] bg-card mt-4 rounded-md border text-sm">
                   {watchedTzSchedules.map((schedule, index) => {
                     return (
                       <div
@@ -403,7 +403,7 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
             setIsAllowSEOIndexingChecked(checked);
             mutation.mutate({ allowSEOIndexing: checked });
           }}
-          switchContainerClassName="mt-3 rounded-xl bg-default py-5"
+          switchContainerClassName="mt-3 rounded-xl border-[var(--hairline)] bg-card py-5"
           labelClassName="text-sm"
         />
 
@@ -417,7 +417,7 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
             setIsReceiveMonthlyDigestEmailChecked(checked);
             mutation.mutate({ receiveMonthlyDigestEmail: checked });
           }}
-          switchContainerClassName="mt-3 rounded-xl bg-default py-5"
+          switchContainerClassName="mt-3 rounded-xl border-[var(--hairline)] bg-card py-5"
           labelClassName="text-sm"
         />
 
@@ -431,11 +431,11 @@ const GeneralView = ({ user, travelSchedules }: GeneralViewProps) => {
             setIsRequireBookerEmailVerificationChecked(checked);
             mutation.mutate({ requiresBookerEmailVerification: checked });
           }}
-          switchContainerClassName="mt-3 rounded-xl bg-default py-5"
+          switchContainerClassName="mt-3 rounded-xl border-[var(--hairline)] bg-card py-5"
           labelClassName="text-sm"
         />
 
-        <div className="border-subtle mt-3 rounded-xl border bg-default px-4 py-5 sm:px-6">
+        <div className="border-[var(--hairline)] mt-3 rounded-xl border bg-card px-4 py-5 sm:px-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">

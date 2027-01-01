@@ -600,7 +600,7 @@ export function CashView() {
                     "tactile flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors",
                     categoryFilter === cat.category
                       ? "border-foreground bg-accent/40"
-                      : "border-border/70 bg-card hover:border-foreground/30 dark:border-white/[0.07] dark:bg-[#161618]"
+                      : "border-border/70 bg-card hover:border-foreground/30 dark:border-white/[0.08]"
                   )}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate font-medium text-xs text-foreground">{cat.category}</span>
@@ -835,7 +835,7 @@ export function CashView() {
                   className={cn(
                     "h-9 rounded-lg border text-xs font-medium transition-colors",
                     formKind === opt.value
-                      ? "border-foreground bg-foreground text-background dark:border-[#F4F4F2] dark:bg-[#F4F4F2] dark:text-[#121214]"
+                      ? "border-foreground bg-foreground text-background"
                       : "border-border bg-card text-muted-foreground hover:text-foreground"
                   )}>
                   {opt.label}

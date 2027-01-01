@@ -267,7 +267,7 @@ export function AvailabilityList({ availabilities }: AvailabilityListProps) {
             {availabilities.schedules.map((schedule) => (
               <div
                 key={schedule.id}
-                className="overflow-hidden rounded-xl border border-border bg-card shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors hover:border-foreground/25">
+                className="surface-card overflow-hidden rounded-xl transition-colors hover:border-foreground/25">
                 <ul className="list-none">
                   <ScheduleListItem
                     redirectUrl={`/availability/${schedule.id}`}

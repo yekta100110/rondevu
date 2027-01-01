@@ -115,14 +115,14 @@ function EmptySketchSvg({ sketch }: { sketch: PanelEmptyStateSketch }) {
 
   if (sketch === "search") {
     return (
-      <div className="flex size-12 items-center justify-center rounded-2xl border border-border/80 bg-muted/40 text-muted-foreground shadow-[inset_0_1px_0_var(--glass-specular)]">
+      <div className="flex size-12 items-center justify-center rounded-2xl border border-border/80 bg-muted/40 text-muted-foreground shadow-[inset_0_0.5px_0_var(--surface-rim)]">
         <SearchIcon className="size-5" aria-hidden="true" />
       </div>
     );
   }
   if (sketch === "lock") {
     return (
-      <div className="flex size-12 items-center justify-center rounded-2xl border border-border/80 bg-muted/40 text-muted-foreground shadow-[inset_0_1px_0_var(--glass-specular)]">
+      <div className="flex size-12 items-center justify-center rounded-2xl border border-border/80 bg-muted/40 text-muted-foreground shadow-[inset_0_0.5px_0_var(--surface-rim)]">
         <LockIcon className="size-5" aria-hidden="true" />
       </div>
     );
@@ -633,12 +633,12 @@ export function PanelEmptyState({
     <div
       data-testid={dataTestId}
       className={classNames(
-        "relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-border bg-card px-6 text-center shadow-[inset_0_1px_0_var(--glass-specular)]",
+        "surface-card relative flex flex-col items-center justify-center overflow-hidden rounded-2xl px-6 text-center",
         compact ? "py-8" : VARIANT_PADDING[variant],
         className
       )}>
       {icon ? (
-        <div className="flex size-12 items-center justify-center rounded-2xl border border-border/80 bg-muted/40 text-muted-foreground shadow-[inset_0_1px_0_var(--glass-specular)]">
+        <div className="flex size-12 items-center justify-center rounded-2xl border border-border/80 bg-muted/40 text-muted-foreground shadow-[inset_0_0.5px_0_var(--surface-rim)]">
           {icon}
         </div>
       ) : (

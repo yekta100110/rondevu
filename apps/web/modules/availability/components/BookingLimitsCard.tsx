@@ -64,7 +64,7 @@ export function BookingLimitsCard({ className, compact = false }: { className?: 
     <section
       className={cn(
         "rounded-2xl border border-border bg-card font-sans antialiased",
-        compact ? "p-4" : "p-5 shadow-[inset_0_1px_0_var(--glass-specular)] sm:p-6",
+        compact ? "p-4" : "p-5 sm:p-6",
         className
       )}
       data-testid="booking-limits-card">

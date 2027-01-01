@@ -152,7 +152,7 @@ export default function SMSAdminView() {
   return (
     <div className="space-y-8">
       {/* 1. SAĞLAYICI DURUM KARTI */}
-      <div className="rounded-xl border border-subtle bg-default p-6 shadow-sm">
+      <div className="surface-card rounded-xl p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -322,7 +322,7 @@ export default function SMSAdminView() {
       </div>
 
       {/* 2. ANLIK TEST SMS GÖNDERİM FORMU + CANLI SMS BALONU ÖNİZLEMESİ */}
-      <div className="rounded-xl border border-subtle bg-default p-6 shadow-sm">
+      <div className="surface-card rounded-xl p-6">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0">
             <h3 className="text-lg font-semibold text-emphasis">Anlık Test SMS Gönderimi</h3>
@@ -412,7 +412,7 @@ export default function SMSAdminView() {
       </div>
 
       {/* 3. AKTİF SMS ŞABLONLARI — 3 KATEGORİ SEKMESİ + TEKNİK DETAY TOGGLE */}
-      <div className="rounded-xl border border-subtle bg-default p-6 shadow-sm">
+      <div className="surface-card rounded-xl p-6">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h3 className="text-lg font-semibold text-emphasis">Aktif SMS Şablonları</h3>
@@ -479,7 +479,7 @@ export default function SMSAdminView() {
       </div>
 
       {/* 4. HIZ SINIRI & KİLİTLİ HESAP YÖNETİMİ */}
-      <div className="rounded-xl border border-subtle bg-default p-6 shadow-sm">
+      <div className="surface-card rounded-xl p-6">
         <div className="mb-4">
           <h3 className="text-lg font-semibold text-emphasis">Hız Sınırı ve Kilitli Hesaplar</h3>
           <p className="mt-1 text-sm text-subtle">

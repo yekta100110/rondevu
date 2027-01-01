@@ -320,7 +320,7 @@ const BillingView = () => {
       title={t("plan_billing")}
       description={t("plan_billing_description")}
       borderInShellHeader={true}>
-      <div className="flex flex-col gap-8 rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
+      <div className="flex flex-col gap-8 rounded-b-xl border border-[var(--hairline)] border-t-0 bg-card px-4 pt-4 pb-6 sm:px-6">
         <AccessNotice />
         {isPending || !status ? (
           <SkeletonText className="h-24 w-full" />

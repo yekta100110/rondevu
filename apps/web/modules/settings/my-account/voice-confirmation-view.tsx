@@ -174,7 +174,7 @@ export function VoiceConfirmationView() {
   return (
     <div className="mx-auto grid max-w-3xl gap-6 pb-24" data-testid="voice-confirmation-settings-view">
       {/* Page Header + Master Switch */}
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 shadow-[inset_0_1px_0_var(--glass-specular)] sm:flex-row sm:items-center sm:justify-between">
+      <div className="surface-card flex flex-col gap-3 rounded-xl p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <PhoneCallIcon className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -290,7 +290,7 @@ export function VoiceConfirmationView() {
                       className={cn(
                         "tactile tnum h-9 rounded-lg border px-3 font-medium text-xs transition-colors",
                         active
-                          ? "border-foreground bg-foreground text-background dark:bg-[#F4F4F2] dark:text-[#121214]"
+                          ? "border-foreground bg-foreground text-background"
                           : "border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground"
                       )}>
                       {t("voice_schedule_hours_before", { hours })}
@@ -315,7 +315,7 @@ export function VoiceConfirmationView() {
                         className={cn(
                           "tactile tnum h-9 rounded-lg border px-3 font-mono font-medium text-xs transition-colors",
                           active
-                            ? "border-foreground bg-foreground text-background dark:bg-[#F4F4F2] dark:text-[#121214]"
+                            ? "border-foreground bg-foreground text-background"
                             : "border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground"
                         )}>
                         {hhmm}

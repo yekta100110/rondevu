@@ -571,7 +571,7 @@ export function TeamView() {
       <PendingInvitesList invites={invites} />
 
       {/* 1. Business & Team Showcase Card */}
-      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-[inset_0_1px_0_var(--glass-specular)] lg:flex-row lg:items-center lg:justify-between">
+      <div className="surface-card flex flex-col gap-4 rounded-xl p-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 items-center gap-3.5">
           <Avatar className="size-12 shrink-0 rounded-xl">
             {team.logoUrl && <AvatarImage src={team.logoUrl} alt={team.name} />}
@@ -665,7 +665,7 @@ export function TeamView() {
                     }}
                   />
                 }
-                className="tactile flex h-full w-full cursor-pointer flex-col gap-3.5 rounded-xl border border-border bg-card p-4 text-left shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors hover:border-foreground/30">
+                className="surface-card tactile flex h-full w-full cursor-pointer flex-col gap-3.5 rounded-xl p-4 text-left transition-colors hover:border-foreground/30">
                 <div className="flex w-full items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <Avatar className="size-10 shrink-0">
@@ -799,7 +799,7 @@ export function TeamView() {
       </div>
 
       {/* 3. Service Matrix */}
-      <Card className="rounded-xl border border-border bg-card shadow-[inset_0_1px_0_var(--glass-specular)]">
+      <Card className="surface-card rounded-xl">
         <CardHeader>
           <CardTitle className="type-title-3">{t("team_matrix_title")}</CardTitle>
           <CardDescription>{t("team_matrix_desc")}</CardDescription>
@@ -977,7 +977,7 @@ export function TeamView() {
       </Card>
 
       {/* 4. Public Team Booking Flow (always visible, no hidden collapsible) */}
-      <Card className="rounded-xl border border-border bg-card shadow-[inset_0_1px_0_var(--glass-specular)]">
+      <Card className="surface-card rounded-xl">
         <CardHeader>
           <CardTitle className="type-title-3">{t("team_booking_page_settings_title")}</CardTitle>
           <CardDescription>{t("team_booking_page_settings_subtitle")}</CardDescription>

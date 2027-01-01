@@ -216,7 +216,7 @@ export function CashLedgerSection({
                 className={cn(
                   "h-full rounded-[6px] px-2.5 text-xs font-medium transition-colors",
                   filter === opt.value
-                    ? "bg-card text-foreground shadow-xs dark:bg-[#222226] dark:text-[#F4F4F2]"
+                    ? "bg-card text-foreground shadow-xs dark:bg-accent"
                     : "text-muted-foreground hover:text-foreground"
                 )}>
                 {opt.label}
@@ -254,7 +254,7 @@ export function CashLedgerSection({
       <div className="grid gap-2">
         <div className="flex h-[3px] w-full overflow-hidden rounded-full bg-foreground/[0.07] dark:bg-white/[0.07]">
           {collected > 0 && (
-            <span className="h-full bg-foreground dark:bg-[#F4F4F2]" style={{ width: `${collectedPct}%` }} />
+            <span className="h-full bg-foreground" style={{ width: `${collectedPct}%` }} />
           )}
           {openCredit > 0 && (
             <span className="h-full bg-[#F59E0B]/80" style={{ width: `${openCreditPct}%` }} />
@@ -265,7 +265,7 @@ export function CashLedgerSection({
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-muted-foreground tabular-nums">
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-1.5 rounded-full bg-foreground dark:bg-[#F4F4F2]" />
+            <span className="size-1.5 rounded-full bg-foreground" />
             {t("dash_cash_collected")}:{" "}
             <strong className="font-medium text-foreground">{formatLira(collected)}</strong>
           </span>
@@ -465,7 +465,7 @@ export function CashLedgerSection({
                 className={cn(
                   "h-9 rounded-lg border text-xs font-medium transition-colors",
                   kind === opt.value
-                    ? "border-foreground bg-foreground text-background dark:border-[#F4F4F2] dark:bg-[#F4F4F2] dark:text-[#121214]"
+                    ? "border-foreground bg-foreground text-background"
                     : "border-border bg-card text-muted-foreground hover:text-foreground"
                 )}>
                 {opt.label}

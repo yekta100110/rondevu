@@ -357,7 +357,7 @@ function CustomerDetailBody({
       </div>
 
       {/* 2. Basic Loyalty Card (Monochrome Craft Surface) */}
-      <div className="rounded-xl border border-border bg-muted/30 p-3.5 shadow-[inset_0_1px_0_var(--glass-specular)]">
+      <div className="rounded-xl border border-border bg-muted/30 p-3.5 shadow-[inset_0_0.5px_0_var(--surface-rim)]">
         <div className="mb-3 flex items-center justify-between gap-2">
           <span className="type-caption font-medium text-muted-foreground">
             {t("dash_crm_loyalty_title")}

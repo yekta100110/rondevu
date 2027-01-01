@@ -1,6 +1,6 @@
 # rOndevu Apple Design Sistemi — Tek Kaynak Spesifikasyon
 
-> **Durum:** Kesinleşmiş Mimari Spesifikasyon (YEK-20 / YEK-21 / YEK-22 + **YEK-260 Tasarım Zirvesi Faz 1**)
+> **Durum:** Kesinleşmiş Mimari Spesifikasyon (YEK-20 / YEK-21 / YEK-22 + **YEK-260 Tasarım Zirvesi Faz 1** + **YEK-342 Saf Nötr Karbon Koyu Yüzey Merdiveni**)
 > **Birincil Anayasa:** `/home/yekta/brain/skill-library/design/apple-design/SKILL.md` (§1–§17)
 > **Marka & Ürün Çerçevesi:** `/home/yekta/brain/brand.md` ve `/home/yekta/brain/projects/rondevu.md` (§3–§4)
 > **Referans İnteraktif Prototip:** `/home/yekta/atolye/rondevu-design`
@@ -247,16 +247,18 @@ Translucent cam katmanlar odağı çalmadan yapısal bağlam kurar. **İçerik k
 
 > **Asla iki açık cam katmanı üst üste bindirme — okunurluk anında çöker.**
 
-| Katman | CSS Sınıfı / Token | Açık Tema | Koyu Tema | Kullanım |
+| Katman | CSS Sınıfı / Token | Açık Tema | Koyu Tema (Saf Nötr Karbon, `C = 0`) | Kullanım |
 | :--- | :--- | :--- | :--- | :--- |
-| **Zemin (Canvas)** | `--background` | `oklch(0.988 0.002 260)` | `oklch(0.115 0.004 260)` | Ana sayfa ve panel zemini |
-| **İçerik Yüzeyi (Card)** | `--card` | `oklch(1 0 0)` | `oklch(0.165 0.005 260)` | Kartlar, form yüzeyleri (opak, net okunur) |
-| **Kalın Yapısal Cam** | `.material-thick` | `oklch(0.975 0.002 260 / 90%)` + `blur(32px) saturate(180%)` | `oklch(0.145 0.005 260 / 88%)` + `blur(32px) saturate(180%)` | **Sidebar**, modal `FluidSheet` / `Dialog`, `CommandPalette` |
-| **Düzenli Krom Camı** | `.material-regular` | `oklch(0.99 0.002 260 / 82%)` + `blur(24px) saturate(180%)` | `oklch(0.16 0.005 260 / 80%)` + `blur(24px) saturate(180%)` | `SiteNav`, Panel üst çubuğu, `SaveBar`, mobil özet çubuğu, `Toast` |
-| **İnce Kontrol Camı** | `.material-thin` | `oklch(0.995 0.002 260 / 86%)` + `blur(24px) saturate(180%)` | `oklch(0.2 0.006 260 / 86%)` + `blur(24px) saturate(180%)` | `OriginPopover`, `DropdownMenu`, bildirim kartları, yüzen haplar |
+| **Zemin (Canvas)** | `--background` / `--surface-canvas` | `oklch(0.988 0.002 260)` | `oklch(0.133 0 0)` (`#080808`) | Ana sayfa ve panel zemini |
+| **Yapısal Ray (Sidebar)** | `--sidebar` / `--surface-subtle` | `oklch(0.962 0.003 260)` | `oklch(0.160 0 0)` (`#0D0D0D`) | Kenar çubuğu, ikincil ray, kart içi gömülü kuyu |
+| **İçerik Yüzeyi (Card)** | `--card` / `.surface-card` | `oklch(1 0 0)` | `oklch(0.182 0 0)` (`#121212`) | Kartlar, ayar blokları, form yüzeyleri (opak, net okunur) |
+| **Yükseltilmiş Yüzey** | `--surface-elevated` / `--popover` | `oklch(0.998 0.001 260)` | `oklch(0.214 0 0)` (`#191919`) / `oklch(0.208 0 0)` (`#181818`) | Öne çıkan kartlar, auth/onboarding kabuğu, popover |
+| **Kalın Yapısal Cam** | `.material-thick` | `oklch(0.975 0.002 260 / 90%)` + `blur(32px) saturate(180%)` | `oklch(0.155 0 0 / 88%)` (`#0C0C0C`) + `blur(32px) saturate(180%)` | **Sidebar**, modal `FluidSheet` / `Dialog`, `CommandPalette` |
+| **Düzenli Krom Camı** | `.material-regular` | `oklch(0.99 0.002 260 / 82%)` + `blur(24px) saturate(180%)` | `oklch(0.175 0 0 / 82%)` (`#101010`) + `blur(24px) saturate(180%)` | `SiteNav`, Panel üst çubuğu, `SaveBar`, mobil özet çubuğu, `Toast` |
+| **İnce Kontrol Camı** | `.material-thin` | `oklch(0.995 0.002 260 / 86%)` + `blur(24px) saturate(180%)` | `oklch(0.210 0 0 / 86%)` (`#181818`) + `blur(24px) saturate(180%)` | `OriginPopover`, `DropdownMenu`, bildirim kartları, yüzen haplar |
 
 ### 12.2 Işık Kenarı (Specular Edge) ve Bağlam Farkında Gölge
-- **Üst kenar ışığı:** Cam yüzeylerin üst kenarı ışığı yakalar (`inset 0 0.5px 0 oklch(1 0 0 / 78%)` açıkta, `oklch(1 0 0 / 15%)` koyuda).
+- **Üst kenar ışığı:** Cam yüzeylerin üst kenarı ışığı yakalar (`inset 0 0.5px 0 oklch(1 0 0 / 78%)` açıkta, `oklch(1 0 0 / 12%)` koyuda — `--glass-specular`). **Opak kartlarda** (`surface-card`, `bg-card`) `--glass-specular` yerine yalnızca sakin `--surface-rim` (`oklch(1 0 0 / 6%)`) kullanılır; böylece üst kenar sütsü/pastel parlamaz.
 - **Boyutla artan kalınlık:** Küçük bir chip/menü hafif gölge (`--elev-sm`) + `24px` blur alır; büyük bir modal/sheet derin çift katmanlı gölge (`--elev-xl`) + `32px` blur alır.
 - **Sert 1px çizgi yerine `ScrollEdge`:** Yapışkan üst çubuklar ve kaydırılabilir başlıklar sabit `border-b` çizgisi taşımaz. `ScrollEdge` bileşeni içerik alta kaydığında yumuşak `backdrop-filter` + gradyan kenar sönümlemesi (fade/blur edge) uygular; içerik en üstteyken kenar çizgisi tamamen görünmezdir.
 
@@ -476,12 +478,12 @@ Mimar Faz 2'de her ekranı taşırken şu kapıdan geçirir:
 
 ### 20.1 Zirve Mimari Katmanları (Çekirdek Sözleşme)
 
-1. **Heykelsi Koyu-Öncelikli Yüzey Merdiveni (Sculptural Surface Ladder):**
-   - Zemin ve kartlar birbirine yapışık düz gri bloklar değil, ince ışık yakalayan optik katmanlardır:
-     - **Seviye 0 — Zemin (`--surface-canvas` / `--background`):** Koyu `oklch(0.115 0.004 260)` (`~#111214`), açık `oklch(0.988 0.002 260)`.
-     - **Seviye 1 — Yapısal Ray (`--surface-subtle` / `--sidebar`):** Koyu `oklch(0.132 0.004 260)`, açık `oklch(0.962 0.003 260)`.
-     - **Seviye 2 — Çalışma Kartı (`--card` / `.surface-card`):** Koyu `oklch(0.165 0.005 260)`, açık `oklch(1 0 0)` + `1px solid var(--border)` + üst kenar specular ışık çizgisi (`inset 0 0.5px 0 var(--surface-rim)`).
-     - **Seviye 3 — Yükseltilmiş Yüzey (`--surface-elevated` / `.surface-elevated`):** Koyu `oklch(0.195 0.006 260)`, açık `oklch(0.998 0.001 260)` + `inset 0 0.5px 0 var(--surface-rim-strong)` + `--elev-md`.
+1. **Heykelsi Koyu-Öncelikli Yüzey Merdiveni — Saf Nötr Karbon (YEK-342 Güncellemesi):**
+   - Koyu temada soğuk mavi-slate sapması (`oklch(... 260)`, `#0d0e11`) **kesinlikle yasaktır**. Tüm koyu yüzeyler saf akromatik karbon (`C = 0`, `R = G = B`) merdivenini izler (tam spesifikasyon ve geçiş reçetesi için bkz. **§21**):
+     - **Seviye 0 — Zemin (`--surface-canvas` / `--background`):** Koyu `oklch(0.133 0 0)` (`#080808`), açık `oklch(0.988 0.002 260)`.
+     - **Seviye 1 — Yapısal Ray (`--surface-subtle` / `--sidebar`):** Koyu `oklch(0.160 0 0)` (`#0D0D0D`), açık `oklch(0.962 0.003 260)`.
+     - **Seviye 2 — Çalışma Kartı (`--card` / `.surface-card`):** Koyu `oklch(0.182 0 0)` (`#121212`), açık `oklch(1 0 0)` + `1px solid var(--border)` + ince üst kenar rim (`inset 0 0.5px 0 var(--surface-rim)`).
+     - **Seviye 3 — Yükseltilmiş Yüzey (`--surface-elevated` / `.surface-elevated`):** Koyu `oklch(0.214 0 0)` (`#191919`), açık `oklch(0.998 0.001 260)` + `inset 0 0.5px 0 var(--surface-rim-strong)` + `--elev-md`.
      - **Seviye 4 — Translucent Krom & Katmanlar (`.material-thick`, `.material-regular`, `.material-thin`):** İki açık cam katman asla üst üste binmez.
    - **Etkileşimli Yüzeyler (`.surface-interactive`):** Hover'da kenar kontrastı artar (`--border-strong`), `pointerdown` anında `scale(0.97)` ile anında dokunsal karşılık verir.
 2. **Optik Tipografi & Sayısal Disiplin:**
@@ -562,3 +564,83 @@ Mimar Faz 2'de her ekranı taşırken şu kapıdan geçirir:
 | **Mobil Çekmeceler & Popoverlar:** `packages/ui/components/fluid/{fluid-sheet,origin-popover,command-palette}.tsx`, `packages/coss-ui/src/components/{sheet,dialog,popover,menu}.tsx` | Alt çekmecelerde 1:1 `setPointerCapture` sürükleme, `projectMomentum(v, 0.998)`, `rubberband(..., 0.55)`, safe-area alt boşluğu, `.material-thick` + hairline rim ve kapatma `X` düğmesi `>=44px` dokunma alanı. |
 | **Dokunsal Mikro-Etkileşimler:** `Button`, `TactileButton`, `FluidSegmentedControl`, `SegmentedControl`, `HorizontalTabItem`, `Tabs` | `pointerdown` anında `scale(0.97)` + `10px` hysteresis, `touch-action: manipulation`, ok ikonlarında hover yönelimi (`±2px`), tüm geçişlerde `SPRINGS.default` / `SPRINGS.snappy` (salt tıklamada `bounce = 0`). |
 | **Erişilebilirlik Üçlüsü:** `apps/web/styles/globals.css`, `packages/coss-ui/src/styles/globals.css`, `packages/config/theme/tokens.css` | `prefers-reduced-motion: reduce` (160ms opaklık cross-fade, sıfır transform), `prefers-reduced-transparency: reduce` (tam opak yüzey + `backdrop-filter: none`), `prefers-contrast: more` (`1.5px solid var(--border-strong)` + `2px` odak halkası). |
+
+
+---
+
+## 21. YEK-342 Koyu Tema Yüzey Mimarisi — Saf Nötr Karbon Merdiveni & Geçiş Reçetesi
+
+> **Karar Tarihi:** 2027-01-01 (`YEK-341` / `YEK-342`)
+> **Hedef:** `#0d0e11` ve `oklch(... 260)` kaynaklı soğuk/soluk pastelimsi mavi-gri kart görünümünü tamamen tasfiye etmek; panel, eski/yeni tüm ayar sayfaları ve landing page'i tek, derin, yüksek zanaatlı bir **Saf Nötr Karbon (`C = 0`)** koyu yüzey merdiveninde birleştirmek.
+
+### 21.1 Kök Neden Analizi (`#0d0e11` Nereden Geliyordu?)
+
+1. **Matematiksel Kaynak:** Hem `packages/coss-ui/src/styles/globals.css` (`.dark`, satır 149) hem `packages/config/theme/tokens.css` (`.dark`, satır 425 & 466) içinde tanımlanan `--card: oklch(0.165 0.005 260)` ve `--rondevu-bg-muted: oklch(0.165 0.005 260)` değerleri sRGB uzayında **birebir `#0d0e11` (`rgb(13, 14, 17)`)** üretmektedir.
+2. **Neden Soğuk/Pastelimsi Görünüyordu?**
+   - **Mavi-slate sapma (`H = 260°`, `C = 0.005–0.006`):** Tüm koyu yüzeylerde `B > G > R` (`#040506` → `#0d0e11` → `#121417` → `#17181b` → `#1c1e21`) bulunması, düşük parlaklıkta insan gözünde tozlu/pastelimsi mavi-gri algısı yaratıyordu.
+   - **Tersine dönmüş `--muted` hiyerarşisi:** Eski sistemde `--muted` (`oklch(0.21 0.005 260)` = `#17181b`), `--surface-elevated`'dan (`#131518`) daha açıktı; kart içindeki `bg-muted/20..40` kutucuklar ve opak kartlara yanlışlıkla basılan `shadow-[inset_0_1px_0_var(--glass-specular)]` (`15%` beyaz üst parlama) yüzeyi sütsü/soluk gösteriyordu.
+3. **Eski vs Yeni Ayar Sayfaları & Landing Page Tutarsızlığı:**
+   - **Eski ayar sayfaları** (`profile-view.tsx` ana gövde, `general-view.tsx`, `appearance-view.tsx`, `password-view.tsx`, `two-factor-auth-view.tsx`, `holidays-view.tsx`, `push-notifications-view.tsx`, `WhatsAppPreferences.tsx`, `OutOfOfficeEntriesList.tsx`, `plan-contact-view.tsx`, `sms-view.tsx`, `billing-view.tsx:323`): legacy `bg-default` (`--rondevu-bg` = `#040506`, zeminle aynı siyah) kullanıyordu.
+   - **Bölünmüş kart hatası:** `packages/features/settings/appDir/SettingsHeader.tsx:48` üst başlığa `bg-card` (`#0d0e11`) verirken hemen altındaki gövde `bg-default` (`#040506`) veriyordu — aynı kart iki farklı tona bölünüyordu.
+   - **Yeni ayar sayfaları & Dashboard kartları** (`billing-view.tsx` üst kartlar, `voice-confirmation-view.tsx`, `admin/billing-access-view.tsx`, `admin/WebhookDeliveryAdmin.tsx`, `profile-view.tsx:683`, `dashboard/*`): `surface-card` / `bg-card` (`#0d0e11`) kullanıyordu.
+   - **Çelişkili ortak bileşenler:** `packages/ui/components/card/{Card,StepCard}.tsx` ve `Table.tsx` aynı elementte hem `surface-card` hem `bg-default` taşıyarak birbirini eziyordu; `FormCard.tsx` ve `PanelCard.tsx` ise `surface-card` üstüne `bg-muted/60` basıyordu.
+   - **Landing Page (`apps/web/modules/home/`):** Geniş `#040506` (`bg-background`) nefes alanı ve `FeatureTour` içinde yarı saydam katmanlama kullandığı için dashboard'daki büyük opak `#0d0e11` blok etkisini üretmiyordu; yeni token merdiveniyle landing ve panel %100 aynı derin karbon dilinde birleşir.
+
+### 21.2 Araştırılan Koyu Yüzey Alternatifleri & Final Seçim
+
+| Alternatif | Zemin → Ray → Kart → Yükseltilmiş | Chroma / Hue | Değerlendirme |
+| :--- | :--- | :--- | :--- |
+| **A — Saf Nötr Karbon (Seçilen)** | `#080808` → `#0D0D0D` → `#121212` → `#191919` | `C = 0` (`R = G = B`) | **En uygun.** Sıfır mavi-pastel ve sıfır kahverengi sapma; OLED/IPS her ekranda derin, keskin ve mimari; her seviye arasında net `5–7` RGB tonaj adımı; herkese açık randevu sayfalarındaki her işletme `--brand` rengiyle nötr uyum; %100 monokrom panel kuralıyla tam örtüşme. |
+| **B — Sıcak Opsidyen (Apple Pro / Studio)** | `#0A0908` → `#0F0E0E` → `#151413` → `#1C1B1A` | `H = 65°`, `C = 0.002–0.003` | Sıcak ve organik derinlik sunar; ancak herkese açık sayfalarda soğuk işletme `--brand` renkleriyle (klinik mavisi, zümrüt) hafif ton çatışması riski taşır ve bazı panellerde hafif sepya/kahve algılanabilir. |
+| **C — Derin Mürekkep Karbon** | `#060606` → `#0C0C0C` → `#111111` → `#181818` | `C = 0` | Zemin çok derin; ancak düşük parlaklıklı IPS ekranlarda `#0C0C0C` ray ile `#111111` kart farkı fazla sıkışır. |
+
+### 21.3 Kesin Koyu Tema Token Tablosu (`.dark` — Tek Doğruluk Kaynağı)
+
+> **Kural:** `packages/config/theme/tokens.css` ve `packages/coss-ui/src/styles/globals.css` içindeki `.dark` blokları aşağıdaki değerlerle **birebir senkron** tutulur. Açık tema (`:root`) değerlerine dokunulmaz.
+
+| Seviye / Rol | CSS Değişkeni | OKLCH | HEX | RGB | Kontrast (`--foreground` `#F4F4F4` / `--muted-foreground` `#A3A3A3`) |
+| :--- | :--- | :--- | :---: | :---: | :---: |
+| **L0 — Zemin** | `--background`, `--surface-canvas`, `--rondevu-bg`, `--rondevu-bg-launch-dark` | `oklch(0.133 0 0)` | `#080808` | `8, 8, 8` | `18.21:1` (AAA) / `7.94:1` (AAA) |
+| **L1 — Yapısal Ray** | `--sidebar`, `--surface-subtle` | `oklch(0.160 0 0)` | `#0D0D0D` | `13, 13, 13` | `17.67:1` (AAA) / `7.70:1` (AAA) |
+| **L2 — Çalışma Kartı** | `--card`, `--code`, `--rondevu-bg-muted` | `oklch(0.182 0 0)` | `#121212` | `18, 18, 18` | `17.03:1` (AAA) / `7.43:1` (AAA) |
+| **L2.5 — İç Kuyu / Muted** | `--muted`, `--rondevu-bg-subtle`, `--rondevu-bg-info`, `--rondevu-bg-success`, `--rondevu-bg-semantic-info-subtle`, `--rondevu-bg-semantic-success-subtle` | `oklch(0.200 0 0)` | `#161616` | `22, 22, 22` | `16.46:1` (AAA) / `7.18:1` (AAA) |
+| **L3 — Popover** | `--popover` | `oklch(0.208 0 0)` | `#181818` | `24, 24, 24` | `16.14:1` (AAA) / `7.04:1` (AAA) |
+| **L3 — Yükseltilmiş Yüzey** | `--surface-elevated` | `oklch(0.214 0 0)` | `#191919` | `25, 25, 25` | `15.99:1` (AAA) / `6.97:1` (AA+) |
+| **Etkileşim — Secondary** | `--secondary`, `--code-highlight` | `oklch(0.228 0 0)` | `#1C1C1C` | `28, 28, 28` | `15.50:1` (AAA) / `6.76:1` (AA+) |
+| **Etkileşim — Accent / Hover** | `--accent`, `--rondevu-bg-emphasis`, `--rondevu-bg-primary-muted`, `--rondevu-bg-brand-muted`, `--rondevu-brand-muted`, `--rondevu-bg-attention`, `--rondevu-bg-semantic-attention-subtle` | `oklch(0.252 0 0)` | `#222222` | `34, 34, 34` | `14.54:1` (AAA) / `6.34:1` (AA) |
+| **Cam — Kalın** | `--glass-thick-bg` | `oklch(0.155 0 0 / 88%)` | `#0C0C0C` @ 88% | `12, 12, 12` | Sidebar / Dialog / Sheet |
+| **Cam — Düzenli** | `--glass-regular-bg` | `oklch(0.175 0 0 / 82%)` | `#101010` @ 82% | `16, 16, 16` | TopNav / SiteNav / SaveBar |
+| **Cam — İnce** | `--glass-thin-bg` | `oklch(0.210 0 0 / 86%)` | `#181818` @ 86% | `24, 24, 24` | Popover / DropdownMenu |
+| **Kenarlık & Rim** | `--hairline` / `--border` / `--input` / `--border-strong` / `--surface-rim` / `--surface-rim-strong` / `--glass-specular` | `oklch(1 0 0 / 6%)` / `8%` / `12%` / `22%` / `6%` / `10%` / `12%` | — | — | Opak kartlarda yalnızca `--surface-rim` (`6%`) |
+| **Metin Hiyerarşisi** | `--foreground` / `--rondevu-text` / `--muted-foreground` / `--rondevu-text-muted` | `oklch(0.968 0 0)` / `oklch(0.885 0 0)` / `oklch(0.715 0 0)` / `oklch(0.635 0 0)` | `#F4F4F4` / `#D9D9D9` / `#A3A3A3` / `#8A8A8A` | — | Tüm yüzeylerde `--rondevu-text-muted` >= `5.09:1` (WCAG AA) |
+| **Birincil & Grafik** | `--primary` / `--primary-foreground` / `--chart-1..5` | `oklch(0.955 0 0)` / `oklch(0.133 0 0)` / `0.92, 0.72, 0.56, 0.42, 0.30` (`C=0`) | `#F0F0F0` / `#080808` | — | `%100` akromatik nötr |
+
+### 21.4 Eski & Yeni Tüm Ayar Sayfaları + Dashboard Birleştirme Kuralları (`Mimar` Reçetesi)
+
+1. **Tek Token Kaynağı Senkronizasyonu:**
+   - `packages/config/theme/tokens.css` (`.dark` bloğu, satır 422–558) ve `packages/coss-ui/src/styles/globals.css` (`.dark` bloğu, satır 146–213) içindeki tüm `oklch(... 260)` koyu yüzey, metin, grafik ve cam değişkenleri §21.3 tablosuna geçirilir.
+   - `packages/config/theme/tokens.css` ve `packages/coss-ui/src/styles/globals.css` arasındaki `--glass-thick-bg` farkı (`0.145` vs `0.132`) tek değerde (`oklch(0.155 0 0 / 88%)`) eşitlenir.
+2. **Ayar Sayfalarının Tek Yüzey Standardında Birleştirilmesi (`bg-default` → `bg-card` / `surface-card`):**
+   - `packages/features/settings/appDir/SettingsHeader.tsx:48`: `borderInShellHeader` başlığı `bg-card` (`#121212`) + `border-[var(--hairline)]` kalır; altındaki gövdelerle tam renk bütünlüğü sağlanır.
+   - **Eski ayar gövdeleri (`bg-default` taşıyanlar → `bg-card` ve `border-[var(--hairline)]`):**
+     - `apps/web/modules/settings/my-account/profile-view.tsx` (satır 355, 376, 718 — üstteki satır 683 kartından `shadow-[inset_0_1px_0_var(--glass-specular)]` kaldırılıp `surface-card` kullanılır)
+     - `apps/web/modules/settings/my-account/general-view.tsx` (satır 213, 268, 406, 420, 434, 438)
+     - `apps/web/modules/settings/my-account/appearance-view.tsx` (satır 337, 351)
+     - `apps/web/modules/settings/my-account/holidays-view.tsx` (satır 234, 252, 276)
+     - `apps/web/modules/settings/my-account/push-notifications-view.tsx` (satır 17)
+     - `apps/web/modules/settings/my-account/WhatsAppPreferences.tsx` (satır 66)
+     - `apps/web/modules/settings/my-account/billing-view.tsx` (satır 323 — üstteki `surface-card` kartlarla tek tona birleştirilir)
+     - `apps/web/modules/settings/security/password-view.tsx` (satır 37, 153, 176, 244, 248)
+     - `apps/web/modules/settings/security/two-factor-auth-view.tsx` (satır 58)
+     - `apps/web/modules/settings/outOfOffice/OutOfOfficeEntriesList.tsx` (satır 84)
+     - `apps/web/modules/settings/admin/plan-contact-view.tsx` (kart kabukları)
+     - `apps/web/modules/settings/admin/sms-view.tsx` (satır 155, 325, 415, 482)
+   - **Yeni ayar sayfaları (`voice-confirmation-view.tsx`, `admin/billing-access-view.tsx`, `admin/WebhookDeliveryAdmin.tsx`, `admin/voice-confirmation-view.tsx`):** Token güncellemesiyle otomatik `#121212` Saf Nötr Karbon olur; `voice-confirmation-view.tsx:177` üzerindeki `shadow-[inset_0_1px_0_var(--glass-specular)]` kaldırılıp `.surface-card` standardına çekilir.
+3. **Ortak Kart Bileşenlerindeki Çift-Sınıf Çakışmasının Temizlenmesi:**
+   - `packages/ui/components/card/Card.tsx:158`, `packages/ui/components/card/StepCard.tsx:3`, `packages/ui/components/table/Table.tsx:45`: `surface-card` yanındaki ezici `bg-default` kaldırılır (yalnızca `surface-card`).
+   - `packages/ui/components/card/FormCard.tsx:122` ve `packages/ui/components/card/PanelCard.tsx:51`: `surface-card` yanındaki `bg-muted/60` kaldırılır (yüzeyin sütsü açılmasını önler).
+4. **Dashboard Kartları & Hardcoded Hex Kalıntılarının Temizlenmesi:**
+   - Opak kartlarda `--glass-specular` yasağı: `apps/web/modules/dashboard/views/stats-view.tsx` (satır 669, 671), `apps/web/modules/event-types/components/EventTypeLayout.tsx` (satır 285), `apps/web/modules/settings/my-account/profile-view.tsx` (satır 683), `apps/web/modules/settings/my-account/voice-confirmation-view.tsx` (satır 177) → `shadow-[inset_0_1px_0_var(--glass-specular)]` yerine `surface-card` (`--surface-rim` `6%`).
+   - Hardcoded koyu hex kalıntıları (`dark:bg-[#F4F4F2] dark:text-[#121214]` ve `dark:bg-[#141414]`): `home-view.tsx:660`, `cash-view.tsx:838`, `team-day-schedule.tsx:112`, `no-scroll-timeline.tsx:429,646`, `StaffTimelineGrid.tsx:436`, `StaffMobileAgenda.tsx:273,293`, `cash-ledger-section.tsx:468`, `voice-confirmation-view.tsx:293,318`, `staff-permissions-editor.tsx:230` → doğrudan `bg-foreground text-background` / `bg-background` semantik tokenlarına bırakılır.
+5. **Landing Page 1:1 Parite Doğrulaması:**
+   - `apps/web/modules/home/components/{FeatureTour,Pricing,Sections,MarketingHeader}.tsx` zaten `bg-background`, `surface-card`, `surface-elevated` ve `bg-card` tükettiği için §21.3 token güncellemesi landing page ile paneli otomatik olarak aynı `#080808 → #0D0D0D → #121212 → #191919` Saf Nötr Karbon merdiveninde hizalar.

@@ -109,7 +109,7 @@ export function ConfirmationFilterStrip({
             className={cn(
               "tactile inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 font-medium text-xs transition-colors",
               active
-                ? "border-foreground bg-foreground text-background dark:bg-[#F4F4F2] dark:text-[#121214]"
+                ? "border-foreground bg-foreground text-background"
                 : "border-border bg-card text-muted-foreground hover:border-foreground/25 hover:text-foreground"
             )}>
             {opt.dotClass && (
@@ -332,7 +332,7 @@ export function TeamDaySchedule({
   return (
     <div
       data-testid="team-day-schedule"
-      className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-[inset_0_1px_0_var(--glass-specular)]">
+      className="surface-card flex flex-col overflow-hidden rounded-xl">
       {/* Desktop/Tablet Single-Row Operational Toolbar */}
       <StaffCalendarToolbar
         dateKey={dateKey}

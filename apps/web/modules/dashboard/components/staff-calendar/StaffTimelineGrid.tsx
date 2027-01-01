@@ -433,7 +433,7 @@ export const StaffTimelineGrid = forwardRef<StaffTimelineGridHandle, StaffTimeli
               {showNowLine && (
                 <span
                   style={{ top: `${nowTopPx}px` }}
-                  className="tnum pointer-events-none absolute right-1.5 z-30 -translate-y-1/2 rounded bg-foreground px-1.5 py-0.5 font-mono font-medium text-[10px] text-background leading-none dark:bg-[#F4F4F2] dark:text-[#121214]">
+                  className="tnum pointer-events-none absolute right-1.5 z-30 -translate-y-1/2 rounded bg-foreground px-1.5 py-0.5 font-mono font-medium text-[10px] text-background leading-none">
                   {fmtClock(nowMinute)}
                 </span>
               )}
@@ -483,8 +483,8 @@ export const StaffTimelineGrid = forwardRef<StaffTimelineGridHandle, StaffTimeli
                   <div
                     style={{ top: `${nowTopPx}px` }}
                     className="absolute inset-x-0 z-[12] flex items-center">
-                    <span className="-ml-1 size-2 shrink-0 rounded-full bg-foreground dark:bg-[#F4F4F2]" />
-                    <span className="h-[1.5px] flex-1 bg-foreground/90 dark:bg-[#F4F4F2]/90" />
+                    <span className="-ml-1 size-2 shrink-0 rounded-full bg-foreground" />
+                    <span className="h-[1.5px] flex-1 bg-foreground/90" />
                   </div>
                 )}
               </div>

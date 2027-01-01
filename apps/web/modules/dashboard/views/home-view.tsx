@@ -657,7 +657,7 @@ function HomeAppointmentDetail({
               className={cn(
                 "rounded-md px-2 py-1 font-mono text-[11px] transition-colors",
                 b.id === booking.id
-                  ? "bg-foreground text-background dark:bg-[#F4F4F2] dark:text-[#121214]"
+                  ? "bg-foreground text-background"
                   : "bg-foreground/[0.06] text-muted-foreground hover:text-foreground"
               )}>
               {fmtClock(b.startMinute)}
@@ -1695,7 +1695,7 @@ export function HomeView({ initialPeriod }: { initialPeriod?: DashboardPeriod })
                   </Link>
                 )}
 
-                <aside className="flex flex-1 flex-col justify-between rounded-xl border border-border bg-card p-4 shadow-[inset_0_1px_0_var(--glass-specular)]">
+                <aside className="surface-card flex flex-1 flex-col justify-between rounded-xl p-4">
                   <HomeAppointmentDetail
                     booking={selectedBooking}
                     dayBookings={selectedDateKey ? dayBookings : undefined}

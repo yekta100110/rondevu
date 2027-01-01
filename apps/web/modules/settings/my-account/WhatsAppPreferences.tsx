@@ -63,7 +63,7 @@ export function WhatsAppPreferences() {
         <span>{t("whatsapp_host_notice")}</span>
       </label>
       <input
-        className="mt-4 w-full max-w-sm rounded-md border border-subtle bg-default p-2"
+        className="mt-4 w-full max-w-sm rounded-md border border-[var(--hairline)] bg-card p-2"
         type="tel"
         autoComplete="tel"
         placeholder={t("whatsapp_phone_hint")}

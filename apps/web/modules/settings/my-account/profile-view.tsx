@@ -352,7 +352,7 @@ const ProfileView = ({ user }: Props) => {
       {/* Business Photo Gallery */}
       <section
         aria-label={t("business_gallery_title")}
-        className="mt-8 rounded-xl border border-subtle bg-default px-4 py-5 sm:px-6">
+        className="mt-8 rounded-xl border border-[var(--hairline)] bg-card px-4 py-5 sm:px-6">
         <div className="mb-4 flex items-baseline justify-between gap-2">
           <div>
             <Label className="mb-0 font-semibold text-sm">{t("business_gallery_title")}</Label>
@@ -373,7 +373,7 @@ const ProfileView = ({ user }: Props) => {
 
       {/* Delete account Dialog */}
       <Dialog open={deleteAccountOpen} onOpenChange={setDeleteAccountOpen}>
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-subtle bg-default px-4 py-5 sm:px-6">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--hairline)] bg-card px-4 py-5 sm:px-6">
           <div className="min-w-0">
             <Label className="mb-0 font-semibold text-sm">{t("danger_zone")}</Label>
             <p className="text-muted-foreground text-sm">{t("account_deletion_cannot_be_undone")}</p>
@@ -680,7 +680,7 @@ const ProfileForm = ({
       {/* Live business card header preview */}
       <div
         data-testid="profile-live-card-preview"
-        className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card px-5 py-4 shadow-[inset_0_1px_0_var(--glass-specular)]">
+        className="surface-card mb-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4">
         <div className="flex min-w-0 items-center gap-3.5">
           {liveAvatarUrl ? (
             <img
@@ -715,7 +715,7 @@ const ProfileForm = ({
         )}
       </div>
 
-      <div className="rounded-xl border border-subtle bg-default px-4 pt-4 pb-6 sm:px-6">
+      <div className="rounded-xl border border-[var(--hairline)] bg-card px-4 pt-4 pb-6 sm:px-6">
         <div className="mb-2">
           <Controller
             control={formMethods.control}

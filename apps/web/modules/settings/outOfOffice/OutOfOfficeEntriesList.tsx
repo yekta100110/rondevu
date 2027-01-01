@@ -81,7 +81,7 @@ export default function OutOfOfficeEntriesList({
           <CreateNewOutOfOfficeEntryButton data-testid="add_entry_ooo" onClick={onOpenCreateDialog} />
         </div>
       }>
-      <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
+      <div className="rounded-b-xl border border-[var(--hairline)] border-t-0 bg-card px-4 pt-4 pb-6 sm:px-6">
         <DataTableProvider tableIdentifier={pathname} useSegments={useSegments}>
           <OutOfOfficeEntriesListContent
             onOpenCreateDialog={onOpenCreateDialog}

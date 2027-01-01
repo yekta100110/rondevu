@@ -48,7 +48,7 @@ export function PanelCard({
       data-testid="panel-card"
       ref={animationParent}
       className={classNames(
-        "surface-card bg-muted/60 border-default group relative flex w-full flex-col items-center rounded-2xl border px-1",
+        "surface-card border-default group relative flex w-full flex-col items-center rounded-2xl border px-1",
         !isCollapsed && "pb-1",
         className
       )}

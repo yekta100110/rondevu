@@ -334,7 +334,7 @@ const AppearanceView = ({
 
               <SettingsToggle
                 toggleSwitchAtTheEnd={true}
-                switchContainerClassName="rounded-xl bg-default"
+                switchContainerClassName="rounded-xl border-[var(--hairline)] bg-card"
                 labelClassName="text-base tracking-[-0.02em]"
                 descriptionClassName="text-muted-foreground"
                 title={t("custom_brand_colors")}
@@ -348,7 +348,7 @@ const AppearanceView = ({
                   }
                 }}
                 childrenClassName="lg:ml-0">
-                <div className="grid gap-5 rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-5 sm:grid-cols-2 sm:px-6">
+                <div className="grid gap-5 rounded-b-xl border border-[var(--hairline)] border-t-0 bg-card px-4 py-5 sm:grid-cols-2 sm:px-6">
                   <Controller
                     name="brandColor"
                     control={formMethods.control}

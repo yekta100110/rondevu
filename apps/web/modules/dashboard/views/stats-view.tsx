@@ -666,9 +666,9 @@ export function StatsView() {
   const noShowDeltaText = formatDeltaText(computePeriodDelta(noShowSeries), isTr);
 
   const kpiCardClass =
-    "relative flex h-full min-h-[116px] min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-4 shadow-[inset_0_1px_0_var(--glass-specular)]";
+    "surface-card relative flex h-full min-h-[116px] min-w-0 flex-col justify-between overflow-hidden rounded-xl p-4";
   const kpiLinkCardClass =
-    "tactile group relative flex h-full min-h-[116px] min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-4 text-left shadow-[inset_0_1px_0_var(--glass-specular)] transition-colors hover:border-foreground/25";
+    "surface-card tactile group relative flex h-full min-h-[116px] min-w-0 flex-col justify-between overflow-hidden rounded-xl p-4 text-left transition-colors hover:border-foreground/25";
 
   return (
     <div

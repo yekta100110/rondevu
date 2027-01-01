@@ -76,7 +76,7 @@ export default function PlanContactAdminView() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-subtle bg-default p-6 space-y-6 shadow-xs">
+      <div className="surface-card rounded-xl p-6 space-y-6">
         <div>
           <h3 className="font-semibold text-emphasis text-base">Plan Başvuru & İletişim Kanalları</h3>
           <p className="mt-1 text-xs text-subtle leading-relaxed">
@@ -172,7 +172,7 @@ export default function PlanContactAdminView() {
       </div>
 
       {/* Canlı Önizleme Kartı */}
-      <div className="rounded-xl border border-subtle bg-default p-6 space-y-4">
+      <div className="surface-card rounded-xl p-6 space-y-4">
         <div className="flex items-center justify-between border-b border-subtle pb-3">
           <h4 className="font-semibold text-emphasis text-sm">Canlı Önizleme (Ana Sayfa & /plan-bilgi)</h4>
           <span className="text-[11px] text-subtle">Kullanıcıların göreceği canlı kartlar</span>

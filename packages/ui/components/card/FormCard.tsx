@@ -119,7 +119,7 @@ export default function FormCard({
   customActions?: React.ReactNode;
 } & JSX.IntrinsicElements["div"]) {
   className = classNames(
-    "surface-card flex items-center group relative w-full rounded-2xl p-1.5 border border-default bg-muted/60 mb-2.5",
+    "surface-card flex items-center group relative w-full rounded-2xl p-1.5 border border-default mb-2.5",
     className
   );
 

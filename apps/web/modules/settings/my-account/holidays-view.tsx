@@ -231,7 +231,7 @@ export function HolidaysView() {
         title={t("holidays")}
         description={t("holidays_description")}
         borderInShellHeader={true}>
-        <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
+        <div className="rounded-b-xl border border-[var(--hairline)] border-t-0 bg-card px-4 pt-4 pb-6 sm:px-6">
           <SkeletonContainer>
             <div className="space-y-4">
               <SkeletonText className="h-10 w-64" />
@@ -249,7 +249,7 @@ export function HolidaysView() {
         title={t("holidays")}
         description={t("holidays_description")}
         borderInShellHeader={true}>
-        <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
+        <div className="rounded-b-xl border border-[var(--hairline)] border-t-0 bg-card px-4 pt-4 pb-6 sm:px-6">
           <Alert
             severity="error"
             title={t("something_went_wrong")}
@@ -273,7 +273,7 @@ export function HolidaysView() {
           isLoading={isLoadingCountries}
         />
       }>
-      <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
+      <div className="rounded-b-xl border border-[var(--hairline)] border-t-0 bg-card px-4 pt-4 pb-6 sm:px-6">
         <div className="space-y-6">
           {conflictsData?.conflicts && conflictsData.conflicts.length > 0 && (
             <ConflictWarning conflicts={conflictsData.conflicts} />

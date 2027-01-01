@@ -270,7 +270,7 @@ export function StaffMobileAgenda({
             className={cn(
               "tactile inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 font-medium text-xs transition-colors",
               mobileStaffId === "all"
-                ? "border-foreground bg-foreground text-background dark:bg-[#F4F4F2] dark:text-[#121214]"
+                ? "border-foreground bg-foreground text-background"
                 : "border-border bg-card text-muted-foreground"
             )}>
             <span>{t("dash_staff_all")}</span>
@@ -290,7 +290,7 @@ export function StaffMobileAgenda({
                 className={cn(
                   "tactile inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 font-medium text-xs transition-colors",
                   active
-                    ? "border-foreground bg-foreground text-background dark:bg-[#F4F4F2] dark:text-[#121214]"
+                    ? "border-foreground bg-foreground text-background"
                     : "border-border bg-card text-muted-foreground"
                 )}>
                 <span className="max-w-[116px] truncate">{member.name}</span>

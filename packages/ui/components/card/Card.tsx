@@ -155,7 +155,7 @@ export function Card({
     <div
       className={classNames(
         containerProps?.className,
-        "surface-card border-default text-default bg-default flex flex-col justify-between rounded-2xl border",
+        "surface-card border-default text-default flex flex-col justify-between rounded-2xl border",
         cvaCardTypeByVariant({ variant, structure: "card" })
       )}
       data-testid="card-container"

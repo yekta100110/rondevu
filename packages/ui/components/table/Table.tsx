@@ -42,7 +42,7 @@ const Cell = ({ children, widthClassNames }: TableProps & DynamicWidth) => (
 );
 
 export const Table = ({ children }: TableProps) => (
-  <div className="surface-card bg-default border-default overflow-x-auto overflow-y-hidden rounded-2xl border">
+  <div className="surface-card border-default overflow-x-auto overflow-y-hidden rounded-2xl border">
     <table className="divide-default w-full divide-y">{children}</table>
   </div>
 );

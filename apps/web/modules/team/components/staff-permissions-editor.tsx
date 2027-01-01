@@ -223,11 +223,11 @@ export function StaffPermissionsEditor({
                   aria-hidden="true"
                   className={cn(
                     "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors",
-                    checked ? "bg-foreground dark:bg-[#F4F4F2]" : "bg-foreground/15 dark:bg-white/15"
+                    checked ? "bg-foreground" : "bg-foreground/15 dark:bg-white/15"
                   )}>
                   <span
                     className={cn(
-                      "inline-block size-3.5 rounded-full bg-background transition-transform dark:bg-[#141414]",
+                      "inline-block size-3.5 rounded-full bg-background transition-transform",
                       checked ? "translate-x-[18px]" : "translate-x-[3px]"
                     )}
                   />

@@ -55,7 +55,7 @@ const TwoFactorAuthView = () => {
             {user?.twoFactorEnabled ? t("enabled") : t("disabled")}
           </Badge>
         }
-        switchContainerClassName="rounded-t-none rounded-b-xl border-t-0 bg-default pt-4"
+        switchContainerClassName="rounded-t-none rounded-b-xl border-[var(--hairline)] border-t-0 bg-card pt-4"
         labelClassName="text-sm"
         descriptionClassName="text-muted-foreground"
       />
