@@ -8,7 +8,7 @@ import type { TeamDailyScheduleDto } from "@rondevu/features/voice-confirmation/
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { triggerHaptic } from "@rondevu/ui/components/fluid";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   type ConfirmationActionHandlers,
   ConfirmationActionMenu,
@@ -16,15 +16,12 @@ import {
 } from "./confirmation-actions";
 import { ConfirmationBadge, deriveConfirmationStatus } from "./confirmation-badge";
 import { fmtClock } from "./primitives";
-import { StaffCalendarToolbar } from "./staff-calendar/StaffCalendarToolbar";
 import { StaffMobileAgenda } from "./staff-calendar/StaffMobileAgenda";
 import { StaffTimelineGrid, type StaffTimelineGridHandle } from "./staff-calendar/StaffTimelineGrid";
 import { TeamBookingInspectorContent } from "./staff-calendar/TeamBookingInspector";
 import {
   type CalendarDensity,
   type ConfirmationFilter,
-  DENSITY_HOUR_HEIGHT,
-  DENSITY_STORAGE_KEY,
   type EmptySlotSelection,
   formatCalledTime,
   getInitials,
@@ -127,17 +124,6 @@ export function ConfirmationFilterStrip({
   );
 }
 
-function readStoredDensity(): CalendarDensity {
-  if (typeof window === "undefined") return "comfortable";
-  try {
-    const raw = window.localStorage.getItem(DENSITY_STORAGE_KEY);
-    if (raw === "compact" || raw === "comfortable" || raw === "spacious") return raw;
-  } catch {
-    // ignore storage errors
-  }
-  return "comfortable";
-}
-
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName.toLowerCase();
@@ -152,6 +138,10 @@ export function TeamDaySchedule({
   onModeChange,
   filter,
   onFilterChange,
+  density,
+  focusedStaffUserId,
+  onToggleFocusStaff,
+  hiddenStaffIds,
   selectedBookingId,
   onSelectBooking,
   onSelectEmptySlot,
@@ -169,10 +159,6 @@ export function TeamDaySchedule({
   const prevDateKeyRef = useRef<string>(dateKey);
   const pendingScrollToNowRef = useRef(false);
   const [dateDirection, setDateDirection] = useState<1 | -1>(1);
-  const [density, setDensity] = useState<CalendarDensity>("comfortable");
-  const [focusedStaffUserId, setFocusedStaffUserId] = useState<number | null>(null);
-  const [hiddenStaffIds, setHiddenStaffIds] = useState<number[]>([]);
-  const [nowOutOfView, setNowOutOfView] = useState(false);
 
   useEffect(() => {
     if (dateKey !== prevDateKeyRef.current) {
@@ -187,19 +173,6 @@ export function TeamDaySchedule({
       requestAnimationFrame(() => gridRef.current?.scrollToNow());
     }
   }, [isToday, schedule.dateKey]);
-
-  useEffect(() => {
-    setDensity(readStoredDensity());
-  }, []);
-
-  const handleDensityChange = useCallback((next: CalendarDensity) => {
-    setDensity(next);
-    try {
-      window.localStorage.setItem(DENSITY_STORAGE_KEY, next);
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
 
   const counts = useMemo(() => computeConfirmationCounts(schedule), [schedule]);
 
@@ -249,24 +222,6 @@ export function TeamDaySchedule({
     return filtered.length > 0 ? filtered : schedule.staff;
   }, [focusedStaff, hiddenStaffIds, schedule.staff]);
 
-  const handleToggleStaffVisibility = useCallback(
-    (userId: number) => {
-      setHiddenStaffIds((prev) => {
-        if (prev.includes(userId)) {
-          return prev.filter((id) => id !== userId);
-        }
-        // Keep at least one staff column visible
-        if (schedule.staff.length - prev.length <= 1) return prev;
-        return [...prev, userId];
-      });
-    },
-    [schedule.staff.length]
-  );
-
-  const handleToggleFocusStaff = useCallback((userId: number) => {
-    setFocusedStaffUserId((prev) => (prev === userId ? null : userId));
-  }, []);
-
   // Desktop keyboard shortcuts (when focus is outside inputs/dialogs)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -308,7 +263,7 @@ export function TeamDaySchedule({
           onSelectBooking(null);
         } else if (focusedStaffUserId !== null) {
           e.preventDefault();
-          setFocusedStaffUserId(null);
+          onToggleFocusStaff(focusedStaffUserId);
         }
       }
     };
@@ -323,70 +278,37 @@ export function TeamDaySchedule({
     onModeChange,
     onOpenManualBooking,
     onSelectBooking,
+    onToggleFocusStaff,
     selectedBookingId,
     todayDateKey,
   ]);
 
-  const hourHeightPx = DENSITY_HOUR_HEIGHT[density];
-
   return (
     <div
       data-testid="team-day-schedule"
-      className="surface-card flex flex-col overflow-hidden rounded-xl">
-      {/* Desktop/Tablet Single-Row Operational Toolbar */}
-      <StaffCalendarToolbar
-        dateKey={dateKey}
-        todayDateKey={todayDateKey}
-        isToday={isToday}
-        onDateChange={onDateChange}
-        filter={filter}
-        onFilterChange={onFilterChange}
-        counts={counts}
-        mode={mode}
-        onModeChange={onModeChange}
-        density={density}
-        onDensityChange={handleDensityChange}
-        staff={schedule.staff}
-        hiddenStaffIds={hiddenStaffIds}
-        onToggleStaffVisibility={handleToggleStaffVisibility}
-        onShowAllStaff={() => setHiddenStaffIds([])}
-        focusedStaff={focusedStaff}
-        onClearFocus={() => setFocusedStaffUserId(null)}
-        showJumpNow={nowOutOfView}
-        onJumpNow={() => gridRef.current?.scrollToNow()}
-      />
-
+      className="surface-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[var(--hairline)]">
       {/* Subtle single-staff hint */}
       {schedule.staff.length <= 1 && (
-        <div className="flex items-center justify-between gap-2 border-[var(--hairline)] border-b bg-muted/20 px-3 py-1.5 text-muted-foreground text-xs">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-[var(--hairline)] border-b bg-card px-3 py-1 text-muted-foreground text-xs">
           <span>{t("dash_staff_empty_hint")}</span>
-          <Button size="xs" variant="ghost" render={<Link href="/ekip" />} className="shrink-0">
+          <Button size="xs" variant="ghost" render={<Link href="/ekip" />} className="h-6 shrink-0">
             {t("team")}
             <ArrowUpRightIcon className="size-3" />
           </Button>
         </div>
       )}
 
-      {/* Subtle Empty Day Hint (never hides columns!) */}
-      {mode === "schedule" && allEntries.length === 0 && (
-        <div
-          data-testid="empty-day-hint"
-          className="hidden items-center justify-between gap-2 border-[var(--hairline)] border-b bg-muted/15 px-3 py-1.5 text-muted-foreground text-xs md:flex">
-          <span>{t("dash_cal_empty_day_hint")}</span>
-        </div>
-      )}
-
       {/* Subtle Empty Filter Hint in Schedule Mode */}
       {mode === "schedule" && allEntries.length > 0 && filteredEntries.length === 0 && (
-        <div className="hidden items-center justify-between gap-2 border-[var(--hairline)] border-b bg-muted/20 px-3 py-1.5 text-muted-foreground text-xs md:flex">
+        <div className="hidden shrink-0 items-center justify-between gap-2 border-[var(--hairline)] border-b bg-card px-3 py-1 text-muted-foreground text-xs md:flex">
           <span>{t("dash_filter_empty")}</span>
-          <Button size="xs" variant="outline" onClick={() => onFilterChange("all")}>
+          <Button size="xs" variant="outline" className="h-6" onClick={() => onFilterChange("all")}>
             {t("dash_filter_clear")}
           </Button>
         </div>
       )}
 
-      {/* Mobile (<768px): Gap-Aware Time Agenda (works for both schedule and list modes) */}
+      {/* Mobile (<768px): Gap-Aware Time Agenda */}
       <StaffMobileAgenda
         schedule={schedule}
         allEntries={allEntries}
@@ -411,7 +333,7 @@ export function TeamDaySchedule({
 
       {/* Desktop/Tablet (>=768px): Schedule Grid OR Confirmation List Table */}
       {mode === "list" ? (
-        <div className="hidden w-full overflow-x-auto md:block">
+        <div className="hidden min-h-0 w-full flex-1 overflow-auto overscroll-contain md:block">
           {filteredEntries.length === 0 ? (
             <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 px-4 py-10 text-center">
               <p className="type-footnote text-muted-foreground">
@@ -449,7 +371,7 @@ export function TeamDaySchedule({
                       onClick={() => onSelectBooking(isSelected ? null : entry)}
                       className={cn(
                         "cursor-pointer transition-colors",
-                        isSelected ? "bg-accent/70" : "hover:bg-muted/35"
+                        isSelected ? "bg-secondary" : "hover:bg-[var(--surface-elevated)]"
                       )}>
                       <TableCell className="tnum w-[72px] font-mono text-foreground text-xs">
                         {fmtClock(booking.startMinute)}
@@ -479,7 +401,7 @@ export function TeamDaySchedule({
                             {booking.serviceTitle}
                           </p>
                           <div className="mt-0.5 flex items-center gap-1.5">
-                            <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border bg-muted font-medium text-[9px] text-foreground">
+                            <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-secondary font-medium text-[9px] text-foreground">
                               {getInitials(staff.name)}
                             </span>
                             <span className="truncate text-[11.5px] text-muted-foreground">{staff.name}</span>
@@ -518,18 +440,17 @@ export function TeamDaySchedule({
           schedule={schedule}
           visibleStaff={visibleStaff}
           filter={filter}
+          density={density}
           selectedBookingId={selectedBookingId}
           onSelectBooking={onSelectBooking}
           onSelectEmptySlot={onSelectEmptySlot}
           handlers={handlers}
           startHour={startHour}
           endHour={endHour}
-          hourHeightPx={hourHeightPx}
           nowMinute={nowMinute}
           isToday={isToday}
           focusedStaffUserId={focusedStaffUserId}
-          onToggleFocusStaff={handleToggleFocusStaff}
-          onNowVisibilityChange={setNowOutOfView}
+          onToggleFocusStaff={onToggleFocusStaff}
           dateDirection={dateDirection}
         />
       )}

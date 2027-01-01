@@ -63,7 +63,7 @@ export function TeamBookingInspectorContent({
   }, [booking.bookingId]);
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-3.5">
       {/* 1. Single-glance Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -89,7 +89,7 @@ export function TeamBookingInspectorContent({
       </div>
 
       {/* 2. Customer & Contact Block */}
-      <div className="grid gap-2.5 rounded-xl border border-border/65 bg-muted/25 p-3.5">
+      <div className="grid gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
         <div className="min-w-0">
           <p
             className={cn(
@@ -101,13 +101,13 @@ export function TeamBookingInspectorContent({
           <p className="type-footnote truncate text-muted-foreground">{booking.serviceTitle}</p>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-border/60 border-t pt-2.5 text-xs">
+        <div className="flex items-center justify-between gap-2 border-[var(--hairline)] border-t pt-2 text-xs">
           <span className="text-muted-foreground">{t("dash_col_staff")}</span>
           <span className="truncate font-medium text-foreground">{staff.name}</span>
         </div>
 
         {booking.customerPhone && (
-          <div className="flex items-center justify-between gap-2 border-border/60 border-t pt-2.5 text-xs">
+          <div className="flex items-center justify-between gap-2 border-[var(--hairline)] border-t pt-2 text-xs">
             <span className="tnum truncate font-mono text-foreground">{booking.customerPhone}</span>
             <div className="flex shrink-0 items-center gap-1.5">
               <button
@@ -125,7 +125,7 @@ export function TeamBookingInspectorContent({
                     showToast(t("something_went_wrong"), "error");
                   }
                 }}
-                className="tactile inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground max-lg:min-h-[40px] max-lg:min-w-[40px]">
+                className="tactile inline-flex min-h-[30px] min-w-[30px] items-center justify-center rounded-lg border border-[var(--border)] bg-card text-muted-foreground transition-colors hover:border-[var(--border-strong)] hover:text-foreground max-lg:min-h-[40px] max-lg:min-w-[40px]">
                 {phoneCopied ? (
                   <CheckIcon className="size-3.5 text-emerald-500" />
                 ) : (
@@ -136,7 +136,7 @@ export function TeamBookingInspectorContent({
                 href={`tel:${booking.customerPhone}`}
                 aria-label={t("phone")}
                 title={t("phone")}
-                className="tactile inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground max-lg:min-h-[40px] max-lg:min-w-[40px]">
+                className="tactile inline-flex min-h-[30px] min-w-[30px] items-center justify-center rounded-lg border border-[var(--border)] bg-card text-muted-foreground transition-colors hover:border-[var(--border-strong)] hover:text-foreground max-lg:min-h-[40px] max-lg:min-w-[40px]">
                 <PhoneIcon className="size-3.5" />
               </a>
               {waHref && (
@@ -146,7 +146,7 @@ export function TeamBookingInspectorContent({
                   rel="noreferrer"
                   aria-label="WhatsApp"
                   title="WhatsApp"
-                  className="tactile inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground max-lg:min-h-[40px] max-lg:min-w-[40px]">
+                  className="tactile inline-flex min-h-[30px] min-w-[30px] items-center justify-center rounded-lg border border-[var(--border)] bg-card text-muted-foreground transition-colors hover:border-[var(--border-strong)] hover:text-foreground max-lg:min-h-[40px] max-lg:min-w-[40px]">
                   <MessageCircleIcon className="size-3.5" />
                 </a>
               )}
@@ -155,9 +155,9 @@ export function TeamBookingInspectorContent({
         )}
       </div>
 
-      {/* 3. Voice Call History (when available) */}
+      {/* 3. Voice Call History */}
       {booking.voiceCall && (
-        <div className="grid gap-1 rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5 text-xs">
+        <div className="grid gap-1 rounded-xl border border-[var(--hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-xs">
           <div className="flex items-center justify-between gap-2 text-muted-foreground">
             <span>
               {calledTime ? t("confirm_called_at", { time: calledTime }) : t("confirm_status_called")}
@@ -182,7 +182,7 @@ export function TeamBookingInspectorContent({
             type="button"
             disabled={handlers.isMutating}
             onClick={() => handlers.onConfirm(booking)}
-            className="tactile h-10 w-full justify-center">
+            className="tactile h-9 w-full justify-center">
             <CheckIcon className="size-4" />
             {t("confirm_action_approve")}
           </Button>
@@ -229,7 +229,7 @@ export function TeamBookingInspectorContent({
         )}
 
         {canCancel && (
-          <div className="mt-1 border-border/60 border-t pt-2.5">
+          <div className="mt-1 border-[var(--hairline)] border-t pt-2">
             <Button
               type="button"
               size="sm"
@@ -252,14 +252,17 @@ interface TeamBookingInspectorDrawerProps {
   timeZone: string;
   handlers: ConfirmationActionHandlers;
   onClose: () => void;
+  /** When true (5+ staff), floats as a .material-thick overlay on the right edge so columns don't jump. */
+  overlay?: boolean;
 }
 
-/** Desktop scrim-free 368px parallel drawer (opens only when a booking is selected). */
+/** Desktop scrim-free 340px parallel drawer (opens only when a booking is selected). */
 export function TeamBookingInspectorDrawer({
   entry,
   timeZone,
   handlers,
   onClose,
+  overlay = false,
 }: TeamBookingInspectorDrawerProps) {
   const { reducedMotion } = useAccessibilityPrefs();
 
@@ -269,12 +272,21 @@ export function TeamBookingInspectorDrawer({
         <m.aside
           key="team-booking-inspector-drawer"
           data-testid="team-booking-inspector"
-          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 24, width: 0 }}
-          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, x: 0, width: 368 }}
-          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 24, width: 0 }}
+          initial={
+            reducedMotion ? { opacity: 0 } : overlay ? { opacity: 0, x: 24 } : { opacity: 0, x: 24, width: 0 }
+          }
+          animate={
+            reducedMotion ? { opacity: 1 } : overlay ? { opacity: 1, x: 0 } : { opacity: 1, x: 0, width: 340 }
+          }
+          exit={
+            reducedMotion ? { opacity: 0 } : overlay ? { opacity: 0, x: 24 } : { opacity: 0, x: 24, width: 0 }
+          }
           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.drawer}
-          className="material-thick hidden shrink-0 overflow-hidden rounded-xl border border-border shadow-sm lg:flex lg:flex-col">
-          <div className="w-[368px] p-4">
+          className={cn(
+            "material-thick hidden h-full shrink-0 overflow-hidden rounded-xl border border-[var(--border-strong)] shadow-md lg:flex lg:flex-col",
+            overlay && "absolute top-0 right-0 bottom-0 z-40 w-[340px]"
+          )}>
+          <div className="h-full w-[340px] overflow-y-auto overscroll-contain p-3.5">
             <AnimatePresence mode="wait">
               <m.div
                 key={entry.booking.bookingId}

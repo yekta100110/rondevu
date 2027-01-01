@@ -3,13 +3,17 @@ import type { TeamDailyScheduleBookingDto } from "@rondevu/features/voice-confir
 import { describe, expect, it } from "vitest";
 import {
   computeBlockHeightPx,
+  computeFitHourHeight,
   computeVisualEndMinute,
-  DENSITY_HOUR_HEIGHT,
   findNextOpenMinute,
   formatFreeHoursShort,
+  getCardTier,
   getInitials,
+  getMinBlockHeightPx,
+  MIN_FIT_HOUR_PX,
   shiftDateKey,
   toWhatsAppDigits,
+  ZOOM_HOUR_HEIGHT_PX,
 } from "./types";
 
 function makeBooking(
@@ -53,9 +57,7 @@ describe("staff-calendar helpers", () => {
       makeBooking(10 * 60 + 45, 30, "CANCELLED"), // cancelled -> available
       makeBooking(11 * 60 + 15, 30, "PENDING"), // 11:15–11:45
     ];
-    // At 10:05 today -> candidate starts at 10:15, overlaps 10:00-10:45 -> picks 10:45
     expect(findNextOpenMinute(bookings, 9, 18, true, 10 * 60 + 5)).toBe(10 * 60 + 45);
-    // Non-today starts at startHour (09:00)
     expect(findNextOpenMinute(bookings, 9, 18, false, 14 * 60)).toBe(9 * 60);
   });
 
@@ -66,28 +68,54 @@ describe("staff-calendar helpers", () => {
     expect(getInitials("Zeynep")).toBe("ZE");
   });
 
-  it("prevents vertical pixel overlap for back-to-back 15-min bookings across all densities", () => {
+  it("computes dynamic fit hour heights for 1440x900 and 1366x768 without exceeding MIN_FIT_HOUR_PX floor", () => {
+    // 1440x900 individual: 758px track / 13 hours (08:00-21:00) = ~58.3px/h
+    expect(computeFitHourHeight(758, 13)).toBeCloseTo(58.31, 1);
+    // 1366x768 team: 590px track / 13 hours = ~45.38px/h
+    expect(computeFitHourHeight(590, 13)).toBeCloseTo(45.38, 1);
+    // Extreme 20-hour day in small container clamps at MIN_FIT_HOUR_PX (36px)
+    expect(computeFitHourHeight(400, 20)).toBe(MIN_FIT_HOUR_PX);
+  });
+
+  it("classifies 4 adaptive card tiers cleanly", () => {
+    expect(getCardTier(20)).toBe("T0");
+    expect(getCardTier(25)).toBe("T0");
+    expect(getCardTier(26)).toBe("T1");
+    expect(getCardTier(39)).toBe("T1");
+    expect(getCardTier(40)).toBe("T2");
+    expect(getCardTier(61)).toBe("T2");
+    expect(getCardTier(62)).toBe("T3");
+  });
+
+  it("prevents vertical pixel overlap for back-to-back 15-min bookings across fit and zoom heights", () => {
     const bookings = [
       makeBooking(10 * 60, 15, "ACCEPTED"), // 10:00–10:15
       makeBooking(10 * 60 + 15, 15, "ACCEPTED"), // 10:15–10:30
       makeBooking(10 * 60 + 30, 15, "ACCEPTED"), // 10:30–10:45
     ];
 
-    for (const hourHeightPx of Object.values(DENSITY_HOUR_HEIGHT)) {
+    const scenarios: Array<{ hourHeightPx: number; minHeightPx: number }> = [
+      { hourHeightPx: MIN_FIT_HOUR_PX, minHeightPx: getMinBlockHeightPx("fit") },
+      { hourHeightPx: 45.4, minHeightPx: getMinBlockHeightPx("fit") },
+      { hourHeightPx: 58.3, minHeightPx: getMinBlockHeightPx("fit") },
+      { hourHeightPx: ZOOM_HOUR_HEIGHT_PX, minHeightPx: getMinBlockHeightPx("zoom") },
+    ];
+
+    for (const { hourHeightPx, minHeightPx } of scenarios) {
       const laned = assignLanes(
         bookings.map((b) => ({
           booking: b,
           start: b.startMinute,
-          end: computeVisualEndMinute(b.startMinute, b.durationMinutes, hourHeightPx),
+          end: computeVisualEndMinute(b.startMinute, b.durationMinutes, hourHeightPx, minHeightPx),
         }))
       );
 
-      // Any two blocks placed in the same lane must have zero pixel overlap
       for (let i = 0; i < laned.length; i += 1) {
         for (let j = i + 1; j < laned.length; j += 1) {
           if (laned[i].lane !== laned[j].lane) continue;
           const topA = (laned[i].booking.startMinute / 60) * hourHeightPx + 1;
-          const bottomA = topA + computeBlockHeightPx(laned[i].booking.durationMinutes, hourHeightPx);
+          const bottomA =
+            topA + computeBlockHeightPx(laned[i].booking.durationMinutes, hourHeightPx, minHeightPx);
           const topB = (laned[j].booking.startMinute / 60) * hourHeightPx + 1;
           expect(bottomA).toBeLessThanOrEqual(topB);
         }
@@ -95,20 +123,23 @@ describe("staff-calendar helpers", () => {
     }
   });
 
-  it("keeps consecutive 30-min bookings in a single lane at standard density", () => {
-    const hourHeightPx = DENSITY_HOUR_HEIGHT.comfortable; // 76px/h -> 30m = 38px >= 30px
-    const bookings = [
-      makeBooking(10 * 60, 30, "ACCEPTED"), // 10:00–10:30
-      makeBooking(10 * 60 + 30, 30, "ACCEPTED"), // 10:30–11:00
+  it("keeps consecutive 30-min bookings in a single lane at fit 1366x768 (11h) and zoom density", () => {
+    const scenarios = [
+      { hourHeightPx: 53.6, minHeightPx: getMinBlockHeightPx("fit") }, // 30m = 26.8px >= 22px
+      { hourHeightPx: ZOOM_HOUR_HEIGHT_PX, minHeightPx: getMinBlockHeightPx("zoom") }, // 30m = 36px >= 30px
     ];
-    const laned = assignLanes(
-      bookings.map((b) => ({
-        booking: b,
-        start: b.startMinute,
-        end: computeVisualEndMinute(b.startMinute, b.durationMinutes, hourHeightPx),
-      }))
-    );
-    expect(laned[0].lanes).toBe(1);
-    expect(laned[1].lanes).toBe(1);
+
+    for (const { hourHeightPx, minHeightPx } of scenarios) {
+      const bookings = [makeBooking(10 * 60, 30, "ACCEPTED"), makeBooking(10 * 60 + 30, 30, "ACCEPTED")];
+      const laned = assignLanes(
+        bookings.map((b) => ({
+          booking: b,
+          start: b.startMinute,
+          end: computeVisualEndMinute(b.startMinute, b.durationMinutes, hourHeightPx, minHeightPx),
+        }))
+      );
+      expect(laned[0].lanes).toBe(1);
+      expect(laned[1].lanes).toBe(1);
+    }
   });
 });

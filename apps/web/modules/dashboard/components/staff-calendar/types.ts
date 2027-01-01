@@ -8,15 +8,65 @@ import type { ConfirmationDisplayStatus } from "../confirmation-badge";
 
 export type ConfirmationFilter = "all" | ConfirmationDisplayStatus;
 
-export type CalendarDensity = "compact" | "comfortable" | "spacious";
+export type CalendarDensity = "fit" | "zoom";
 
-export const DENSITY_STORAGE_KEY = "rondevu:staff-cal-density";
+export const DENSITY_STORAGE_KEY = "rondevu:staff-cal-density-v2";
+
+export const MIN_FIT_HOUR_PX = 36;
+export const ZOOM_HOUR_HEIGHT_PX = 72;
 
 export const DENSITY_HOUR_HEIGHT: Record<CalendarDensity, number> = {
-  compact: 56,
-  comfortable: 76,
-  spacious: 104,
+  fit: MIN_FIT_HOUR_PX,
+  zoom: ZOOM_HOUR_HEIGHT_PX,
 };
+
+export const MIN_BOOKING_BLOCK_HEIGHT_FIT_PX = 20;
+export const MIN_BOOKING_BLOCK_HEIGHT_ZOOM_PX = 28;
+export const MIN_BOOKING_BLOCK_HEIGHT_PX = MIN_BOOKING_BLOCK_HEIGHT_FIT_PX;
+export const BOOKING_BLOCK_GAP_PX = 2;
+
+export type CardTier = "T0" | "T1" | "T2" | "T3";
+
+export function getCardTier(heightPx: number): CardTier {
+  if (heightPx < 26) return "T0";
+  if (heightPx < 40) return "T1";
+  if (heightPx < 62) return "T2";
+  return "T3";
+}
+
+export function getMinBlockHeightPx(density: CalendarDensity): number {
+  return density === "fit" ? MIN_BOOKING_BLOCK_HEIGHT_FIT_PX : MIN_BOOKING_BLOCK_HEIGHT_ZOOM_PX;
+}
+
+export function computeFitHourHeight(
+  availableHeightPx: number,
+  totalHours: number,
+  verticalPadPx = 0
+): number {
+  const safeHours = Math.max(1, totalHours);
+  const netHeight = Math.max(0, availableHeightPx - verticalPadPx);
+  return Math.max(MIN_FIT_HOUR_PX, netHeight / safeHours);
+}
+
+export function readStoredDensity(): CalendarDensity {
+  if (typeof window === "undefined") return "fit";
+  try {
+    const raw = window.localStorage.getItem(DENSITY_STORAGE_KEY);
+    if (raw === "fit" || raw === "zoom") return raw;
+  } catch {
+    // ignore storage errors
+  }
+  return "fit";
+}
+
+export function writeStoredDensity(next: CalendarDensity): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(DENSITY_STORAGE_KEY, next);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export interface TeamBookingWithStaff {
   booking: TeamDailyScheduleBookingDto;
@@ -43,6 +93,10 @@ export interface TeamDayScheduleProps {
   onModeChange: (next: "schedule" | "list") => void;
   filter: ConfirmationFilter;
   onFilterChange: (next: ConfirmationFilter) => void;
+  density: CalendarDensity;
+  focusedStaffUserId: number | null;
+  onToggleFocusStaff: (userId: number) => void;
+  hiddenStaffIds: number[];
   selectedBookingId: number | null;
   onSelectBooking: (entry: TeamBookingWithStaff | null) => void;
   onSelectEmptySlot: (slot: EmptySlotSelection) => void;
@@ -140,29 +194,31 @@ export function findNextOpenMinute(
   return Math.min(Math.max(windowStart, candidateStart), Math.max(windowStart, windowEnd - 30));
 }
 
-export const MIN_BOOKING_BLOCK_HEIGHT_PX = 28;
-export const BOOKING_BLOCK_GAP_PX = 2;
-
-export function computeBlockHeightPx(durationMinutes: number, hourHeightPx: number): number {
+export function computeBlockHeightPx(
+  durationMinutes: number,
+  hourHeightPx: number,
+  minHeightPx = MIN_BOOKING_BLOCK_HEIGHT_PX
+): number {
   const rawHeightPx = (Math.max(15, durationMinutes) / 60) * hourHeightPx;
-  return Math.max(MIN_BOOKING_BLOCK_HEIGHT_PX, rawHeightPx - BOOKING_BLOCK_GAP_PX);
+  return Math.max(minHeightPx, rawHeightPx - BOOKING_BLOCK_GAP_PX);
 }
 
 /**
  * Computes the visual end minute used by lane assignment so short bookings clamped to
- * MIN_BOOKING_BLOCK_HEIGHT_PX never overlap consecutive bookings in the same lane.
+ * minHeightPx never overlap consecutive bookings in the same lane.
  */
 export function computeVisualEndMinute(
   startMinute: number,
   durationMinutes: number,
-  hourHeightPx: number
+  hourHeightPx: number,
+  minHeightPx = MIN_BOOKING_BLOCK_HEIGHT_PX
 ): number {
   const safeDuration = Math.max(15, durationMinutes);
   const actualEnd = startMinute + safeDuration;
   const rawHeightPx = (safeDuration / 60) * hourHeightPx;
-  if (rawHeightPx - BOOKING_BLOCK_GAP_PX >= MIN_BOOKING_BLOCK_HEIGHT_PX) {
+  if (rawHeightPx - BOOKING_BLOCK_GAP_PX >= minHeightPx) {
     return actualEnd;
   }
-  const visualMinutes = Math.ceil(((MIN_BOOKING_BLOCK_HEIGHT_PX + BOOKING_BLOCK_GAP_PX) / hourHeightPx) * 60);
+  const visualMinutes = Math.ceil(((minHeightPx + BOOKING_BLOCK_GAP_PX) / hourHeightPx) * 60);
   return Math.max(actualEnd, startMinute + visualMinutes);
 }
