@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@coss/ui/components/badge";
+import { Switch } from "@coss/ui/components/switch";
 import { CheckIcon, ShieldCheckIcon } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
 import {
@@ -154,7 +154,7 @@ export function StaffPermissionsEditor({
   return (
     <div className="grid gap-4">
       <div className="grid gap-2">
-        <span className="font-medium text-foreground text-sm">{t("team_role_label")}</span>
+        <span className="type-callout font-medium text-foreground">{t("team_role_label")}</span>
         <div
           className="grid gap-2"
           role="radiogroup"
@@ -172,11 +172,13 @@ export function StaffPermissionsEditor({
                 data-testid={`staff-role-option-${r.toLowerCase()}`}
                 onClick={() => handleRoleSelect(r)}
                 className={cn(
-                  "tactile relative grid gap-0.5 rounded-lg border p-3 pr-9 text-left transition-colors disabled:opacity-50",
-                  active ? "border-foreground bg-accent/30" : "hover:border-foreground/30"
+                  "surface-interactive tactile relative grid gap-0.5 rounded-xl border p-3 pr-9 text-left transition-colors disabled:opacity-50",
+                  active
+                    ? "border-foreground bg-[var(--surface-elevated)]"
+                    : "border-[var(--border)] hover:border-[var(--border-strong)]"
                 )}>
-                <span className="font-medium text-xs text-foreground">{roleMeta[r].title}</span>
-                <span className="text-muted-foreground text-[11px] leading-relaxed">{roleMeta[r].desc}</span>
+                <span className="type-caption font-medium text-foreground">{roleMeta[r].title}</span>
+                <span className="type-micro text-muted-foreground leading-relaxed">{roleMeta[r].desc}</span>
                 {active && (
                   <span className="absolute top-3 right-3 grid size-4 place-items-center rounded-full bg-foreground text-background">
                     <CheckIcon className="size-3" />
@@ -188,51 +190,42 @@ export function StaffPermissionsEditor({
         </div>
       </div>
 
-      <div className="grid gap-2.5 rounded-xl border border-border/70 bg-muted/20 p-3.5">
+      <div className="grid gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <ShieldCheckIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-            <span className="font-medium text-foreground text-xs">{t("team_permissions_title")}</span>
+            <span className="type-caption font-medium text-foreground">{t("team_permissions_title")}</span>
           </div>
           {overrideCount > 0 && (
-            <Badge variant="outline" size="sm" className="font-mono font-normal text-[10px]">
+            <span className="type-micro tnum text-muted-foreground">
               {t("team_permissions_custom_count", { count: overrideCount })}
-            </Badge>
+            </span>
           )}
         </div>
-        <p className="text-muted-foreground text-[11px] leading-relaxed">{t("team_permissions_desc")}</p>
+        <p className="type-micro text-muted-foreground leading-relaxed">{t("team_permissions_desc")}</p>
 
-        <div className="grid gap-1.5 pt-1" data-testid="staff-permissions-list">
+        <div
+          className="divide-y divide-[var(--hairline)] border-t border-[var(--hairline)] pt-1"
+          data-testid="staff-permissions-list">
           {PERMISSION_ITEMS.map((item) => {
             const checked = resolved[item.key];
+            const label = t(item.labelKey);
             return (
-              <button
+              <div
                 key={item.key}
-                type="button"
-                role="switch"
-                aria-checked={checked}
-                disabled={disabled}
-                data-testid={`perm-toggle-${item.key}`}
-                onClick={() => handleTogglePermission(item.key)}
-                className="flex w-full items-center justify-between gap-3 rounded-lg border border-transparent px-2.5 py-2 text-left transition-colors hover:border-border/60 hover:bg-card/80 disabled:opacity-50">
-                <span className="grid min-w-0 gap-0.5">
-                  <span className="font-medium text-xs text-foreground">{t(item.labelKey)}</span>
-                  <span className="text-[11px] text-muted-foreground leading-snug">{t(item.descKey)}</span>
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors",
-                    checked ? "bg-foreground" : "bg-foreground/15 dark:bg-white/15"
-                  )}>
-                  <span
-                    className={cn(
-                      "inline-block size-3.5 rounded-full bg-background transition-transform",
-                      checked ? "translate-x-[18px]" : "translate-x-[3px]"
-                    )}
-                  />
-                </span>
-              </button>
+                className="flex min-h-11 items-center justify-between gap-3 py-2.5">
+                <div className="grid min-w-0 gap-0.5">
+                  <span className="type-caption font-medium text-foreground">{label}</span>
+                  <span className="type-micro text-muted-foreground leading-snug">{t(item.descKey)}</span>
+                </div>
+                <Switch
+                  checked={checked}
+                  disabled={disabled}
+                  aria-label={label}
+                  data-testid={`perm-toggle-${item.key}`}
+                  onCheckedChange={() => handleTogglePermission(item.key)}
+                />
+              </div>
             );
           })}
         </div>

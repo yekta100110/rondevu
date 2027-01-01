@@ -101,6 +101,9 @@ export function FluidSheet({
   const panelRef = React.useRef<HTMLDivElement>(null);
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const animRef = React.useRef<ReturnType<typeof animate> | null>(null);
+  const animGenRef = React.useRef(0);
+  const openRef = React.useRef(open);
+  openRef.current = open;
   const dragRef = React.useRef<{
     pointerId: number;
     startClient: number;
@@ -141,14 +144,18 @@ export function FluidSheet({
     };
   }, [modal, stage, scrimOpacity, rendered, isHorizontalDrawer]);
 
-  React.useEffect(() => {
-    if (open) {
-      setRendered(true);
-    }
-  }, [open]);
+  const isVisible = open || rendered;
 
   React.useEffect(() => {
-    if (!rendered) return;
+    if (open && !rendered) {
+      setRendered(true);
+    }
+  }, [open, rendered]);
+
+  React.useEffect(() => {
+    if (!isVisible) return;
+    let cancelled = false;
+    const gen = ++animGenRef.current;
     const el = panelRef.current;
     const dim = el
       ? isBottom
@@ -161,19 +168,27 @@ export function FluidSheet({
 
     animRef.current?.stop();
 
+    const finishClose = () => {
+      if (cancelled || animGenRef.current !== gen || openRef.current) return;
+      setRendered(false);
+      stage?.setDepth(0);
+    };
+
     if (reducedMotion) {
       offset.set(0);
       const ctrl = animate(opacity, open ? 1 : 0, {
         ...REDUCED_TRANSITION,
         onComplete: () => {
           if (!open) {
-            setRendered(false);
-            stage?.setDepth(0);
+            finishClose();
           }
         },
       });
       animRef.current = ctrl;
-      return;
+      return () => {
+        cancelled = true;
+        ctrl.stop();
+      };
     }
 
     if (open) {
@@ -196,21 +211,20 @@ export function FluidSheet({
       animRef.current = animate(offset, dim, {
         duration: 0.2,
         ease: DRAWER_EASE,
-        onComplete: () => {
-          setRendered(false);
-          stage?.setDepth(0);
-        },
+        onComplete: finishClose,
       });
     } else {
       animRef.current = animate(offset, dim + 24, {
         ...SPRINGS.default,
-        onComplete: () => {
-          setRendered(false);
-          stage?.setDepth(0);
-        },
+        onComplete: finishClose,
       });
     }
-  }, [open, rendered, isBottom, isHorizontalDrawer, reducedMotion, offset, opacity, stage]);
+
+    return () => {
+      cancelled = true;
+      animRef.current?.stop();
+    };
+  }, [open, isVisible, isBottom, isHorizontalDrawer, reducedMotion, offset, opacity, stage]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -316,6 +330,13 @@ export function FluidSheet({
 
     if (snap >= d.dimension * 0.5 && releaseVelocity > -120) {
       triggerHaptic("light");
+      const gen = ++animGenRef.current;
+      const finishDragClose = () => {
+        if (animGenRef.current !== gen) return;
+        setRendered(false);
+        stage?.setDepth(0);
+        onOpenChange(false);
+      };
       animRef.current = animate(
         offset,
         isHorizontalDrawer ? d.dimension : d.dimension + 24,
@@ -323,20 +344,12 @@ export function FluidSheet({
           ? {
               ...SPRINGS.drawer,
               velocity: releaseVelocity,
-              onComplete: () => {
-                setRendered(false);
-                stage?.setDepth(0);
-                onOpenChange(false);
-              },
+              onComplete: finishDragClose,
             }
           : {
               ...SPRINGS.momentum,
               velocity: releaseVelocity,
-              onComplete: () => {
-                setRendered(false);
-                stage?.setDepth(0);
-                onOpenChange(false);
-              },
+              onComplete: finishDragClose,
             }
       );
     } else {
@@ -348,7 +361,7 @@ export function FluidSheet({
     }
   };
 
-  if (!mounted || !rendered) return null;
+  if (!mounted || !isVisible) return null;
 
   const titleLabel = typeof title === "string" ? title : undefined;
 
@@ -364,7 +377,7 @@ export function FluidSheet({
           : isLeft
             ? "items-stretch justify-start"
             : "items-stretch justify-end",
-        !modal && "pointer-events-none"
+        (!modal || !open) && "pointer-events-none"
       )}
       role="dialog"
       aria-modal={modal}
@@ -375,7 +388,7 @@ export function FluidSheet({
           data-testid="fluid-sheet-scrim"
           style={{ opacity: scrimOpacity, willChange: dragging ? "opacity" : undefined }}
           onClick={() => onOpenChange(false)}
-          className="fixed inset-0 bg-[var(--scrim)]"
+          className={classNames("fixed inset-0 bg-[var(--scrim)]", !open && "pointer-events-none")}
         />
       )}
 
@@ -394,7 +407,8 @@ export function FluidSheet({
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
         className={classNames(
-          "material-thick pointer-events-auto relative z-10 flex flex-col border-default",
+          "material-thick relative z-10 flex flex-col border-default",
+          open ? "pointer-events-auto" : "pointer-events-none",
           isBottom
             ? "max-h-[90svh] w-full max-w-xl rounded-t-[1.75rem] border-x border-t"
             : isLeft

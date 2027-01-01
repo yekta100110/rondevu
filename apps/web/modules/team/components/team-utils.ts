@@ -1,3 +1,4 @@
+import type { WorkingHours } from "@rondevu/features/teams/lib/workingHours";
 import { WEBAPP_URL } from "@rondevu/lib/constants";
 
 const DISPLAY_HOST = WEBAPP_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -43,6 +44,71 @@ export function getInitials(name: string): string {
     .join("")
     .slice(0, 2)
     .toLocaleUpperCase("tr-TR");
+}
+
+const ORDERED_WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0] as const;
+
+const DAY_LABEL_KEYS: Record<number, string> = {
+  1: "team_day_mon",
+  2: "team_day_tue",
+  3: "team_day_wed",
+  4: "team_day_thu",
+  5: "team_day_fri",
+  6: "team_day_sat",
+  0: "team_day_sun",
+};
+
+export function formatWorkingHoursSummary(
+  hours: WorkingHours | null | undefined,
+  t: (key: string, params?: Record<string, string | number>) => string
+): string {
+  if (!hours || hours.length === 0) {
+    return t("team_hours_none");
+  }
+
+  const slotByDay = new Map<number, string>();
+  for (const range of hours) {
+    const slot = `${range.startTime}–${range.endTime}`;
+    for (const day of range.days) {
+      if (!slotByDay.has(day)) {
+        slotByDay.set(day, slot);
+      }
+    }
+  }
+
+  const openOrdered = ORDERED_WEEK_DAYS.filter((d) => slotByDay.has(d));
+  if (openOrdered.length === 0) {
+    return t("team_hours_none");
+  }
+
+  const uniqueSlots = new Set(openOrdered.map((d) => slotByDay.get(d)!));
+  if (uniqueSlots.size > 1) {
+    return t("team_hours_variable", { count: openOrdered.length });
+  }
+
+  const sharedSlot = slotByDay.get(openOrdered[0])!;
+  const indices = openOrdered.map((d) => ORDERED_WEEK_DAYS.indexOf(d));
+  const groups: number[][] = [];
+
+  for (const idx of indices) {
+    const last = groups[groups.length - 1];
+    if (last && last[last.length - 1] + 1 === idx) {
+      last.push(idx);
+    } else {
+      groups.push([idx]);
+    }
+  }
+
+  const dayText = groups
+    .map((group) => {
+      const firstLabel = t(DAY_LABEL_KEYS[ORDERED_WEEK_DAYS[group[0]]]);
+      if (group.length === 1) return firstLabel;
+      const lastLabel = t(DAY_LABEL_KEYS[ORDERED_WEEK_DAYS[group[group.length - 1]]]);
+      return group.length === 2 ? `${firstLabel}, ${lastLabel}` : `${firstLabel}–${lastLabel}`;
+    })
+    .join(", ");
+
+  return `${dayText} ${sharedSlot}`;
 }
 
 const KNOWN_ERROR_KEYS: Record<string, string> = {
