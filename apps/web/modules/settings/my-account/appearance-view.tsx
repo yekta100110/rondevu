@@ -1,31 +1,241 @@
 "use client";
 
+import { CircleAlertIcon, ClockIcon } from "@coss/ui/icons";
 import SettingsHeader from "@rondevu/features/settings/appDir/SettingsHeader";
-import SectionBottomActions from "@rondevu/features/settings/SectionBottomActions";
+import { SaveBar } from "@rondevu/features/settings/SaveBar";
 import { DEFAULT_DARK_BRAND_COLOR, DEFAULT_LIGHT_BRAND_COLOR } from "@rondevu/lib/constants";
 import { checkWCAGContrastColor } from "@rondevu/lib/getBrandColours";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import useTheme from "@rondevu/lib/hooks/useTheme";
 import { validateBookerLayouts } from "@rondevu/lib/validateBookerLayouts";
-import type { userMetadata } from "@rondevu/prisma/zod-utils";
+import {
+  BookerLayouts,
+  defaultBookerLayoutSettings,
+  type userMetadata,
+} from "@rondevu/prisma/zod-utils";
 import type { RouterOutputs } from "@rondevu/trpc/react";
 import { trpc } from "@rondevu/trpc/react";
-import { Alert } from "@rondevu/ui/components/alert";
-import { Button } from "@rondevu/ui/components/button";
+import classNames from "@rondevu/ui/classNames";
+import { FluidSegmentedControl, triggerHaptic } from "@rondevu/ui/components/fluid";
 import { ColorPicker, Form, SettingsToggle } from "@rondevu/ui/components/form";
 import { showToast } from "@rondevu/ui/components/toast";
 import { revalidateSettingsAppearance } from "app/(use-page-wrapper)/settings/(settings-layout)/my-account/appearance/actions";
 import { revalidateHasTeamPlan } from "app/cache/membership";
 import { useSession } from "next-auth/react";
+import type { CSSProperties } from "react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
 import { BookerLayoutSelector } from "~/settings/components/BookerLayoutSelector";
-import { BrandColorPreview } from "~/settings/my-account/components/BrandColorPreview";
+
+const SAMPLE_SLOTS = ["09:30", "11:00", "14:00"];
+
+function UnifiedBookingPreviewCard({
+  layout,
+  brandColor,
+  darkBrandColor,
+  businessName,
+  username,
+}: {
+  layout: BookerLayouts;
+  brandColor: string;
+  darkBrandColor: string;
+  businessName: string;
+  username: string;
+}) {
+  const [surfaceMode, setSurfaceMode] = useState<"light" | "dark">("light");
+  const isDark = surfaceMode === "dark";
+  const activeColor = isDark ? darkBrandColor : brandColor;
+  const readable = checkWCAGContrastColor(isDark ? "#101010" : "#ffffff", activeColor);
+  const onBrand = checkWCAGContrastColor("#ffffff", activeColor) ? "#ffffff" : "#101010";
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-medium text-foreground text-sm">Canlı randevu önizlemesi</span>
+        <FluidSegmentedControl
+          id="appearance-preview-mode"
+          size="sm"
+          value={surfaceMode}
+          onChange={(next) => {
+            triggerHaptic("selection");
+            setSurfaceMode(next as "light" | "dark");
+          }}
+          options={[
+            { value: "light", label: "Açık" },
+            { value: "dark", label: "Koyu" },
+          ]}
+        />
+      </div>
+
+      {/* Isolated booking card surface — the ONLY place in admin panel where --brand is applied */}
+      <div
+        data-testid="appearance-unified-preview"
+        className={classNames(
+          "overflow-hidden rounded-2xl border shadow-[var(--elev-sm)] transition-colors",
+          isDark
+            ? "border-white/10 bg-neutral-950 text-neutral-50"
+            : "border-neutral-200 bg-white text-neutral-900"
+        )}
+        style={{ "--brand": activeColor, "--brand-fg": onBrand } as CSSProperties}>
+        {/* Brand cover strip */}
+        <div
+          aria-hidden="true"
+          className={classNames(
+            "relative h-10 border-b",
+            isDark
+              ? "border-white/10 bg-[color-mix(in_oklab,var(--brand)_18%,#0a0a0a)]"
+              : "border-neutral-200 bg-[color-mix(in_oklab,var(--brand)_14%,#ffffff)]"
+          )}>
+          <span className="absolute right-3 bottom-2 font-mono text-[10px] opacity-65">
+            rondevu.org/{username || "isletme"}
+          </span>
+        </div>
+
+        <div className="space-y-4 p-4">
+          {/* Header */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate font-semibold text-sm">{businessName || "İşletme Adı"}</p>
+              <p
+                className={classNames(
+                  "mt-0.5 inline-flex items-center gap-1 text-xs tabular-nums",
+                  isDark ? "text-neutral-400" : "text-neutral-500"
+                )}>
+                <ClockIcon className="size-3" />
+                Standart Seans · 45 dk
+              </p>
+            </div>
+            <span className="rounded-md bg-[var(--brand)]/15 px-2 py-0.5 font-medium text-[11px] text-[var(--brand)]">
+              {layout === BookerLayouts.WEEK_VIEW
+                ? "Haftalık"
+                : layout === BookerLayouts.COLUMN_VIEW
+                  ? "Sütun"
+                  : "Aylık"}
+            </span>
+          </div>
+
+          {/* Layout-aware mini calendar representation */}
+          {layout === BookerLayouts.WEEK_VIEW ? (
+            <div className="grid grid-cols-5 gap-1">
+              {["Pzt", "Sal", "Çar", "Per", "Cum"].map((day, idx) => (
+                <div
+                  key={day}
+                  className={classNames(
+                    "space-y-1 rounded-lg border p-1.5 text-center",
+                    isDark ? "border-white/10" : "border-neutral-200"
+                  )}>
+                  <span className="block text-[10px] opacity-60">{day}</span>
+                  <span
+                    className={classNames(
+                      "block h-3 rounded-sm",
+                      idx === 2
+                        ? "bg-[var(--brand)]"
+                        : isDark
+                          ? "bg-white/10"
+                          : "bg-neutral-100"
+                    )}
+                  />
+                  <span className={classNames("block h-3 rounded-sm", isDark ? "bg-white/10" : "bg-neutral-100")} />
+                </div>
+              ))}
+            </div>
+          ) : layout === BookerLayouts.COLUMN_VIEW ? (
+            <div className="grid grid-cols-[1fr_1fr] gap-2">
+              <div
+                className={classNames(
+                  "grid grid-cols-4 gap-1 rounded-lg border p-2",
+                  isDark ? "border-white/10" : "border-neutral-200"
+                )}>
+                {Array.from({ length: 8 }).map((_, idx) => (
+                  <span
+                    key={idx}
+                    className={classNames(
+                      "h-4 rounded-sm",
+                      idx === 5 ? "bg-[var(--brand)]" : isDark ? "bg-white/10" : "bg-neutral-100"
+                    )}
+                  />
+                ))}
+              </div>
+              <div className="space-y-1">
+                {SAMPLE_SLOTS.map((slot, idx) => (
+                  <span
+                    key={slot}
+                    className={classNames(
+                      "grid h-6 place-items-center rounded-md border font-mono text-[11px] tabular-nums",
+                      idx === 1
+                        ? "border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-fg)]"
+                        : isDark
+                          ? "border-white/15"
+                          : "border-neutral-200"
+                    )}>
+                    {slot}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-7 gap-1 text-center text-[10px] tabular-nums">
+                {[12, 13, 14, 15, 16, 17, 18].map((d) => (
+                  <span
+                    key={d}
+                    className={classNames(
+                      "grid h-6 place-items-center rounded-md font-medium",
+                      d === 15
+                        ? "bg-[var(--brand)] text-[var(--brand-fg)]"
+                        : isDark
+                          ? "bg-white/5 text-neutral-300"
+                          : "bg-neutral-100 text-neutral-700"
+                    )}>
+                    {d}
+                  </span>
+                ))}
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {SAMPLE_SLOTS.map((slot, idx) => (
+                  <span
+                    key={slot}
+                    className={classNames(
+                      "grid h-7 place-items-center rounded-md border font-mono text-[11px] tabular-nums",
+                      idx === 1
+                        ? "border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-fg)]"
+                        : isDark
+                          ? "border-white/15"
+                          : "border-neutral-200"
+                    )}>
+                    {slot}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Single-line live contrast warning directly above CTA when contrast is low */}
+          <div className="space-y-1.5">
+            {!readable && (
+              <p
+                role="status"
+                className={classNames(
+                  "flex items-center gap-1.5 truncate text-[11px] font-medium",
+                  isDark ? "text-amber-300" : "text-amber-700"
+                )}>
+                <CircleAlertIcon className="size-3 shrink-0" aria-hidden="true" />
+                <span>Kontrast düşük — daha okunaklı bir ton seçin.</span>
+              </p>
+            )}
+            <span className="grid h-9 place-items-center rounded-lg bg-[var(--brand)] font-medium text-[var(--brand-fg)] text-xs">
+              Randevuyu onayla
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const AppearanceView = ({
   user,
-  // White-label (hiding rOndevu branding) is not sold, so the toggle is not rendered.
   hasPaidPlan: _hasPaidPlan,
 }: {
   user: RouterOutputs["viewer"]["me"]["get"];
@@ -35,45 +245,35 @@ const AppearanceView = ({
   const utils = trpc.useUtils();
   const session = useSession();
   const isApartOfOrganization = session.data?.user.org?.id;
-  const [darkModeError, setDarkModeError] = useState(false);
-  const [lightModeError, setLightModeError] = useState(false);
-  const [isCustomBrandColorChecked, setIsCustomBranColorChecked] = useState(
+  const [savedSignal, setSavedSignal] = useState(0);
+  const [isCustomBrandColorChecked, setIsCustomBrandColorChecked] = useState(
     user?.brandColor !== DEFAULT_LIGHT_BRAND_COLOR || user?.darkBrandColor !== DEFAULT_DARK_BRAND_COLOR
   );
   useTheme("dark");
 
-  const bookerLayoutFormMethods = useForm({
-    defaultValues: {
-      metadata: user.metadata as z.infer<typeof userMetadata>,
-    },
-  });
-
-  const {
-    formState: { isSubmitting: isBookerLayoutFormSubmitting, isDirty: isBookerLayoutFormDirty },
-    reset: resetBookerLayoutThemeReset,
-  } = bookerLayoutFormMethods;
-
-  const DEFAULT_BRAND_COLOURS = {
+  const initialBrandColors = {
     light: user.brandColor ?? DEFAULT_LIGHT_BRAND_COLOR,
     dark: user.darkBrandColor ?? DEFAULT_DARK_BRAND_COLOR,
   };
 
-  const brandColorsFormMethods = useForm({
+  const formMethods = useForm({
     defaultValues: {
-      brandColor: DEFAULT_BRAND_COLOURS.light,
-      darkBrandColor: DEFAULT_BRAND_COLOURS.dark,
+      metadata: user.metadata as z.infer<typeof userMetadata>,
+      brandColor: initialBrandColors.light,
+      darkBrandColor: initialBrandColors.dark,
     },
   });
 
   const {
-    formState: { isSubmitting: isBrandColorsFormSubmitting, isDirty: isBrandColorsFormDirty },
-    reset: resetBrandColorsThemeReset,
-  } = brandColorsFormMethods;
+    formState: { isSubmitting, isDirty },
+    reset,
+    watch,
+  } = formMethods;
 
-  const watchedBrandColor = brandColorsFormMethods.watch("brandColor");
-  const watchedDarkBrandColor = brandColorsFormMethods.watch("darkBrandColor");
-
-  const selectedThemeIsDark = true;
+  const watchedBrandColor = watch("brandColor");
+  const watchedDarkBrandColor = watch("darkBrandColor");
+  const watchedLayout =
+    watch("metadata.defaultBookerLayouts")?.defaultLayout ?? defaultBookerLayoutSettings.defaultLayout;
 
   const mutation = trpc.viewer.me.updateProfile.useMutation({
     onSuccess: async (data) => {
@@ -81,15 +281,15 @@ const AppearanceView = ({
       revalidateSettingsAppearance();
       revalidateHasTeamPlan();
       showToast(t("settings_updated_successfully"), "success");
-      resetBrandColorsThemeReset({ brandColor: data.brandColor, darkBrandColor: data.darkBrandColor });
-      resetBookerLayoutThemeReset({ metadata: data.metadata });
+      reset({
+        metadata: data.metadata as z.infer<typeof userMetadata>,
+        brandColor: data.brandColor ?? DEFAULT_LIGHT_BRAND_COLOR,
+        darkBrandColor: data.darkBrandColor ?? DEFAULT_DARK_BRAND_COLOR,
+      });
+      setSavedSignal((s) => s + 1);
     },
     onError: (error) => {
-      if (error.message) {
-        showToast(error.message, "error");
-      } else {
-        showToast(t("error_updating_settings"), "error");
-      }
+      showToast(error.message || t("error_updating_settings"), "error");
     },
     onSettled: async () => {
       await utils.viewer.me.invalidate();
@@ -98,137 +298,124 @@ const AppearanceView = ({
     },
   });
 
+  const handleSubmit = (values: {
+    metadata: z.infer<typeof userMetadata>;
+    brandColor: string;
+    darkBrandColor: string;
+  }) => {
+    const layoutError = validateBookerLayouts(values?.metadata?.defaultBookerLayouts || null);
+    if (layoutError) {
+      showToast(t(layoutError), "error");
+      return;
+    }
+    mutation.mutate({
+      metadata: values.metadata,
+      brandColor: isCustomBrandColorChecked ? values.brandColor : DEFAULT_LIGHT_BRAND_COLOR,
+      darkBrandColor: isCustomBrandColorChecked ? values.darkBrandColor : DEFAULT_DARK_BRAND_COLOR,
+    });
+  };
+
   return (
     <SettingsHeader title={t("appearance")} description={t("appearance_description")}>
       {isApartOfOrganization ? null : (
-        <>
-          <Form
-            form={bookerLayoutFormMethods}
-            handleSubmit={(values) => {
-              const layoutError = validateBookerLayouts(values?.metadata?.defaultBookerLayouts || null);
-              if (layoutError) {
-                showToast(t(layoutError), "error");
-                return;
-              } else {
-                mutation.mutate(values);
-              }
-            }}>
-            <BookerLayoutSelector
-              isDark={selectedThemeIsDark}
-              name="metadata.defaultBookerLayouts"
-              title={t("bookerlayout_user_settings_title")}
-              description={t("bookerlayout_user_settings_description")}
-              isDisabled={isBookerLayoutFormSubmitting || !isBookerLayoutFormDirty}
-              isLoading={mutation.isPending}
-              user={user}
-            />
-          </Form>
+        <Form form={formMethods} id="appearance-settings-form" handleSubmit={handleSubmit}>
+          <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_312px]">
+            <div className="min-w-0 space-y-6">
+              <BookerLayoutSelector
+                isDark={true}
+                isOuterBorder={true}
+                name="metadata.defaultBookerLayouts"
+                title={t("bookerlayout_user_settings_title")}
+                description="Randevu sayfanızın varsayılan takvim düzeni."
+                isDisabled={isSubmitting || !isDirty}
+                isLoading={mutation.isPending}
+                user={user}
+              />
 
-          <Form
-            form={brandColorsFormMethods}
-            handleSubmit={(values) => {
-              mutation.mutate(values);
-            }}>
-            <div className="mt-8">
-              <p className="type-footnote mb-3 rounded-xl border border-[var(--hairline)] bg-muted/30 px-3.5 py-2.5 text-muted-foreground">
-                {t("appearance_brand_color_isolation_note")}
-              </p>
               <SettingsToggle
                 toggleSwitchAtTheEnd={true}
                 switchContainerClassName="rounded-xl bg-default"
                 labelClassName="text-base tracking-[-0.02em]"
                 descriptionClassName="text-muted-foreground"
                 title={t("custom_brand_colors")}
-                description={t("customize_your_brand_colors")}
+                description="Yalnızca herkese açık randevu sayfanızda görünür."
                 checked={isCustomBrandColorChecked}
                 onCheckedChange={(checked) => {
-                  setIsCustomBranColorChecked(checked);
+                  setIsCustomBrandColorChecked(checked);
                   if (!checked) {
-                    mutation.mutate({
-                      brandColor: DEFAULT_LIGHT_BRAND_COLOR,
-                      darkBrandColor: DEFAULT_DARK_BRAND_COLOR,
-                    });
+                    formMethods.setValue("brandColor", DEFAULT_LIGHT_BRAND_COLOR, { shouldDirty: true });
+                    formMethods.setValue("darkBrandColor", DEFAULT_DARK_BRAND_COLOR, { shouldDirty: true });
                   }
                 }}
                 childrenClassName="lg:ml-0">
-                <div className="grid gap-6 rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-6 sm:px-6 md:grid-cols-[minmax(0,1fr)_16rem]">
-                  <div className="flex flex-col gap-6">
-                    <p className="text-muted-foreground text-sm">{t("set_brand_color_hint")}</p>
-                    <Controller
-                      name="brandColor"
-                      control={brandColorsFormMethods.control}
-                      defaultValue={DEFAULT_BRAND_COLOURS.light}
-                      render={() => (
-                        <div>
-                          <p className="text-default mb-2 block text-sm font-medium">
-                            {t("light_brand_color")}
-                          </p>
-                          <ColorPicker
-                            defaultValue={DEFAULT_BRAND_COLOURS.light}
-                            resetDefaultValue={DEFAULT_LIGHT_BRAND_COLOR}
-                            onChange={(value) => {
-                              if (checkWCAGContrastColor("#ffffff", value)) {
-                                setLightModeError(false);
-                              } else {
-                                setLightModeError(true);
-                              }
-                              brandColorsFormMethods.setValue("brandColor", value, { shouldDirty: true });
-                            }}
-                          />
-                          {lightModeError ? (
-                            <div className="mt-4">
-                              <Alert severity="warning" message={t("light_theme_contrast_error")} />
-                            </div>
-                          ) : null}
-                        </div>
-                      )}
-                    />
+                <div className="grid gap-5 rounded-b-xl border border-subtle border-t-0 bg-default px-4 py-5 sm:grid-cols-2 sm:px-6">
+                  <Controller
+                    name="brandColor"
+                    control={formMethods.control}
+                    render={() => (
+                      <div>
+                        <p className="text-default mb-2 block font-medium text-sm">
+                          {t("light_brand_color")}
+                        </p>
+                        <ColorPicker
+                          defaultValue={watchedBrandColor}
+                          resetDefaultValue={DEFAULT_LIGHT_BRAND_COLOR}
+                          onChange={(value) => {
+                            formMethods.setValue("brandColor", value, { shouldDirty: true });
+                          }}
+                        />
+                      </div>
+                    )}
+                  />
 
-                    <Controller
-                      name="darkBrandColor"
-                      control={brandColorsFormMethods.control}
-                      defaultValue={DEFAULT_BRAND_COLOURS.dark}
-                      render={() => (
-                        <div className="mt-6 sm:mt-0">
-                          <p className="text-default mb-2 block text-sm font-medium">
-                            {t("dark_brand_color")}
-                          </p>
-                          <ColorPicker
-                            defaultValue={DEFAULT_BRAND_COLOURS.dark}
-                            resetDefaultValue={DEFAULT_DARK_BRAND_COLOR}
-                            onChange={(value) => {
-                              if (checkWCAGContrastColor("#101010", value)) {
-                                setDarkModeError(false);
-                              } else {
-                                setDarkModeError(true);
-                              }
-                              brandColorsFormMethods.setValue("darkBrandColor", value, { shouldDirty: true });
-                            }}
-                          />
-                          {darkModeError ? (
-                            <div className="mt-4">
-                              <Alert severity="warning" message={t("dark_theme_contrast_error")} />
-                            </div>
-                          ) : null}
-                        </div>
-                      )}
-                    />
-                  </div>
-                  <BrandColorPreview brandColor={watchedBrandColor} darkBrandColor={watchedDarkBrandColor} />
+                  <Controller
+                    name="darkBrandColor"
+                    control={formMethods.control}
+                    render={() => (
+                      <div>
+                        <p className="text-default mb-2 block font-medium text-sm">
+                          {t("dark_brand_color")}
+                        </p>
+                        <ColorPicker
+                          defaultValue={watchedDarkBrandColor}
+                          resetDefaultValue={DEFAULT_DARK_BRAND_COLOR}
+                          onChange={(value) => {
+                            formMethods.setValue("darkBrandColor", value, { shouldDirty: true });
+                          }}
+                        />
+                      </div>
+                    )}
+                  />
                 </div>
-                <SectionBottomActions align="end" sticky={false} onReset={() => resetBrandColorsThemeReset()}>
-                  <Button
-                    loading={mutation.isPending}
-                    disabled={isBrandColorsFormSubmitting || !isBrandColorsFormDirty}
-                    color="primary"
-                    type="submit">
-                    {t("update")}
-                  </Button>
-                </SectionBottomActions>
               </SettingsToggle>
             </div>
-          </Form>
-        </>
+
+            <aside className="lg:sticky lg:top-20">
+              <UnifiedBookingPreviewCard
+                layout={watchedLayout}
+                brandColor={isCustomBrandColorChecked ? watchedBrandColor : DEFAULT_LIGHT_BRAND_COLOR}
+                darkBrandColor={isCustomBrandColorChecked ? watchedDarkBrandColor : DEFAULT_DARK_BRAND_COLOR}
+                businessName={user.name || user.username || ""}
+                username={user.username || ""}
+              />
+            </aside>
+          </div>
+
+          <SaveBar
+            formId="appearance-settings-form"
+            isDirty={isDirty}
+            isSaving={mutation.isPending}
+            savedSignal={savedSignal}
+            onDiscard={() => {
+              reset();
+              setIsCustomBrandColorChecked(
+                initialBrandColors.light !== DEFAULT_LIGHT_BRAND_COLOR ||
+                  initialBrandColors.dark !== DEFAULT_DARK_BRAND_COLOR
+              );
+            }}
+            saveLabel={t("update")}
+          />
+        </Form>
       )}
     </SettingsHeader>
   );

@@ -5,7 +5,6 @@ import { Switch } from "@coss/ui/components/switch";
 import {
   ArrowLeftIcon,
   CalendarIcon,
-  CheckIcon,
   CopyIcon,
   GlobeIcon,
   PlusIcon,
@@ -13,6 +12,7 @@ import {
   XIcon,
 } from "@coss/ui/icons";
 import { cn } from "@coss/ui/lib/utils";
+import { SaveBar } from "@rondevu/features/settings/SaveBar";
 import { withErrorFromUnknown } from "@rondevu/lib/getClientErrorFromUnknown";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { HttpError } from "@rondevu/lib/http-error";
@@ -21,6 +21,7 @@ import { trpc } from "@rondevu/trpc/react";
 import useMeQuery from "@rondevu/trpc/react/hooks/useMeQuery";
 import type { TimeRange } from "@rondevu/types/schedule";
 import {
+  CountUp,
   OriginPopover,
   REDUCED_TRANSITION,
   SPRINGS,
@@ -198,6 +199,30 @@ export const AvailabilitySettingsWebWrapper = ({ scheduleData: schedule }: PageP
     () => schedule.dateOverrides ?? []
   );
   const [isDirty, setIsDirty] = useState(false);
+  const [pulsedDays, setPulsedDays] = useState<number[]>([]);
+
+  const weeklyOpenHours = useMemo(() => {
+    let totalMinutes = 0;
+    for (const dayRanges of availability) {
+      for (const r of dayRanges ?? []) {
+        const start = new Date(r.start);
+        const end = new Date(r.end);
+        const startMin = start.getUTCHours() * 60 + start.getUTCMinutes();
+        const endMin = end.getUTCHours() * 60 + end.getUTCMinutes();
+        if (endMin > startMin) {
+          totalMinutes += endMin - startMin;
+        }
+      }
+    }
+    return Math.round(totalMinutes / 60);
+  }, [availability]);
+
+  const triggerDayPulse = (days: number[]) => {
+    setPulsedDays(days);
+    window.setTimeout(() => {
+      setPulsedDays((curr) => curr.filter((d) => !days.includes(d)));
+    }, 700);
+  };
 
   // Date override inline form state
   const [showOverrideForm, setShowOverrideForm] = useState(false);
@@ -352,6 +377,7 @@ export const AvailabilitySettingsWebWrapper = ({ scheduleData: schedule }: PageP
       }
       return next;
     });
+    triggerDayPulse(targetDays);
     setIsDirty(true);
     showToast(t("avail_copied_to_days_toast"), "success");
   };
@@ -374,6 +400,7 @@ export const AvailabilitySettingsWebWrapper = ({ scheduleData: schedule }: PageP
       }
       return next;
     });
+    triggerDayPulse([2, 3, 4, 5]);
     setIsDirty(true);
     showToast(t("avail_applied_weekdays_toast"), "success");
   };
@@ -440,7 +467,16 @@ export const AvailabilitySettingsWebWrapper = ({ scheduleData: schedule }: PageP
               <span aria-hidden="true" className="text-muted-foreground/45">
                 ·
               </span>
-              <span>{t("avail_24h_label")}</span>
+              <span data-testid="weekly-capacity-summary" className="tabular-nums">
+                Haftalık{" "}
+                <CountUp to={weeklyOpenHours} className="font-semibold text-foreground tabular-nums" /> saat
+                açık ·{" "}
+                <CountUp
+                  to={dateOverrides.length}
+                  className="font-semibold text-foreground tabular-nums"
+                />{" "}
+                özel izin günü
+              </span>
             </div>
           </div>
         </div>
@@ -527,11 +563,27 @@ export const AvailabilitySettingsWebWrapper = ({ scheduleData: schedule }: PageP
             {orderedDays.map((dayIdx) => {
               const ranges = availability[dayIdx] ?? [];
               const isOpen = ranges.length > 0;
+              const isPulsed = pulsedDays.includes(dayIdx);
               return (
-                <div
+                <m.div
                   key={dayIdx}
+                  layout={!reducedMotion}
+                  transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
                   data-testid={`availability-day-${dayIdx}`}
-                  className="flex min-h-[56px] flex-col gap-3 px-5 py-3 sm:flex-row sm:items-start sm:gap-4">
+                  className="relative flex min-h-[56px] flex-col gap-3 overflow-hidden px-5 py-3 sm:flex-row sm:items-start sm:gap-4">
+                  <AnimatePresence>
+                    {isPulsed && !reducedMotion && (
+                      <m.div
+                        key="copy-pulse"
+                        aria-hidden="true"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: [0, 0.9, 0] }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.65, ease: "easeOut" }}
+                        className="pointer-events-none absolute inset-0 bg-foreground/[0.06]"
+                      />
+                    )}
+                  </AnimatePresence>
                   {/* Switch + Fixed-width day name */}
                   <div className="flex shrink-0 items-center gap-3 sm:w-[144px] sm:pt-1.5">
                     <Switch
@@ -549,45 +601,64 @@ export const AvailabilitySettingsWebWrapper = ({ scheduleData: schedule }: PageP
                   </div>
 
                   {/* Time ranges or "Kapalı" */}
-                  <div className="min-w-0 flex-1">
-                    {!isOpen ? (
-                      <p className="pt-1.5 text-[13px] text-muted-foreground">{t("unavailable")}</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {ranges.map((range, rangeIdx) => (
-                          <div key={rangeIdx} className="flex flex-wrap items-center gap-2">
-                            <input
-                              type="time"
-                              value={utcDateToHHMM(range.start)}
-                              onChange={(e) => updateRangeTime(dayIdx, rangeIdx, "start", e.target.value)}
-                              aria-label={`${t(DAY_KEYS[dayIdx])} ${t("avail_start_time")}`}
-                              className="h-9 w-[112px] rounded-lg border border-border bg-background px-2.5 text-[13px] text-foreground tabular-nums outline-none focus:border-foreground"
-                            />
-                            <span className="text-[12px] text-muted-foreground" aria-hidden="true">
-                              –
-                            </span>
-                            <input
-                              type="time"
-                              value={utcDateToHHMM(range.end)}
-                              onChange={(e) => updateRangeTime(dayIdx, rangeIdx, "end", e.target.value)}
-                              aria-label={`${t(DAY_KEYS[dayIdx])} ${t("avail_end_time")}`}
-                              className="h-9 w-[112px] rounded-lg border border-border bg-background px-2.5 text-[13px] text-foreground tabular-nums outline-none focus:border-foreground"
-                            />
+                  <m.div
+                    layout={!reducedMotion}
+                    transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                    className="min-w-0 flex-1">
+                    <AnimatePresence mode="wait" initial={false}>
+                      {!isOpen ? (
+                        <m.p
+                          key="closed"
+                          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -3 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 3 }}
+                          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
+                          className="pt-1.5 text-[13px] text-muted-foreground">
+                          {t("unavailable")}
+                        </m.p>
+                      ) : (
+                        <m.div
+                          key="open"
+                          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                          transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                          className="space-y-2">
+                          {ranges.map((range, rangeIdx) => (
+                            <div key={rangeIdx} className="flex flex-wrap items-center gap-2">
+                              <input
+                                type="time"
+                                value={utcDateToHHMM(range.start)}
+                                onChange={(e) => updateRangeTime(dayIdx, rangeIdx, "start", e.target.value)}
+                                aria-label={`${t(DAY_KEYS[dayIdx])} ${t("avail_start_time")}`}
+                                className="h-9 w-[112px] rounded-lg border border-border bg-background px-2.5 text-[13px] text-foreground tabular-nums outline-none focus:border-foreground"
+                              />
+                              <span className="text-[12px] text-muted-foreground" aria-hidden="true">
+                                –
+                              </span>
+                              <input
+                                type="time"
+                                value={utcDateToHHMM(range.end)}
+                                onChange={(e) => updateRangeTime(dayIdx, rangeIdx, "end", e.target.value)}
+                                aria-label={`${t(DAY_KEYS[dayIdx])} ${t("avail_end_time")}`}
+                                className="h-9 w-[112px] rounded-lg border border-border bg-background px-2.5 text-[13px] text-foreground tabular-nums outline-none focus:border-foreground"
+                              />
 
-                            {rangeIdx > 0 && (
-                              <button
-                                type="button"
-                                onClick={() => removeRangeFromDay(dayIdx, rangeIdx)}
-                                aria-label={t("remove")}
-                                className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-destructive">
-                                <XIcon className="size-3.5" aria-hidden="true" />
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                              {rangeIdx > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => removeRangeFromDay(dayIdx, rangeIdx)}
+                                  aria-label={t("remove")}
+                                  className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-destructive">
+                                  <XIcon className="size-3.5" aria-hidden="true" />
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </m.div>
+                      )}
+                    </AnimatePresence>
+                  </m.div>
 
                   {/* Row Actions: + Add range & Copy to other days */}
                   {isOpen && (
@@ -607,7 +678,7 @@ export const AvailabilitySettingsWebWrapper = ({ scheduleData: schedule }: PageP
                       />
                     </div>
                   )}
-                </div>
+                </m.div>
               );
             })}
           </div>
@@ -743,36 +814,18 @@ export const AvailabilitySettingsWebWrapper = ({ scheduleData: schedule }: PageP
         </aside>
       </div>
 
-      {/* Sticky SaveBar on dirty state */}
-      <AnimatePresence>
-        {isDirty && (
-          <m.div
-            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
-            transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
-            className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 mx-auto flex w-[calc(100%-2rem)] max-w-[540px] items-center justify-between gap-3 rounded-2xl border border-border bg-card/95 px-4 py-3 shadow-xl backdrop-blur-md">
-            <span className="inline-flex items-center gap-2 font-medium text-[13px] text-foreground">
-              <span className="size-2 rounded-full bg-amber-400" aria-hidden="true" />
-              {t("avail_unsaved_changes")}
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={updateMutation.isPending}
-                onClick={handleDiscard}>
-                {t("discard")}
-              </Button>
-              <Button type="button" size="sm" disabled={updateMutation.isPending} onClick={handleSave}>
-                <CheckIcon className="size-3.5" aria-hidden="true" />
-                {updateMutation.isPending ? t("saving") : t("save")}
-              </Button>
-            </div>
-          </m.div>
-        )}
-      </AnimatePresence>
+      {/* Shared .material-regular sticky SaveBar */}
+      <SaveBar
+        position="fixed"
+        isDirty={isDirty}
+        isSaving={updateMutation.isPending}
+        onSave={handleSave}
+        onDiscard={handleDiscard}
+        dirtyLabel={t("avail_unsaved_changes")}
+        discardLabel={t("discard")}
+        saveLabel={t("save")}
+        savingLabel={t("saving")}
+      />
     </div>
   );
 };

@@ -27,9 +27,9 @@ import {
   useAccessibilityPrefs,
 } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
-import { m } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { SectionCard, Segmented } from "../components/primitives";
 import { StatsSkeleton } from "../components/skeletons";
 
@@ -38,6 +38,73 @@ function toWhatsAppDigits(phone: string): string {
   if (digits.startsWith("0") && digits.length === 11) return `90${digits.slice(1)}`;
   if (digits.length === 10 && digits.startsWith("5")) return `90${digits}`;
   return digits;
+}
+
+function computePeriodDelta(series: number[]): number | null {
+  if (series.length < 4) return null;
+  const mid = Math.floor(series.length / 2);
+  const firstHalf = series.slice(0, mid).reduce((acc, v) => acc + v, 0);
+  const secondHalf = series.slice(mid).reduce((acc, v) => acc + v, 0);
+  if (firstHalf === 0 && secondHalf === 0) return null;
+  if (firstHalf === 0) return 100;
+  return Math.round(((secondHalf - firstHalf) / firstHalf) * 100);
+}
+
+function formatDeltaText(delta: number | null, isTr: boolean): string | null {
+  if (delta === null) return null;
+  const sign = delta > 0 ? "+" : delta < 0 ? "−" : "";
+  const abs = Math.abs(delta);
+  return isTr ? `${sign}%${abs}` : `${sign}${abs}%`;
+}
+
+function KpiSparkline({ values, className }: { values: number[]; className?: string }) {
+  const width = 48;
+  const height = 18;
+  const padX = 2;
+  const padY = 2.5;
+
+  const points = useMemo(() => {
+    if (values.length < 2) return null;
+    const max = Math.max(...values);
+    const min = Math.min(...values);
+    if (max === 0 && min === 0) return null;
+    const span = Math.max(1, max - min);
+    const stepX = (width - padX * 2) / (values.length - 1);
+    return values.map((v, i) => ({
+      x: Number((padX + i * stepX).toFixed(2)),
+      y: Number((height - padY - ((v - min) / span) * (height - padY * 2)).toFixed(2)),
+    }));
+  }, [values]);
+
+  if (!points) {
+    return (
+      <svg
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        fill="none"
+        aria-hidden="true"
+        className={cn("shrink-0", className)}>
+        <line x1="2" y1="14" x2="46" y2="14" className="stroke-border" strokeWidth="1" strokeDasharray="2 2" />
+      </svg>
+    );
+  }
+
+  const d = points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+  const last = points[points.length - 1];
+
+  return (
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      fill="none"
+      aria-hidden="true"
+      className={cn("shrink-0", className)}>
+      <path d={d} className="stroke-foreground/70" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={last.x} cy={last.y} r="1.75" className="fill-foreground" />
+    </svg>
+  );
 }
 
 function DailyTrendChart({
@@ -52,10 +119,12 @@ function DailyTrendChart({
   onSelectLongerRange: () => void;
 }) {
   const { t, i18n } = useLocale();
+  const isTr = i18n.language.startsWith("tr");
   const { reducedMotion } = useAccessibilityPrefs();
   const canViewFinance = data.permissions.canViewFinance;
   const effectiveMetric = canViewFinance ? metric : "bookings";
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const chartAreaRef = useRef<HTMLDivElement>(null);
 
   const dayFmt = useMemo(
     () => new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "short", timeZone: "UTC" }),
@@ -70,18 +139,45 @@ function DailyTrendChart({
   const periodTotal = useMemo(() => values.reduce((acc, v) => acc + v, 0), [values]);
   const dailyAvg = data.dailyTrend.length > 0 ? periodTotal / data.dailyTrend.length : 0;
   const maxVal = Math.max(1, ...values);
+  const avgLinePct = Math.min(96, Math.max(4, Math.round((dailyAvg / maxVal) * 100)));
   const labelStride =
     data.dailyTrend.length > 24 ? Math.ceil(data.dailyTrend.length / 8) : data.dailyTrend.length > 10 ? 2 : 1;
 
   const hoveredPoint = hoveredIdx !== null ? data.dailyTrend[hoveredIdx] : null;
-  const hoveredPct =
-    hoveredIdx !== null && data.dailyTrend.length > 1
-      ? (hoveredIdx / (data.dailyTrend.length - 1)) * 100
-      : 50;
+  const tooltipX = useMemo(() => {
+    if (hoveredIdx === null || !chartAreaRef.current) return 0;
+    const width = chartAreaRef.current.clientWidth || 320;
+    const count = Math.max(1, data.dailyTrend.length);
+    const barCenter = ((hoveredIdx + 0.5) / count) * width;
+    const tooltipW = 180;
+    return Math.max(0, Math.min(width - tooltipW, barCenter - tooltipW / 2));
+  }, [hoveredIdx, data.dailyTrend.length]);
 
   const yTicks = [maxVal, Math.round(maxVal * 0.66), Math.round(maxVal * 0.33), 0];
 
   const hasAnyActivity = periodTotal > 0;
+
+  // Calm single-line data insight below the chart
+  const insightLine = useMemo(() => {
+    if (!hasAnyActivity || data.dailyTrend.length === 0) return null;
+    let peakIdx = 0;
+    for (let i = 1; i < values.length; i += 1) {
+      if (values[i] > values[peakIdx]) peakIdx = i;
+    }
+    const peakDate = dayFmt.format(new Date(`${data.dailyTrend[peakIdx].dateKey}T12:00:00Z`));
+    const peakValLabel =
+      effectiveMetric === "revenue" ? formatLira(values[peakIdx]) : `${values[peakIdx]} randevu`;
+    const avgValLabel =
+      effectiveMetric === "revenue" ? formatLira(Math.round(dailyAvg)) : `${dailyAvg.toFixed(1)} randevu`;
+    const delta = computePeriodDelta(values);
+    const deltaNote =
+      delta !== null && delta !== 0
+        ? delta > 0
+          ? ` · Dönemin ikinci yarısında %${delta} artış`
+          : ` · Dönemin ikinci yarısında %${Math.abs(delta)} düşüş`
+        : "";
+    return `En yoğun gün ${peakDate} (${peakValLabel}) · Günlük ortalama ${avgValLabel}${deltaNote}.`;
+  }, [dailyAvg, data.dailyTrend, dayFmt, effectiveMetric, hasAnyActivity, values]);
 
   return (
     <SectionCard
@@ -122,40 +218,7 @@ function DailyTrendChart({
           className="border-0 bg-transparent shadow-none"
         />
       ) : (
-        <div className="relative grid gap-2 pt-2">
-          {/* Floating .material-thin hover tooltip */}
-          {hoveredPoint && (
-            <div
-              className="material-thin pointer-events-none absolute -top-1 z-20 min-w-[170px] rounded-xl border border-border/80 px-3 py-2 shadow-[var(--elev-md)]"
-              style={{
-                left: `clamp(0px, calc(${hoveredPct}% - 85px), calc(100% - 180px))`,
-              }}>
-              <p className="type-micro font-semibold text-foreground">
-                {dayFmt.format(new Date(`${hoveredPoint.dateKey}T12:00:00Z`))}
-              </p>
-              <div className="type-caption tnum mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-muted-foreground">
-                <span>{t("dash_stats_metric_bookings")}</span>
-                <span className="text-right font-medium text-foreground">{hoveredPoint.bookings}</span>
-                <span>{t("dash_kpi_completed")}</span>
-                <span className="text-right font-medium text-foreground">{hoveredPoint.completed}</span>
-                {hoveredPoint.noShow > 0 && (
-                  <>
-                    <span>{t("dash_status_no_show")}</span>
-                    <span className="text-right font-medium text-destructive">{hoveredPoint.noShow}</span>
-                  </>
-                )}
-                {canViewFinance && (
-                  <>
-                    <span>{t("dash_kpi_revenue")}</span>
-                    <span className="text-right font-semibold text-foreground">
-                      {formatLira(hoveredPoint.revenue ?? 0)}
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-
+        <div className="relative grid gap-3 pt-2">
           <div className="flex items-stretch gap-3">
             {/* Y-axis ticks */}
             <div className="hidden w-12 shrink-0 flex-col justify-between pb-5 text-right sm:flex">
@@ -170,18 +233,71 @@ function DailyTrendChart({
               ))}
             </div>
 
-            {/* Bars + horizontal guide lines */}
+            {/* Bars + horizontal guide lines + dashed average reference line + x-tracking glass tooltip */}
             <div
+              ref={chartAreaRef}
               className="relative flex h-52 min-w-0 flex-1 items-end gap-1 pb-5 sm:gap-1.5"
               role="img"
               aria-label={t("dash_stats_trend_title")}
               onMouseLeave={() => setHoveredIdx(null)}>
+              {/* Floating x-tracking .material-thin glass tooltip */}
+              <AnimatePresence>
+                {hoveredPoint && (
+                  <m.div
+                    key="trend-glass-tooltip"
+                    initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 4, x: tooltipX }}
+                    animate={reducedMotion ? { opacity: 1, x: tooltipX } : { opacity: 1, y: 0, x: tooltipX }}
+                    exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                    transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
+                    className="material-thin pointer-events-none absolute -top-2 left-0 z-20 w-[180px] rounded-xl border border-border/80 px-3 py-2 shadow-[var(--elev-md)]">
+                    <p className="type-micro font-semibold text-foreground">
+                      {dayFmt.format(new Date(`${hoveredPoint.dateKey}T12:00:00Z`))}
+                    </p>
+                    <div className="type-caption tnum mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-muted-foreground">
+                      <span>{t("dash_stats_metric_bookings")}</span>
+                      <span className="text-right font-medium text-foreground">{hoveredPoint.bookings}</span>
+                      <span>{t("dash_kpi_completed")}</span>
+                      <span className="text-right font-medium text-foreground">{hoveredPoint.completed}</span>
+                      {hoveredPoint.noShow > 0 && (
+                        <>
+                          <span>{t("dash_status_no_show")}</span>
+                          <span className="text-right font-medium text-destructive">{hoveredPoint.noShow}</span>
+                        </>
+                      )}
+                      {canViewFinance && (
+                        <>
+                          <span>{t("dash_kpi_revenue")}</span>
+                          <span className="text-right font-semibold text-foreground">
+                            {formatLira(hoveredPoint.revenue ?? 0)}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </m.div>
+                )}
+              </AnimatePresence>
+
               {/* 4 subtle horizontal guide lines */}
               <div className="pointer-events-none absolute inset-x-0 top-0 bottom-5 flex flex-col justify-between">
                 {[0, 1, 2, 3].map((line) => (
                   <div key={line} className="h-px w-full bg-border/40" />
                 ))}
               </div>
+
+              {/* Dashed horizontal average reference line */}
+              {dailyAvg > 0 && (
+                <m.div
+                  aria-hidden="true"
+                  initial={false}
+                  animate={{ bottom: `calc(1.25rem + ${(avgLinePct / 100) * 188}px)` }}
+                  transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
+                  className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-foreground/35">
+                  <span className="type-micro tnum absolute right-0 -top-4 rounded bg-card/85 px-1 text-[10px] text-muted-foreground">
+                    {isTr ? "Ort." : "Avg."}{" "}
+                    {effectiveMetric === "revenue" ? formatLira(Math.round(dailyAvg)) : dailyAvg.toFixed(1)}
+                  </span>
+                </m.div>
+              )}
 
               {data.dailyTrend.map((point, idx) => {
                 const val = effectiveMetric === "revenue" ? (point.revenue ?? 0) : point.bookings;
@@ -211,10 +327,9 @@ function DailyTrendChart({
                     <div className="relative flex h-full w-full items-end">
                       {val > 0 ? (
                         <m.div
-                          initial={reducedMotion ? false : { scaleY: 0 }}
-                          animate={{ scaleY: 1 }}
+                          initial={reducedMotion ? false : { height: 0 }}
+                          animate={{ height: `${totalPct}%` }}
                           transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.default}
-                          style={{ height: `${totalPct}%`, transformOrigin: "bottom" }}
                           className={cn(
                             "flex w-full flex-col overflow-hidden rounded-t-[5px] transition-opacity",
                             isHovered ? "opacity-100" : "opacity-85 hover:opacity-100"
@@ -241,6 +356,15 @@ function DailyTrendChart({
               })}
             </div>
           </div>
+
+          {/* Calm single-line data insight strip */}
+          {insightLine && (
+            <p
+              data-testid="stats-trend-insight"
+              className="type-micro tnum truncate border-t border-border/60 pt-2.5 text-muted-foreground">
+              {insightLine}
+            </p>
+          )}
         </div>
       )}
     </SectionCard>
@@ -531,6 +655,16 @@ export function StatsView() {
   const noShowSharePct = totalOutcomes > 0 ? Math.max(0, 100 - completedSharePct - cancelledSharePct) : 0;
   const highLossWarn = (data.kpis.lossRate ?? 0) >= 10;
 
+  // Sparkline series & previous-period deltas (plain typography, zero pill badges)
+  const revenueSeries = data.dailyTrend.map((d) => d.revenue ?? 0);
+  const bookingsSeries = data.dailyTrend.map((d) => d.bookings);
+  const completedSeries = data.dailyTrend.map((d) => d.completed);
+  const noShowSeries = data.dailyTrend.map((d) => d.noShow);
+  const revenueDeltaText = formatDeltaText(computePeriodDelta(revenueSeries), isTr);
+  const bookingsDeltaText = formatDeltaText(computePeriodDelta(bookingsSeries), isTr);
+  const completedDeltaText = formatDeltaText(computePeriodDelta(completedSeries), isTr);
+  const noShowDeltaText = formatDeltaText(computePeriodDelta(noShowSeries), isTr);
+
   const kpiCardClass =
     "relative flex h-full min-h-[116px] min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-4 shadow-[inset_0_1px_0_var(--glass-specular)]";
   const kpiLinkCardClass =
@@ -632,12 +766,22 @@ export function StatsView() {
             <>
               {/* 1. Gerçekleşen Ciro */}
               <div className={kpiCardClass}>
-                <span className="type-caption truncate font-medium text-muted-foreground">
-                  {t("stats_kpi_realized_revenue")}
-                </span>
-                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                  {formatLira(realizedRevenue)}
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="type-caption truncate font-medium text-muted-foreground">
+                    {t("stats_kpi_realized_revenue")}
+                  </span>
+                  {revenueDeltaText && (
+                    <span className="type-micro tnum shrink-0 font-medium text-muted-foreground">
+                      {revenueDeltaText}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-end justify-between gap-2">
+                  <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                    {formatLira(realizedRevenue)}
+                  </span>
+                  <KpiSparkline values={revenueSeries} />
+                </div>
                 {revenueTotal === 0 ? (
                   <Link
                     href="/event-types"
@@ -653,12 +797,22 @@ export function StatsView() {
 
               {/* 2. Beklenen Toplam Ciro */}
               <div className={kpiCardClass}>
-                <span className="type-caption truncate font-medium text-muted-foreground">
-                  {t("stats_kpi_expected_revenue")}
-                </span>
-                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                  {formatLira(revenueTotal)}
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="type-caption truncate font-medium text-muted-foreground">
+                    {t("stats_kpi_expected_revenue")}
+                  </span>
+                  {revenueDeltaText && (
+                    <span className="type-micro tnum shrink-0 font-medium text-muted-foreground">
+                      {revenueDeltaText}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-end justify-between gap-2">
+                  <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                    {formatLira(revenueTotal)}
+                  </span>
+                  <KpiSparkline values={revenueSeries} />
+                </div>
                 <span className="type-micro tnum truncate text-muted-foreground">
                   {t("stats_kpi_upcoming_revenue_sub", { amount: formatLira(upcomingRevenue) })}
                 </span>
@@ -674,12 +828,22 @@ export function StatsView() {
 
               {/* 3. Toplam Randevu */}
               <div className={kpiCardClass}>
-                <span className="type-caption truncate font-medium text-muted-foreground">
-                  {t("dash_stats_total_bookings")}
-                </span>
-                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                  {data.kpis.totalBookings}
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="type-caption truncate font-medium text-muted-foreground">
+                    {t("dash_stats_total_bookings")}
+                  </span>
+                  {bookingsDeltaText && (
+                    <span className="type-micro tnum shrink-0 font-medium text-muted-foreground">
+                      {bookingsDeltaText}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-end justify-between gap-2">
+                  <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                    {data.kpis.totalBookings}
+                  </span>
+                  <KpiSparkline values={bookingsSeries} />
+                </div>
                 <span className="type-micro tnum truncate text-muted-foreground">
                   {data.kpis.completedBookings} {t("dash_kpi_completed").toLowerCase()}
                   {completionRate !== null ? ` · ${isTr ? `%${completionRate}` : `${completionRate}%`}` : ""}
@@ -703,13 +867,16 @@ export function StatsView() {
                     aria-hidden="true"
                   />
                 </span>
-                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                  {vc.confirmRate !== null
-                    ? isTr
-                      ? `%${Math.round(vc.confirmRate)}`
-                      : `${Math.round(vc.confirmRate)}%`
-                    : t("stats_kpi_voice_off")}
-                </span>
+                <div className="flex items-end justify-between gap-2">
+                  <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                    {vc.confirmRate !== null
+                      ? isTr
+                        ? `%${Math.round(vc.confirmRate)}`
+                        : `${Math.round(vc.confirmRate)}%`
+                      : t("stats_kpi_voice_off")}
+                  </span>
+                  <KpiSparkline values={completedSeries} />
+                </div>
                 <span className="type-micro tnum truncate text-muted-foreground">
                   {voiceTotal > 0
                     ? t("stats_kpi_voice_summary", {
@@ -724,23 +891,43 @@ export function StatsView() {
           ) : (
             <>
               <div className={kpiCardClass}>
-                <span className="type-caption truncate font-medium text-muted-foreground">
-                  {t("dash_stats_total_bookings")}
-                </span>
-                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                  {data.kpis.totalBookings}
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="type-caption truncate font-medium text-muted-foreground">
+                    {t("dash_stats_total_bookings")}
+                  </span>
+                  {bookingsDeltaText && (
+                    <span className="type-micro tnum shrink-0 font-medium text-muted-foreground">
+                      {bookingsDeltaText}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-end justify-between gap-2">
+                  <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                    {data.kpis.totalBookings}
+                  </span>
+                  <KpiSparkline values={bookingsSeries} />
+                </div>
                 <span className="type-micro truncate text-muted-foreground">
                   {t("dash_kpi_completed")}: {data.kpis.completedBookings}
                 </span>
               </div>
               <div className={kpiCardClass}>
-                <span className="type-caption truncate font-medium text-muted-foreground">
-                  {t("dash_kpi_completed")}
-                </span>
-                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                  {data.kpis.completedBookings}
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="type-caption truncate font-medium text-muted-foreground">
+                    {t("dash_kpi_completed")}
+                  </span>
+                  {completedDeltaText && (
+                    <span className="type-micro tnum shrink-0 font-medium text-muted-foreground">
+                      {completedDeltaText}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-end justify-between gap-2">
+                  <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                    {data.kpis.completedBookings}
+                  </span>
+                  <KpiSparkline values={completedSeries} />
+                </div>
                 <span className="type-micro tnum truncate text-muted-foreground">
                   {data.kpis.completedBookings} / {data.kpis.totalBookings}
                 </span>
@@ -748,16 +935,24 @@ export function StatsView() {
               <div className={kpiCardClass}>
                 <span className="type-caption flex items-center justify-between gap-1 font-medium text-muted-foreground">
                   <span className="truncate">{t("dash_stats_loss_rate_title")}</span>
-                  {highLossWarn && (
-                    <span
-                      className="size-1.5 shrink-0 rounded-full bg-[var(--signal-warn)]"
-                      aria-hidden="true"
-                    />
-                  )}
+                  <span className="inline-flex items-center gap-1.5">
+                    {noShowDeltaText && (
+                      <span className="type-micro tnum font-medium text-muted-foreground">{noShowDeltaText}</span>
+                    )}
+                    {highLossWarn && (
+                      <span
+                        className="size-1.5 shrink-0 rounded-full bg-[var(--signal-warn)]"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </span>
                 </span>
-                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                  {formatPercent(data.kpis.lossRate)}
-                </span>
+                <div className="flex items-end justify-between gap-2">
+                  <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                    {formatPercent(data.kpis.lossRate)}
+                  </span>
+                  <KpiSparkline values={noShowSeries} />
+                </div>
                 <span className="type-micro tnum truncate text-muted-foreground">
                   {data.kpis.cancelledBookings} {t("dash_status_cancelled").toLowerCase()} ·{" "}
                   {data.kpis.noShowBookings} {t("dash_status_no_show").toLowerCase()}
@@ -767,13 +962,16 @@ export function StatsView() {
                 <span className="type-caption truncate font-medium text-muted-foreground">
                   {t("stats_kpi_voice_rate")}
                 </span>
-                <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
-                  {vc.confirmRate !== null
-                    ? isTr
-                      ? `%${Math.round(vc.confirmRate)}`
-                      : `${Math.round(vc.confirmRate)}%`
-                    : "—"}
-                </span>
+                <div className="flex items-end justify-between gap-2">
+                  <span className="tnum text-2xl font-semibold tracking-[-0.025em] text-foreground">
+                    {vc.confirmRate !== null
+                      ? isTr
+                        ? `%${Math.round(vc.confirmRate)}`
+                        : `${Math.round(vc.confirmRate)}%`
+                      : "—"}
+                  </span>
+                  <KpiSparkline values={completedSeries} />
+                </div>
                 <span className="type-micro tnum truncate text-muted-foreground">
                   {voiceTotal > 0
                     ? t("stats_kpi_voice_summary", {

@@ -5,7 +5,7 @@ import CustomEmailTextField from "@components/settings/CustomEmailTextField";
 import SecondaryEmailConfirmModal from "@components/settings/SecondaryEmailConfirmModal";
 import SecondaryEmailModal from "@components/settings/SecondaryEmailModal";
 import { UsernameAvailabilityField } from "@components/ui/UsernameAvailability";
-import { InfoIcon } from "@coss/ui/icons";
+import { ExternalLinkIcon, InfoIcon } from "@coss/ui/icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ErrorCode } from "@rondevu/features/auth/lib/ErrorCode";
 import { Dialog } from "@rondevu/features/components/controlled-dialog";
@@ -660,12 +660,62 @@ const ProfileForm = ({
 
   const {
     formState: { isSubmitting, isDirty },
+    watch,
   } = formMethods;
+
+  const liveName = watch("name") || user.name || user.username || "İşletme Adı";
+  const liveAvatarUrl = watch("avatarUrl");
+  const liveBio = (watch("bio") || "").replace(/[#*_>`]/g, "").trim();
+  const liveUsername = user.username || watch("username") || "kullanici";
+  const liveInitials = liveName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
 
   const isDisabled = isSubmitting || !isDirty;
   return (
     <Form form={formMethods} handleSubmit={handleFormSubmit}>
-      <div className="rounded-b-xl border border-subtle border-t-0 bg-default px-4 pt-4 pb-6 sm:px-6">
+      {/* Live business card header preview */}
+      <div
+        data-testid="profile-live-card-preview"
+        className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card px-5 py-4 shadow-[inset_0_1px_0_var(--glass-specular)]">
+        <div className="flex min-w-0 items-center gap-3.5">
+          {liveAvatarUrl ? (
+            <img
+              src={liveAvatarUrl}
+              alt={liveName}
+              className="size-12 shrink-0 rounded-full border border-border object-cover"
+            />
+          ) : (
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-border bg-muted font-semibold text-foreground text-sm">
+              {liveInitials || "R"}
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-base text-foreground leading-tight">{liveName}</p>
+            <p className="mt-0.5 truncate font-mono text-muted-foreground text-xs">
+              rondevu.org/{liveUsername}
+            </p>
+            {liveBio && (
+              <p className="mt-1 line-clamp-1 max-w-[46ch] text-muted-foreground text-xs">{liveBio}</p>
+            )}
+          </div>
+        </div>
+        {user.username && (
+          <a
+            href={`/${user.username}`}
+            target="_blank"
+            rel="noreferrer"
+            className="tactile inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 font-medium text-foreground text-xs transition-colors hover:bg-muted/60">
+            <span>Sayfayı aç</span>
+            <ExternalLinkIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          </a>
+        )}
+      </div>
+
+      <div className="rounded-xl border border-subtle bg-default px-4 pt-4 pb-6 sm:px-6">
         <div className="mb-2">
           <Controller
             control={formMethods.control}

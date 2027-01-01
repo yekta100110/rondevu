@@ -4,9 +4,10 @@ import { useId } from "@radix-ui/react-id";
 import * as Label from "@radix-ui/react-label";
 import * as PrimitiveSwitch from "@radix-ui/react-switch";
 import cx from "@rondevu/ui/classNames";
-import type React from "react";
+import { m } from "framer-motion";
+import * as React from "react";
 import type { ReactNode } from "react";
-import { triggerHaptic } from "../../../lib/fluid-motion";
+import { REDUCED_TRANSITION, SPRINGS, triggerHaptic, useAccessibilityPrefs } from "../../../lib/fluid-motion";
 import { Tooltip } from "../../tooltip";
 
 const Wrapper = ({ children, tooltip }: { tooltip?: string; children: React.ReactNode }) => {
@@ -44,6 +45,14 @@ export const Switch = (
     ...primitiveProps
   } = props;
   const id = useId();
+  const { reducedMotion } = useAccessibilityPrefs();
+  const [uncontrolledChecked, setUncontrolledChecked] = React.useState(
+    Boolean(primitiveProps.defaultChecked)
+  );
+  const isChecked =
+    primitiveProps.checked !== undefined ? Boolean(primitiveProps.checked) : uncontrolledChecked;
+  const travelX = size === "sm" ? 12 : 16;
+
   return (
     <Wrapper tooltip={props.tooltip}>
       <div
@@ -59,6 +68,9 @@ export const Switch = (
           {...primitiveProps}
           id={id}
           onCheckedChange={(checked) => {
+            if (primitiveProps.checked === undefined) {
+              setUncontrolledChecked(checked);
+            }
             triggerHaptic("light");
             onCheckedChange?.(checked);
           }}
@@ -69,15 +81,18 @@ export const Switch = (
             size === "sm" ? "h-[16px] w-7" : "h-[20px] w-9",
             classNames?.container
           )}>
-          <PrimitiveSwitch.Thumb
-            className={cx(
-              "bg-default data-[state=checked]:bg-(--rondevu-brand-text) pointer-events-none block rounded-full shadow-[var(--shadow-switch-thumb)] ring-0 transition-transform duration-180 ease-[var(--ease-tactile,cubic-bezier(0.2,0,0,1))]",
-              size === "sm"
-                ? "h-3 w-3 data-[state=checked]:translate-x-3 data-[state=unchecked]:translate-x-0 rtl:data-[state=checked]:-translate-x-3"
-                : "h-4 w-4 data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0 rtl:data-[state=checked]:-translate-x-4",
-              classNames?.thumb
-            )}
-          />
+          <PrimitiveSwitch.Thumb asChild>
+            <m.span
+              initial={false}
+              animate={{ x: isChecked ? travelX : 0 }}
+              transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
+              className={cx(
+                "bg-default data-[state=checked]:bg-(--rondevu-brand-text) pointer-events-none block rounded-full shadow-[var(--shadow-switch-thumb)] ring-0",
+                size === "sm" ? "h-3 w-3" : "h-4 w-4",
+                classNames?.thumb
+              )}
+            />
+          </PrimitiveSwitch.Thumb>
         </PrimitiveSwitch.Root>
         {label && (
           <Label.Root

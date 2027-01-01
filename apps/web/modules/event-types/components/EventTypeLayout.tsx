@@ -1,4 +1,6 @@
-import { LoaderIcon } from "@coss/ui/icons";
+import { ClockIcon, EyeOffIcon, LoaderIcon, MapPinIcon } from "@coss/ui/icons";
+import { getHumanReadableLocationValue } from "@rondevu/app-store/locations";
+import { PriceTag } from "@rondevu/features/eventtypes/components/DisplayPriceTag";
 import type { EventTypeSetupProps, FormValues } from "@rondevu/features/eventtypes/lib/types";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { SchedulingType } from "@rondevu/prisma/enums";
@@ -101,6 +103,21 @@ function EventTypeSingleLayout({
 
   const permalinkLabel = permalink.replace(/^https?:\/\//, "");
   const isHidden = formMethods.watch("hidden");
+  const watchedTitle = formMethods.watch("title") || eventType.title;
+  const watchedLength = formMethods.watch("length") || eventType.length;
+  const watchedSlug = formMethods.watch("slug") || eventType.slug;
+  const watchedDescription = formMethods.watch("description");
+  const watchedLocations = formMethods.watch("locations");
+  const watchedDisplayPrice = formMethods.watch("metadata")?.displayPrice;
+  const firstLoc = watchedLocations?.[0];
+  const previewLocation = firstLoc
+    ? firstLoc.address || getHumanReadableLocationValue(firstLoc.type, t)
+    : null;
+  const previewPath = buildEventTypePublicPath({
+    profileSlug,
+    eventSlug: watchedSlug,
+    isTeam: Boolean(team && !team.parentId),
+  });
 
   return (
     <Shell
@@ -252,12 +269,90 @@ function EventTypeSingleLayout({
           <div className="-mx-1 overflow-x-auto px-1">
             <HorizontalTabs tabs={EventTypeTabs} linkShallow />
           </div>
-          <div
-            className={classNames(
-              "w-full rounded-xl bg-background",
-              disableBorder ? "border-0" : "border p-4 md:p-6"
-            )}>
-            {children}
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_312px]">
+            <div
+              className={classNames(
+                "w-full min-w-0 rounded-xl bg-background",
+                disableBorder ? "border-0" : "border p-4 md:p-6"
+              )}>
+              {children}
+            </div>
+
+            {!isPlatform && (
+              <aside
+                aria-label="Canlı randevu kartı önizlemesi"
+                className="hidden xl:sticky xl:top-20 xl:block">
+                <div className="surface-card overflow-hidden rounded-2xl border border-border bg-card shadow-[inset_0_1px_0_var(--glass-specular)]">
+                  <div className="flex items-center justify-between border-b border-border/70 px-4 py-2.5">
+                    <span className="font-medium text-muted-foreground text-xs">Canlı önizleme</span>
+                    <span className="max-w-[175px] truncate font-mono text-[11px] text-muted-foreground">
+                      /{previewPath}
+                    </span>
+                  </div>
+                  <div className="space-y-4 p-4">
+                    <div className="space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-semibold text-base text-foreground leading-snug">
+                          {watchedTitle || "Yeni hizmet"}
+                        </p>
+                        {watchedDisplayPrice && watchedDisplayPrice.amount > 0 && (
+                          <PriceTag price={watchedDisplayPrice} className="shrink-0" />
+                        )}
+                      </div>
+                      {watchedDescription ? (
+                        <p className="line-clamp-2 text-muted-foreground text-xs leading-relaxed">
+                          {watchedDescription.replace(/<[^>]+>/g, "").trim()}
+                        </p>
+                      ) : (
+                        <p className="text-muted-foreground/70 text-xs">
+                          Müşterilerin göreceği hizmet özeti burada yer alır.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-muted-foreground text-xs">
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <ClockIcon className="size-3.5" />
+                        {watchedLength} dk
+                      </span>
+                      {previewLocation && (
+                        <span className="inline-flex min-w-0 items-center gap-1">
+                          <MapPinIcon className="size-3.5 shrink-0" />
+                          <span className="truncate">{previewLocation}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="space-y-2 border-t border-border/70 pt-3">
+                      <span className="block text-[11px] font-medium text-muted-foreground">
+                        Örnek uygun saatler
+                      </span>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {["09:30", "11:00", "14:00"].map((slot, idx) => (
+                          <span
+                            key={slot}
+                            className={classNames(
+                              "rounded-lg border px-2 py-1.5 text-center font-medium text-xs tabular-nums",
+                              idx === 1
+                                ? "border-foreground bg-foreground text-background"
+                                : "border-border bg-background text-foreground"
+                            )}>
+                            {slot}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {isHidden && (
+                      <div className="flex items-center gap-1.5 rounded-lg border border-border/80 bg-muted/40 px-2.5 py-2 text-muted-foreground text-xs">
+                        <EyeOffIcon className="size-3.5 shrink-0" />
+                        <span>Bu hizmet şu an randevu sayfasında gizli.</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </aside>
+            )}
           </div>
         </div>
       </Suspense>

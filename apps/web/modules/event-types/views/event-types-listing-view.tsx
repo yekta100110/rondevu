@@ -1,7 +1,13 @@
 "use client";
 
 import { PanelEmptyState } from "@components/ui/PanelEmptyState";
-import { ClockIcon, MapPinIcon, RepeatIcon, SearchIcon, UserCheckIcon, UsersIcon } from "@coss/ui/icons";
+import {
+  CheckIcon,
+  ClockIcon,
+  CopyIcon,
+  MapPinIcon,
+  SearchIcon,
+} from "@coss/ui/icons";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { getHumanReadableLocationValue } from "@rondevu/app-store/locations";
 import { Dialog } from "@rondevu/features/components/controlled-dialog";
@@ -13,7 +19,6 @@ import { useInViewObserver } from "@rondevu/lib/hooks/useInViewObserver";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { useTypedQuery } from "@rondevu/lib/hooks/useTypedQuery";
 import { HttpError } from "@rondevu/lib/http-error";
-import { parseRecurringEvent } from "@rondevu/lib/isRecurringEvent";
 import { localStorage } from "@rondevu/lib/webstorage";
 import { MembershipRole, SchedulingType } from "@rondevu/prisma/enums";
 import type { RouterOutputs } from "@rondevu/trpc/react";
@@ -32,7 +37,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@rondevu/ui/components/dropdown";
-import { FluidSegmentedControl } from "@rondevu/ui/components/fluid";
+import {
+  FluidSegmentedControl,
+  REDUCED_TRANSITION,
+  SPRINGS,
+  triggerHaptic,
+  useAccessibilityPrefs,
+} from "@rondevu/ui/components/fluid";
 import { Label, Switch, TextField } from "@rondevu/ui/components/form";
 import { HorizontalTabs } from "@rondevu/ui/components/navigation";
 import { Skeleton } from "@rondevu/ui/components/skeleton";
@@ -46,6 +57,7 @@ import { DuplicateDialog } from "@rondevu/web/modules/event-types/components/Dup
 import { InfiniteSkeletonLoader } from "@rondevu/web/modules/event-types/components/SkeletonLoader";
 import { ServiceCoverThumbnail } from "@rondevu/web/modules/gallery/ServicePhotoShowcase";
 import { TRPCClientError } from "@trpc/client";
+import { AnimatePresence, m } from "framer-motion";
 import type { TFunction } from "i18next";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -176,6 +188,76 @@ function firstLocationLabel(locations: unknown, t: TFunction): string | null {
   return locations.length > 1 ? `${label} +${locations.length - 1}` : label;
 }
 
+const SERVICE_STARTER_TEMPLATES = [
+  { title: "Ön Görüşme", length: 30, label: "Ön Görüşme · 30 dk" },
+  { title: "Standart Seans", length: 45, label: "Standart Seans · 45 dk" },
+  { title: "Detaylı Bakım", length: 60, label: "Detaylı Bakım · 60 dk" },
+] as const;
+
+function getDurationBarHeight(minutes: number): number {
+  const clamped = Math.min(120, Math.max(15, minutes || 30));
+  return Math.round(16 + ((clamped - 15) / (120 - 15)) * 28);
+}
+
+function QuickCopyLinkButton({
+  href,
+  label,
+  onCopy,
+}: {
+  href: string;
+  label: string;
+  onCopy: (url: string) => void;
+}) {
+  const { reducedMotion } = useAccessibilityPrefs();
+  const [copied, setCopied] = useState(false);
+
+  return (
+    <Tooltip content={copied ? "Kopyalandı" : label}>
+      <button
+        type="button"
+        aria-label={label}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerHaptic("light");
+          onCopy(href);
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1600);
+        }}
+        className={classNames(
+          "tactile inline-flex size-8 items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-all",
+          "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100",
+          "hover:border-border hover:bg-background hover:text-foreground",
+          copied && "opacity-100 text-foreground"
+        )}>
+        <AnimatePresence mode="wait" initial={false}>
+          {copied ? (
+            <m.span
+              key="check"
+              initial={reducedMotion ? { opacity: 0 } : { scale: 0.65, opacity: 0 }}
+              animate={reducedMotion ? { opacity: 1 } : { scale: 1, opacity: 1 }}
+              exit={reducedMotion ? { opacity: 0 } : { scale: 0.65, opacity: 0 }}
+              transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
+              className="inline-flex">
+              <CheckIcon className="size-3.5" />
+            </m.span>
+          ) : (
+            <m.span
+              key="copy"
+              initial={reducedMotion ? { opacity: 0 } : { scale: 0.65, opacity: 0 }}
+              animate={reducedMotion ? { opacity: 1 } : { scale: 1, opacity: 1 }}
+              exit={reducedMotion ? { opacity: 0 } : { scale: 0.65, opacity: 0 }}
+              transition={reducedMotion ? REDUCED_TRANSITION : SPRINGS.snappy}
+              className="inline-flex">
+              <CopyIcon className="size-3.5" />
+            </m.span>
+          )}
+        </AnimatePresence>
+      </button>
+    </Tooltip>
+  );
+}
+
 const Item = ({
   type,
   group,
@@ -196,17 +278,17 @@ const Item = ({
   const galleryPhotos = type.metadata?.galleryPhotos;
   const durations = type.metadata?.multipleDuration?.length ? type.metadata.multipleDuration : [type.length];
   const locationText = "locations" in type ? firstLocationLabel(type.locations, t) : null;
-  const recurring = parseRecurringEvent(type.recurringEvent);
+  const durationBarHeight = getDurationBarHeight(durations[0] ?? type.length);
 
   const body = (
-    <>
-      <span className="flex flex-wrap items-center gap-2 font-medium text-foreground">
-        <span className="break-words" data-testid={`event-type-title-${type.id}`}>
+    <div className="min-w-0 space-y-0.5">
+      <div className="flex min-w-0 items-center gap-2 font-medium text-foreground">
+        <span className="truncate" data-testid={`event-type-title-${type.id}`}>
           {type.title}
         </span>
         <DiscountChip price={displayPrice} withIcon />
         {!isManagedEventType && type.hidden && (
-          <span className="font-normal text-muted-foreground text-sm sm:hidden">{t("hidden")}</span>
+          <span className="shrink-0 font-normal text-muted-foreground text-xs sm:hidden">{t("hidden")}</span>
         )}
         {readOnly && (
           <Badge variant="gray" data-testid="readonly-badge">
@@ -220,63 +302,46 @@ const Item = ({
             </Badge>
           </Tooltip>
         )}
-      </span>
-      <span className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-sm">
+      </div>
+      <div className="flex min-w-0 items-center gap-3 overflow-hidden text-muted-foreground text-xs">
+        <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
+          <ClockIcon className="size-3.5" />
+          {durations.join(" / ")} {t("minute_timeUnit")}
+        </span>
         {group.profile.slug && !isManagedEventType ? (
-          <span className="font-mono text-xs" data-testid={`event-type-slug-${type.id}`}>
+          <span className="truncate font-mono text-[11px]" data-testid={`event-type-slug-${type.id}`}>
             {`/${buildEventTypePublicPath({
               profileSlug: group.profile.slug,
               eventSlug: type.slug,
               isTeam: Boolean(group.teamId || group.profile.slug.startsWith("team/")),
             })}`}
           </span>
-        ) : null}
-        <span className="inline-flex items-center gap-1 tabular-nums">
-          <ClockIcon className="size-3.5" />
-          {durations.join(" / ")} {t("minute_timeUnit")}
-        </span>
-        {locationText && (
+        ) : locationText ? (
           <span className="inline-flex min-w-0 items-center gap-1">
             <MapPinIcon className="size-3.5 shrink-0" />
             <span className="truncate">{locationText}</span>
           </span>
-        )}
-        {recurring?.count ? (
-          <span className="inline-flex items-center gap-1">
-            <RepeatIcon className="size-3.5" />
-            {t("recurring")}
-          </span>
         ) : null}
-        {type.requiresConfirmation && (
-          <span className="inline-flex items-center gap-1">
-            <UserCheckIcon className="size-3.5" />
-            {t("requires_confirmation")}
-          </span>
-        )}
-        {isRoundRobinOrCollective && (
-          <span className="inline-flex items-center gap-1">
-            <UsersIcon className="size-3.5" />
-            {type.schedulingType === SchedulingType.ROUND_ROBIN ? t("round_robin") : t("collective")}
-          </span>
-        )}
-      </span>
-    </>
+      </div>
+    </div>
   );
 
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-4 pr-4 text-sm">
-      <span
-        aria-hidden
-        className={classNames(
-          "h-9 w-1 shrink-0 rounded-full transition-colors duration-300",
-          isVisible ? "bg-foreground" : "bg-border"
-        )}
-      />
+    <div className="flex min-w-0 flex-1 items-center gap-3.5 pr-4 text-sm">
+      <div className="flex h-11 w-1.5 shrink-0 items-center justify-center" aria-hidden>
+        <span
+          style={{ height: `${durationBarHeight}px` }}
+          className={classNames(
+            "w-1 rounded-full transition-all duration-200",
+            isVisible ? "bg-foreground" : "bg-border"
+          )}
+        />
+      </div>
       {galleryPhotos && galleryPhotos.length > 0 && (
         <ServiceCoverThumbnail
           photos={galleryPhotos}
           serviceTitle={type.title}
-          className="!h-12 !w-16 sm:!h-14 sm:!w-[72px]"
+          className="!h-11 !w-14 sm:!h-12 sm:!w-16"
         />
       )}
       {readOnly ? (
@@ -600,6 +665,16 @@ export const InfiniteEventTypeList = ({
                         />
                       )}
                       {!isManagedEventType && (
+                        <QuickCopyLinkButton
+                          href={rondevuLink}
+                          label={t("copy_link")}
+                          onCopy={(url) => {
+                            copyToClipboard(url);
+                            showToast(t("link_copied"), "success");
+                          }}
+                        />
+                      )}
+                      {!isManagedEventType && (
                         <Tooltip
                           content={type.hidden ? t("show_eventtype_on_profile") : t("hide_from_profile")}>
                           <div className="self-center p-2">
@@ -902,22 +977,50 @@ export const InfiniteEventTypeList = ({
   );
 };
 
+const ServiceStarterTemplates = ({ slug, teamId }: { slug: string; teamId?: number | null }) => {
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+      {SERVICE_STARTER_TEMPLATES.map((tpl) => {
+        const params = new URLSearchParams({
+          dialog: "new",
+          eventPage: slug,
+          title: tpl.title,
+          length: String(tpl.length),
+        });
+        if (teamId) params.set("teamId", String(teamId));
+        return (
+          <Link
+            key={tpl.title}
+            href={`?${params.toString()}`}
+            onClick={() => triggerHaptic("light")}
+            className="tactile inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 font-medium text-foreground text-xs transition-colors hover:border-foreground/30 hover:bg-muted/50">
+            <ClockIcon className="size-3 text-muted-foreground" />
+            <span>{tpl.label}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+};
+
 const CreateFirstEventTypeView = ({ slug, searchTerm }: { slug: string; searchTerm?: string }) => {
   const { t } = useLocale();
 
   return (
-    <PanelEmptyState
-      variant={searchTerm ? "no-results" : "first-use"}
-      sketch={searchTerm ? "search" : "services"}
-      title={searchTerm ? t("no_result_found_for", { searchTerm }) : t("panel_empty_services_title")}
-      description={t("panel_empty_services_desc")}
-      className="mb-16"
-      primaryAction={
-        <Button href={`?dialog=new&eventPage=${slug}`} variant="button">
-          {t("panel_empty_services_cta")}
-        </Button>
-      }
-    />
+    <div className="mb-16">
+      <PanelEmptyState
+        variant={searchTerm ? "no-results" : "first-use"}
+        sketch={searchTerm ? "search" : "services"}
+        title={searchTerm ? t("no_result_found_for", { searchTerm }) : t("panel_empty_services_title")}
+        description={t("panel_empty_services_desc")}
+        primaryAction={
+          <Button href={`?dialog=new&eventPage=${slug}`} variant="button">
+            {t("panel_empty_services_cta")}
+          </Button>
+        }
+      />
+      {!searchTerm && <ServiceStarterTemplates slug={slug} />}
+    </div>
   );
 };
 
@@ -969,18 +1072,20 @@ const EmptyEventTypeList = ({
 }) => {
   const { t } = useLocale();
   return (
-    <PanelEmptyState
-      variant={searchTerm ? "no-results" : "first-use"}
-      sketch={searchTerm ? "search" : "services"}
-      title={searchTerm ? t("no_result_found_for", { searchTerm }) : t("team_no_event_types")}
-      description={t("new_team_event_type_description")}
-      className="mb-16"
-      primaryAction={
-        <Button href={`?dialog=new&eventPage=${group.profile.slug}&teamId=${group.teamId}`} variant="button">
-          {t("panel_empty_services_cta")}
-        </Button>
-      }
-    />
+    <div className="mb-16">
+      <PanelEmptyState
+        variant={searchTerm ? "no-results" : "first-use"}
+        sketch={searchTerm ? "search" : "services"}
+        title={searchTerm ? t("no_result_found_for", { searchTerm }) : t("team_no_event_types")}
+        description={t("new_team_event_type_description")}
+        primaryAction={
+          <Button href={`?dialog=new&eventPage=${group.profile.slug}&teamId=${group.teamId}`} variant="button">
+            {t("panel_empty_services_cta")}
+          </Button>
+        }
+      />
+      {!searchTerm && <ServiceStarterTemplates slug={group.profile.slug ?? ""} teamId={group.teamId} />}
+    </div>
   );
 };
 

@@ -21,6 +21,15 @@ import { BookingLimitsCard } from "./components/BookingLimitsCard";
 
 type ScheduleItem = RouterOutputs["viewer"]["availability"]["list"]["schedules"][number];
 
+const STRIP_START_MIN = 8 * 60; // 08:00
+const STRIP_END_MIN = 22 * 60; // 22:00
+const STRIP_SPAN_MIN = STRIP_END_MIN - STRIP_START_MIN;
+
+function timeToMinutesUtc(value: Date | string): number {
+  const d = new Date(value);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+}
+
 function MiniWeekStrip({ schedule, isTr }: { schedule: ScheduleItem; isTr: boolean }) {
   const { t } = useLocale();
   const weekDays = isTr
@@ -43,31 +52,63 @@ function MiniWeekStrip({ schedule, isTr }: { schedule: ScheduleItem; isTr: boole
         { day: 0, label: "Sun" },
       ];
 
-  const activeDays = new Set<number>();
+  const daySegments = new Map<number, Array<{ leftPct: number; widthPct: number }>>();
   let overrideCount = 0;
+
   for (const item of schedule.availability) {
     if (item.date) {
       overrideCount += 1;
     } else {
-      for (const d of item.days) activeDays.add(d);
+      const startMin = timeToMinutesUtc(item.startTime);
+      const endMin = timeToMinutesUtc(item.endTime);
+      const clampedStart = Math.max(STRIP_START_MIN, Math.min(STRIP_END_MIN, startMin));
+      const clampedEnd = Math.max(clampedStart, Math.min(STRIP_END_MIN, endMin));
+      const leftPct = ((clampedStart - STRIP_START_MIN) / STRIP_SPAN_MIN) * 100;
+      const widthPct = Math.max(8, ((clampedEnd - clampedStart) / STRIP_SPAN_MIN) * 100);
+
+      for (const d of item.days) {
+        const list = daySegments.get(d) ?? [];
+        list.push({ leftPct, widthPct: Math.min(100 - leftPct, widthPct) });
+        daySegments.set(d, list);
+      }
     }
   }
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 bg-muted/20 px-4 py-2.5">
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         {weekDays.map((wd) => {
-          const isOpen = activeDays.has(wd.day);
+          const segments = daySegments.get(wd.day) ?? [];
+          const isOpen = segments.length > 0;
           return (
-            <span
+            <div
               key={wd.day}
-              className={
-                isOpen
-                  ? "type-micro rounded-md border border-border bg-muted px-2 py-0.5 font-medium text-foreground"
-                  : "type-micro rounded-md border border-border/40 bg-transparent px-2 py-0.5 text-muted-foreground/45"
-              }>
-              {wd.label}
-            </span>
+              className="flex flex-col items-center gap-1"
+              title={isOpen ? `${wd.label} · 08:00–22:00` : `${wd.label} · Kapalı`}>
+              <span
+                className={
+                  isOpen
+                    ? "type-micro font-medium text-foreground"
+                    : "type-micro text-muted-foreground/45"
+                }>
+                {wd.label}
+              </span>
+              <span
+                aria-hidden="true"
+                className={
+                  isOpen
+                    ? "relative block h-1 w-7 overflow-hidden rounded-full bg-border/60"
+                    : "relative block h-1 w-7 overflow-hidden rounded-full bg-border/30"
+                }>
+                {segments.map((seg, idx) => (
+                  <span
+                    key={idx}
+                    style={{ left: `${seg.leftPct}%`, width: `${seg.widthPct}%` }}
+                    className="absolute inset-y-0 rounded-full bg-foreground/85"
+                  />
+                ))}
+              </span>
+            </div>
           );
         })}
       </div>
