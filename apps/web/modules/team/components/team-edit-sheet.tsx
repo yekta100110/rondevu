@@ -3,28 +3,24 @@
 import { Button } from "@coss/ui/components/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@coss/ui/components/field";
 import { Input } from "@coss/ui/components/input";
-import {
-  Sheet,
-  SheetClose,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetPanel,
-  SheetPopup,
-  SheetTitle,
-  SheetTrigger,
-} from "@coss/ui/components/sheet";
 import { Textarea } from "@coss/ui/components/textarea";
 import { PencilIcon } from "@coss/ui/icons";
 import { toTeamSlug } from "@rondevu/features/teams/lib/slug";
 import type { TeamOverviewDto } from "@rondevu/features/teams/services/TeamService";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { trpc } from "@rondevu/trpc/react";
+import { FluidSheet } from "@rondevu/ui/components/fluid";
 import { showToast } from "@rondevu/ui/components/toast";
 import { useEffect, useState } from "react";
 import { getTeamPublicUrlPrefix, sanitizeTeamSlugDraft, translateTeamError } from "./team-utils";
 
-export function TeamEditSheet({ team }: { team: TeamOverviewDto["team"] }) {
+export function TeamEditSheet({
+  team,
+  triggerClassName,
+}: {
+  team: TeamOverviewDto["team"];
+  triggerClassName?: string;
+}) {
   const { t } = useLocale();
   const utils = trpc.useUtils();
   const [open, setOpen] = useState(false);
@@ -78,91 +74,109 @@ export function TeamEditSheet({ team }: { team: TeamOverviewDto["team"] }) {
   };
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger render={<Button variant="outline" size="sm" />}>
-        <PencilIcon />
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className={triggerClassName}
+        onClick={() => setOpen(true)}>
+        <PencilIcon className="size-3.5" aria-hidden="true" />
         {t("team_edit_info")}
-      </SheetTrigger>
-      <SheetPopup side="right">
-        <SheetHeader>
-          <SheetTitle>{t("team_edit_info_title")}</SheetTitle>
-          <SheetDescription>{t("team_edit_info_desc")}</SheetDescription>
-        </SheetHeader>
-        <SheetPanel>
-          <form
-            id="team-edit-form"
-            onSubmit={handleSave}
-            className="grid min-w-0 grid-cols-1 gap-4"
-            noValidate>
-            <Field className="min-w-0">
-              <FieldLabel htmlFor="team-edit-name">{t("team_name_label")}</FieldLabel>
+      </Button>
+
+      <FluidSheet
+        open={open}
+        onOpenChange={setOpen}
+        side="responsive"
+        title={t("team_edit_info_title")}
+        description={t("team_edit_info_desc")}
+        closeLabel={t("team_close")}
+        className="md:max-w-[480px]"
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={updateMutation.isPending}
+              onClick={() => setOpen(false)}>
+              {t("team_cancel")}
+            </Button>
+            <Button type="submit" form="team-edit-form" disabled={updateMutation.isPending}>
+              {updateMutation.isPending ? t("loading") : t("team_save")}
+            </Button>
+          </div>
+        }>
+        <form
+          id="team-edit-form"
+          onSubmit={handleSave}
+          className="grid min-w-0 grid-cols-1 gap-4"
+          noValidate>
+          <Field className="min-w-0">
+            <FieldLabel htmlFor="team-edit-name">{t("team_name_label")}</FieldLabel>
+            <Input
+              id="team-edit-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              aria-invalid={(tried && nameInvalid) || undefined}
+            />
+            {tried && nameInvalid && <FieldError>{t("team_error_name_required")}</FieldError>}
+          </Field>
+
+          <Field className="min-w-0">
+            <FieldLabel htmlFor="team-edit-slug">{t("team_slug_label")}</FieldLabel>
+            <div className="flex min-w-0 w-full items-center overflow-hidden rounded-lg border border-[var(--border)] bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+              <span className="shrink-0 select-none border-e border-[var(--border)] bg-muted px-2.5 py-1.5 font-mono text-muted-foreground text-xs">
+                {getTeamPublicUrlPrefix()}
+              </span>
               <Input
-                id="team-edit-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                aria-invalid={(tried && nameInvalid) || undefined}
+                id="team-edit-slug"
+                unstyled
+                size={1}
+                className="min-w-0 flex-1 font-mono text-sm"
+                value={slug}
+                onChange={(e) => {
+                  setSlug(sanitizeTeamSlugDraft(e.target.value));
+                  setFormError(null);
+                }}
+                onBlur={() => {
+                  setSlugBlurred(true);
+                  if (slug) setSlug(toTeamSlug(slug));
+                }}
+                aria-invalid={((tried || slugBlurred) && slugInvalid) || Boolean(formError) || undefined}
               />
-              {tried && nameInvalid && <FieldError>{t("team_error_name_required")}</FieldError>}
-            </Field>
+            </div>
+            {(tried || slugBlurred) && slugInvalid ? (
+              <FieldError>{t("team_error_slug_invalid")}</FieldError>
+            ) : formError ? (
+              <FieldError>{formError}</FieldError>
+            ) : (
+              <FieldDescription>{t("team_slug_hint")}</FieldDescription>
+            )}
+          </Field>
 
-            <Field className="min-w-0">
-              <FieldLabel htmlFor="team-edit-slug">{t("team_slug_label")}</FieldLabel>
-              <div className="flex min-w-0 w-full items-center overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
-                <span className="shrink-0 select-none border-e bg-muted/60 px-2.5 py-1.5 font-mono text-muted-foreground text-xs">
-                  {getTeamPublicUrlPrefix()}
-                </span>
-                <Input
-                  id="team-edit-slug"
-                  unstyled
-                  size={1}
-                  className="min-w-0 flex-1 font-mono text-sm"
-                  value={slug}
-                  onChange={(e) => {
-                    setSlug(sanitizeTeamSlugDraft(e.target.value));
-                    setFormError(null);
-                  }}
-                  onBlur={() => {
-                    setSlugBlurred(true);
-                    if (slug) setSlug(toTeamSlug(slug));
-                  }}
-                  aria-invalid={((tried || slugBlurred) && slugInvalid) || Boolean(formError) || undefined}
-                />
-              </div>
-              {(tried || slugBlurred) && slugInvalid ? (
-                <FieldError>{t("team_error_slug_invalid")}</FieldError>
-              ) : formError ? (
-                <FieldError>{formError}</FieldError>
-              ) : (
-                <FieldDescription>{t("team_slug_hint")}</FieldDescription>
-              )}
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="team-edit-bio">
-                {t("team_bio_label")}
-                <span className="font-normal text-muted-foreground text-xs">({t("team_optional")})</span>
-              </FieldLabel>
-              <Textarea
-                id="team-edit-bio"
-                rows={3}
-                maxLength={400}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder={t("team_bio_field_placeholder")}
-              />
+          <Field>
+            <FieldLabel htmlFor="team-edit-bio">
+              {t("team_bio_label")}
+              <span className="font-normal text-muted-foreground text-xs">({t("team_optional")})</span>
+            </FieldLabel>
+            <Textarea
+              id="team-edit-bio"
+              rows={3}
+              maxLength={400}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder={t("team_bio_field_placeholder")}
+            />
+            <div className="flex items-center justify-between gap-2">
               <FieldDescription>{t("team_bio_field_hint")}</FieldDescription>
-            </Field>
-          </form>
-        </SheetPanel>
-        <SheetFooter>
-          <SheetClose render={<Button variant="outline" />} disabled={updateMutation.isPending}>
-            {t("team_cancel")}
-          </SheetClose>
-          <Button type="submit" form="team-edit-form" disabled={updateMutation.isPending}>
-            {updateMutation.isPending ? t("loading") : t("team_save")}
-          </Button>
-        </SheetFooter>
-      </SheetPopup>
-    </Sheet>
+              <span className="type-micro tnum shrink-0 text-muted-foreground">
+                {bio.length}/400
+              </span>
+            </div>
+          </Field>
+        </form>
+      </FluidSheet>
+    </>
   );
 }

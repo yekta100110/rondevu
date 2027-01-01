@@ -2,7 +2,7 @@
 
 import { Button } from "@coss/ui/components/button";
 import { Input } from "@coss/ui/components/input";
-import { cn } from "@coss/ui/lib/utils";
+import { Switch } from "@coss/ui/components/switch";
 import type { WorkingHours } from "@rondevu/features/teams/lib/workingHours";
 import { useLocale } from "@rondevu/lib/hooks/useLocale";
 import { triggerHaptic } from "@rondevu/ui/components/fluid";
@@ -94,6 +94,7 @@ export function WorkingHoursEditor({
 
   const applyFirstToAll = () => {
     if (firstOpenDay === undefined) return;
+    triggerHaptic("selection");
     const ref = dayMap[firstOpenDay];
     const nextMap = { ...dayMap };
     for (const day of ORDERED_DAYS) {
@@ -106,27 +107,39 @@ export function WorkingHoursEditor({
 
   return (
     <div className="grid gap-2">
-      <div className="grid gap-1.5 rounded-lg border bg-background p-2.5">
+      {openDays.length > 1 && (
+        <div className="flex justify-end">
+          <Button type="button" variant="ghost" size="xs" onClick={applyFirstToAll}>
+            {t("team_hours_apply_all")}
+          </Button>
+        </div>
+      )}
+
+      <div className="divide-y divide-[var(--hairline)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]">
         {ORDERED_DAYS.map((day) => {
           const entry = dayMap[day];
           const invalidOrder = entry.enabled && entry.startTime >= entry.endTime;
+          const dayLabel = t(DAY_LABEL_KEY[day]);
           return (
-            <div key={day} className="flex items-center justify-between gap-2 py-0.5">
-              <button
-                type="button"
-                aria-pressed={entry.enabled}
-                onClick={() => {
-                  triggerHaptic("selection");
-                  updateDay(day, { enabled: !entry.enabled });
-                }}
-                className={cn(
-                  "tactile inline-flex h-7 w-14 shrink-0 items-center justify-center rounded-md border font-medium text-xs transition-colors",
-                  entry.enabled
-                    ? "border-foreground bg-foreground text-background"
-                    : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"
-                )}>
-                {t(DAY_LABEL_KEY[day])}
-              </button>
+            <div key={day} className="flex min-h-11 items-center justify-between gap-3 px-3 py-2">
+              <div className="flex items-center gap-2.5">
+                <Switch
+                  checked={entry.enabled}
+                  aria-label={dayLabel}
+                  onCheckedChange={(checked) => {
+                    triggerHaptic("selection");
+                    updateDay(day, { enabled: checked });
+                  }}
+                />
+                <span
+                  className={
+                    entry.enabled
+                      ? "type-caption font-medium text-foreground"
+                      : "type-caption text-muted-foreground"
+                  }>
+                  {dayLabel}
+                </span>
+              </div>
 
               {entry.enabled ? (
                 <div className="flex items-center gap-1.5">
@@ -135,36 +148,30 @@ export function WorkingHoursEditor({
                     size="sm"
                     value={entry.startTime}
                     onChange={(e) => updateDay(day, { startTime: e.target.value })}
-                    aria-label={`${t(DAY_LABEL_KEY[day])} ${t("team_hours_start")}`}
+                    aria-label={`${dayLabel} ${t("team_hours_start")}`}
                     aria-invalid={invalidOrder || undefined}
-                    className="w-26 font-mono text-xs tabular-nums"
+                    className="tnum w-26 font-mono text-xs"
                   />
-                  <span className="font-mono text-muted-foreground text-xs">–</span>
+                  <span className="font-mono text-muted-foreground text-xs" aria-hidden="true">
+                    –
+                  </span>
                   <Input
                     type="time"
                     size="sm"
                     value={entry.endTime}
                     onChange={(e) => updateDay(day, { endTime: e.target.value })}
-                    aria-label={`${t(DAY_LABEL_KEY[day])} ${t("team_hours_end")}`}
+                    aria-label={`${dayLabel} ${t("team_hours_end")}`}
                     aria-invalid={invalidOrder || undefined}
-                    className="w-26 font-mono text-xs tabular-nums"
+                    className="tnum w-26 font-mono text-xs"
                   />
                 </div>
               ) : (
-                <span className="pr-1 text-muted-foreground text-xs">{t("team_day_closed")}</span>
+                <span className="type-caption pr-1 text-muted-foreground">{t("team_day_closed")}</span>
               )}
             </div>
           );
         })}
       </div>
-
-      {openDays.length > 1 && (
-        <div className="flex justify-end">
-          <Button variant="ghost" size="xs" onClick={applyFirstToAll}>
-            {t("team_hours_apply_all")}
-          </Button>
-        </div>
-      )}
     </div>
   );
 }
