@@ -11,7 +11,12 @@ import { getCsrfToken } from "next-auth/react";
 export async function getServerSideProps(context: GetServerSidePropsContext) {
   const { req, query } = context;
 
-  const session = await getServerSession({ req });
+  let session = null;
+  try {
+    session = await getServerSession({ req });
+  } catch (error) {
+    console.error("[auth/login] Failed to resolve server session:", error);
+  }
 
   const verifyJwt = (jwt: string) => {
     const secret = new TextEncoder().encode(process.env.RONDEVU_ENCRYPTION_KEY);
@@ -74,19 +79,31 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
     };
   }
 
-  const userExists = await prisma.user.findFirst({ select: { id: true } });
-  if (!userExists) {
-    // Proceed to new onboarding to create first admin user
-    return {
-      redirect: {
-        destination: "/auth/setup",
-        permanent: false,
-      },
-    };
+  try {
+    const userExists = await prisma.user.findFirst({ select: { id: true } });
+    if (!userExists) {
+      // Proceed to new onboarding to create first admin user
+      return {
+        redirect: {
+          destination: "/auth/setup",
+          permanent: false,
+        },
+      };
+    }
+  } catch (error) {
+    console.error("[auth/login] Failed to check initial user existence:", error);
   }
+
+  let csrfToken: string | null = null;
+  try {
+    csrfToken = (await getCsrfToken(context)) ?? null;
+  } catch (error) {
+    console.error("[auth/login] Failed to get CSRF token:", error);
+  }
+
   return {
     props: {
-      csrfToken: await getCsrfToken(context),
+      csrfToken,
       isGoogleLoginEnabled: IS_GOOGLE_LOGIN_ENABLED,
       isOutlookLoginEnabled: false,
       totpEmail,
